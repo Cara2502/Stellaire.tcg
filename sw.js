@@ -1,0 +1,117 @@
+// ============================================================
+// Stellaire TCG — Service worker (appli installable / PWA)
+//
+// Règle d'or : TOUJOURS essayer d'abord la version en ligne, pour qu'une
+// mise à jour du site arrive tout de suite. La copie gardée sur le
+// téléphone ne sert que si le réseau ne répond pas (métro, avion…).
+//
+//  - Fichiers du site (page, style, code) : réseau d'abord, copie si hors ligne
+//  - Images des Pokémon : copie d'abord (elles ne changent jamais)
+//  - Supabase (comptes, classement) et statistiques : jamais mis en copie
+// ============================================================
+
+const SITE_CACHE = "stellaire-site-v1";
+const IMAGE_CACHE = "stellaire-images-v1";
+const MAX_IMAGES = 800;
+const NETWORK_TIMEOUT_MS = 4000;
+
+// Copiés dès l'installation pour que le jeu s'ouvre même hors ligne
+const SITE_FILES = [
+  "/",
+  "/css/style.css",
+  "/manifest.webmanifest",
+  "/favicon.svg",
+  "/icons/icon-192.png",
+  "/js/config.js", "/js/pokemon-data.js", "/js/pokedex.js", "/js/state.js", "/js/cards.js",
+  "/js/minigames.js", "/js/ui.js", "/js/ui-kit.js", "/js/admin.js", "/js/accounts.js", "/js/cloud.js",
+  "/js/leaderboard.js", "/js/packs.js", "/js/battles.js", "/js/achievements.js", "/js/profile.js",
+  "/js/etoile.js", "/js/discord.js", "/js/demo.js", "/js/pwa.js", "/js/main.js",
+  "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.min.js"
+];
+
+self.addEventListener("install", event => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(SITE_CACHE);
+    // Un fichier absent ne bloque pas les autres
+    await Promise.allSettled(SITE_FILES.map(url => cache.add(new Request(url, { cache: "reload" }))));
+    await self.skipWaiting();
+  })());
+});
+
+self.addEventListener("activate", event => {
+  event.waitUntil((async () => {
+    const keep = [SITE_CACHE, IMAGE_CACHE];
+    for (const name of await caches.keys()) {
+      if (keep.indexOf(name) === -1) await caches.delete(name);
+    }
+    await self.clients.claim();
+  })());
+});
+
+function isPokemonImage(url) {
+  return url.hostname === "raw.githubusercontent.com" && url.pathname.indexOf("/PokeAPI/sprites/") === 0;
+}
+
+function isSiteFile(url) {
+  if (url.origin === self.location.origin) return url.pathname.indexOf("/_vercel/") !== 0;
+  return url.hostname === "cdn.jsdelivr.net";
+}
+
+// Réseau d'abord (avec un délai max), copie en secours
+async function networkFirst(request) {
+  const cache = await caches.open(SITE_CACHE);
+  try {
+    const response = await Promise.race([
+      fetch(request),
+      new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), NETWORK_TIMEOUT_MS))
+    ]);
+    if (response && response.ok && response.type !== "opaque") cache.put(request, response.clone());
+    return response;
+  } catch (e) {
+    const cached = await cache.match(request, { ignoreSearch: request.mode === "navigate" });
+    if (cached) return cached;
+    if (request.mode === "navigate") {
+      const home = await cache.match("/");
+      if (home) return home;
+    }
+    throw e;
+  }
+}
+
+// Copie d'abord (images qui ne changent jamais)
+async function cacheFirst(request) {
+  const cache = await caches.open(IMAGE_CACHE);
+  const cached = await cache.match(request.url);
+  if (cached) return cached;
+  // Lecture « normale » (le serveur des images l'autorise) : bien plus léger à
+  // garder sur le téléphone qu'une réponse « opaque »
+  let response;
+  try {
+    response = await fetch(request.url, { mode: "cors", credentials: "omit" });
+  } catch (e) {
+    return fetch(request);
+  }
+  if (response && response.ok) {
+    await cache.put(request.url, response.clone());
+    trimImageCache(cache);
+  }
+  return response;
+}
+
+// Garde au plus MAX_IMAGES images (les plus anciennes partent en premier)
+async function trimImageCache(cache) {
+  const keys = await cache.keys();
+  for (let i = 0; i < keys.length - MAX_IMAGES; i++) await cache.delete(keys[i]);
+}
+
+self.addEventListener("fetch", event => {
+  const request = event.request;
+  if (request.method !== "GET") return;
+  const url = new URL(request.url);
+  if (isPokemonImage(url)) {
+    event.respondWith(cacheFirst(request));
+  } else if (isSiteFile(url)) {
+    event.respondWith(networkFirst(request));
+  }
+  // Tout le reste (Supabase, statistiques…) passe normalement, sans copie
+});

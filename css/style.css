@@ -3132,3 +3132,25 @@ textarea.input-control {
 @media (max-width: 480px) {
   .podium-list .list-row > .pill { display: none; }
 }
+
+/* ---------- Installer l'appli (Profil) ---------- */
+.install-block {
+  border-color: rgba(255, 209, 102, 0.35);
+  background: radial-gradient(90% 120% at 0% 0%, rgba(255, 209, 102, 0.14), transparent 70%), var(--glass);
+}
+
+.install-row {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin-bottom: 12px;
+}
+
+.install-icon {
+  font-size: 30px;
+  line-height: 1;
+}
+
+.install-row .block-sub {
+  margin: 4px 0 0;
+}
