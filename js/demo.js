@@ -42,8 +42,9 @@ function buildTestProfile(full) {
 
 function enterTestProfile(full) {
   if (state.activeAccount) {
-    showToast("Déconnecte-toi d'abord de ton vrai compte.");
-    return;
+    // On enregistre le vrai compte avant de passer au profil de test (il revient en quittant)
+    clearTimeout(accountSyncTimer);
+    syncActiveAccountSave();
   }
   if (!state.testProfile) {
     try { localStorage.setItem(DEMO_BACKUP_KEY, JSON.stringify(toPersistable(state))); } catch (e) {}
@@ -225,7 +226,112 @@ function renderDemoPanel() {
   });
 }
 
+// ============================================================
+// Accès réservé aux testeurs
+// Le site de démo demande de se connecter ; seuls les comptes nommés
+// testeurs dans l'onglet Admin (et les admins) peuvent entrer.
+// L'accès vérifié est retenu 7 jours sur l'appareil, pour pouvoir
+// ensuite passer au profil de test sans compte.
+// ============================================================
+const DEMO_ACCESS_KEY = "stellaire_demo_acces";
+const DEMO_ACCESS_DAYS = 7;
+
+function getDemoAccess() {
+  try {
+    const a = JSON.parse(localStorage.getItem(DEMO_ACCESS_KEY) || "null");
+    return a && a.until > Date.now() ? a : null;
+  } catch (e) { return null; }
+}
+
+function setDemoAccess(pseudo) {
+  try { localStorage.setItem(DEMO_ACCESS_KEY, JSON.stringify({ pseudo, until: Date.now() + DEMO_ACCESS_DAYS * 86400000 })); } catch (e) {}
+}
+
+function clearDemoAccess() {
+  try { localStorage.removeItem(DEMO_ACCESS_KEY); } catch (e) {}
+}
+
+function showDemoGate(reason) {
+  const gate = document.getElementById("demoGate");
+  const text = document.getElementById("demoGateText");
+  const login = document.getElementById("demoGateLogin");
+  const logout = document.getElementById("demoGateLogout");
+  const messages = {
+    checking: "Vérification de ton accès…",
+    login: "Ce site de test est réservé aux testeurs de Stellaire. Connecte-toi avec ton compte pour entrer.",
+    denied: `Ton compte « ${state.activeAccount || ""} » n'est pas testeur. Demande à Cara25 ou Ronflex de te nommer testeur.`,
+    offline: "Impossible de vérifier ton accès pour le moment (pas de réseau). Réessaie dans un instant."
+  };
+  text.textContent = messages[reason] || messages.login;
+  login.style.display = reason === "login" || reason === "offline" ? "" : "none";
+  logout.style.display = reason === "denied" ? "" : "none";
+  gate.classList.add("open");
+  document.body.classList.add("no-scroll");
+}
+
+function hideDemoGate() {
+  document.getElementById("demoGate").classList.remove("open");
+  document.body.classList.remove("no-scroll");
+}
+
+async function checkDemoAccess() {
+  if (!DEMO_MODE) return;
+  const cred = getActiveCloudCredentials();
+  if (cred) {
+    if (!getDemoAccess()) showDemoGate("checking");
+    const r = await cloudCall("acces_demo", { p_key: cred.key, p_hash: cred.hash });
+    if (r.ok && r.data === "ok") {
+      setDemoAccess(cred.key);
+      hideDemoGate();
+    } else if (r.ok) {
+      clearDemoAccess();
+      showDemoGate("denied");
+    } else if (getDemoAccess()) {
+      hideDemoGate(); // serveur injoignable : on garde l'accès déjà vérifié
+    } else {
+      showDemoGate("offline");
+    }
+    return;
+  }
+  if (getDemoAccess()) hideDemoGate(); else showDemoGate("login");
+}
+
 if (DEMO_MODE) {
+  // Écran d'accès (styles inclus ici pour fonctionner avec n'importe quel design)
+  const style = document.createElement("style");
+  style.textContent = `
+    .demo-gate { position: fixed; inset: 0; z-index: 155; display: none; flex-direction: column; align-items: center; justify-content: center;
+      gap: 14px; padding: 24px; text-align: center; color: #f2f4ff;
+      background: radial-gradient(circle at 50% 30%, rgba(143,124,255,0.4), transparent 60%), #0b0d26; }
+    .demo-gate.open { display: flex; }
+    .demo-gate-logo { width: 76px; height: 76px; border-radius: 22px; display: grid; place-items: center; font-size: 38px;
+      background: linear-gradient(135deg, #7a5cff, #ff5fa8); box-shadow: 0 10px 30px rgba(122,92,255,0.5); }
+    .demo-gate h2 { margin: 0; font-size: 26px; font-weight: 900; }
+    .demo-gate p { margin: 0; max-width: 380px; font-size: 15px; line-height: 1.5; color: #a0a8d4; }
+    .demo-gate .demo-gate-actions { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 320px; margin-top: 6px; }
+    .demo-gate a { color: #a0a8d4; font-size: 13px; }`;
+  document.head.appendChild(style);
+
+  const gate = document.createElement("div");
+  gate.className = "demo-gate";
+  gate.id = "demoGate";
+  gate.innerHTML = `
+    <div class="demo-gate-logo">🧪</div>
+    <h2>Site de test</h2>
+    <p id="demoGateText"></p>
+    <div class="demo-gate-actions">
+      <button class="btn-primary btn-big" type="button" id="demoGateLogin">Se connecter</button>
+      <button class="btn-secondary" type="button" id="demoGateLogout">Se déconnecter</button>
+    </div>
+    <a href="https://stellairetcg.vercel.app">Aller sur le vrai site</a>`;
+  document.body.appendChild(gate);
+  document.getElementById("demoGateLogin").addEventListener("click", () => document.getElementById("openAccountModalBtn").click());
+  document.getElementById("demoGateLogout").addEventListener("click", () => {
+    document.getElementById("logoutAccountBtn").click();
+    checkDemoAccess();
+  });
+  checkDemoAccess();
+
   // Bouton flottant + fenêtre (créés ici pour ne rien ajouter au vrai site)
   const fab = document.createElement("button");
   fab.type = "button";

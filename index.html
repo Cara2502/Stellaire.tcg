@@ -511,6 +511,21 @@
       <div class="panel admin-panel">
         <div class="panel-header">
           <div>
+            <h2 class="panel-title">🧪 Testeurs du site de démo</h2>
+            <p class="panel-desc">Seuls ces comptes (et les admins) peuvent entrer sur le site de démo. Le joueur doit déjà avoir un compte.</p>
+          </div>
+          <span class="pill pill-cyan" id="adminTestersCount">0 testeur</span>
+        </div>
+        <div class="admin-reset-form admin-maint-form">
+          <input type="text" class="input-control" id="adminTesterPseudo" maxlength="24" placeholder="Pseudo du joueur" autocomplete="off" />
+          <button class="btn-primary" type="button" id="adminTesterAddBtn">Nommer testeur</button>
+        </div>
+        <div class="list-stack" id="adminTestersList" style="margin-top:10px;"></div>
+      </div>
+
+      <div class="panel admin-panel">
+        <div class="panel-header">
+          <div>
             <h2 class="panel-title">🔑 Mot de passe oublié d'un joueur</h2>
             <p class="panel-desc">Donne un nouveau mot de passe à un joueur (ses cartes ne changent pas). Vérifie d'abord que c'est bien lui qui demande, puis envoie-lui le mot de passe en message privé.</p>
           </div>
