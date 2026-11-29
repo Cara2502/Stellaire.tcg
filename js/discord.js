@@ -117,7 +117,7 @@ async function unlinkDiscord() {
     showToast("Reconnecte-toi une fois avec ton mot de passe, puis réessaie.");
     return;
   }
-  if (!window.confirm("Délier ton compte Discord ? Tu ne pourras plus t'en servir pour récupérer ton compte.")) return;
+  if (!(await askConfirm("Délier ton compte Discord ? Tu ne pourras plus t'en servir pour récupérer ton compte.", { confirmLabel: "Délier", danger: true }))) return;
   const r = await cloudCall("discord_delier", { p_key: cred.key, p_hash: cred.hash });
   if (r.ok && r.data === "ok") {
     state.profile.discordLinked = false;

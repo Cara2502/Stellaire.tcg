@@ -24,7 +24,7 @@ function getDisplayTitle() {
 
 function renderHeaderAvatar() {
   const el = document.getElementById("headerAvatar");
-  if (el) el.innerHTML = avatarHTML(state.profile.avatar, 22);
+  if (el) el.innerHTML = avatarHTML(state.profile.avatar, 30);
 }
 
 function renderProfile() {

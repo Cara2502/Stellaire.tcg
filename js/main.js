@@ -32,6 +32,7 @@ document.addEventListener("error", e => {
 }, true);
 
 // ---------- Lancement ----------
+enhanceAllSelects();    // menus déroulants sur mesure (à la place de ceux du téléphone)
 cloudState.active = !!getActiveCloudCredentials();
 saveState();
 renderAll();

@@ -159,7 +159,7 @@ document.getElementById("maintToggleBtn").addEventListener("click", async () => 
   if (!state.adminUnlocked || !cred) return;
   const turnOn = !maintenance.on;
   const msg = (document.getElementById("maintMessageInput").value || "").trim().slice(0, 140);
-  if (turnOn && !window.confirm("Fermer le site à tous les joueurs ?")) return;
+  if (turnOn && !(await askConfirm("Fermer le site à tous les joueurs ?", { confirmLabel: "Fermer le site", danger: true }))) return;
   const btn = document.getElementById("maintToggleBtn");
   btn.disabled = true;
   try {

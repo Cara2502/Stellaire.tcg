@@ -205,6 +205,7 @@ function updateShopPackVisuals() {
     const info = getPackInfo(`type:${typeSel.value}`);
     const v = document.getElementById("typePackVisual");
     v.setAttribute("style", packVisualStyle(info));
+    v.innerHTML = `<span>${info.emoji}</span>`;
     document.getElementById("typePackName").textContent = `${info.emoji} ${info.name}`;
   }
   if (regionSel && regionSel.value) {

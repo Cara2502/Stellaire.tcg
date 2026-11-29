@@ -25,13 +25,37 @@ function renderStats() {
   document.getElementById("openBoosterBtn").disabled = totalBoosters() <= 0;
   document.getElementById("buyBoosterBtn").disabled = state.coins < 100;
   document.getElementById("sellDuplicatesBtn").disabled = dupes <= 0;
-  document.getElementById("adminTabBtn").style.display = state.adminUnlocked ? "inline-flex" : "none";
+  document.getElementById("adminTabBtn").style.display = state.adminUnlocked ? "" : "none";
+  updateSegBars();
   if (!state.adminUnlocked && isTabActive("admin")) switchTab("boosters");
   updateNavDots();
   renderHeaderAvatar();
 }
 
-// Petit point rouge sur un onglet quand une récompense attend d'être récupérée
+// ---------- Navigation ----------
+// Barre du bas = 5 sections ; certaines ont des sous-onglets (Ouvrir / Boutique…)
+const NAV_GROUPS = {
+  boosters: ["boosters", "shop"],
+  binder: ["binder"],
+  play: ["missions", "minigames", "battles"],
+  ranking: ["leaderboard"],
+  me: ["profile", "admin"]
+};
+const lastTabOfGroup = {};
+
+// Affiche les sous-onglets de la section active (seulement s'il y a au moins 2 choix)
+function updateSegBars(group = groupOfTab(document.querySelector(".view.active").id.replace("view-", ""))) {
+  document.querySelectorAll(".seg[data-group]").forEach(seg => {
+    const visible = Array.from(seg.querySelectorAll(".seg-btn")).filter(b => b.style.display !== "none");
+    seg.hidden = seg.dataset.group !== group || visible.length < 2;
+  });
+}
+
+function groupOfTab(tab) {
+  return Object.keys(NAV_GROUPS).find(g => NAV_GROUPS[g].indexOf(tab) !== -1) || "boosters";
+}
+
+// Petit point rouge quand une récompense attend d'être récupérée
 function updateNavDots() {
   ensureWeeklyReset(state);
   const dots = {
@@ -39,10 +63,13 @@ function updateNavDots() {
     profile: countClaimableAchievements() > 0,
     leaderboard: starRewardAvailable()
   };
+  const groupDots = {};
   for (const [tab, on] of Object.entries(dots)) {
-    const btn = document.querySelector(`.nav-btn[data-tab="${tab}"]`);
-    if (btn) btn.classList.toggle("has-dot", !!on);
+    const seg = document.querySelector(`.seg-btn[data-tab="${tab}"]`);
+    if (seg) seg.classList.toggle("has-dot", on);
+    if (on) groupDots[groupOfTab(tab)] = true;
   }
+  document.querySelectorAll(".bnav-btn").forEach(b => b.classList.toggle("has-dot", !!groupDots[b.dataset.group]));
 }
 
 function isTabActive(name) {
@@ -63,9 +90,11 @@ function renderAll() {
 }
 
 function switchTab(tabName) {
-  document.querySelectorAll(".nav-btn").forEach(btn => {
-    btn.classList.toggle("active", btn.dataset.tab === tabName);
-  });
+  const group = groupOfTab(tabName);
+  lastTabOfGroup[group] = tabName;
+  document.querySelectorAll(".bnav-btn").forEach(btn => btn.classList.toggle("active", btn.dataset.group === group));
+  updateSegBars(group);
+  document.querySelectorAll(".seg-btn[data-tab]").forEach(btn => btn.classList.toggle("active", btn.dataset.tab === tabName));
   document.querySelectorAll(".view").forEach(v => {
     v.classList.toggle("active", v.id === `view-${tabName}`);
   });
@@ -124,7 +153,15 @@ function showToast(msg) {
 }
 
 // ---------- Boutons ----------
-document.querySelectorAll(".nav-btn").forEach(btn => {
+document.querySelectorAll(".bnav-btn").forEach(btn => {
+  // Revient sur le dernier sous-onglet ouvert de la section
+  btn.addEventListener("click", () => {
+    let tab = lastTabOfGroup[btn.dataset.group] || NAV_GROUPS[btn.dataset.group][0];
+    if (tab === "admin" && !state.adminUnlocked) tab = "profile";
+    switchTab(tab);
+  });
+});
+document.querySelectorAll(".seg-btn[data-tab]").forEach(btn => {
   btn.addEventListener("click", () => switchTab(btn.dataset.tab));
 });
 

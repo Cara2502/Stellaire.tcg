@@ -219,9 +219,9 @@ document.getElementById("adminResetMinigamesBtn").addEventListener("click", () =
   showToast("Journée relancée : mini-jeux, combat et missions disponibles.");
 });
 
-document.getElementById("adminResetBtn").addEventListener("click", () => {
+document.getElementById("adminResetBtn").addEventListener("click", async () => {
   if (!state.adminUnlocked) return;
-  if (!window.confirm("Effacer la sauvegarde de CET appareil ? (le compte en ligne n'est pas supprimé)")) return;
+  if (!(await askConfirm("Effacer la sauvegarde de cet appareil ? Le compte en ligne n'est pas supprimé.", { confirmLabel: "Effacer", danger: true }))) return;
   state = createDefaultState();
   saveState();
   renderAll();

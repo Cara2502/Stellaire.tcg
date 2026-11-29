@@ -124,8 +124,8 @@ const DEMO_TOOLS = [
 
   { section: "Cartes", label: "📖 Tout le Pokédex (normal)", run: () => giveCards(DEX.map(d => `${d.id}_N`)) },
   { section: "Cartes", label: "✨ Tous les Shinys", run: () => giveCards(DEX.map(d => `${d.id}_S`)) },
-  { section: "Cartes", label: "🗑️ Vider la collection", run: () => {
-    if (!window.confirm("Vider toute la collection du profil de test ?")) return false;
+  { section: "Cartes", label: "🗑️ Vider la collection", run: async () => {
+    if (!(await askConfirm("Vider toute la collection du profil de test ?", { confirmLabel: "Vider", danger: true }))) return false;
     state.collection = {};
     state.lastPack = [];
   } },
@@ -157,13 +157,13 @@ const DEMO_TOOLS = [
   { section: "Aperçus", label: "👋 Fenêtre de bienvenue", run: () => document.getElementById("welcomeModal").classList.add("open"), free: true, noSave: true }
 ];
 
-function runDemoTool(tool) {
+async function runDemoTool(tool) {
   if (!tool.free && !state.testProfile) {
     showToast("Charge d'abord un profil de test (en haut de la liste).");
     return;
   }
   closeDemoPanel();
-  if (tool.run() === false || tool.noSave) return;
+  if ((await tool.run()) === false || tool.noSave) return;
   ensureAllResets(state);
   saveState();
   renderAll();
