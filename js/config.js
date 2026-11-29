@@ -63,6 +63,40 @@ function getTodayKey() {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 }
 
+// Semaine ISO (lundi → dimanche), au format "2026-W48" : le même que côté Supabase
+function getWeekKey(date = new Date()) {
+  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  const day = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - day);
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  const week = Math.ceil(((d - yearStart) / 86400000 + 1) / 7);
+  return `${d.getUTCFullYear()}-W${String(week).padStart(2, "0")}`;
+}
+
+function getPreviousWeekKey() {
+  const d = new Date();
+  d.setDate(d.getDate() - 7);
+  return getWeekKey(d);
+}
+
+// Temps restant avant lundi 00:00 (fin de la semaine)
+function getWeekEndText() {
+  const now = new Date();
+  const next = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  next.setDate(next.getDate() + (((8 - (next.getDay() || 7)) % 7) || 7));
+  const ms = next - now;
+  const days = Math.floor(ms / 86400000);
+  const hours = Math.floor((ms % 86400000) / 3600000);
+  return days > 0 ? `${days} j ${hours} h` : `${hours} h ${Math.floor((ms % 3600000) / 60000)} min`;
+}
+
+// Site de démo : en local ou sur une adresse de test Vercel (« …-git-<branche>-… .vercel.app »).
+// Jamais vrai sur le vrai site.
+const DEMO_MODE = (function () {
+  const h = window.location.hostname;
+  return h === "localhost" || h === "127.0.0.1" || (/-git-/.test(h) && /\.vercel\.app$/.test(h));
+})();
+
 const HOURLY_BOOSTER_REFILL = 2;
 
 function getCurrentHourKey() {

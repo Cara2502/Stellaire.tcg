@@ -26,6 +26,23 @@ function renderStats() {
   document.getElementById("buyBoosterBtn").disabled = state.coins < 100;
   document.getElementById("sellDuplicatesBtn").disabled = dupes <= 0;
   document.getElementById("adminTabBtn").style.display = state.adminUnlocked ? "inline-flex" : "none";
+  updateNavDots();
+  updateStatsTabVisibility();
+  renderHeaderAvatar();
+}
+
+// Petit point rouge sur un onglet quand une récompense attend d'être récupérée
+function updateNavDots() {
+  ensureWeeklyReset(state);
+  const dots = {
+    missions: state.missions.some(isMissionReady) || state.quests.some(isMissionReady),
+    profile: countClaimableAchievements() > 0,
+    leaderboard: starRewardAvailable()
+  };
+  for (const [tab, on] of Object.entries(dots)) {
+    const btn = document.querySelector(`.nav-btn[data-tab="${tab}"]`);
+    if (btn) btn.classList.toggle("has-dot", !!on);
+  }
 }
 
 function isTabActive(name) {
@@ -39,7 +56,10 @@ function renderAll() {
   if (isTabActive("binder")) renderBinder();
   if (isTabActive("missions")) renderMissions();
   if (isTabActive("minigames")) renderMinigames();
-  if (isTabActive("boosters")) renderLastPackSummary();
+  if (isTabActive("boosters")) { renderLastPackSummary(); renderPackInventory(); }
+  if (isTabActive("shop")) renderShopPacks();
+  if (isTabActive("battles")) renderBattles();
+  if (isTabActive("profile")) renderProfile();
 }
 
 function switchTab(tabName) {
@@ -52,6 +72,7 @@ function switchTab(tabName) {
   if (tabName === "leaderboard") {
     renderLeaderboard();
     fetchAndRenderCloudLeaderboard();
+    setLeaderboardMode(leaderboardMode);
   } else if (tabName === "binder") {
     renderBinder();
   } else if (tabName === "missions") {
@@ -60,6 +81,15 @@ function switchTab(tabName) {
     renderMinigames();
   } else if (tabName === "boosters") {
     renderLastPackSummary();
+    renderPackInventory();
+  } else if (tabName === "shop") {
+    renderShopPacks();
+  } else if (tabName === "battles") {
+    renderBattles();
+  } else if (tabName === "profile") {
+    renderProfile();
+  } else if (tabName === "stats") {
+    renderAdminStats();
   }
   window.scrollTo(0, 0);
 }
@@ -104,14 +134,12 @@ document.getElementById("openBoosterBtn").addEventListener("click", () => {
     pull.push(rollStandardCard());
   }
   if (state.hourlyFree > 0) state.hourlyFree -= 1; else state.boosters -= 1;
-  updateMissionProgress("m-1", 1, false);
-  updateMissionProgress("m-4", 1, false);
+  countBoosterOpened();
   startFullscreenReveal(pull, false);
 });
 
 document.getElementById("buyBoosterBtn").addEventListener("click", () => {
-  if (state.coins < 100) return;
-  state.coins -= 100;
+  if (!spendCoins(100)) return;
   state.boosters += 1;
   saveState();
   renderAll();

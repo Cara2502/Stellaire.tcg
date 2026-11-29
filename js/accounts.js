@@ -87,7 +87,21 @@ function exportPlayerSnapshot() {
     seqTriesUsed: state.seqTriesUsed,   // avant : oubliés, ce qui permettait de rejouer en se reconnectant
     rainTriesUsed: state.rainTriesUsed,
     chestOpenedIndex: state.chestOpenedIndex,
-    chestRewards: state.chestRewards
+    chestRewards: state.chestRewards,
+    // Nouveautés 2.0
+    packs: Object.assign({}, state.packs),
+    shinyPackWeek: state.shinyPackWeek,
+    teams: state.teams.map(t => ({ name: t.name, members: t.members.slice() })),
+    activeTeam: state.activeTeam,
+    battleDay: state.battleDay,
+    battlesUsed: state.battlesUsed,
+    weekKey: state.weekKey,
+    quests: state.quests.map(q => ({ id: q.id, progress: q.progress, claimed: !!q.claimed })),
+    stats: Object.assign({}, state.stats),
+    achievementsClaimed: state.achievementsClaimed.slice(),
+    profile: Object.assign({}, state.profile, { favorites: state.profile.favorites.slice() }),
+    starWeek: Object.assign({}, state.starWeek),
+    starRewardsClaimed: state.starRewardsClaimed.slice()
   };
 }
 
@@ -108,7 +122,7 @@ function renderAccountBadge() {
   const badge = document.getElementById("statAccountName");
   const statusEl = document.getElementById("accountStatusText");
   if (badge) {
-    badge.textContent = state.activeAccount ? state.activeAccount : "Invité";
+    badge.textContent = state.testProfile ? "🧪 Testeur" : (state.activeAccount ? state.activeAccount : "Invité");
   }
   if (statusEl) {
     if (state.activeAccount) {
@@ -136,6 +150,13 @@ document.getElementById("accountModal").addEventListener("click", e => {
   if (e.target.id === "accountModal") e.target.classList.remove("open");
 });
 
+// Boosters spéciaux : on garde le plus grand stock des deux (comme pour les boosters classiques)
+function mergePacksMax(a, b) {
+  const out = Object.assign({}, b || {});
+  for (const [id, n] of Object.entries(a || {})) out[id] = Math.max(Number(out[id]) || 0, Number(n) || 0);
+  return out;
+}
+
 // Charge un profil (local ou cloud) dans l'état du jeu en fusionnant avec ce que l'invité avait déjà
 function loadProfileIntoState(profile, displayPseudo) {
   const clean = sanitizeState(profile || {});
@@ -146,7 +167,8 @@ function loadProfileIntoState(profile, displayPseudo) {
     activeAccount: displayPseudo,
     boosters: Math.max(Number(guest.boosters) || 0, clean.boosters),
     coins: Math.max(Number(guest.coins) || 0, clean.coins),
-    collection: mergedCol
+    collection: mergedCol,
+    packs: mergePacksMax(guest.packs, clean.packs)
   }));
   next.adminUnlocked = !!guest.adminUnlocked;
   ensureDailyMinigameReset(next);
@@ -161,6 +183,10 @@ function loadProfileIntoState(profile, displayPseudo) {
 
 document.getElementById("loginOrRegisterBtn").addEventListener("click", async () => {
   if (loginBusy) return;
+  if (state.testProfile) {
+    showToast("Quitte d'abord le profil de test (bouton 🧪 Démo).");
+    return;
+  }
   const wait = loginLimiter.secondsLeft();
   if (wait > 0) {
     showToast(`Trop d'essais. Réessayez dans ${wait} s.`);

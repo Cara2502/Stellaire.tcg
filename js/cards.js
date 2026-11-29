@@ -13,13 +13,33 @@ function addCardToCollection(dexId, isShiny) {
   updateMissionProgress("m-2", totalDiscovered, true);
   updateMissionProgress("m-5", totalDiscovered, true);
   updateMissionProgress("m-8", shinyDiscovered, true);
+  if (isNew) updateMissionProgress("w-4", 1, false);
   return isNew;
 }
 
+// Missions du jour ("m-…") et quêtes de la semaine ("w-…")
 function updateMissionProgress(missionId, amount, absolute = false) {
-  const m = state.missions.find(item => item.id === missionId);
+  if (missionId.indexOf("w-") === 0) ensureWeeklyReset(state);
+  const list = missionId.indexOf("w-") === 0 ? state.quests : state.missions;
+  const m = list.find(item => item.id === missionId);
   if (!m) return;
-  m.progress = absolute ? Math.max(m.progress, amount) : Math.min(m.target, m.progress + amount);
+  m.progress = absolute ? Math.min(m.target, Math.max(m.progress, amount)) : Math.min(m.target, m.progress + amount);
+}
+
+// Toute dépense de pièces passe par ici (compte pour les succès)
+function spendCoins(amount) {
+  if (state.coins < amount) return false;
+  state.coins -= amount;
+  state.stats.coinsSpent += amount;
+  return true;
+}
+
+// Un booster ouvert (standard ou spécial) : missions, quêtes et succès
+function countBoosterOpened() {
+  state.stats.boostersOpened += 1;
+  updateMissionProgress("m-1", 1, false);
+  updateMissionProgress("m-4", 1, false);
+  updateMissionProgress("w-2", 1, false);
 }
 
 function rollStandardCard() {
@@ -152,7 +172,7 @@ function buildCardElement(cardObj, options = {}) {
   }
   card.appendChild(bottom);
 
-  card.addEventListener("click", () => openCardModal(cardObj, ownedCount));
+  if (!options.noClick) card.addEventListener("click", () => openCardModal(cardObj, ownedCount));
   return card;
 }
 
@@ -221,6 +241,17 @@ function startFullscreenReveal(cards, isBigPack = false) {
   });
 }
 
+// Révélation au choix du joueur : chaque carte arrive face cachée,
+// un appui la retourne, un deuxième passe à la suivante.
+// Le bouton « Tout révéler » (en haut) saute directement au récapitulatif.
+let revealFlipped = false;
+
+function getRevealTier(item) {
+  if (item.rarity === "Mythique" || item.rarity === "Shiny Stellaire") return "mythic";
+  if (item.rarity === "Légendaire" || item.rarity === "Shiny UR") return "legendary";
+  return "";
+}
+
 function showNextRevealCard() {
   clearTimeout(revealTimer);
   const stage = document.getElementById("revealStageCenter");
@@ -232,40 +263,66 @@ function showNextRevealCard() {
   }
 
   const item = revealQueue[revealIndex];
+  const tier = getRevealTier(item);
+  revealFlipped = false;
   counter.textContent = `Carte ${revealIndex + 1} / ${revealQueue.length}`;
   stage.innerHTML = "";
 
+  // Dos de carte : une lueur dorée / rose annonce une très grosse carte
   const shell = document.createElement("div");
   shell.className = "reveal-card-shell";
-  if (item.rarity === "Mythique" || item.rarity === "Shiny Stellaire") {
-    shell.classList.add("tier-mythic");
-  } else if (item.rarity === "Légendaire" || item.rarity === "Shiny UR") {
-    shell.classList.add("tier-legendary");
-  }
-
-  const cardEl = buildCardElement(item, { ownedCount: item.isNew ? 1 : 2, locked: false, eager: true });
-  cardEl.style.minHeight = "285px";
-  shell.appendChild(cardEl);
+  const back = document.createElement("div");
+  back.className = "card-back" + (tier ? ` card-back-${tier}` : "") + (item.shiny ? " card-back-shiny" : "");
+  back.innerHTML = '<div class="card-back-emblem">✦</div><div class="card-back-label">Stellaire TCG</div>';
+  shell.appendChild(back);
 
   const caption = document.createElement("div");
   caption.className = "reveal-caption";
+  caption.innerHTML = '<div class="reveal-caption-sub reveal-tap-hint">Touche la carte pour la retourner</div>';
+
+  stage.appendChild(shell);
+  stage.appendChild(caption);
+}
+
+function flipCurrentRevealCard() {
+  const stage = document.getElementById("revealStageCenter");
+  const item = revealQueue[revealIndex];
+  if (!item) return;
+  const tier = getRevealTier(item);
+  revealFlipped = true;
+  stage.innerHTML = "";
+
+  const shell = document.createElement("div");
+  shell.className = "reveal-card-shell" + (tier ? ` tier-${tier}` : "");
+  const cardEl = buildCardElement(item, { ownedCount: item.isNew ? 1 : 2, locked: false, eager: true, noClick: true });
+  cardEl.style.minHeight = "285px";
+  shell.appendChild(cardEl);
+
+  const isLast = revealIndex >= revealQueue.length - 1;
+  const caption = document.createElement("div");
+  caption.className = "reveal-caption";
   caption.innerHTML = `
-    <div class="reveal-caption-title">${item.dex.name} • <span class="rar-tag">${item.rarity}</span></div>
+    <div class="reveal-caption-title">${escapeHTML(item.dex.name)} • <span class="rar-tag">${escapeHTML(item.rarity)}</span></div>
     <div class="reveal-caption-sub">${item.isNew ? "Nouvelle entrée au classeur !" : "Doublon ajouté"}</div>
+    <div class="reveal-caption-sub reveal-tap-hint">${isLast ? "Touche pour voir le récapitulatif" : "Touche pour la carte suivante"}</div>
   `;
 
   stage.appendChild(shell);
   stage.appendChild(caption);
-
-  const delay = (item.rarity === "Mythique" || item.rarity === "Shiny Stellaire")
-    ? 1650
-    : (item.rarity === "Légendaire" || item.rarity === "Shiny UR")
-      ? 1400
-      : 950;
-
-  revealIndex += 1;
-  revealTimer = setTimeout(showNextRevealCard, delay);
 }
+
+// Un appui n'importe où sur la scène : retourne la carte, puis passe à la suivante
+document.getElementById("revealOverlay").addEventListener("click", e => {
+  if (e.target.closest(".reveal-hud")) return; // boutons du haut
+  if (!revealActive || revealIndex >= revealQueue.length) return;
+  if (!document.querySelector("#revealStageCenter .reveal-card-shell")) return; // encore en chargement
+  if (!revealFlipped) {
+    flipCurrentRevealCard();
+  } else {
+    revealIndex += 1;
+    showNextRevealCard();
+  }
+});
 
 function finishRevealToSummary() {
   clearTimeout(revealTimer);
@@ -379,36 +436,67 @@ function renderBinder() {
   document.getElementById("pageIndicator").textContent = `Page ${state.binderPage + 1} / ${totalPages}`;
 }
 
+function describeReward(r) {
+  const parts = [];
+  if (r.rewardCoins) parts.push(`<span style="color:var(--accent-gold)">+${r.rewardCoins} pièces</span>`);
+  if (r.rewardBoosters) parts.push(`<span style="color:var(--accent-cyan)">+${r.rewardBoosters} booster${r.rewardBoosters > 1 ? "s" : ""}</span>`);
+  if (r.rewardShinyPack) parts.push(`<span style="color:var(--accent-violet)">+${r.rewardShinyPack} Booster Shiny</span>`);
+  return parts.join(" • ");
+}
+
+function giveReward(r) {
+  if (r.rewardCoins) state.coins += r.rewardCoins;
+  if (r.rewardBoosters) state.boosters += r.rewardBoosters;
+  if (r.rewardShinyPack) addPacks("shiny", r.rewardShinyPack);
+}
+
+// Mission prête = terminée mais pas encore récupérée (affiche un point sur l'onglet)
+function isMissionReady(m) {
+  return m.progress >= m.target && !m.claimed;
+}
+
+function buildMissionRow(m, onClaim) {
+  const done = m.progress >= m.target;
+  const ready = done && !m.claimed;
+  const pct = Math.round(Math.min(1, m.progress / m.target) * 100);
+  const row = document.createElement("div");
+  row.className = "list-row mission-row" + (ready ? " is-ready" : "") + (m.claimed ? " is-claimed" : "");
+  row.innerHTML = `
+    <div class="mission-main">
+      <strong><span class="status-dot ${ready ? "ready" : m.claimed ? "claimed" : ""}" aria-hidden="true"></span>${escapeHTML(m.label)}</strong>
+      <div class="progress-bar"><span style="width:${pct}%"></span></div>
+      <div class="panel-desc">${Math.min(m.progress, m.target)} / ${m.target} • Récompense : ${describeReward(m)}</div>
+    </div>
+    <button class="${ready ? "btn-primary" : "btn-secondary"}" ${ready ? "" : "disabled"}>${m.claimed ? "Réclamé ✓" : done ? "Récupérer" : "En cours"}</button>
+  `;
+  row.querySelector("button").addEventListener("click", () => {
+    if (!(m.progress >= m.target) || m.claimed) return;
+    m.claimed = true;
+    giveReward(m);
+    saveState();
+    renderAll();
+    onClaim(m);
+  });
+  return row;
+}
+
 function renderMissions() {
+  ensureWeeklyReset(state);
   const list = document.getElementById("missionsList");
   list.innerHTML = "";
   for (const m of state.missions) {
-    const done = m.progress >= m.target;
-    const bonusBooster = m.rewardBoosters ? ` • <span style="color:var(--accent-cyan)">+${m.rewardBoosters} booster</span>` : "";
-    const row = document.createElement("div");
-    row.className = "list-row";
-    row.innerHTML = `
-      <div>
-        <strong>${m.label}</strong>
-        <div class="panel-desc">Progression : ${Math.min(m.progress, m.target)} / ${m.target} • Récompense : <span style="color:var(--accent-gold)">+${m.rewardCoins} pièces</span>${bonusBooster}</div>
-      </div>
-      <button class="btn-secondary" ${!done || m.claimed ? "disabled" : ""}>${m.claimed ? "Réclamé" : done ? "Récupérer" : "En cours"}</button>
-    `;
-    const btn = row.querySelector("button");
-    btn.addEventListener("click", () => {
-      if (!done || m.claimed) return;
-      m.claimed = true;
-      state.coins += m.rewardCoins;
-      if (m.rewardBoosters) {
-        state.boosters += m.rewardBoosters;
-      }
-      saveState();
-      renderAll();
-      const toastBooster = m.rewardBoosters ? ` et +${m.rewardBoosters} booster` : "";
-      showToast(`+${m.rewardCoins} Pièces Stellaires${toastBooster} reçues !`);
-    });
-    list.appendChild(row);
+    list.appendChild(buildMissionRow(m, () => showToast("Récompense de mission reçue !")));
   }
+
+  const questList = document.getElementById("questsList");
+  if (questList) {
+    questList.innerHTML = "";
+    for (const q of state.quests) {
+      questList.appendChild(buildMissionRow(q, () => showToast("Récompense de quête reçue !")));
+    }
+  }
+  const resetEl = document.getElementById("questsResetText");
+  if (resetEl) resetEl.textContent = `Nouvelles quêtes dans ${getWeekEndText()}`;
 }
 
 function countDuplicates() {

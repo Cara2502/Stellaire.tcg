@@ -326,7 +326,8 @@ freshStarBtn.addEventListener("click", () => {
       updateMissionProgress("m-7", 1, false);
       saveState();
       renderAll();
-      showToast(`Étoile attrapée (${reactionMs} ms) : +${gain} pièces !`);
+      const isRecord = recordStarTime(reactionMs); // classement de rapidité (js/etoile.js)
+      showToast(`Étoile attrapée (${reactionMs} ms) : +${gain} pièces !${isRecord ? " Nouveau record de la semaine !" : ""}`);
     });
 
     arena.appendChild(target);

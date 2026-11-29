@@ -35,9 +35,18 @@ function computeCurrentPlayerStats() {
   return { pseudo, uniqueCount, totalCopies, shinyCount };
 }
 
+// Icône + titre visibles dans le classement. Les colonnes « avatar » et « titre » n'existent
+// qu'après la mise à jour Supabase (supabase/mise-a-jour-2.0.sql) : avant, on ne les envoie pas.
+let profileColumnsSupported = null;
+
+function getPublicProfileFields() {
+  if (profileColumnsSupported !== true) return {};
+  return { avatar: state.profile.avatar || null, titre: getDisplayTitle() };
+}
+
 async function syncScoreToSupabase(forceStats = null) {
   const client = getSupabaseClient();
-  if (!client) return;
+  if (!client || state.testProfile) return; // le profil de test (démo) n'écrit jamais dans la vraie base
   const stats = forceStats || computeCurrentPlayerStats();
   const pseudo = String(stats.pseudo || "").trim();
   if (!pseudo || pseudo === "Invité") return;
@@ -64,13 +73,13 @@ async function syncScoreToSupabase(forceStats = null) {
       const nextShinys = Math.max(Number(row.shinys) || 0, shinysVal);
       const { error: updErr } = await client
         .from(SUPABASE_TABLE)
-        .update({ cartes: nextCartes, shinys: nextShinys })
+        .update(Object.assign({ cartes: nextCartes, shinys: nextShinys }, getPublicProfileFields()))
         .eq("id", row.id);
       if (updErr) console.warn("Supabase update error:", updErr.message);
     } else {
       const { error: insErr } = await client
         .from(SUPABASE_TABLE)
-        .insert([{ pseudo, cartes: cartesVal, shinys: shinysVal }]);
+        .insert([Object.assign({ pseudo, cartes: cartesVal, shinys: shinysVal }, getPublicProfileFields())]);
       if (insErr) console.warn("Supabase insert error:", insErr.message);
     }
   } catch (err) {
@@ -123,7 +132,7 @@ function refreshCollectionMissions() {
 }
 
 async function cloudPushSave() {
-  if (!state.activeAccount || cloudState.busy) return;
+  if (!state.activeAccount || cloudState.busy || state.testProfile) return;
   const wait = 8000 - (Date.now() - cloudState.lastPush);
   if (wait > 0) {
     clearTimeout(cloudState.retry);
@@ -248,12 +257,21 @@ async function fetchAndRenderCloudLeaderboard() {
   if (!client || isSyncingLeaderboard) return;
   isSyncingLeaderboard = true;
   try {
-    const { data, error } = await client
+    const query = cols => client
       .from(SUPABASE_TABLE)
-      .select("id, pseudo, cartes, shinys")
+      .select(cols)
       .order("cartes", { ascending: false })
       .order("shinys", { ascending: false })
       .limit(50);
+
+    // Avec icône et titre si la base est à jour, sinon comme avant
+    let { data, error } = await query("id, pseudo, cartes, shinys, avatar, titre");
+    if (error) {
+      profileColumnsSupported = false;
+      ({ data, error } = await query("id, pseudo, cartes, shinys"));
+    } else {
+      profileColumnsSupported = true;
+    }
 
     if (!error && Array.isArray(data)) {
       cloudLeaderboardRows = data;
@@ -307,6 +325,8 @@ function renderLeaderboard() {
         uniqueCount: isYou ? Math.max(curStats.uniqueCount, Number(row.cartes) || 0) : Number(row.cartes) || 0,
         totalCopies: isYou ? curStats.totalCopies : (prev ? prev.totalCopies : 0),
         shinyCount: isYou ? Math.max(curStats.shinyCount, Number(row.shinys) || 0) : Number(row.shinys) || 0,
+        avatar: typeof row.avatar === "string" && isValidCardKey(row.avatar) ? row.avatar : null,
+        title: typeof row.titre === "string" && isKnownTitle(row.titre) ? row.titre : null,
         isYou
       });
     }
@@ -321,6 +341,8 @@ function renderLeaderboard() {
       uniqueCount: Math.max(curStats.uniqueCount, existingYou ? existingYou.uniqueCount : 0),
       totalCopies: curStats.totalCopies,
       shinyCount: Math.max(curStats.shinyCount, existingYou ? existingYou.shinyCount : 0),
+      avatar: state.profile.avatar,
+      title: getDisplayTitle(),
       isYou: true
     });
   } else {
@@ -329,6 +351,8 @@ function renderLeaderboard() {
       uniqueCount: curStats.uniqueCount,
       totalCopies: curStats.totalCopies,
       shinyCount: curStats.shinyCount,
+      avatar: state.profile.avatar,
+      title: null,
       isYou: true
     });
   }
@@ -359,11 +383,15 @@ function renderLeaderboard() {
       ? ` • <strong>${entry.totalCopies}</strong> exemplaires au total`
       : "";
     row.innerHTML = `
-      <div>
+      <div class="lb-player">
+        ${avatarHTML(entry.avatar, 38)}
+        <div>
         <strong>${medal} ${escapeHTML(entry.name)}${entry.isYou ? " <span style='color:var(--accent-cyan)'>(Vous)</span>" : ""}</strong>
+        ${entry.title ? `<div class="lb-title">${escapeHTML(entry.title)}</div>` : ""}
         <div class="panel-desc">
           <strong style="color:var(--accent-gold)">${entry.uniqueCount}</strong> cartes différentes / 2050 •
           <strong>${entry.shinyCount}</strong> Shinys${copiesText}
+        </div>
         </div>
       </div>
       <span class="pill ${idx === 0 ? "pill-gold" : "pill-cyan"}">${entry.uniqueCount} cartes</span>

@@ -29,11 +29,153 @@ function createDefaultState() {
     seqTriesUsed: 0,
     rainTriesUsed: 0,
     chestOpenedIndex: -1, // -1 = none chosen yet today; 0, 1, or 2 = chosen chest
-    chestRewards: null
+    chestRewards: null,
+
+    // ---- Nouveautés 2.0 ----
+    packs: {},                 // boosters spéciaux en stock : { "type:Feu": 2, "region:1": 1, "shiny": 1 }
+    shinyPackWeek: null,       // semaine du dernier Booster Shiny acheté (1 par semaine)
+    teams: [                   // 3 équipes de 6 Pokémon maximum (clés de cartes "25_N")
+      { name: "Équipe 1", members: [] },
+      { name: "Équipe 2", members: [] },
+      { name: "Équipe 3", members: [] }
+    ],
+    activeTeam: 0,
+    battleDay: today,          // combats de l'Arène : limités par jour
+    battlesUsed: 0,
+    weekKey: getWeekKey(),     // quêtes de la semaine (remises à zéro le lundi)
+    quests: createDefaultQuests(),
+    stats: {                   // compteurs utilisés par les succès
+      boostersOpened: 0,
+      coinsSpent: 0,
+      battlesWon: 0,
+      masterWins: 0,
+      starsCaught: 0,
+      bestStarMs: 0
+    },
+    achievementsClaimed: [],   // succès dont la récompense a été récupérée
+    profile: { avatar: null, title: null, bio: "", favorites: [] },
+    starWeek: { week: getWeekKey(), ms: 0 },  // meilleur temps Étoile Filante de la semaine
+    starRewardsClaimed: [],    // semaines où la récompense du 1er a été récupérée
+    testProfile: false         // profil de test (site de démo uniquement)
   };
 }
 
-let state = loadState();
+const MAX_TEAMS = 3;
+const TEAM_SIZE = 6;
+const MAX_BATTLES_PER_DAY = 5;
+
+// Quêtes de la semaine (remises à zéro chaque lundi)
+const QUEST_DEFS = [
+  { id: "w-1", label: "Gagner 5 combats dans l'Arène", target: 5, rewardCoins: 150, rewardBoosters: 1 },
+  { id: "w-2", label: "Ouvrir 20 boosters", target: 20, rewardCoins: 300, rewardBoosters: 0 },
+  { id: "w-3", label: "Attraper 5 étoiles filantes", target: 5, rewardCoins: 0, rewardBoosters: 1 },
+  { id: "w-4", label: "Découvrir 15 nouvelles cartes", target: 15, rewardCoins: 250, rewardBoosters: 0 },
+  { id: "w-5", label: "Battre le Maître Stellaire", target: 1, rewardCoins: 0, rewardBoosters: 0, rewardShinyPack: 1 }
+];
+
+function createDefaultQuests() {
+  return QUEST_DEFS.map(q => Object.assign({}, q, { progress: 0, claimed: false }));
+}
+
+function mergeQuests(saved) {
+  const map = new Map();
+  if (Array.isArray(saved)) {
+    for (const item of saved) if (item && typeof item.id === "string") map.set(item.id, item);
+  }
+  return createDefaultQuests().map(q => {
+    const old = map.get(q.id);
+    if (!old) return q;
+    return Object.assign(q, { progress: clampInt(old.progress, 0, q.target, 0), claimed: old.claimed === true });
+  });
+}
+
+// Nouvelle semaine : les quêtes repartent de zéro
+function ensureWeeklyReset(targetState) {
+  const week = getWeekKey();
+  if (targetState.weekKey !== week) {
+    targetState.weekKey = week;
+    targetState.quests = createDefaultQuests();
+  }
+  if (!targetState.starWeek || targetState.starWeek.week !== week) {
+    targetState.starWeek = { week, ms: 0 };
+  }
+}
+
+function ensureDailyBattleReset(targetState) {
+  const today = getTodayKey();
+  if (targetState.battleDay !== today) {
+    targetState.battleDay = today;
+    targetState.battlesUsed = 0;
+  }
+}
+
+function sanitizeCardKeyList(list, max) {
+  const out = [];
+  if (!Array.isArray(list)) return out;
+  for (const k of list) {
+    if (out.length >= max) break;
+    if (typeof k === "string" && isValidCardKey(k) && out.indexOf(k) === -1) out.push(k);
+  }
+  return out;
+}
+
+function sanitizeTeams(teams) {
+  const out = [];
+  for (let i = 0; i < MAX_TEAMS; i++) {
+    const t = Array.isArray(teams) ? teams[i] : null;
+    const name = t && typeof t.name === "string" && t.name.trim() ? t.name.trim().slice(0, 20) : `Équipe ${i + 1}`;
+    out.push({ name, members: sanitizeCardKeyList(t && t.members, TEAM_SIZE) });
+  }
+  return out;
+}
+
+function sanitizePacks(packs) {
+  const out = {};
+  if (!packs || typeof packs !== "object") return out;
+  for (const [id, n] of Object.entries(packs)) {
+    if (!isValidPackId(id)) continue;
+    const count = clampInt(n, 0, 9999, 0);
+    if (count > 0) out[id] = count;
+  }
+  return out;
+}
+
+// "shiny", "type:<Type>" ou "region:<1-9>"
+function isValidPackId(id) {
+  if (id === "shiny") return true;
+  const m = /^(type|region):(.+)$/.exec(String(id));
+  if (!m) return false;
+  if (m[1] === "type") return TYPES_FR.indexOf(m[2]) !== -1;
+  return /^[1-9]$/.test(m[2]);
+}
+
+function sanitizeStats(stats) {
+  const s = stats && typeof stats === "object" ? stats : {};
+  return {
+    boostersOpened: clampInt(s.boostersOpened, 0, 10000000, 0),
+    coinsSpent: clampInt(s.coinsSpent, 0, 1000000000, 0),
+    battlesWon: clampInt(s.battlesWon, 0, 10000000, 0),
+    masterWins: clampInt(s.masterWins, 0, 10000000, 0),
+    starsCaught: clampInt(s.starsCaught, 0, 10000000, 0),
+    bestStarMs: clampInt(s.bestStarMs, 0, 100000, 0)
+  };
+}
+
+function sanitizeProfile(profile) {
+  const p = profile && typeof profile === "object" ? profile : {};
+  return {
+    avatar: typeof p.avatar === "string" && isValidCardKey(p.avatar) ? p.avatar : null,
+    title: typeof p.title === "string" ? p.title.slice(0, 40) : null,
+    bio: typeof p.bio === "string" ? p.bio.slice(0, 120) : "",
+    favorites: sanitizeCardKeyList(p.favorites, 3)
+  };
+}
+
+function sanitizeWeekList(list) {
+  if (!Array.isArray(list)) return [];
+  return list.filter(w => typeof w === "string" && /^\d{4}-W\d{2}$/.test(w)).slice(-12);
+}
+
 
 function ensureDailyMinigameReset(targetState) {
   const today = getTodayKey();
@@ -263,6 +405,30 @@ function sanitizeState(source) {
   s.rainTriesUsed = clampInt(s.rainTriesUsed, 0, MAX_STAR_TRIES_PER_DAY, 0);
   s.chestOpenedIndex = clampInt(s.chestOpenedIndex, -1, 2, -1);
   s.chestRewards = sanitizeChestRewards(s.chestRewards);
+
+  // Nouveautés 2.0
+  s.packs = sanitizePacks(s.packs);
+  s.shinyPackWeek = typeof s.shinyPackWeek === "string" && /^\d{4}-W\d{2}$/.test(s.shinyPackWeek) ? s.shinyPackWeek : null;
+  s.teams = sanitizeTeams(s.teams);
+  s.activeTeam = clampInt(s.activeTeam, 0, MAX_TEAMS - 1, 0);
+  s.battleDay = (typeof s.battleDay === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s.battleDay)) ? s.battleDay : defaults.battleDay;
+  s.battlesUsed = clampInt(s.battlesUsed, 0, MAX_BATTLES_PER_DAY, 0);
+  s.weekKey = typeof s.weekKey === "string" && /^\d{4}-W\d{2}$/.test(s.weekKey) ? s.weekKey : defaults.weekKey;
+  s.quests = mergeQuests(source && source.quests);
+  s.stats = sanitizeStats(s.stats);
+  s.achievementsClaimed = Array.isArray(s.achievementsClaimed)
+    ? s.achievementsClaimed.filter(id => typeof id === "string" && /^a-[a-z0-9-]{1,30}$/.test(id)).slice(0, 200)
+    : [];
+  s.profile = sanitizeProfile(s.profile);
+  const sw = s.starWeek && typeof s.starWeek === "object" ? s.starWeek : {};
+  s.starWeek = {
+    week: typeof sw.week === "string" && /^\d{4}-W\d{2}$/.test(sw.week) ? sw.week : defaults.starWeek.week,
+    ms: clampInt(sw.ms, 0, 100000, 0)
+  };
+  s.starRewardsClaimed = sanitizeWeekList(s.starRewardsClaimed);
+  s.testProfile = s.testProfile === true;
+  ensureWeeklyReset(s);
+  ensureDailyBattleReset(s);
   return s;
 }
 
@@ -321,3 +487,6 @@ function showToast(msg) {
   clearTimeout(showToast._t);
   showToast._t = setTimeout(() => el.classList.remove("show"), 2500);
 }
+
+// Chargé en dernier : toutes les fonctions et constantes ci-dessus doivent exister.
+let state = loadState();

@@ -1,0 +1,250 @@
+// ============================================================
+// Stellaire TCG — Boosters spéciaux
+// Boosters par type (élément), par région, et Booster Shiny (1 par semaine).
+// ============================================================
+
+const SPECIAL_PACK_PRICE = 150;   // booster de type ou de région (10 cartes)
+const SHINY_PACK_PRICE = 800;     // Booster Shiny, 1 achat par semaine
+const SHINY_PACK_SIZE = 3;        // 3 cartes, toutes Shiny
+
+const REGIONS = [
+  { gen: 1, name: "Kanto" }, { gen: 2, name: "Johto" }, { gen: 3, name: "Hoenn" },
+  { gen: 4, name: "Sinnoh" }, { gen: 5, name: "Unys" }, { gen: 6, name: "Kalos" },
+  { gen: 7, name: "Alola" }, { gen: 8, name: "Galar" }, { gen: 9, name: "Paldea" }
+];
+
+// Couleur + emoji de chaque type (pour le visuel des boosters)
+const TYPE_STYLE = {
+  "Plante": ["#7ccf5a", "#3f9d3a", "🌿"], "Feu": ["#ffb15c", "#e8452a", "🔥"],
+  "Eau": ["#6fb6ff", "#2f6fd8", "💧"], "Électrik": ["#ffe25c", "#f0a500", "⚡"],
+  "Glace": ["#a8eef5", "#4fb8d8", "❄️"], "Combat": ["#f08a6a", "#b8321f", "🥊"],
+  "Poison": ["#c98ae8", "#8a3cb8", "☠️"], "Sol": ["#e8c878", "#b08a3a", "⛰️"],
+  "Vol": ["#b8c8ff", "#6f86e8", "🪶"], "Psy": ["#ff8ab8", "#e0407a", "🔮"],
+  "Insecte": ["#c8dc5a", "#8aa81e", "🐛"], "Roche": ["#d8c88a", "#9a8440", "🪨"],
+  "Spectre": ["#9a8ad0", "#5a4a9a", "👻"], "Dragon": ["#9a7aff", "#5a32e0", "🐉"],
+  "Ténèbres": ["#8a7a70", "#3f342c", "🌑"], "Acier": ["#c8d2dc", "#7f8c9a", "⚙️"],
+  "Fée": ["#ffc2e0", "#e07ab0", "🧚"], "Normal": ["#d8d8b8", "#9a9a70", "⭐"]
+};
+
+const RARITY_ORDER = ["Mythique", "Légendaire", "Ultra Rare", "Rare", "Peu commune", "Commune"];
+
+function getPackInfo(id) {
+  if (id === "shiny") {
+    return { name: "Booster Shiny", emoji: "✨", colors: ["#ffd6f5", "#9a63f0"], desc: `${SHINY_PACK_SIZE} cartes, toutes Shiny` };
+  }
+  const [kind, value] = id.split(":");
+  if (kind === "type") {
+    const st = TYPE_STYLE[value] || ["#ddd", "#999", "★"];
+    return { name: `Booster ${value}`, emoji: st[2], colors: [st[0], st[1]], desc: `10 cartes de type ${value}` };
+  }
+  const region = REGIONS.find(r => String(r.gen) === value) || REGIONS[0];
+  const hue = (region.gen * 40) % 360;
+  return {
+    name: `Booster ${region.name}`, emoji: "🗺️",
+    colors: [`hsl(${hue}, 85%, 72%)`, `hsl(${(hue + 40) % 360}, 70%, 48%)`],
+    desc: `10 Pokémon de ${region.name}`
+  };
+}
+
+function packVisualStyle(info) {
+  return `background: radial-gradient(circle at 25% 25%, rgba(255,255,255,0.55), transparent 55%), linear-gradient(135deg, ${info.colors[0]}, ${info.colors[1]});`;
+}
+
+function addPacks(id, n) {
+  if (!isValidPackId(id)) return;
+  state.packs[id] = (state.packs[id] || 0) + n;
+}
+
+// ---- Tirages ----
+const packPoolCache = new Map();
+
+function getPackPool(id) {
+  if (packPoolCache.has(id)) return packPoolCache.get(id);
+  const [kind, value] = id.split(":");
+  const pool = kind === "type"
+    ? DEX.filter(d => d.type1 === value || d.type2 === value)
+    : DEX.filter(d => String(d.gen) === value);
+  packPoolCache.set(id, pool);
+  return pool;
+}
+
+function pickRandom(list) {
+  return list[Math.floor(Math.random() * list.length)];
+}
+
+// Même chances qu'un booster standard, mais uniquement parmi les Pokémon du booster.
+// Si une rareté n'existe pas dans ce type / cette région, on prend la rareté juste en dessous.
+function rollPoolCard(pool) {
+  if (Math.random() < 0.015) {
+    return rollShinyFromPool(pool, false);
+  }
+  const tierRoll = Math.random();
+  let desired = "Commune";
+  if (tierRoll < 0.012) desired = "Mythique";
+  else if (tierRoll < 0.042) desired = "Légendaire";
+  else if (tierRoll < 0.11) desired = "Ultra Rare";
+  else if (tierRoll < 0.24) desired = "Rare";
+  else if (tierRoll < 0.52) desired = "Peu commune";
+
+  const start = RARITY_ORDER.indexOf(desired);
+  const order = RARITY_ORDER.slice(start).concat(RARITY_ORDER.slice(0, start).reverse());
+  for (const rarity of order) {
+    const candidates = pool.filter(d => d.normalRarity === rarity);
+    if (candidates.length) {
+      const chosen = pickRandom(candidates);
+      return { dex: chosen, shiny: false, rarity: chosen.normalRarity };
+    }
+  }
+  const chosen = pickRandom(pool) || DEX[0];
+  return { dex: chosen, shiny: false, rarity: chosen.normalRarity };
+}
+
+const SHINY_TIERS = ["Shiny Stellaire", "Shiny UR", "Shiny SR", "Shiny R"];
+
+function rollShinyFromPool(pool, atLeastSR) {
+  const tierRoll = Math.random();
+  let target = "Shiny R";
+  if (tierRoll < SHINY_TIER_ODDS.stellaire) target = "Shiny Stellaire";
+  else if (tierRoll < SHINY_TIER_ODDS.stellaire + SHINY_TIER_ODDS.ur) target = "Shiny UR";
+  else if (tierRoll < SHINY_TIER_ODDS.stellaire + SHINY_TIER_ODDS.ur + SHINY_TIER_ODDS.sr) target = "Shiny SR";
+  if (atLeastSR && target === "Shiny R") target = "Shiny SR";
+
+  const start = SHINY_TIERS.indexOf(target);
+  const order = SHINY_TIERS.slice(start).concat(SHINY_TIERS.slice(0, start).reverse());
+  for (const tier of order) {
+    const candidates = pool.filter(d => getShinyRarity(d) === tier);
+    if (candidates.length) {
+      const chosen = pickRandom(candidates);
+      return { dex: chosen, shiny: true, rarity: tier };
+    }
+  }
+  const chosen = pickRandom(pool) || DEX[0];
+  return { dex: chosen, shiny: true, rarity: getShinyRarity(chosen) };
+}
+
+function rollPackCards(id) {
+  if (id === "shiny") {
+    const cards = [];
+    for (let i = 0; i < SHINY_PACK_SIZE; i++) {
+      cards.push(rollShinyFromPool(DEX, i === SHINY_PACK_SIZE - 1)); // la dernière : Shiny SR ou mieux
+    }
+    return cards;
+  }
+  const pool = getPackPool(id);
+  const cards = [];
+  for (let i = 0; i < 10; i++) cards.push(rollPoolCard(pool));
+  return cards;
+}
+
+function openSpecialPack(id) {
+  if (revealActive) return;
+  if (!isValidPackId(id) || !(state.packs[id] > 0)) return;
+  state.packs[id] -= 1;
+  if (state.packs[id] <= 0) delete state.packs[id];
+  countBoosterOpened();
+  startFullscreenReveal(rollPackCards(id), false);
+}
+
+// ---- Affichage : stock (onglet Boosters) ----
+function renderPackInventory() {
+  const wrap = document.getElementById("packInventoryWrap");
+  const grid = document.getElementById("packInventoryGrid");
+  if (!wrap || !grid) return;
+  const ids = Object.keys(state.packs).filter(id => state.packs[id] > 0)
+    .sort((a, b) => (a === "shiny" ? -1 : b === "shiny" ? 1 : a.localeCompare(b)));
+  grid.innerHTML = "";
+  if (!ids.length) {
+    grid.innerHTML = '<p class="panel-desc">Aucun booster spécial pour l\'instant. Tu peux en acheter dans la <strong>Boutique</strong> ou en gagner dans l\'<strong>Arène</strong> et les <strong>quêtes</strong>.</p>';
+    return;
+  }
+  for (const id of ids) {
+    const info = getPackInfo(id);
+    const item = document.createElement("div");
+    item.className = "mini-pack";
+    item.innerHTML = `
+      <div class="mini-pack-visual" style="${packVisualStyle(info)}"><span>${info.emoji}</span></div>
+      <div class="mini-pack-body">
+        <strong>${escapeHTML(info.name)}</strong>
+        <div class="panel-desc">${escapeHTML(info.desc)} • ×${state.packs[id]}</div>
+      </div>
+      <button class="btn-primary" type="button">Ouvrir</button>
+    `;
+    item.querySelector("button").addEventListener("click", () => openSpecialPack(id));
+    grid.appendChild(item);
+  }
+}
+
+// ---- Affichage : boutique ----
+function renderShopPacks() {
+  const typeSel = document.getElementById("typePackSelect");
+  const regionSel = document.getElementById("regionPackSelect");
+  if (typeSel && !typeSel.options.length) {
+    for (const t of TYPES_FR.slice().sort((a, b) => a.localeCompare(b))) {
+      typeSel.add(new Option(`${TYPE_STYLE[t][2]} ${t}`, t));
+    }
+    typeSel.value = "Feu";
+  }
+  if (regionSel && !regionSel.options.length) {
+    for (const r of REGIONS) regionSel.add(new Option(`${r.name} (Gen ${r.gen})`, String(r.gen)));
+  }
+  updateShopPackVisuals();
+
+  const canAfford = state.coins >= SPECIAL_PACK_PRICE;
+  document.getElementById("buyTypePackBtn").disabled = !canAfford;
+  document.getElementById("buyRegionPackBtn").disabled = !canAfford;
+
+  const week = getWeekKey();
+  const boughtThisWeek = state.shinyPackWeek === week;
+  const shinyBtn = document.getElementById("buyShinyPackBtn");
+  const shinyStatus = document.getElementById("shinyPackStatus");
+  shinyBtn.disabled = boughtThisWeek || state.coins < SHINY_PACK_PRICE;
+  shinyStatus.textContent = boughtThisWeek
+    ? `Déjà acheté • revient dans ${getWeekEndText()}`
+    : "1 disponible cette semaine";
+  shinyStatus.className = "pill " + (boughtThisWeek ? "pill-red" : "pill-green");
+}
+
+function updateShopPackVisuals() {
+  const typeSel = document.getElementById("typePackSelect");
+  const regionSel = document.getElementById("regionPackSelect");
+  if (typeSel && typeSel.value) {
+    const info = getPackInfo(`type:${typeSel.value}`);
+    const v = document.getElementById("typePackVisual");
+    v.setAttribute("style", packVisualStyle(info));
+    document.getElementById("typePackName").textContent = `${info.emoji} ${info.name}`;
+  }
+  if (regionSel && regionSel.value) {
+    const info = getPackInfo(`region:${regionSel.value}`);
+    const v = document.getElementById("regionPackVisual");
+    v.setAttribute("style", packVisualStyle(info));
+    document.getElementById("regionPackName").textContent = info.name;
+  }
+}
+
+function buySpecialPack(id) {
+  if (!isValidPackId(id)) return;
+  const price = id === "shiny" ? SHINY_PACK_PRICE : SPECIAL_PACK_PRICE;
+  if (id === "shiny" && state.shinyPackWeek === getWeekKey()) {
+    showToast("Tu as déjà acheté ton Booster Shiny cette semaine !");
+    return;
+  }
+  if (!spendCoins(price)) {
+    showToast("Pas assez de pièces.");
+    return;
+  }
+  if (id === "shiny") state.shinyPackWeek = getWeekKey();
+  addPacks(id, 1);
+  saveState();
+  renderAll();
+  showToast(`${getPackInfo(id).name} ajouté ! Ouvre-le depuis l'onglet Boosters.`);
+}
+
+document.getElementById("typePackSelect").addEventListener("change", updateShopPackVisuals);
+document.getElementById("regionPackSelect").addEventListener("change", updateShopPackVisuals);
+document.getElementById("buyTypePackBtn").addEventListener("click", () => {
+  buySpecialPack(`type:${document.getElementById("typePackSelect").value}`);
+});
+document.getElementById("buyRegionPackBtn").addEventListener("click", () => {
+  buySpecialPack(`region:${document.getElementById("regionPackSelect").value}`);
+});
+document.getElementById("buyShinyPackBtn").addEventListener("click", () => buySpecialPack("shiny"));

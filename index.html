@@ -6,8 +6,12 @@
   <!-- Sécurité : seules les sources nécessaires sont autorisées (si vous changez de projet Supabase, mettez à jour connect-src) -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://raw.githubusercontent.com; connect-src 'self' https://fswqpmseixnhsncgvkhx.supabase.co wss://fswqpmseixnhsncgvkhx.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
-  <title>Stellaire TCG — Classeur 4×5</title>
+  <title>Stellaire TCG</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
   <link rel="stylesheet" href="css/style.css" />
+  <!-- Statistiques de visites Vercel (activer « Analytics » dans le projet Vercel) -->
+  <script defer src="/_vercel/insights/script.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 </head>
 <body>
@@ -24,7 +28,7 @@
         <div class="pill pill-cyan">Boosters : <span id="statBoosters">3</span></div>
         <div class="pill pill-gold">Pièces : <span id="statCoins">250</span></div>
         <div class="pill">Cartes : <span id="statOwned">0</span> / 2050</div>
-        <button class="pill pill-cyan" id="openAccountModalBtn" type="button">Compte : <strong id="statAccountName">Invité</strong></button>
+        <button class="pill pill-cyan account-pill" id="openAccountModalBtn" type="button"><span id="headerAvatar"></span>Compte : <strong id="statAccountName">Invité</strong></button>
       </div>
     </div>
   </header>
@@ -37,6 +41,9 @@
       <button class="nav-btn" data-tab="leaderboard">Classement</button>
       <button class="nav-btn" data-tab="missions">Missions</button>
       <button class="nav-btn" data-tab="minigames">Mini-Jeux</button>
+      <button class="nav-btn" data-tab="battles">Combats</button>
+      <button class="nav-btn" data-tab="profile">Profil</button>
+      <button class="nav-btn" id="statsTabBtn" data-tab="stats" style="display:none;">📊 Stats</button>
       <button class="nav-btn" id="adminTabBtn" data-tab="admin" style="display:none;">Admin</button>
     </div>
   </nav>
@@ -59,6 +66,16 @@
           </div>
           <button class="btn-primary btn-big" id="openBoosterBtn">Ouvrir un booster</button>
         </div>
+      </div>
+
+      <div class="panel" id="packInventoryWrap" style="margin-top:14px;">
+        <div class="panel-header">
+          <div>
+            <h3 class="panel-title">Mes boosters spéciaux</h3>
+            <p class="panel-desc">Boosters de type, de région et Booster Shiny.</p>
+          </div>
+        </div>
+        <div class="mini-pack-list" id="packInventoryGrid"></div>
       </div>
 
       <div class="panel" id="lastPackSummaryWrap" style="display:none; margin-top:14px;">
@@ -93,6 +110,44 @@
             <div class="booster-actions">
               <span class="pill pill-cyan">En stock : <strong id="shopStockBoosters">2</strong></span>
               <button class="btn-primary" id="buyBoosterBtn">Acheter • 100 pièces</button>
+            </div>
+          </div>
+
+          <div class="booster-card">
+            <div class="booster-visual" id="typePackVisual">
+              <div class="booster-tag">Booster élémentaire</div>
+              <div class="booster-name" id="typePackName">Booster de type</div>
+            </div>
+            <div class="booster-meta">10 cartes d'un seul type (Feu, Eau, Dragon…). Même chances qu'un booster standard.</div>
+            <select class="select-control" id="typePackSelect" aria-label="Type du booster"></select>
+            <div class="booster-actions">
+              <span class="pill pill-gold">150 pièces</span>
+              <button class="btn-primary" id="buyTypePackBtn">Acheter</button>
+            </div>
+          </div>
+
+          <div class="booster-card">
+            <div class="booster-visual" id="regionPackVisual">
+              <div class="booster-tag">Booster de région</div>
+              <div class="booster-name" id="regionPackName">Booster de région</div>
+            </div>
+            <div class="booster-meta">10 Pokémon d'une seule région (Kanto, Johto, Hoenn…).</div>
+            <select class="select-control" id="regionPackSelect" aria-label="Région du booster"></select>
+            <div class="booster-actions">
+              <span class="pill pill-gold">150 pièces</span>
+              <button class="btn-primary" id="buyRegionPackBtn">Acheter</button>
+            </div>
+          </div>
+
+          <div class="booster-card booster-card-shiny">
+            <div class="booster-visual shiny">
+              <div class="booster-tag">1 par semaine</div>
+              <div class="booster-name">✨ Booster Shiny</div>
+            </div>
+            <div class="booster-meta">3 cartes, <strong>toutes Shiny</strong>, dont au moins une Shiny SR ou mieux. Limité à 1 achat par semaine (remise à zéro le lundi).</div>
+            <div class="booster-actions">
+              <span class="pill pill-green" id="shinyPackStatus">1 disponible cette semaine</span>
+              <button class="btn-primary" id="buyShinyPackBtn">Acheter • 800 pièces</button>
             </div>
           </div>
 
@@ -157,7 +212,12 @@
     </section>
     <!-- LEADERBOARD VIEW -->
     <section class="view" id="view-leaderboard">
-      <div class="panel">
+      <div class="chip-row" role="tablist" aria-label="Type de classement">
+        <button class="chip-btn active" type="button" id="lbModeCollection">🃏 Collection</button>
+        <button class="chip-btn" type="button" id="lbModeStar">⭐ Étoile filante</button>
+      </div>
+
+      <div class="panel" id="collectionBoard">
         <div class="panel-header">
           <div>
             <h2 class="panel-title">Classement des Dresseurs</h2>
@@ -167,6 +227,21 @@
         </div>
         <div class="list-stack" id="leaderboardList"></div>
       </div>
+
+      <div class="panel" id="starBoard" style="display:none;">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">⭐ Classement Étoile filante</h2>
+            <p class="panel-desc">Les réflexes les plus rapides de la semaine (mini-jeu Étoile Filante). Le 1er à la fin de la semaine gagne <strong>1 Booster Shiny + 500 pièces</strong>.</p>
+          </div>
+          <div class="pill-stack">
+            <span class="pill pill-gold" id="starWeekEnd">Fin de la semaine</span>
+            <span class="pill pill-cyan" id="starYourBest">—</span>
+          </div>
+        </div>
+        <div class="reward-box" id="starRewardBox" style="display:none;"></div>
+        <div class="list-stack" id="starBoardList"></div>
+      </div>
     </section>
 
     <!-- MISSIONS VIEW -->
@@ -174,11 +249,22 @@
       <div class="panel">
         <div class="panel-header">
           <div>
-            <h2 class="panel-title">Missions Quotidiennes</h2>
-            <p class="panel-desc">Accomplissez vos objectifs pour gagner des Pièces Stellaires et des boosters.</p>
+            <h2 class="panel-title">Missions</h2>
+            <p class="panel-desc">Accomplissez vos objectifs pour gagner des Pièces Stellaires et des boosters. Un point vert = récompense à récupérer.</p>
           </div>
         </div>
         <div class="list-stack" id="missionsList"></div>
+      </div>
+
+      <div class="panel" style="margin-top:14px;">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Quêtes de la semaine</h2>
+            <p class="panel-desc">Plus longues, mieux récompensées (boosters, Booster Shiny). Remises à zéro chaque lundi.</p>
+          </div>
+          <span class="pill pill-cyan" id="questsResetText">Nouvelles quêtes lundi</span>
+        </div>
+        <div class="list-stack" id="questsList"></div>
       </div>
     </section>
 
@@ -299,6 +385,94 @@
       </div>
     </section>
 
+    <!-- COMBATS : équipes + Arène -->
+    <section class="view" id="view-battles">
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Mes équipes</h2>
+            <p class="panel-desc">Compose jusqu'à 3 équipes de 6 Pokémon parmi tes cartes. Touche une place pour choisir un Pokémon, ✕ pour le retirer.</p>
+          </div>
+          <button class="btn-secondary" type="button" id="autoTeamBtn">Remplissage auto</button>
+        </div>
+        <div class="chip-row" id="teamTabs"></div>
+        <div class="team-name-row">
+          <input type="text" class="input-control" id="teamNameInput" maxlength="20" placeholder="Nom de l'équipe" aria-label="Nom de l'équipe" />
+          <span class="pill pill-gold" id="teamPower">Puissance : 0</span>
+        </div>
+        <div class="team-slots" id="teamSlots"></div>
+      </div>
+
+      <div class="panel" style="margin-top:14px;">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Arène</h2>
+            <p class="panel-desc">Ton équipe active affronte un dresseur : 6 duels, 1er contre 1er, 2e contre 2e… Les types comptent (Eau bat Feu, etc.). Gagne au moins 4 duels pour remporter le combat.</p>
+          </div>
+          <span class="pill pill-gold" id="battleStatus">5 / 5 combats aujourd'hui</span>
+        </div>
+        <div class="arena-list" id="arenaList"></div>
+      </div>
+    </section>
+
+    <!-- PROFIL + SUCCÈS -->
+    <section class="view" id="view-profile">
+      <div class="panel">
+        <div class="profile-head">
+          <button class="avatar-btn" type="button" id="profileAvatarBtn" aria-label="Changer d'icône de profil">
+            <span id="profileAvatar"></span>
+            <span class="avatar-edit">Changer</span>
+          </button>
+          <div class="profile-id">
+            <h2 class="panel-title" id="profileName">Invité</h2>
+            <div class="profile-title" id="profileTitleText">Dresseur</div>
+          </div>
+        </div>
+
+        <div class="profile-fields">
+          <label class="field">
+            <span>Titre affiché</span>
+            <select class="select-control" id="profileTitleSelect"></select>
+          </label>
+          <label class="field">
+            <span>Bio <em id="profileBioCount"></em></span>
+            <textarea class="input-control" id="profileBio" maxlength="120" rows="2" placeholder="Quelques mots sur toi…"></textarea>
+          </label>
+        </div>
+
+        <h3 class="panel-subtitle">Pokémon favoris</h3>
+        <div class="team-slots fav-slots" id="favoritesRow"></div>
+
+        <h3 class="panel-subtitle">Statistiques</h3>
+        <div class="stats-grid" id="profileStats"></div>
+      </div>
+
+      <div class="panel" style="margin-top:14px;">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">🏆 Succès</h2>
+            <p class="panel-desc">Chaque succès donne une récompense et débloque un titre pour ton profil.</p>
+          </div>
+          <span class="pill pill-gold" id="achievementsCount">0 / 0</span>
+        </div>
+        <div class="list-stack" id="achievementsList"></div>
+      </div>
+    </section>
+
+    <!-- STATS (admins uniquement) -->
+    <section class="view" id="view-stats">
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">📊 Statistiques du site</h2>
+            <p class="panel-desc">Visible uniquement par les admins.</p>
+          </div>
+          <button class="btn-secondary" type="button" id="refreshStatsBtn">Actualiser</button>
+        </div>
+        <div id="adminStatsBox"></div>
+      </div>
+    </section>
+
     <!-- ADMIN VIEW (accès protégé par code, depuis le pied de page) -->
     <section class="view" id="view-admin">
       <div class="panel">
@@ -356,17 +530,23 @@
   <footer class="site-footer">
     <div class="footer-inner">
       <div class="footer-meta">
-        <span>Domaine : <strong id="footerDomain">stellaire-tcg.wispbyte.app</strong></span>
+        <span>Domaine : <strong id="footerDomain">stellairetcg.vercel.app</strong></span>
         <span>•</span>
-        <span>Hébergeur : <strong>Wispbyte (SSL actif)</strong></span>
+        <span>Hébergeur : <strong>Vercel (SSL actif)</strong></span>
         <span>•</span>
-        <span>Version : <strong>1.9</strong></span>
+        <span>Version : <strong>2.0</strong></span>
         <span>•</span>
-        <span>Version de MAJ : <strong>1.9.0</strong></span>
+        <span>Version de MAJ : <strong>2.0.0</strong></span>
       </div>
       <div class="footer-credits">
-        Développé par <strong>Cara25</strong> et <span class="gemini-trigger" id="geminiAdminTrigger">Gemini</span>
+        Développé par <strong>Cara25</strong>, <strong>Ronflex</strong>, <strong>Claude</strong> et <span class="gemini-trigger" id="geminiAdminTrigger">Gemini</span>
       </div>
+      <p class="footer-legal">
+        Pokémon et les noms des Pokémon sont des marques de Nintendo, Creatures Inc., GAME FREAK inc. et The Pokémon Company.
+        © Nintendo / Creatures Inc. / GAME FREAK inc. / The Pokémon Company.
+        Stellaire TCG est un projet de fan <strong>non officiel et gratuit</strong>, sans lien avec ces sociétés et non approuvé par elles.
+        Illustrations des Pokémon via <a href="https://pokeapi.co" target="_blank" rel="noopener noreferrer">PokeAPI</a>.
+      </p>
     </div>
   </footer>
 
@@ -375,7 +555,7 @@
     <div class="reveal-hud">
       <div class="reveal-counter" id="revealCounter">Carte 1 / 10</div>
       <div style="display:flex; gap:8px;">
-        <button class="btn-secondary" id="skipToSummaryBtn">Tout révéler</button>
+        <button class="btn-secondary" id="skipToSummaryBtn">Tout révéler ⏭</button>
         <button class="btn-secondary" id="closeRevealBtn">Fermer</button>
       </div>
     </div>
@@ -452,7 +632,33 @@
     <div class="maint-emoji">🛠️</div>
     <h2>Maintenance en cours</h2>
     <p id="maintMessageText">Le site est en maintenance. On revient très vite !</p>
-    <div class="maint-credit">Développé par <strong>Cara25</strong> et <span class="gemini-trigger" id="geminiAdminTrigger2">Gemini</span></div>
+    <div class="maint-credit">Développé par <strong>Cara25</strong>, <strong>Ronflex</strong>, <strong>Claude</strong> et <span class="gemini-trigger" id="geminiAdminTrigger2">Gemini</span></div>
+  </div>
+
+  <!-- CHOIX D'UNE CARTE (équipes, favoris, icône de profil) -->
+  <div class="modal-backdrop" id="pickerModal">
+    <div class="modal-box picker-box">
+      <div class="modal-head">
+        <strong id="pickerTitle">Choisis une carte</strong>
+        <button class="btn-secondary" type="button" id="closePickerBtn">Fermer</button>
+      </div>
+      <input type="search" class="input-control" id="pickerSearch" placeholder="Rechercher (nom, numéro, type…)" style="max-width:none;" />
+      <p class="panel-desc" id="pickerInfo" style="margin:8px 0;"></p>
+      <div class="picker-grid" id="pickerGrid"></div>
+    </div>
+  </div>
+
+  <!-- COMBAT DE L'ARÈNE -->
+  <div class="modal-backdrop" id="battleModal">
+    <div class="modal-box battle-box">
+      <div class="modal-head">
+        <strong id="battleTitle">Combat</strong>
+        <span class="pill pill-gold">Duels gagnés : <strong id="battleScore">0 / 0</strong></span>
+      </div>
+      <div class="duel-list" id="battleDuels"></div>
+      <div class="battle-outcome" id="battleOutcome"></div>
+      <button class="btn-primary" type="button" id="closeBattleBtn" style="width:100%; margin-top:12px;">Continuer</button>
+    </div>
   </div>
 
   <div class="toast" id="toast"></div>
@@ -468,6 +674,13 @@
   <script src="js/admin.js"></script>
   <script src="js/accounts.js"></script>
   <script src="js/cloud.js"></script>
+  <script src="js/packs.js"></script>
+  <script src="js/battles.js"></script>
+  <script src="js/achievements.js"></script>
+  <script src="js/profile.js"></script>
+  <script src="js/etoile.js"></script>
+  <script src="js/stats.js"></script>
+  <script src="js/demo.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

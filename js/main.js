@@ -34,6 +34,18 @@ if (!state.activeAccount && !welcomeSeen()) {
 }
 pollMaintenance();
 fetchAndRenderCloudLeaderboard();
+fetchStarBoard();   // pour savoir si une récompense « champion de la semaine » attend
+countVisit();
+
+// Image de secours : si une illustration n'existe pas (certains Shinys), on prend le petit sprite
+document.addEventListener("error", e => {
+  const img = e.target;
+  if (!img || img.tagName !== "IMG" || img.dataset.fb) return;
+  const m = /\/(\d+)\.png$/.exec(img.src || "");
+  if (!m || img.src.indexOf("official-artwork") === -1) return;
+  img.dataset.fb = "1";
+  img.src = getFallbackSprite(m[1]);
+}, true);
 
 // Réinitialisation horaire : vérifiée chaque seconde + au retour sur la page (iOS met les timers en pause)
 function hourlyTick() {
