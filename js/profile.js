@@ -95,6 +95,7 @@ function renderProfile() {
     .join("");
 
   renderDiscordBox();
+  renderInstallPanel();
   renderAchievements();
 }
 

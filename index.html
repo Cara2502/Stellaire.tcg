@@ -9,6 +9,13 @@
   <title>Stellaire TCG</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <!-- Appli installable (PWA) -->
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" content="#e8352a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Stellaire" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <link rel="stylesheet" href="css/style.css" />
   <!-- Statistiques de visites Vercel (activer « Analytics » dans le projet Vercel) -->
   <script defer src="/_vercel/insights/script.js"></script>
@@ -454,6 +461,16 @@
         <div class="stats-grid" id="profileStats"></div>
       </div>
 
+      <div class="panel" id="installPanel" style="margin-top:14px; display:none;">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">📲 Installer l'appli</h2>
+            <p class="panel-desc" id="installText">Ajoute Stellaire sur ton écran d'accueil : il s'ouvrira en plein écran, comme une vraie appli.</p>
+          </div>
+          <button class="btn-primary" type="button" id="installAppBtn">Installer</button>
+        </div>
+      </div>
+
       <div class="panel" style="margin-top:14px;">
         <div class="panel-header">
           <div>
@@ -722,6 +739,7 @@
   <script src="js/etoile.js"></script>
   <script src="js/discord.js"></script>
   <script src="js/demo.js"></script>
+  <script src="js/pwa.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>
