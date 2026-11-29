@@ -1894,3 +1894,76 @@ textarea.input-control {
 .odds-box strong {
   color: var(--text-main);
 }
+
+/* ---------- Admin : mot de passe oublié ---------- */
+.admin-reset-form {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+@media (min-width: 720px) {
+  .admin-reset-form { grid-template-columns: 1fr 1fr auto; }
+}
+
+.admin-reset-form .input-control {
+  max-width: none;
+  width: 100%;
+}
+
+/* ---------- Discord : sécurité du compte ---------- */
+.btn-discord {
+  background: #5865f2;
+  color: #ffffff;
+  font-weight: 900;
+  font-size: 14px;
+  padding: 11px 18px;
+  border-radius: 14px;
+  box-shadow: 0 4px 0 #3c45a5;
+}
+
+.btn-discord:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #3c45a5;
+}
+
+.discord-box {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.discord-status {
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.discord-status.ok {
+  background: #dcf8ea;
+  border: 2px solid #62cf9c;
+  color: #0b6c47;
+}
+
+.discord-status.warn {
+  background: #fff3bf;
+  border: 2px solid #f2c200;
+  color: #7a4d00;
+}
+
+.forgot-box {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 2px dashed var(--border);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+#recoverModal {
+  z-index: 96;
+}

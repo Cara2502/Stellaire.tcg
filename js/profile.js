@@ -94,6 +94,7 @@ function renderProfile() {
     .map(([label, value]) => `<div class="stat-tile"><strong>${escapeHTML(String(value))}</strong><span>${escapeHTML(label)}</span></div>`)
     .join("");
 
+  renderDiscordBox();
   renderAchievements();
 }
 

@@ -53,7 +53,7 @@ function createDefaultState() {
       bestStarMs: 0
     },
     achievementsClaimed: [],   // succès dont la récompense a été récupérée
-    profile: { avatar: null, title: null, bio: "", favorites: [] },
+    profile: { avatar: null, title: null, bio: "", favorites: [], discordLinked: false },
     starWeek: { week: getWeekKey(), ms: 0 },  // meilleur temps Étoile Filante de la semaine
     starRewardsClaimed: [],    // semaines où la récompense du 1er a été récupérée
     testProfile: false         // profil de test (site de démo uniquement)
@@ -167,7 +167,8 @@ function sanitizeProfile(profile) {
     avatar: typeof p.avatar === "string" && isValidCardKey(p.avatar) ? p.avatar : null,
     title: typeof p.title === "string" ? p.title.slice(0, 40) : null,
     bio: typeof p.bio === "string" ? p.bio.slice(0, 120) : "",
-    favorites: sanitizeCardKeyList(p.favorites, 3)
+    favorites: sanitizeCardKeyList(p.favorites, 3),
+    discordLinked: p.discordLinked === true   // compte Discord lié (pour la récupération)
   };
 }
 

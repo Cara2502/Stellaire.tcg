@@ -14,7 +14,10 @@ let isSyncingLeaderboard = false;
 function getSupabaseClient() {
   if (supabaseClient) return supabaseClient;
   if (window.supabase && typeof window.supabase.createClient === "function") {
-    supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+      // Connexion Discord : méthode « PKCE » (la plus sûre pour un site sans serveur)
+      auth: { flowType: "pkce", detectSessionInUrl: true, persistSession: true }
+    });
   }
   return supabaseClient;
 }

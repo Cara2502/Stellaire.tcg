@@ -444,6 +444,9 @@
           </label>
         </div>
 
+        <h3 class="panel-subtitle">🔒 Sécurité du compte</h3>
+        <div class="discord-box" id="discordBox"></div>
+
         <h3 class="panel-subtitle">Pokémon favoris</h3>
         <div class="team-slots fav-slots" id="favoritesRow"></div>
 
@@ -474,6 +477,20 @@
           <button class="btn-secondary" type="button" id="refreshStatsBtn">Actualiser</button>
         </div>
         <div id="adminStatsBox"></div>
+      </div>
+
+      <div class="panel" style="margin-top:14px;">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">🔑 Mot de passe oublié d'un joueur</h2>
+            <p class="panel-desc">Donne un nouveau mot de passe à un joueur (ses cartes ne changent pas). Vérifie d'abord que c'est bien lui qui demande, puis envoie-lui le mot de passe en message privé.</p>
+          </div>
+        </div>
+        <div class="admin-reset-form">
+          <input type="text" class="input-control" id="adminResetPseudo" maxlength="24" placeholder="Pseudo du joueur" autocomplete="off" />
+          <input type="text" class="input-control" id="adminResetPassword" maxlength="48" placeholder="Nouveau mot de passe (6 caractères min.)" autocomplete="off" />
+          <button class="btn-primary" type="button" id="adminResetPwdBtn">Changer le mot de passe</button>
+        </div>
       </div>
 
       <div class="panel" style="margin-top:14px;">
@@ -584,6 +601,11 @@
           <button class="btn-secondary" id="rescueCardsBtn" type="button">Récupérer cartes</button>
           <button class="btn-secondary" id="logoutAccountBtn" type="button">Déconnexion</button>
         </div>
+        <div class="forgot-box">
+          <strong>Mot de passe oublié ?</strong>
+          <p class="panel-desc">Si tu as lié ton compte Discord dans ton profil, tu peux choisir un nouveau mot de passe. Sinon, demande à Cara25 ou Ronflex.</p>
+          <button class="btn-discord" id="discordRecoverBtn" type="button">Récupérer avec Discord</button>
+        </div>
       </div>
     </div>
   </div>
@@ -619,6 +641,22 @@
     <h2>Maintenance en cours</h2>
     <p id="maintMessageText">Le site est en maintenance. On revient très vite !</p>
     <div class="maint-credit">Développé par <strong>Cara25</strong> et <strong>Ronflex</strong></div>
+  </div>
+
+  <!-- RÉCUPÉRATION DE COMPTE AVEC DISCORD -->
+  <div class="modal-backdrop" id="recoverModal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <strong>Nouveau mot de passe</strong>
+      </div>
+      <p class="panel-desc">Compte retrouvé grâce à Discord : <strong id="recoverPseudo"></strong>. Choisis un nouveau mot de passe (tes cartes ne changent pas).</p>
+      <div class="list-stack" style="margin-top:10px;">
+        <input type="password" class="input-control" id="recoverPassword" maxlength="48" placeholder="Nouveau mot de passe (6 caractères min.)" autocomplete="new-password" style="max-width:none;" />
+        <input type="password" class="input-control" id="recoverPassword2" maxlength="48" placeholder="Répète le mot de passe" autocomplete="new-password" style="max-width:none;" />
+        <button class="btn-primary" type="button" id="recoverSubmitBtn">Valider</button>
+        <button class="btn-secondary" type="button" id="recoverCancelBtn">Annuler</button>
+      </div>
+    </div>
   </div>
 
   <!-- CHOIX D'UNE CARTE (équipes, favoris, icône de profil) -->
@@ -666,6 +704,7 @@
   <script src="js/profile.js"></script>
   <script src="js/etoile.js"></script>
   <script src="js/stats.js"></script>
+  <script src="js/discord.js"></script>
   <script src="js/demo.js"></script>
   <script src="js/main.js"></script>
 </body>

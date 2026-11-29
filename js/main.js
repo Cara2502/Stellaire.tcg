@@ -37,6 +37,7 @@ fetchAndRenderCloudLeaderboard();
 fetchStarBoard();   // pour savoir si une récompense « champion de la semaine » attend
 countVisit();
 renderOddsList();
+handleDiscordReturn(); // retour de la page Discord (lier / récupérer un compte)
 verifyAdmin();      // affiche l'onglet Admin si Supabase confirme le compte admin
 
 // Image de secours : si une illustration n'existe pas (certains Shinys), on prend le petit sprite

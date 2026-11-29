@@ -83,6 +83,46 @@ document.getElementById("adminResetBtn").addEventListener("click", () => {
   showToast("Sauvegarde de l'appareil réinitialisée.");
 });
 
+// ---- Nouveau mot de passe pour un joueur qui a oublié le sien ----
+// Le nouveau mot de passe est transformé en empreinte ICI, dans le navigateur de l'admin :
+// il n'est jamais envoyé ni enregistré en clair.
+document.getElementById("adminResetPwdBtn").addEventListener("click", async () => {
+  if (!state.adminUnlocked) return;
+  const pseudoEl = document.getElementById("adminResetPseudo");
+  const pwEl = document.getElementById("adminResetPassword");
+  const cible = (pseudoEl.value || "").trim();
+  const pw = pwEl.value || "";
+  if (cible.length < 2) { showToast("Entre le pseudo du joueur."); return; }
+  if (pw.length < 6) { showToast("Le mot de passe doit faire au moins 6 caractères."); return; }
+
+  const key = state.activeAccount.toLowerCase();
+  const rec = loadAccountsVault()[key];
+  const client = getSupabaseClient();
+  if (!client || !rec || !rec.cloudHash || !CAN_STRONG_HASH) {
+    showToast("Reconnecte-toi avec ton mot de passe d'abord.");
+    return;
+  }
+  const btn = document.getElementById("adminResetPwdBtn");
+  btn.disabled = true;
+  try {
+    const newHash = await cloudDeriveHash(cible, pw);
+    const { data, error } = await client.rpc("admin_reinitialiser_mdp", {
+      p_key: key, p_hash: rec.cloudHash, p_cible: cible.toLowerCase(), p_nouveau_hash: newHash
+    });
+    const messages = {
+      ok: `Mot de passe de « ${cible} » changé ! Envoie-le-lui en message privé.`,
+      not_found: `Aucun compte en ligne nommé « ${cible} ».`,
+      forbidden: "Ce compte n'est pas admin.",
+      auth: "Ton propre mot de passe n'est plus valide : reconnecte-toi.",
+      invalid: "Erreur de calcul du mot de passe, réessaie."
+    };
+    showToast(error ? "Échec : la base n'est pas à jour (mise-a-jour-2.3)." : (messages[data] || "Échec inattendu."));
+    if (data === "ok") pwEl.value = "";
+  } finally {
+    btn.disabled = false;
+  }
+});
+
 // ---- Fenêtres de révélation et de carte ----
 document.getElementById("skipToSummaryBtn").addEventListener("click", finishRevealToSummary);
 document.getElementById("closeRevealBtn").addEventListener("click", finishRevealToSummary);

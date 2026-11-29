@@ -252,6 +252,30 @@ document.getElementById("loginOrRegisterBtn").addEventListener("click", async ()
         return;
       }
 
+      // Mot de passe différent de celui enregistré sur cet appareil : il a peut-être été
+      // changé (par un admin, via Discord ou sur un autre appareil). On demande au serveur.
+      if (!ok && cloudHash) {
+        const r = await cloudCall("tcg_login", { p_key: key, p_hash: cloudHash });
+        if (r.ok && r.data && r.data.status === "ok") {
+          ok = true;
+          if (CAN_STRONG_HASH) {
+            const salt = randomSaltHex();
+            account.passwordHash = await derivePasswordHash(pw, salt, PBKDF2_ITERATIONS);
+            account.salt = salt;
+            account.iter = PBKDF2_ITERATIONS;
+            account.algo = "pbkdf2";
+          }
+          // La sauvegarde en ligne fait foi ; on garde aussi les cartes présentes sur l'appareil
+          const cloudSnap = r.data.data || {};
+          const mergedCol = Object.assign({}, (account.profile && account.profile.collection) || {});
+          mergeCollectionMaps(mergedCol, cloudSnap.collection || {});
+          account.profile = Object.assign({}, cloudSnap, { collection: mergedCol });
+        } else if (r.ok && r.data && r.data.status === "locked") {
+          showToast("Trop d'essais sur ce compte. Réessayez dans quelques minutes.");
+          return;
+        }
+      }
+
       if (!ok) {
         loginLimiter.fail();
         showToast("Mot de passe incorrect pour ce pseudo.");
