@@ -113,6 +113,7 @@ async function renderAdminTab() {
 
   adminPlayers = Array.isArray(d.joueurs) ? d.joueurs : [];
   renderAdminPlayers();
+  loadTesters();
 }
 
 function renderAdminPlayers() {
@@ -154,6 +155,64 @@ function renderAdminPlayers() {
 
 document.getElementById("refreshStatsBtn").addEventListener("click", renderAdminTab);
 document.getElementById("adminPlayerSearch").addEventListener("input", renderAdminPlayers);
+
+// ---------- Testeurs du site de démo ----------
+let adminTesters = [];
+
+async function loadTesters() {
+  const cred = getActiveCloudCredentials();
+  if (!state.adminUnlocked || !cred) return;
+  const r = await cloudCall("admin_testeurs", { p_key: cred.key, p_hash: cred.hash });
+  adminTesters = r.ok && r.data && Array.isArray(r.data.testeurs) ? r.data.testeurs : [];
+  renderTesters();
+}
+
+function renderTesters() {
+  const list = document.getElementById("adminTestersList");
+  document.getElementById("adminTestersCount").textContent = `${adminTesters.length} testeur${adminTesters.length > 1 ? "s" : ""}`;
+  list.innerHTML = "";
+  if (!adminTesters.length) {
+    list.innerHTML = '<p class="panel-desc">Aucun testeur pour l\'instant : seuls les admins peuvent entrer sur la démo.</p>';
+    return;
+  }
+  for (const t of adminTesters) {
+    const pseudo = String(t.pseudo || "");
+    const row = document.createElement("div");
+    row.className = "list-row player-row";
+    row.innerHTML = `
+      <div>
+        <strong>🧪 ${escapeHTML(pseudo)}</strong>
+        <div class="panel-desc">Nommé par ${escapeHTML(String(t.ajoute_par || "?"))} • ${escapeHTML(timeAgo(t.ajoute_le))}</div>
+      </div>
+      <button class="btn-secondary" type="button">Retirer</button>
+    `;
+    row.querySelector("button").addEventListener("click", () => changeTester("admin_testeur_retirer", pseudo));
+    list.appendChild(row);
+  }
+}
+
+async function changeTester(fn, pseudo) {
+  const cred = getActiveCloudCredentials();
+  if (!state.adminUnlocked || !cred || !pseudo) return;
+  const r = await cloudCall(fn, { p_key: cred.key, p_hash: cred.hash, p_cible: pseudo.toLowerCase() });
+  const adding = fn === "admin_testeur_ajouter";
+  const messages = {
+    ok: adding ? `🧪 ${pseudo} est maintenant testeur.` : `${pseudo} n'est plus testeur.`,
+    not_found: `Aucun compte nommé « ${pseudo} » (il doit d'abord créer son compte).`,
+    denied: "Reconnecte-toi avec ton compte admin."
+  };
+  showToast(r.ok ? (messages[r.data] || "Échec inattendu.") : "Serveur injoignable, réessaie.");
+  if (r.ok && r.data === "ok") {
+    if (adding) document.getElementById("adminTesterPseudo").value = "";
+    loadTesters();
+  }
+}
+
+document.getElementById("adminTesterAddBtn").addEventListener("click", () => {
+  const pseudo = (document.getElementById("adminTesterPseudo").value || "").trim();
+  if (pseudo.length < 2) { showToast("Entre le pseudo du joueur."); return; }
+  changeTester("admin_testeur_ajouter", pseudo);
+});
 
 // ---------- Mot de passe oublié d'un joueur ----------
 // Le nouveau mot de passe est transformé en empreinte ICI, dans le navigateur de l'admin :

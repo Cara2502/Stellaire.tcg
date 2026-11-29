@@ -462,6 +462,19 @@
       </section>
 
       <section class="block">
+        <div class="block-head">
+          <h3 class="block-title">🧪 Testeurs de la démo</h3>
+          <span class="tag" id="adminTestersCount">0 testeur</span>
+        </div>
+        <p class="block-sub">Seuls ces comptes (et les admins) peuvent entrer sur le site de démo. Le joueur doit déjà avoir un compte.</p>
+        <div class="form-stack">
+          <input type="text" class="input-control" id="adminTesterPseudo" maxlength="24" placeholder="Pseudo du joueur" autocomplete="off" />
+          <button class="btn-primary btn-block" type="button" id="adminTesterAddBtn">Nommer testeur</button>
+        </div>
+        <div class="list-stack" id="adminTestersList" style="margin-top:12px;"></div>
+      </section>
+
+      <section class="block">
         <div class="block-head"><h3 class="block-title">🔑 Mot de passe oublié</h3></div>
         <p class="block-sub">Vérifie que c'est bien le joueur qui demande, puis envoie-lui le nouveau mot de passe en privé. Ses cartes ne changent pas.</p>
         <div class="form-stack">

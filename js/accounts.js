@@ -155,6 +155,7 @@ function finishLogin(key, record, profile, message) {
   renderAll();
   closeAccountModal();
   showToast(message);
+  if (DEMO_MODE) checkDemoAccess(); // site de démo : réservé aux testeurs
 }
 
 // Compte déjà présent sur cet appareil
