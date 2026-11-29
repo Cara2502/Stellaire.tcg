@@ -11,11 +11,6 @@ let supabaseClient = null;
 let cloudLeaderboardRows = [];
 let isSyncingLeaderboard = false;
 
-// Échappe % _ \ pour que le pseudo soit comparé tel quel (et ne puisse pas viser la ligne d'un autre joueur)
-function escapeLikePattern(value) {
-  return String(value).replace(/[\\%_]/g, ch => "\\" + ch);
-}
-
 function getSupabaseClient() {
   if (supabaseClient) return supabaseClient;
   if (window.supabase && typeof window.supabase.createClient === "function") {
@@ -35,53 +30,42 @@ function computeCurrentPlayerStats() {
   return { pseudo, uniqueCount, totalCopies, shinyCount };
 }
 
-// Icône + titre visibles dans le classement. Les colonnes « avatar » et « titre » n'existent
-// qu'après la mise à jour Supabase (supabase/mise-a-jour-2.0.sql) : avant, on ne les envoie pas.
+// Les colonnes « avatar » et « titre » du classement n'existent qu'après la mise à jour
+// Supabase 2.0 : on sait ainsi s'il faut les demander.
 let profileColumnsSupported = null;
 
-function getPublicProfileFields() {
-  if (profileColumnsSupported !== true) return {};
-  return { avatar: state.profile.avatar || null, titre: getDisplayTitle() };
-}
+// Envoi du score : passe par la fonction Supabase « classement_soumettre »,
+// qui vérifie le pseudo et le mot de passe du joueur (plus d'écriture directe dans le tableau).
+let lastScoreSent = "";
 
 async function syncScoreToSupabase(forceStats = null) {
   const client = getSupabaseClient();
   if (!client || state.testProfile) return; // le profil de test (démo) n'écrit jamais dans la vraie base
-  const stats = forceStats || computeCurrentPlayerStats();
-  const pseudo = String(stats.pseudo || "").trim();
-  if (!pseudo || pseudo === "Invité") return;
-  if (pseudo.indexOf("*") !== -1) return; // "*" agit comme joker côté PostgREST : on évite de cibler d'autres lignes
+  if (!state.activeAccount) return;
+  const key = state.activeAccount.toLowerCase();
+  const rec = loadAccountsVault()[key];
+  if (!rec || !rec.cloudHash) return; // compte pas encore relié à la sauvegarde en ligne
 
-  const cartesVal = Math.max(0, Number(stats.uniqueCount) || 0);
-  const shinysVal = Math.max(0, Number(stats.shinyCount) || 0);
+  const stats = forceStats || computeCurrentPlayerStats();
+  const payload = {
+    p_key: key,
+    p_hash: rec.cloudHash,
+    p_cartes: Math.max(0, Number(stats.uniqueCount) || 0),
+    p_shinys: Math.max(0, Number(stats.shinyCount) || 0),
+    p_avatar: state.profile.avatar || null,
+    p_titre: getDisplayTitle()
+  };
+  // Rien n'a changé depuis le dernier envoi réussi : on n'embête pas le serveur
+  const signature = JSON.stringify([payload.p_key, payload.p_cartes, payload.p_shinys, payload.p_avatar, payload.p_titre]);
+  if (signature === lastScoreSent) return;
 
   try {
-    const { data: existing, error: selErr } = await client
-      .from(SUPABASE_TABLE)
-      .select("id, pseudo, cartes, shinys")
-      .ilike("pseudo", escapeLikePattern(pseudo))
-      .limit(1);
-
-    if (selErr) {
-      console.warn("Supabase select error:", selErr.message);
+    const { data, error } = await client.rpc("classement_soumettre", payload);
+    if (error) {
+      console.warn("Supabase classement :", error.message);
       return;
     }
-
-    if (existing && existing.length > 0) {
-      const row = existing[0];
-      const nextCartes = Math.max(Number(row.cartes) || 0, cartesVal);
-      const nextShinys = Math.max(Number(row.shinys) || 0, shinysVal);
-      const { error: updErr } = await client
-        .from(SUPABASE_TABLE)
-        .update(Object.assign({ cartes: nextCartes, shinys: nextShinys }, getPublicProfileFields()))
-        .eq("id", row.id);
-      if (updErr) console.warn("Supabase update error:", updErr.message);
-    } else {
-      const { error: insErr } = await client
-        .from(SUPABASE_TABLE)
-        .insert([Object.assign({ pseudo, cartes: cartesVal, shinys: shinysVal }, getPublicProfileFields())]);
-      if (insErr) console.warn("Supabase insert error:", insErr.message);
-    }
+    if (data === "ok") lastScoreSent = signature;
   } catch (err) {
     console.warn("Supabase sync exception:", err);
   }
