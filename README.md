@@ -1,7 +1,16 @@
 # Stellaire TCG
 
 Site de cartes Pokémon à collectionner (projet de fan, non officiel).
-En ligne : https://stellairetcg.vercel.app
+
+- **Vrai site** : https://stellairetcg.vercel.app (branche `main`)
+- **Site de démo** : https://stellairetcg-git-demo-nouveautes-cara2502.vercel.app (branche `demo/nouveautes`)
+  avec le bouton 🧪 en bas à gauche (profil de test + outils, jamais sur le vrai site)
+
+## Comment faire une modification
+
+1. Modifier les fichiers sur la branche `demo/nouveautes`.
+2. Vercel construit le site de démo tout seul : tester avec le bouton 🧪.
+3. Quand tout est bon, fusionner `demo/nouveautes` dans `main` : le vrai site se met à jour.
 
 ## Organisation des fichiers
 
@@ -9,27 +18,33 @@ En ligne : https://stellairetcg.vercel.app
 | --- | --- |
 | `index.html` | La page (onglets, boutons, fenêtres) |
 | `css/style.css` | Tout le style du site |
-| `js/config.js` | Réglages et petites fonctions d'aide |
+| `js/config.js` | Réglages (**taux de drop**), dates, utilitaires |
 | `js/pokemon-data.js` | Noms et types des 1025 Pokémon |
 | `js/pokedex.js` | Raretés, valeur des cartes, images |
-| `js/state.js` | Sauvegarde du joueur |
+| `js/state.js` | Sauvegarde du joueur, **missions du jour** et **quêtes de la semaine** |
 | `js/cards.js` | Boosters, révélation des cartes, classeur, missions |
 | `js/packs.js` | Boosters spéciaux (type, région, Shiny) |
-| `js/battles.js` | Équipes et Arène |
-| `js/achievements.js` | Succès et titres |
-| `js/profile.js` | Profil, icône, favoris |
-| `js/etoile.js` | Classement de rapidité Étoile filante |
 | `js/minigames.js` | Mini-jeux |
-| `js/accounts.js` | Comptes joueurs |
-| `js/cloud.js` | Supabase : classement, sauvegarde en ligne, maintenance |
-| `js/stats.js` | Statistiques réservées aux admins |
-| `js/demo.js` | Outils du site de démo (jamais visibles sur le vrai site) |
-| `js/ui.js` | Onglets, compteurs, boutique |
-| `js/admin.js` | Accès créateur caché |
+| `js/battles.js` | Équipes et Arène (adversaires, puissance, types) |
+| `js/achievements.js` | Succès et titres |
+| `js/profile.js` | Profil, icône, favoris, fenêtre « choisir une carte » |
+| `js/ui.js` | Onglets, compteurs, boutique, messages |
+| `js/accounts.js` | Comptes (pseudo + mot de passe, sans e-mail) |
+| `js/cloud.js` | Supabase : sauvegarde en ligne, maintenance |
+| `js/leaderboard.js` | Classement des collections |
+| `js/etoile.js` | Classement de rapidité Étoile filante |
+| `js/discord.js` | Lier Discord / récupérer son compte |
+| `js/admin.js` | Onglet Admin (stats, joueurs, mot de passe oublié, outils) |
+| `js/demo.js` | Boîte à outils du site de démo |
 | `js/main.js` | Démarrage du site |
-| `supabase/` | Mises à jour de la base de données à coller dans le SQL Editor de Supabase |
+| `supabase/` | Mises à jour de la base (déjà appliquées, gardées comme historique) |
 
 Les fichiers `js/` sont chargés dans l'ordre écrit en bas de `index.html`.
+
+## Admins
+
+Les comptes `cara25` et `ronflex`. Pour en changer : la liste `ADMIN_PSEUDOS` dans `js/admin.js`
+**et** la fonction Supabase `est_admin` (voir `supabase/mise-a-jour-2.4-admin.sql`).
 
 Développé par Cara25 et Ronflex.
 Pokémon et les noms des Pokémon sont des marques de Nintendo, Creatures Inc., GAME FREAK inc. et The Pokémon Company.

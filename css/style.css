@@ -1967,3 +1967,114 @@ textarea.input-control {
 #recoverModal {
   z-index: 96;
 }
+
+/* ---------- Onglet Admin ---------- */
+.admin-panel {
+  margin-top: 14px;
+}
+
+.admin-search {
+  max-width: none;
+  width: 100%;
+  margin-bottom: 10px;
+}
+
+@media (min-width: 720px) {
+  .admin-maint-form { grid-template-columns: 1fr auto; }
+}
+
+.player-row .panel-desc {
+  margin-top: 2px;
+}
+
+.player-badges {
+  display: inline-flex;
+  gap: 4px;
+  margin-left: 6px;
+  vertical-align: 1px;
+}
+
+.player-badge {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 800;
+  background: #e8ecfb;
+  color: #3c45a5;
+}
+
+.player-badge.locked {
+  background: #ffe3e0;
+  color: #a3231b;
+}
+
+.player-badge.admin {
+  background: #fff3bf;
+  color: #7a4d00;
+}
+
+.icon-btn {
+  min-width: 40px;
+  padding: 8px 10px;
+}
+
+/* Écran de maintenance : connexion admin et fenêtre de compte au-dessus */
+.maint-admin-btn {
+  margin-top: 6px;
+}
+
+#accountModal {
+  z-index: 160;
+}
+
+.lb-you {
+  color: var(--accent-cyan);
+}
+
+.lb-cards {
+  color: var(--accent-gold);
+}
+
+/* ---------- Boîte à outils du site de démo ---------- */
+.demo-box {
+  max-width: 560px;
+}
+
+.demo-status {
+  margin: 10px 0 0;
+  padding: 8px 12px;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+.demo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 8px;
+}
+
+.demo-grid .btn-secondary {
+  text-align: left;
+}
+
+.demo-give {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.demo-give .input-control {
+  flex: 1;
+  min-width: 160px;
+}
+
+.demo-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 800;
+}

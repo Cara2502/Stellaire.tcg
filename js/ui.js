@@ -114,14 +114,23 @@ function openCardModal(cardObj, ownedCount) {
   modal.classList.add("open");
 }
 
-// Event Listeners
+// Petit message en bas de l'écran
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(showToast.timer);
+  showToast.timer = setTimeout(() => el.classList.remove("show"), 2500);
+}
+
+// ---------- Boutons ----------
 document.querySelectorAll(".nav-btn").forEach(btn => {
   btn.addEventListener("click", () => switchTab(btn.dataset.tab));
 });
 
 document.getElementById("openBoosterBtn").addEventListener("click", () => {
   if (revealActive) return; // évite le double-tap sur iOS
-  if (ensureHourlyBoosterReset(state)) {
+  if (ensureAllResets(state)) {
     saveState();
     renderAll();
   }
@@ -135,7 +144,7 @@ document.getElementById("openBoosterBtn").addEventListener("click", () => {
   }
   if (state.hourlyFree > 0) state.hourlyFree -= 1; else state.boosters -= 1;
   countBoosterOpened();
-  startFullscreenReveal(pull, false);
+  startFullscreenReveal(pull);
 });
 
 document.getElementById("buyBoosterBtn").addEventListener("click", () => {
@@ -143,7 +152,7 @@ document.getElementById("buyBoosterBtn").addEventListener("click", () => {
   state.boosters += 1;
   saveState();
   renderAll();
-  showToast("1 Booster ajouté à votre stock !");
+  showToast("1 Booster ajouté à ton stock !");
 });
 
 document.getElementById("sellDuplicatesBtn").addEventListener("click", () => {
@@ -184,3 +193,16 @@ document.getElementById("nextPageBtn").addEventListener("click", () => {
     renderBinder();
   });
 });
+
+// ---------- Fenêtres de révélation et de carte ----------
+document.getElementById("skipToSummaryBtn").addEventListener("click", finishRevealToSummary);
+document.getElementById("closeRevealBtn").addEventListener("click", finishRevealToSummary);
+document.getElementById("closeCardModalBtn").addEventListener("click", () => {
+  document.getElementById("cardModal").classList.remove("open");
+});
+document.getElementById("cardModal").addEventListener("click", e => {
+  if (e.target.id === "cardModal") e.target.classList.remove("open");
+});
+
+// Adresse du site affichée en bas de page
+document.getElementById("footerDomain").textContent = window.location.hostname || "stellairetcg.vercel.app";

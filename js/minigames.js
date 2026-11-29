@@ -42,7 +42,7 @@ function startSeqGame() {
   }
   saveState();
   renderMinigames();
-  showToast(`Observez bien les ${seqLength} astres...`);
+  showToast(`Observe bien les ${seqLength} astres…`);
 
   seqTarget.forEach((padIdx, step) => {
     setTimeout(() => {
@@ -54,7 +54,7 @@ function startSeqGame() {
     seqPlayingDemo = false;
     seqAcceptingInput = true;
     renderMinigames();
-    showToast(`À vous ! Répétez les ${seqLength} astres.`);
+    showToast(`À toi ! Répète les ${seqLength} astres.`);
   }, 900 + seqTarget.length * seqStepInterval + 250);
 }
 
@@ -68,8 +68,7 @@ function startSeqGame() {
     const pos = seqInput.length - 1;
     if (seqInput[pos] !== seqTarget[pos]) {
       seqAcceptingInput = false;
-      updateMissionProgress("m-3", 1, false);
-      updateMissionProgress("m-7", 1, false);
+      recordMinigamePlayed();
       saveState();
       renderAll();
       showToast("Mauvais astre ! Séquence ratée.");
@@ -78,8 +77,7 @@ function startSeqGame() {
     if (seqInput.length === seqTarget.length) {
       seqAcceptingInput = false;
       state.boosters += 1;
-      updateMissionProgress("m-3", 1, false);
-      updateMissionProgress("m-7", 1, false);
+      recordMinigamePlayed();
       saveState();
       renderAll();
       showToast("Séquence réussie ! +1 Booster gagné !");
@@ -118,8 +116,7 @@ function spawnRainStar() {
   if (rainCaught >= rainTargetCount) {
     cleanupRainArena();
     state.boosters += 1;
-    updateMissionProgress("m-3", 1, false);
-    updateMissionProgress("m-7", 1, false);
+    recordMinigamePlayed();
     saveState();
     renderAll();
     showToast(`Pluie d'Astres réussie (${rainTargetCount}/${rainTargetCount}) ! +1 Booster !`);
@@ -156,8 +153,7 @@ function spawnRainStar() {
   rainTimer = setTimeout(() => {
     if (hit || !rainActive) return;
     cleanupRainArena();
-    updateMissionProgress("m-3", 1, false);
-    updateMissionProgress("m-7", 1, false);
+    recordMinigamePlayed();
     saveState();
     renderAll();
     showToast(`Pluie d'Astres terminée (${rainCaught}/${rainTargetCount} touchées).`);
@@ -183,7 +179,7 @@ if (playRainBtn) {
   });
 }
 
-// MINI-GAMES RENDERING & ANTI-SPAM LOGIC
+// ---------- Affichage des mini-jeux ----------
 let starRoundRunning = false;
 let starTimeoutId = null;
 
@@ -199,13 +195,13 @@ function renderMinigames() {
 
   if (!starRoundRunning) {
     if (triesLeft <= 0) {
-      starHint.textContent = "Limite quotidienne atteinte (3 essais). Revenez demain !";
+      starHint.textContent = "Limite du jour atteinte (3 essais). Reviens demain !";
     } else {
-      starHint.textContent = "Appuyez sur « Lancer » puis touchez vite l'étoile dorée !";
+      starHint.textContent = "Appuie sur « Lancer » puis touche vite l'étoile dorée !";
     }
   }
 
-  // Chest game: ONLY 1 chest can be opened per day
+  // Coffre Astral : un seul coffre par jour
   const chestStatus = document.getElementById("chestGameStatus");
   const alreadyPicked = state.chestOpenedIndex >= 0 && state.chestOpenedIndex <= 2;
 
@@ -256,17 +252,15 @@ function renderMinigames() {
   if (rainBtn && !rainActive) rainBtn.disabled = rainTriesLeft <= 0;
   if (rainHint && !rainActive) {
     rainHint.textContent = rainTriesLeft <= 0
-      ? "Limite quotidienne atteinte (3 essais). Revenez demain !"
-      : "Appuyez sur « Lancer » pour démarrer la pluie d'astres.";
+      ? "Limite du jour atteinte (3 essais). Reviens demain !"
+      : "Appuie sur « Lancer » pour démarrer la pluie d'astres.";
   }
 }
 
 
-// ÉTOILE FILANTE REFLEX MINI-GAME (NO INFINITE SPAM)
+// ---------- Étoile Filante (réflexes) ----------
 const playStarBtn = document.getElementById("playStarGameBtn");
-const freshStarBtn = playStarBtn.cloneNode(true);
-playStarBtn.parentNode.replaceChild(freshStarBtn, playStarBtn);
-freshStarBtn.addEventListener("click", () => {
+playStarBtn.addEventListener("click", () => {
   ensureDailyMinigameReset(state);
   if (starRoundRunning) return;
   if (state.starTriesUsed >= MAX_STAR_TRIES_PER_DAY) {
@@ -275,7 +269,7 @@ freshStarBtn.addEventListener("click", () => {
     return;
   }
 
-  // Consume 1 daily try immediately upon launch so spamming "Lancer" is impossible
+  // L'essai est compté dès le lancement : impossible de relancer en boucle
   state.starTriesUsed += 1;
   starRoundRunning = true;
   saveState();
@@ -322,8 +316,7 @@ freshStarBtn.addEventListener("click", () => {
       const reactionMs = Date.now() - appearedAt;
       const gain = reactionMs < 600 ? 45 : reactionMs < 1000 ? 35 : 25;
       state.coins += gain;
-      updateMissionProgress("m-3", 1, false);
-      updateMissionProgress("m-7", 1, false);
+      recordMinigamePlayed();
       saveState();
       renderAll();
       const isRecord = recordStarTime(reactionMs); // classement de rapidité (js/etoile.js)
@@ -337,8 +330,7 @@ freshStarBtn.addEventListener("click", () => {
       if (caught) return;
       starRoundRunning = false;
       target.remove();
-      updateMissionProgress("m-3", 1, false);
-      updateMissionProgress("m-7", 1, false);
+      recordMinigamePlayed();
       saveState();
       renderAll();
       showToast("Trop tard ! L'étoile filante a disparu.");
@@ -346,7 +338,7 @@ freshStarBtn.addEventListener("click", () => {
   }, spawnDelay);
 });
 
-// COFFRE ASTRAL (ONLY 1 CHEST PICKABLE PER DAY)
+// ---------- Coffre Astral (un seul coffre par jour) ----------
 [0, 1, 2].forEach(chestIdx => {
   document.getElementById(`pickChest${chestIdx}Btn`).addEventListener("click", () => {
     ensureDailyMinigameReset(state);
@@ -356,13 +348,13 @@ freshStarBtn.addEventListener("click", () => {
       return;
     }
 
-    // Generate 3 distinct chest contents and lock the choice immediately
+    // Contenu des 3 coffres, tiré au moment du choix
     const pool = [
       { type: "booster", amount: 1, label: "+1 Booster" },
       { type: "coins", amount: 45, label: "+45 pièces" },
       { type: "coins", amount: 20, label: "+20 pièces" }
     ];
-    // Shuffle pool
+    // Mélange
     for (let i = pool.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [pool[i], pool[j]] = [pool[j], pool[i]];
@@ -378,8 +370,7 @@ freshStarBtn.addEventListener("click", () => {
       state.coins += won.amount;
     }
 
-    updateMissionProgress("m-3", 1, false);
-    updateMissionProgress("m-7", 1, false);
+    recordMinigamePlayed();
     saveState();
     renderAll();
     showToast(`Coffre ${chestIdx + 1} ouvert : ${won.label} !`);

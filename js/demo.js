@@ -1,82 +1,173 @@
 // ============================================================
-// Stellaire TCG — Outils du site de démo
-// N'existe que sur le site de démo (adresse de test Vercel ou en local) :
-// un profil de test avec ressources infinies pour tout essayer.
-// Le profil de test n'envoie RIEN dans Supabase (classement, sauvegarde en ligne).
+// Stellaire TCG — Boîte à outils du site de démo
+// N'existe QUE sur le site de démo (adresse de test Vercel « -git- » ou en local),
+// jamais sur le vrai site.
+//
+// Le profil de test n'envoie RIEN dans Supabase (ni classement, ni sauvegarde).
+// C'est pour ça que les outils qui modifient la partie ne marchent qu'avec lui :
+// sur un vrai compte, les triches partiraient dans la vraie base.
 // ============================================================
 
 const DEMO_BACKUP_KEY = "stellaire_tcg_demo_backup";
+const DEMO_INFINITE_KEY = "stellaire_tcg_demo_infinite";
 
-function buildTestProfile() {
+// ---------- Profil de test ----------
+function isInfiniteTestProfile() {
+  try { return state.testProfile && localStorage.getItem(DEMO_INFINITE_KEY) === "1"; } catch (e) { return false; }
+}
+
+function buildTestProfile(full) {
   const collection = {};
-  // ~70 % du Pokédex en normal et ~15 % en Shiny, avec des doublons
-  for (const d of DEX) {
-    if (Math.random() < 0.7) collection[`${d.id}_N`] = 1 + Math.floor(Math.random() * 4);
-    if (Math.random() < 0.15) collection[`${d.id}_S`] = 1 + Math.floor(Math.random() * 2);
+  const packs = {};
+  if (full) {
+    // ~70 % du Pokédex en normal et ~15 % en Shiny, avec des doublons
+    for (const d of DEX) {
+      if (Math.random() < 0.7) collection[`${d.id}_N`] = 1 + Math.floor(Math.random() * 4);
+      if (Math.random() < 0.15) collection[`${d.id}_S`] = 1 + Math.floor(Math.random() * 2);
+    }
+    packs.shiny = 10;
+    for (const t of TYPES_FR) packs[`type:${t}`] = 3;
+    for (const r of REGIONS) packs[`region:${r.gen}`] = 3;
   }
-  const packs = { shiny: 10 };
-  for (const t of TYPES_FR) packs[`type:${t}`] = 3;
-  for (const r of REGIONS) packs[`region:${r.gen}`] = 3;
   return {
-    boosters: 999,
-    coins: 999999,
+    boosters: full ? 999 : 0,
+    coins: full ? 999999 : 250,
     collection,
     packs,
-    activeAccount: null,
     testProfile: true,
-    profile: { avatar: "25_S", title: null, bio: "Profil de test du site de démo.", favorites: [] },
-    stats: { boostersOpened: 120, coinsSpent: 8000, battlesWon: 12, masterWins: 0, starsCaught: 9, bestStarMs: 0 }
+    profile: { avatar: full ? "25_S" : null, bio: "Profil de test du site de démo." },
+    stats: full ? { boostersOpened: 120, coinsSpent: 8000, battlesWon: 12, starsCaught: 9 } : {}
   };
 }
 
-function loadTestProfile() {
+function enterTestProfile(full) {
+  if (state.activeAccount) {
+    showToast("Déconnecte-toi d'abord de ton vrai compte.");
+    return;
+  }
   if (!state.testProfile) {
     try { localStorage.setItem(DEMO_BACKUP_KEY, JSON.stringify(toPersistable(state))); } catch (e) {}
   }
-  state = sanitizeState(buildTestProfile());
-  // Équipe 1 = les 6 cartes les plus puissantes
-  const owned = Object.keys(state.collection).map(cardKeyToCard).filter(Boolean);
-  owned.sort((a, b) => getCardPower(b, state.collection[b.key]) - getCardPower(a, state.collection[a.key]));
-  state.teams[0].members = owned.slice(0, TEAM_SIZE).map(c => c.key);
+  try { localStorage.setItem(DEMO_INFINITE_KEY, full ? "1" : "0"); } catch (e) {}
+  state = sanitizeState(buildTestProfile(full));
+  if (full) autoFillTeam();
   saveState();
   renderAll();
-  renderHeaderAvatar();
-  closeDemoPanel();
-  showToast("🧪 Profil de test chargé : pièces et boosters infinis !");
+  showToast(full ? "🧪 Profil de test chargé : pièces et boosters infinis !" : "🧪 Profil de test vide : comme un nouveau joueur.");
 }
 
 function leaveTestProfile() {
   if (!state.testProfile) return;
   let restored = null;
-  try {
-    const raw = localStorage.getItem(DEMO_BACKUP_KEY);
-    restored = raw ? JSON.parse(raw) : null;
-  } catch (e) {}
+  try { restored = JSON.parse(localStorage.getItem(DEMO_BACKUP_KEY) || "null"); } catch (e) {}
   state = restored ? sanitizeState(restored) : createDefaultState();
   state.testProfile = false;
-  try { localStorage.removeItem(DEMO_BACKUP_KEY); } catch (e) {}
+  try {
+    localStorage.removeItem(DEMO_BACKUP_KEY);
+    localStorage.removeItem(DEMO_INFINITE_KEY);
+  } catch (e) {}
   saveState();
   renderAll();
-  renderHeaderAvatar();
-  closeDemoPanel();
   showToast("Profil de test quitté.");
 }
 
-function resetDemoLimits() {
-  state.minigameDay = getTodayKey();
-  state.starTriesUsed = 0;
-  state.seqTriesUsed = 0;
-  state.rainTriesUsed = 0;
-  state.chestOpenedIndex = -1;
-  state.chestRewards = null;
-  state.battlesUsed = 0;
-  state.shinyPackWeek = null;
-  state.hourlyFree = HOURLY_BOOSTER_REFILL;
-  state.missions = createDefaultState().missions;
-  state.quests = createDefaultQuests();
+function autoFillTeam() {
+  const owned = Object.keys(state.collection).map(cardKeyToCard).filter(Boolean);
+  owned.sort((a, b) => getCardPower(b, state.collection[b.key]) - getCardPower(a, state.collection[a.key]));
+  state.teams[state.activeTeam].members = owned.slice(0, TEAM_SIZE).map(c => c.key);
+}
+
+// ---------- Outils ----------
+function giveCards(keys) {
+  for (const k of keys) state.collection[k] = (state.collection[k] || 0) + 1;
+}
+
+function findPokemon(query) {
+  const norm = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").trim().toLowerCase();
+  const q = norm(query).replace("#", "");
+  if (!q) return null;
+  const num = Number(q);
+  if (Number.isInteger(num) && num >= 1 && num <= TOTAL_DEX) return DEX[num - 1];
+  return DEX.find(d => norm(d.name) === q) || DEX.find(d => norm(d.name).startsWith(q)) || null;
+}
+
+function demoPack(filter, shiny) {
+  const pool = DEX.filter(filter);
+  const cards = [];
+  for (let i = 0; i < 10; i++) {
+    const dex = pickRandom(pool);
+    cards.push({ dex, shiny, rarity: shiny ? getShinyRarity(dex) : dex.normalRarity });
+  }
+  startFullscreenReveal(cards);
+}
+
+function previewOverlay(id) {
+  const el = document.getElementById(id);
+  el.classList.add("open");
+  showToast("Aperçu : touche l'écran pour fermer.");
+  setTimeout(() => el.addEventListener("click", () => { el.classList.remove("open"); applyMaintenance(); }, { once: true }), 300);
+}
+
+// Chaque outil : section, libellé, action. « free » = utilisable sans le profil de test.
+const DEMO_TOOLS = [
+  { section: "Profil", label: "🧪 Profil de test complet (tout infini)", run: () => enterTestProfile(true), free: true, noSave: true },
+  { section: "Profil", label: "🐣 Profil de test vide (nouveau joueur)", run: () => enterTestProfile(false), free: true, noSave: true },
+  { section: "Profil", label: "↩️ Quitter le profil de test", run: leaveTestProfile, noSave: true },
+
+  { section: "Ressources", label: "💰 +10 000 pièces", run: () => { state.coins += 10000; } },
+  { section: "Ressources", label: "🎴 +50 boosters", run: () => { state.boosters += 50; } },
+  { section: "Ressources", label: "✨ +5 Boosters Shiny", run: () => addPacks("shiny", 5) },
+  { section: "Ressources", label: "🗺️ +3 de chaque booster spécial", run: () => {
+    for (const t of TYPES_FR) addPacks(`type:${t}`, 3);
+    for (const r of REGIONS) addPacks(`region:${r.gen}`, 3);
+  } },
+
+  { section: "Cartes", label: "📖 Tout le Pokédex (normal)", run: () => giveCards(DEX.map(d => `${d.id}_N`)) },
+  { section: "Cartes", label: "✨ Tous les Shinys", run: () => giveCards(DEX.map(d => `${d.id}_S`)) },
+  { section: "Cartes", label: "🗑️ Vider la collection", run: () => {
+    if (!window.confirm("Vider toute la collection du profil de test ?")) return false;
+    state.collection = {};
+    state.lastPack = [];
+  } },
+
+  { section: "Tirages (animations)", label: "🌟 Pack 10 Mythiques", run: () => demoPack(d => d.category === "mythical", false), noSave: true },
+  { section: "Tirages (animations)", label: "👑 Pack 10 Légendaires", run: () => demoPack(d => d.category === "legendary", false), noSave: true },
+  { section: "Tirages (animations)", label: "💖 Pack 10 Shiny Stellaire", run: () => demoPack(d => getShinyRarity(d) === "Shiny Stellaire", true), noSave: true },
+
+  { section: "Temps", label: "🌅 Passer au jour suivant", run: () => { state.minigameDay = null; state.missionDay = null; state.battleDay = null; } },
+  { section: "Temps", label: "📅 Passer à la semaine suivante", run: () => { state.weekKey = null; state.shinyPackWeek = null; state.starWeek = null; } },
+  { section: "Temps", label: "⏱️ Recharger les boosters gratuits", run: () => { state.boosterHour = null; } },
+
+  { section: "Progression", label: "✅ Finir missions et quêtes", run: () => {
+    for (const g of state.missions.concat(state.quests)) g.progress = g.target;
+  } },
+  { section: "Progression", label: "🏆 Rendre tous les succès récupérables", run: () => {
+    Object.assign(state.stats, { boostersOpened: 500, coinsSpent: 50000, battlesWon: 100, masterWins: 1, bestStarMs: 300 });
+    giveCards(DEX.map(d => `${d.id}_N`));
+    giveCards(DEX.slice(0, 100).map(d => `${d.id}_S`));
+    autoFillTeam();
+  } },
+  { section: "Progression", label: "♻️ Succès et statistiques à zéro", run: () => {
+    state.achievementsClaimed = [];
+    state.stats = sanitizeStats({});
+  } },
+  { section: "Progression", label: "⚔️ Équipe avec les plus forts", run: autoFillTeam },
+
+  { section: "Aperçus", label: "🛠️ Écran de maintenance", run: () => previewOverlay("maintOverlay"), free: true, noSave: true },
+  { section: "Aperçus", label: "👋 Fenêtre de bienvenue", run: () => document.getElementById("welcomeModal").classList.add("open"), free: true, noSave: true }
+];
+
+function runDemoTool(tool) {
+  if (!tool.free && !state.testProfile) {
+    showToast("Charge d'abord un profil de test (en haut de la liste).");
+    return;
+  }
+  closeDemoPanel();
+  if (tool.run() === false || tool.noSave) return;
+  ensureAllResets(state);
   saveState();
   renderAll();
-  showToast("Limites du jour, missions et quêtes remises à zéro.");
+  showToast(`🧪 ${tool.label.replace(/^\S+\s/, "")} : fait !`);
 }
 
 function closeDemoPanel() {
@@ -85,14 +176,53 @@ function closeDemoPanel() {
 }
 
 function renderDemoPanel() {
-  const status = document.getElementById("demoStatus");
-  const leave = document.getElementById("demoLeaveBtn");
-  const limits = document.getElementById("demoLimitsBtn");
-  status.textContent = state.testProfile
-    ? "Profil de test ACTIF : rien n'est envoyé dans la vraie base de données."
-    : "Tu joues avec ton profil normal.";
-  leave.style.display = state.testProfile ? "" : "none";
-  limits.disabled = !state.testProfile;
+  document.getElementById("demoStatus").textContent = state.testProfile
+    ? "✅ Profil de test actif : rien n'est envoyé dans la vraie base de données."
+    : "Tu n'es pas sur le profil de test : charge-le pour débloquer les outils.";
+  const box = document.getElementById("demoTools");
+  box.innerHTML = "";
+  let section = null;
+  let grid = null;
+  for (const tool of DEMO_TOOLS) {
+    if (tool.section !== section) {
+      section = tool.section;
+      const h = document.createElement("h3");
+      h.className = "panel-subtitle";
+      h.textContent = section;
+      grid = document.createElement("div");
+      grid.className = "demo-grid";
+      box.append(h, grid);
+    }
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "btn-secondary";
+    b.textContent = tool.label;
+    b.disabled = !tool.free && !state.testProfile;
+    b.addEventListener("click", () => runDemoTool(tool));
+    grid.appendChild(b);
+  }
+
+  // Donner une carte précise
+  const give = document.createElement("div");
+  give.innerHTML = `
+    <h3 class="panel-subtitle">Donner une carte précise</h3>
+    <div class="demo-give">
+      <input type="text" class="input-control" id="demoCardInput" placeholder="Nom ou numéro (ex. Pikachu, 150)" />
+      <label class="demo-check"><input type="checkbox" id="demoCardShiny" /> Shiny</label>
+      <button class="btn-primary" type="button" id="demoGiveBtn">Donner</button>
+    </div>`;
+  box.appendChild(give);
+  const giveBtn = document.getElementById("demoGiveBtn");
+  giveBtn.disabled = !state.testProfile;
+  giveBtn.addEventListener("click", () => {
+    const dex = findPokemon(document.getElementById("demoCardInput").value);
+    if (!dex) { showToast("Pokémon introuvable."); return; }
+    const shiny = document.getElementById("demoCardShiny").checked;
+    giveCards([`${dex.id}_${shiny ? "S" : "N"}`]);
+    saveState();
+    renderAll();
+    showToast(`${dex.name}${shiny ? " ✨" : ""} ajouté au classeur !`);
+  });
 }
 
 if (DEMO_MODE) {
@@ -107,31 +237,24 @@ if (DEMO_MODE) {
   modal.className = "modal-backdrop";
   modal.id = "demoModal";
   modal.innerHTML = `
-    <div class="modal-box">
+    <div class="modal-box demo-box">
       <div class="modal-head">
-        <strong>🧪 Outils du site de démo</strong>
+        <strong>🧪 Boîte à outils de la démo</strong>
         <button class="btn-secondary" type="button" id="demoCloseBtn">Fermer</button>
       </div>
       <p class="panel-desc">Ces outils n'existent <strong>que sur le site de démo</strong>, jamais sur le vrai site.</p>
-      <p class="panel-desc" id="demoStatus" style="margin:10px 0;"></p>
-      <div class="list-stack">
-        <button class="btn-primary" type="button" id="demoLoadBtn">Charger le profil de test (ressources infinies)</button>
-        <button class="btn-secondary" type="button" id="demoLimitsBtn">Remettre à zéro les limites du jour</button>
-        <button class="btn-secondary" type="button" id="demoLeaveBtn">Quitter le profil de test</button>
-      </div>
+      <p class="demo-status" id="demoStatus"></p>
+      <div id="demoTools"></div>
     </div>`;
   document.body.appendChild(modal);
 
   fab.addEventListener("click", () => { renderDemoPanel(); modal.classList.add("open"); });
   modal.addEventListener("click", e => { if (e.target === modal) closeDemoPanel(); });
   document.getElementById("demoCloseBtn").addEventListener("click", closeDemoPanel);
-  document.getElementById("demoLoadBtn").addEventListener("click", loadTestProfile);
-  document.getElementById("demoLimitsBtn").addEventListener("click", resetDemoLimits);
-  document.getElementById("demoLeaveBtn").addEventListener("click", leaveTestProfile);
 
-  // « Infini » : les pièces et boosters du profil de test se rechargent tout seuls
+  // « Infini » : pièces et boosters du profil de test complet se rechargent tout seuls
   setInterval(() => {
-    if (!state.testProfile) return;
+    if (!isInfiniteTestProfile()) return;
     let changed = false;
     if (state.coins < 900000) { state.coins = 999999; changed = true; }
     if (state.boosters < 900) { state.boosters = 999; changed = true; }

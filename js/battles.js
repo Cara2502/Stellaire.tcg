@@ -182,6 +182,7 @@ function startBattle(oppIndex) {
     return;
   }
   state.battlesUsed += 1;
+  updateMissionProgress("m-9", 1);
   battleRunning = true;
   const oppCards = getOpponentTeam(opp);
   const result = simulateBattle(myCards, oppCards);
@@ -189,10 +190,10 @@ function startBattle(oppIndex) {
   let bonusCard = null;
   if (result.victory) {
     state.stats.battlesWon += 1;
-    updateMissionProgress("w-1", 1, false);
+    updateMissionProgress("w-1", 1);
     if (opp.id === "master") {
       state.stats.masterWins += 1;
-      updateMissionProgress("w-5", 1, false);
+      updateMissionProgress("w-5", 1);
     }
     bonusCard = giveBattleReward(opp);
   }

@@ -8,22 +8,24 @@ function addCardToCollection(dexId, isShiny) {
   const prev = state.collection[key] || 0;
   const isNew = prev === 0;
   state.collection[key] = prev + 1;
-  const totalDiscovered = Object.keys(state.collection).length;
-  const shinyDiscovered = Object.keys(state.collection).filter(k => k.endsWith("_S")).length;
-  updateMissionProgress("m-2", totalDiscovered, true);
-  updateMissionProgress("m-5", totalDiscovered, true);
-  updateMissionProgress("m-8", shinyDiscovered, true);
-  if (isNew) updateMissionProgress("w-4", 1, false);
+  if (isNew) {
+    updateMissionProgress("m-2", 1);
+    updateMissionProgress("w-4", 1);
+  }
   return isNew;
 }
 
-// Missions du jour ("m-…") et quêtes de la semaine ("w-…")
-function updateMissionProgress(missionId, amount, absolute = false) {
-  if (missionId.indexOf("w-") === 0) ensureWeeklyReset(state);
-  const list = missionId.indexOf("w-") === 0 ? state.quests : state.missions;
-  const m = list.find(item => item.id === missionId);
-  if (!m) return;
-  m.progress = absolute ? Math.min(m.target, Math.max(m.progress, amount)) : Math.min(m.target, m.progress + amount);
+// Fait avancer une mission du jour ("m-…") ou une quête de la semaine ("w-…")
+function updateMissionProgress(missionId, amount) {
+  const isQuest = missionId.indexOf("w-") === 0;
+  if (isQuest) ensureWeeklyReset(state); else ensureDailyMissionReset(state);
+  const goal = (isQuest ? state.quests : state.missions).find(item => item.id === missionId);
+  if (goal) goal.progress = Math.min(goal.target, goal.progress + amount);
+}
+
+function recordMinigamePlayed() {
+  updateMissionProgress("m-3", 1);
+  updateMissionProgress("m-7", 1);
 }
 
 // Toute dépense de pièces passe par ici (compte pour les succès)
@@ -37,9 +39,9 @@ function spendCoins(amount) {
 // Un booster ouvert (standard ou spécial) : missions, quêtes et succès
 function countBoosterOpened() {
   state.stats.boostersOpened += 1;
-  updateMissionProgress("m-1", 1, false);
-  updateMissionProgress("m-4", 1, false);
-  updateMissionProgress("w-2", 1, false);
+  updateMissionProgress("m-1", 1);
+  updateMissionProgress("m-4", 1);
+  updateMissionProgress("w-2", 1);
 }
 
 function rollStandardCard() {
@@ -178,8 +180,7 @@ function buildCardElement(cardObj, options = {}) {
   return card;
 }
 
-// Fullscreen Black Reveal Sequence
-let revealTimer = null;
+// ---------- Révélation plein écran ----------
 let revealQueue = [];
 let revealIndex = 0;
 let revealActive = false;
@@ -216,7 +217,7 @@ function renderCounters() {
   document.getElementById("openBoosterBtn").disabled = totalBoosters() <= 0;
 }
 
-function startFullscreenReveal(cards, isBigPack = false) {
+function startFullscreenReveal(cards) {
   revealQueue = cards;
   revealIndex = 0;
   revealActive = true;
@@ -255,7 +256,6 @@ function getRevealTier(item) {
 }
 
 function showNextRevealCard() {
-  clearTimeout(revealTimer);
   const stage = document.getElementById("revealStageCenter");
   const counter = document.getElementById("revealCounter");
 
@@ -327,7 +327,6 @@ document.getElementById("revealOverlay").addEventListener("click", e => {
 });
 
 function finishRevealToSummary() {
-  clearTimeout(revealTimer);
   revealActive = false;
   revealToken++;
   document.getElementById("revealOverlay").classList.remove("open");
@@ -360,7 +359,7 @@ function renderLastPackSummary() {
   }
 
   if (statsLine) {
-    statsLine.textContent = `${totalCards} cartes révélées • ${newCount} nouvelle(s) • ${shinyCount} Shiny(s). Cliquez sur une carte pour voir ses détails.`;
+    statsLine.textContent = `${totalCards} cartes révélées • ${newCount} nouvelle(s) • ${shinyCount} Shiny(s). Touche une carte pour voir ses détails.`;
   }
 
   if (badgesBox) {

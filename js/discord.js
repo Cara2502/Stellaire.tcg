@@ -86,21 +86,17 @@ async function handleDiscordReturn() {
 
 // ---- Lier ----
 async function finishDiscordLink() {
-  if (!state.activeAccount) {
-    showToast("Connecte-toi à ton compte du jeu avant de lier Discord.");
+  const cred = getActiveCloudCredentials();
+  if (!cred) {
+    showToast("Connecte-toi à ton compte du jeu (avec ton mot de passe) avant de lier Discord.");
     return;
   }
-  const key = state.activeAccount.toLowerCase();
-  const rec = loadAccountsVault()[key];
-  if (!rec || !rec.cloudHash) {
-    showToast("Reconnecte-toi une fois avec ton mot de passe, puis réessaie.");
-    return;
-  }
-  const { data, error } = await getSupabaseClient().rpc("discord_lier", { p_key: key, p_hash: rec.cloudHash });
-  if (error) {
+  const r = await cloudCall("discord_lier", { p_key: cred.key, p_hash: cred.hash });
+  if (!r.ok) {
     showToast("Liaison impossible pour l'instant.");
     return;
   }
+  const data = r.data;
   const messages = {
     ok: "✅ Compte Discord lié ! Tu pourras récupérer ton compte si tu oublies ton mot de passe.",
     deja_lie_ailleurs: "Ce compte Discord est déjà lié à un autre compte du jeu.",
@@ -116,16 +112,14 @@ async function finishDiscordLink() {
 }
 
 async function unlinkDiscord() {
-  if (!state.activeAccount) return;
-  if (!window.confirm("Délier ton compte Discord ? Tu ne pourras plus t'en servir pour récupérer ton compte.")) return;
-  const key = state.activeAccount.toLowerCase();
-  const rec = loadAccountsVault()[key];
-  if (!rec || !rec.cloudHash) {
+  const cred = getActiveCloudCredentials();
+  if (!cred) {
     showToast("Reconnecte-toi une fois avec ton mot de passe, puis réessaie.");
     return;
   }
-  const { data, error } = await getSupabaseClient().rpc("discord_delier", { p_key: key, p_hash: rec.cloudHash });
-  if (!error && data === "ok") {
+  if (!window.confirm("Délier ton compte Discord ? Tu ne pourras plus t'en servir pour récupérer ton compte.")) return;
+  const r = await cloudCall("discord_delier", { p_key: cred.key, p_hash: cred.hash });
+  if (r.ok && r.data === "ok") {
     state.profile.discordLinked = false;
     saveState();
     renderAll();
@@ -137,9 +131,10 @@ async function unlinkDiscord() {
 
 // ---- Récupérer ----
 async function startDiscordRecovery() {
-  const { data, error } = await getSupabaseClient().rpc("discord_mon_compte");
+  const r = await cloudCall("discord_mon_compte", {});
+  const data = r.ok ? r.data : null;
   const status = data && data.status;
-  if (error || status !== "ok") {
+  if (status !== "ok") {
     await endDiscordSession();
     showToast(status === "not_linked"
       ? "Aucun compte du jeu n'est lié à ce Discord. Contacte Cara25 ou Ronflex."
@@ -172,8 +167,8 @@ document.getElementById("recoverSubmitBtn").addEventListener("click", async () =
   try {
     const { pseudo_key, pseudo } = discordRecoverAccount;
     const newHash = await cloudDeriveHash(pseudo, pw);
-    const { data, error } = await getSupabaseClient().rpc("discord_recuperer", { p_key: pseudo_key, p_nouveau_hash: newHash });
-    if (error || data !== "ok") {
+    const r = await cloudCall("discord_recuperer", { p_key: pseudo_key, p_nouveau_hash: newHash });
+    if (!r.ok || r.data !== "ok") {
       showToast("Échec de la récupération, réessaie.");
       return;
     }

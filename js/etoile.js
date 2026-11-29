@@ -10,7 +10,7 @@ const STAR_MIN_VALID_MS = 100;          // en dessous : impossible pour un humai
 const STAR_WEEKLY_REWARD = { rewardCoins: 500, rewardShinyPack: 1 };
 
 let starBoardRows = [];
-let starBoardAvailable = null;           // false = la table n'existe pas encore dans Supabase
+let starBoardAvailable = null;           // false = serveur injoignable
 let starPrevWinner = null;               // 1er de la semaine dernière
 let leaderboardMode = "collection";
 
@@ -18,7 +18,7 @@ let leaderboardMode = "collection";
 function recordStarTime(ms) {
   ensureWeeklyReset(state);
   state.stats.starsCaught += 1;
-  updateMissionProgress("w-3", 1, false);
+  updateMissionProgress("w-3", 1);
   if (ms < STAR_MIN_VALID_MS) {
     saveState();
     return false;
@@ -37,18 +37,10 @@ function recordStarTime(ms) {
 
 // Envoi du temps : uniquement avec un compte en ligne (le mot de passe est vérifié par Supabase)
 async function submitStarTime(ms) {
-  if (!state.activeAccount || state.testProfile) return;
-  const key = state.activeAccount.toLowerCase();
-  const rec = loadAccountsVault()[key];
-  const client = getSupabaseClient();
-  if (!client || !rec || !rec.cloudHash) return;
-  try {
-    const { data, error } = await client.rpc("etoile_soumettre", {
-      p_key: key, p_hash: rec.cloudHash, p_ms: ms, p_avatar: state.profile.avatar || null
-    });
-    if (error) { starBoardAvailable = false; return; }
-    if (data === "ok") fetchStarBoard();
-  } catch (e) {}
+  const cred = getActiveCloudCredentials();
+  if (!cred || state.testProfile) return;
+  const r = await cloudCall("etoile_soumettre", { p_key: cred.key, p_hash: cred.hash, p_ms: ms, p_avatar: state.profile.avatar || null });
+  if (r.ok && r.data === "ok") fetchStarBoard();
 }
 
 async function fetchStarBoard() {
@@ -119,7 +111,7 @@ function renderStarBoard() {
 
   list.innerHTML = "";
   if (starBoardAvailable === false) {
-    list.innerHTML = '<p class="panel-desc">Le classement en ligne arrive bientôt (mise à jour de la base de données en attente). Ton record est quand même enregistré.</p>';
+    list.innerHTML = '<p class="panel-desc">Classement indisponible pour le moment (serveur injoignable). Ton record est quand même enregistré.</p>';
     return;
   }
   if (!state.activeAccount && !state.testProfile) {
@@ -145,7 +137,7 @@ function renderStarBoard() {
     el.innerHTML = `
       <div class="lb-player">
         ${avatarHTML(avatar, 38)}
-        <strong>${medal} ${escapeHTML(row.pseudo)}${isYou ? " <span style='color:var(--accent-cyan)'>(Vous)</span>" : ""}</strong>
+        <strong>${medal} ${escapeHTML(row.pseudo)}${isYou ? " <span style='color:var(--accent-cyan)'>(toi)</span>" : ""}</strong>
       </div>
       <span class="pill ${idx === 0 ? "pill-gold" : "pill-cyan"}">⚡ ${Number(row.meilleur_ms) || 0} ms</span>
     `;

@@ -136,7 +136,7 @@ function openSpecialPack(id) {
   state.packs[id] -= 1;
   if (state.packs[id] <= 0) delete state.packs[id];
   countBoosterOpened();
-  startFullscreenReveal(rollPackCards(id), false);
+  startFullscreenReveal(rollPackCards(id));
 }
 
 // ---- Affichage : stock (onglet Boosters) ----

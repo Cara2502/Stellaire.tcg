@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <!-- Sécurité : seules les sources nécessaires sont autorisées (si vous changez de projet Supabase, mettez à jour connect-src) -->
+  <!-- Sécurité : seules les sources nécessaires sont autorisées (en cas de changement de projet Supabase, mettre à jour connect-src) -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://raw.githubusercontent.com; connect-src 'self' https://fswqpmseixnhsncgvkhx.supabase.co wss://fswqpmseixnhsncgvkhx.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
   <title>Stellaire TCG</title>
@@ -35,7 +35,7 @@
   </header>
 
   <nav class="nav-wrap">
-    <div class="nav-tabs" id="navTabs">
+    <div class="nav-tabs">
       <button class="nav-btn active" data-tab="boosters">Boosters</button>
       <button class="nav-btn" data-tab="shop">Boutique</button>
       <button class="nav-btn" data-tab="binder">Classeur 4×5</button>
@@ -49,7 +49,7 @@
   </nav>
 
   <main class="container">
-    <div class="maint-banner" id="maintBanner">🛠️ Maintenance ACTIVE : les joueurs ne peuvent pas jouer (seul toi vois le site).</div>
+    <div class="maint-banner" id="maintBanner">🛠️ Maintenance active : les joueurs ne voient pas le site (toi si, car tu es admin).</div>
     <!-- BOOSTERS VIEW (épuré) -->
     <section class="view active" id="view-boosters">
       <div class="panel">
@@ -62,7 +62,7 @@
           <div class="pack-info">
             <span class="pill pill-green">Gratuits : <strong id="freeBoostersCount">2</strong> / 2</span>
             <span class="pill pill-cyan">Bonus : <strong id="bonusBoostersCount">0</strong></span>
-            <span class="pill" id="hourlyBoosterTimerPill">⏱ Prochains dans <strong id="hourlyBoosterTimer">--:--</strong></span>
+            <span class="pill">⏱ Prochains dans <strong id="hourlyBoosterTimer">--:--</strong></span>
           </div>
           <button class="btn-primary btn-big" id="openBoosterBtn">Ouvrir un booster</button>
           <details class="odds-box">
@@ -227,7 +227,7 @@
             <h2 class="panel-title">Classement des Dresseurs</h2>
             <p class="panel-desc">Classement selon le nombre de cartes différentes obtenues, de Shinys et d'exemplaires possédés.</p>
           </div>
-          <span class="pill pill-gold" id="leaderboardPlayerRankPill">Votre rang : #1</span>
+          <span class="pill pill-gold" id="leaderboardPlayerRankPill">Ton rang : #1</span>
         </div>
         <div class="list-stack" id="leaderboardList"></div>
       </div>
@@ -253,8 +253,8 @@
       <div class="panel">
         <div class="panel-header">
           <div>
-            <h2 class="panel-title">Missions</h2>
-            <p class="panel-desc">Accomplissez vos objectifs pour gagner des Pièces Stellaires et des boosters. Un point vert = récompense à récupérer.</p>
+            <h2 class="panel-title">Missions du jour</h2>
+            <p class="panel-desc">Remises à zéro chaque jour. Un point vert = récompense à récupérer.</p>
           </div>
         </div>
         <div class="list-stack" id="missionsList"></div>
@@ -288,12 +288,12 @@
               <div class="booster-tag">Réflexe • 3 essais / jour</div>
               <div class="booster-name" style="margin-top:4px;">Étoile Filante</div>
               <p class="booster-meta" style="margin-top:6px;">
-                Appuyez sur <strong>Lancer</strong>, puis touchez l'étoile dorée dans la zone ci-dessous avant qu'elle ne disparaisse (1,4 à 1,8 s selon l'essai).
+                Appuie sur <strong>Lancer</strong>, puis touche l'étoile dorée dans la zone ci-dessous avant qu'elle ne disparaisse (1,4 à 1,8 s selon l'essai).
               </p>
             </div>
 
             <div class="star-arena" id="starArena">
-              <div class="star-arena-hint" id="starArenaHint">Appuyez sur « Lancer » pour faire apparaître l'étoile.</div>
+              <div class="star-arena-hint" id="starArenaHint">Appuie sur « Lancer » pour faire apparaître l'étoile.</div>
             </div>
 
             <div class="booster-actions">
@@ -308,11 +308,11 @@
               <div class="booster-tag">Chance • 1 seul coffre / jour</div>
               <div class="booster-name" style="margin-top:4px;">Coffre Astral</div>
               <p class="booster-meta" style="margin-top:6px;">
-                Choisissez <strong>un seul</strong> des 3 coffres scellés. Une fois ouvert, les deux autres se verrouillent jusqu'à demain.
+                Choisis <strong>un seul</strong> des 3 coffres scellés. Une fois ouvert, les deux autres se verrouillent jusqu'à demain.
               </p>
             </div>
 
-            <div class="chest-grid" id="chestGrid">
+            <div class="chest-grid">
               <button class="chest-btn" id="pickChest0Btn" data-chest="0">
                 <span class="chest-icon">🧰</span>
                 <span>Coffre 1</span>
@@ -341,10 +341,10 @@
               <div class="booster-tag">Mémoire • 3 essais / jour</div>
               <div class="booster-name" style="margin-top:4px;">Séquence Stellaire</div>
               <p class="booster-meta" style="margin-top:6px;">
-                Observez la suite d'astres qui s'illuminent (3, puis 4, puis 5 selon l'essai) et répétez l'ordre exact pour gagner un Booster.
+                Observe la suite d'astres qui s'illuminent (3, puis 4, puis 5 selon l'essai) et répète l'ordre exact pour gagner un Booster.
               </p>
             </div>
-            <div class="chest-grid" id="seqGrid">
+            <div class="chest-grid">
               <button class="chest-btn" type="button" id="seqPad0" data-pad="0">
                 <span class="chest-icon">☀️</span>
                 <span>Soleil</span>
@@ -373,11 +373,11 @@
               <div class="booster-tag">Précision • 3 essais / jour</div>
               <div class="booster-name" style="margin-top:4px;">Pluie d'Astres</div>
               <p class="booster-meta" style="margin-top:6px;">
-                Touchez 3 étoiles filantes d'affilée dans la zone ci-dessous pour décrocher un Booster.
+                Touche 3 étoiles filantes d'affilée dans la zone ci-dessous pour décrocher un Booster.
               </p>
             </div>
             <div class="star-arena" id="rainArena">
-              <div class="star-arena-hint" id="rainArenaHint">Appuyez sur « Lancer » pour démarrer la pluie d'astres.</div>
+              <div class="star-arena-hint" id="rainArenaHint">Appuie sur « Lancer » pour démarrer la pluie d'astres.</div>
             </div>
             <div class="booster-actions">
               <span class="pill pill-gold" id="rainGameStatus">3 / 3 essais</span>
@@ -472,14 +472,26 @@
         <div class="panel-header">
           <div>
             <h2 class="panel-title">📊 Statistiques du site</h2>
-            <p class="panel-desc">Visible uniquement par les admins.</p>
+            <p class="panel-desc">Visible uniquement par les admins. Une visite = un navigateur différent par jour.</p>
           </div>
           <button class="btn-secondary" type="button" id="refreshStatsBtn">Actualiser</button>
         </div>
         <div id="adminStatsBox"></div>
       </div>
 
-      <div class="panel" style="margin-top:14px;">
+      <div class="panel admin-panel">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">👥 Joueurs</h2>
+            <p class="panel-desc">Tous les comptes, du plus récemment actif au moins actif. 🔑 = donner un nouveau mot de passe.</p>
+          </div>
+          <span class="pill pill-cyan" id="adminPlayersCount">0 compte</span>
+        </div>
+        <input type="search" class="input-control admin-search" id="adminPlayerSearch" placeholder="Chercher un joueur…" />
+        <div class="list-stack" id="adminPlayersList"></div>
+      </div>
+
+      <div class="panel admin-panel">
         <div class="panel-header">
           <div>
             <h2 class="panel-title">🔑 Mot de passe oublié d'un joueur</h2>
@@ -493,51 +505,55 @@
         </div>
       </div>
 
-      <div class="panel" style="margin-top:14px;">
+      <div class="panel admin-panel">
         <div class="panel-header">
           <div>
-            <h2 class="panel-title">🛠️ Outils créateur</h2>
-            <p class="panel-desc">Maintenance du site et outils de test (ils n'agissent que sur ton propre compte).</p>
+            <h2 class="panel-title">🛠️ Maintenance</h2>
+            <p class="panel-desc">Ferme le site aux joueurs pendant une grosse mise à jour. Les admins connectés continuent de voir le site.</p>
+          </div>
+          <span class="pill pill-green" id="maintStatusPill">Site ouvert</span>
+        </div>
+        <div class="admin-reset-form admin-maint-form">
+          <input type="text" class="input-control" id="maintMessageInput" maxlength="140" placeholder="Message pour les joueurs (facultatif)" />
+          <button class="btn-primary" type="button" id="maintToggleBtn">Fermer le site (maintenance)</button>
+        </div>
+      </div>
+
+      <div class="panel admin-panel">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">🧰 Outils de test</h2>
+            <p class="panel-desc">Ils n'agissent que sur ton propre compte. Pour tout tester sans risque, utilise plutôt le site de démo (bouton 🧪).</p>
           </div>
         </div>
         <div class="list-stack">
           <div class="list-row">
-            <div style="flex:1; min-width:230px;">
-              <strong>Mode maintenance</strong>
-              <span class="pill pill-green" id="maintStatusPill" style="margin-left:6px;">Site ouvert</span>
-              <div class="panel-desc">Ferme le site à tous les joueurs (sauf toi). Le mot de passe est celui défini dans supabase-setup.sql.</div>
-              <input type="text" class="input-control" id="maintMessageInput" maxlength="140" placeholder="Message affiché aux joueurs (facultatif)" style="max-width:none; width:100%; margin-top:8px;" />
-              <input type="password" class="input-control" id="maintSecretInput" placeholder="Mot de passe maintenance" autocomplete="off" style="max-width:none; width:100%; margin-top:8px;" />
+            <div>
+              <strong>Pack Grosses Cartes</strong>
+              <div class="panel-desc">10 Légendaires, Mythiques et Shinys pour voir les animations.</div>
             </div>
-            <button class="btn-primary" id="maintToggleBtn">Activer la maintenance</button>
+            <button class="btn-primary" type="button" id="adminBigPackBtn">Ouvrir</button>
           </div>
           <div class="list-row">
             <div>
-              <strong>Pack Grosses Cartes (10 cartes)</strong>
-              <div class="panel-desc">Génère un tirage composé de Légendaires, Mythiques et Shinys pour tester les animations.</div>
+              <strong>+5 boosters et +1 000 pièces</strong>
+              <div class="panel-desc">Crédite ton compte.</div>
             </div>
-            <button class="btn-primary" id="adminBigPackBtn">Ouvrir Pack Grosses Cartes</button>
+            <button class="btn-secondary" type="button" id="adminGrantBtn">Créditer</button>
           </div>
           <div class="list-row">
             <div>
-              <strong>Ajouter 5 Boosters & 1 000 Pièces</strong>
-              <div class="panel-desc">Crédite immédiatement votre compte de test.</div>
+              <strong>Relancer la journée</strong>
+              <div class="panel-desc">Mini-jeux, Coffre Astral, combat et missions du jour redeviennent disponibles.</div>
             </div>
-            <button class="btn-secondary" id="adminGrantBtn">Créditer le compte</button>
+            <button class="btn-secondary" type="button" id="adminResetMinigamesBtn">Relancer</button>
           </div>
           <div class="list-row">
             <div>
-              <strong>Réinitialiser les mini-jeux et combats du jour</strong>
-              <div class="panel-desc">Réactive les essais des mini-jeux, le Coffre Astral et les combats de l'Arène.</div>
+              <strong>Effacer la sauvegarde de cet appareil</strong>
+              <div class="panel-desc">Le compte en ligne n'est pas supprimé.</div>
             </div>
-            <button class="btn-secondary" id="adminResetMinigamesBtn">Réactiver mini-jeux</button>
-          </div>
-          <div class="list-row">
-            <div>
-              <strong>Réinitialiser la sauvegarde locale</strong>
-              <div class="panel-desc">Efface les données enregistrées dans ce navigateur.</div>
-            </div>
-            <button class="btn-secondary" id="adminResetBtn">Réinitialiser</button>
+            <button class="btn-secondary" type="button" id="adminResetBtn">Effacer</button>
           </div>
         </div>
       </div>
@@ -598,7 +614,6 @@
         <input type="password" class="input-control" id="accountPasswordInput" placeholder="Mot de passe (6 caractères min.)" maxlength="48" autocomplete="current-password" style="max-width:none;" />
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:4px;">
           <button class="btn-primary" id="loginOrRegisterBtn" type="button" style="flex:1;">Connexion / Créer un compte</button>
-          <button class="btn-secondary" id="rescueCardsBtn" type="button">Récupérer cartes</button>
           <button class="btn-secondary" id="logoutAccountBtn" type="button">Déconnexion</button>
         </div>
         <div class="forgot-box">
@@ -640,6 +655,7 @@
     <div class="maint-emoji">🛠️</div>
     <h2>Maintenance en cours</h2>
     <p id="maintMessageText">Le site est en maintenance. On revient très vite !</p>
+    <button class="btn-secondary maint-admin-btn" type="button" id="maintAdminLoginBtn">Connexion admin</button>
     <div class="maint-credit">Développé par <strong>Cara25</strong> et <strong>Ronflex</strong></div>
   </div>
 
@@ -698,12 +714,12 @@
   <script src="js/admin.js"></script>
   <script src="js/accounts.js"></script>
   <script src="js/cloud.js"></script>
+  <script src="js/leaderboard.js"></script>
   <script src="js/packs.js"></script>
   <script src="js/battles.js"></script>
   <script src="js/achievements.js"></script>
   <script src="js/profile.js"></script>
   <script src="js/etoile.js"></script>
-  <script src="js/stats.js"></script>
   <script src="js/discord.js"></script>
   <script src="js/demo.js"></script>
   <script src="js/main.js"></script>
