@@ -31,5 +31,5 @@ En ligne : https://stellairetcg.vercel.app
 
 Les fichiers `js/` sont chargés dans l'ordre écrit en bas de `index.html`.
 
-Développé par Cara25, Ronflex, Claude et Gemini.
+Développé par Cara25 et Ronflex.
 Pokémon et les noms des Pokémon sont des marques de Nintendo, Creatures Inc., GAME FREAK inc. et The Pokémon Company.
