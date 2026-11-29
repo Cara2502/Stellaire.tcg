@@ -12,7 +12,8 @@
   <link rel="stylesheet" href="css/style.css" />
   <!-- Statistiques de visites Vercel (activer « Analytics » dans le projet Vercel) -->
   <script defer src="/_vercel/insights/script.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <!-- Version figée + empreinte : si le fichier du CDN était modifié, le navigateur refuserait de l'exécuter -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.min.js" integrity="sha384-UagCvVPT5XXA0Hx+nJYUAGBFseHT9zBgpJMSebsAxl9lciTwbT+39j5VfRjdP5Tp" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 </head>
 <body>
   <header class="topbar">
@@ -43,8 +44,7 @@
       <button class="nav-btn" data-tab="minigames">Mini-Jeux</button>
       <button class="nav-btn" data-tab="battles">Combats</button>
       <button class="nav-btn" data-tab="profile">Profil</button>
-      <button class="nav-btn" id="statsTabBtn" data-tab="stats" style="display:none;">📊 Stats</button>
-      <button class="nav-btn" id="adminTabBtn" data-tab="admin" style="display:none;">Admin</button>
+      <button class="nav-btn" id="adminTabBtn" data-tab="admin" style="display:none;">🛠️ Admin</button>
     </div>
   </nav>
 
@@ -65,6 +65,10 @@
             <span class="pill" id="hourlyBoosterTimerPill">⏱ Prochains dans <strong id="hourlyBoosterTimer">--:--</strong></span>
           </div>
           <button class="btn-primary btn-big" id="openBoosterBtn">Ouvrir un booster</button>
+          <details class="odds-box">
+            <summary>Probabilités par carte</summary>
+            <ul id="oddsList"></ul>
+          </details>
         </div>
       </div>
 
@@ -459,8 +463,8 @@
       </div>
     </section>
 
-    <!-- STATS (admins uniquement) -->
-    <section class="view" id="view-stats">
+    <!-- ADMIN (cara25 et ronflex uniquement, confirmé par Supabase) -->
+    <section class="view" id="view-admin">
       <div class="panel">
         <div class="panel-header">
           <div>
@@ -471,15 +475,12 @@
         </div>
         <div id="adminStatsBox"></div>
       </div>
-    </section>
 
-    <!-- ADMIN VIEW (accès protégé par code, depuis le pied de page) -->
-    <section class="view" id="view-admin">
-      <div class="panel">
+      <div class="panel" style="margin-top:14px;">
         <div class="panel-header">
           <div>
-            <h2 class="panel-title">Outils Créateur</h2>
-            <p class="panel-desc">Testez les animations de révélation et les ressources de test.</p>
+            <h2 class="panel-title">🛠️ Outils créateur</h2>
+            <p class="panel-desc">Maintenance du site et outils de test (ils n'agissent que sur ton propre compte).</p>
           </div>
         </div>
         <div class="list-stack">
@@ -509,8 +510,8 @@
           </div>
           <div class="list-row">
             <div>
-              <strong>Réinitialiser les mini-jeux du jour</strong>
-              <div class="panel-desc">Réactive les 3 essais d'Étoile Filante et le choix du Coffre Astral.</div>
+              <strong>Réinitialiser les mini-jeux et combats du jour</strong>
+              <div class="panel-desc">Réactive les essais des mini-jeux, le Coffre Astral et les combats de l'Arène.</div>
             </div>
             <button class="btn-secondary" id="adminResetMinigamesBtn">Réactiver mini-jeux</button>
           </div>
@@ -539,7 +540,7 @@
         <span>Version de MAJ : <strong>2.0.0</strong></span>
       </div>
       <div class="footer-credits">
-        Développé par <strong>Cara25</strong>, <strong>Ronflex</strong>, <strong>Claude</strong> et <span class="gemini-trigger" id="geminiAdminTrigger">Gemini</span>
+        Développé par <strong>Cara25</strong>, <strong>Ronflex</strong>, <strong>Claude</strong> et <strong>Gemini</strong>
       </div>
       <p class="footer-legal">
         Pokémon et les noms des Pokémon sont des marques de Nintendo, Creatures Inc., GAME FREAK inc. et The Pokémon Company.
@@ -598,21 +599,6 @@
     </div>
   </div>
 
-  <!-- PIN MODAL -->
-  <div class="modal-backdrop" id="pinModal">
-    <div class="modal-box">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-        <strong>Contrôle Administrateur</strong>
-        <button class="btn-secondary" id="closePinModalBtn">Fermer</button>
-      </div>
-      <p class="panel-desc" style="margin-bottom:10px;">Entrez le code PIN à 4 chiffres.</p>
-      <div style="display:flex; gap:8px;">
-        <input type="password" inputmode="numeric" maxlength="4" class="input-control" id="pinInput" placeholder="••••" style="max-width:none;" />
-        <button class="btn-primary" id="submitPinBtn">Valider</button>
-      </div>
-    </div>
-  </div>
-
   <!-- FENÊTRE DE BIENVENUE (compte = sauvegarde) -->
   <div class="modal-backdrop" id="welcomeModal">
     <div class="modal-box welcome-box">
@@ -632,7 +618,7 @@
     <div class="maint-emoji">🛠️</div>
     <h2>Maintenance en cours</h2>
     <p id="maintMessageText">Le site est en maintenance. On revient très vite !</p>
-    <div class="maint-credit">Développé par <strong>Cara25</strong>, <strong>Ronflex</strong>, <strong>Claude</strong> et <span class="gemini-trigger" id="geminiAdminTrigger2">Gemini</span></div>
+    <div class="maint-credit">Développé par <strong>Cara25</strong>, <strong>Ronflex</strong>, <strong>Claude</strong> et <strong>Gemini</strong></div>
   </div>
 
   <!-- CHOIX D'UNE CARTE (équipes, favoris, icône de profil) -->

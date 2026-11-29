@@ -903,7 +903,6 @@ button {
 }
 
 #welcomeModal { z-index: 85; }
-#pinModal { z-index: 200; }
 
 .modal-box {
   width: 100%;
@@ -1067,12 +1066,6 @@ button {
   font-weight: 700;
 }
 
-.gemini-trigger {
-  color: var(--accent-cyan);
-  font-weight: 800;
-  user-select: none;
-  cursor: default;
-}
 
 @media (prefers-reduced-motion: reduce) {
   .pack, .shooting-star-target { animation: none; }
@@ -1867,4 +1860,37 @@ textarea.input-control {
 
 #pickerSearch {
   width: 100%;
+}
+
+/* ---------- Probabilités des boosters ---------- */
+.odds-box {
+  width: 100%;
+  max-width: 320px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.odds-box summary {
+  cursor: pointer;
+  text-align: center;
+  font-weight: 800;
+}
+
+.odds-box ul {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 8px 12px;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  border: 2px solid var(--border);
+}
+
+.odds-box li {
+  display: flex;
+  justify-content: space-between;
+  padding: 2px 0;
+}
+
+.odds-box strong {
+  color: var(--text-main);
 }

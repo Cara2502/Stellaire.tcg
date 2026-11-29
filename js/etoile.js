@@ -100,7 +100,7 @@ function renderStarBoard() {
   const rewardBox = document.getElementById("starRewardBox");
   if (starRewardAvailable()) {
     rewardBox.style.display = "";
-    rewardBox.innerHTML = `<div><strong>🏆 Tu étais 1er la semaine dernière (${starPrevWinner.meilleur_ms} ms) !</strong><div class="panel-desc">Récompense : ${describeReward(STAR_WEEKLY_REWARD)}</div></div><button class="btn-primary" type="button">Récupérer</button>`;
+    rewardBox.innerHTML = `<div><strong>🏆 Tu étais 1er la semaine dernière (${Number(starPrevWinner.meilleur_ms) || 0} ms) !</strong><div class="panel-desc">Récompense : ${describeReward(STAR_WEEKLY_REWARD)}</div></div><button class="btn-primary" type="button">Récupérer</button>`;
     rewardBox.querySelector("button").addEventListener("click", () => {
       if (!starRewardAvailable()) return;
       state.starRewardsClaimed.push(getPreviousWeekKey());
@@ -112,7 +112,7 @@ function renderStarBoard() {
     });
   } else if (starPrevWinner) {
     rewardBox.style.display = "";
-    rewardBox.innerHTML = `<div class="panel-desc">Champion de la semaine dernière : <strong>${escapeHTML(starPrevWinner.pseudo)}</strong> (${starPrevWinner.meilleur_ms} ms)</div>`;
+    rewardBox.innerHTML = `<div class="panel-desc">Champion de la semaine dernière : <strong>${escapeHTML(starPrevWinner.pseudo)}</strong> (${Number(starPrevWinner.meilleur_ms) || 0} ms)</div>`;
   } else {
     rewardBox.style.display = "none";
   }

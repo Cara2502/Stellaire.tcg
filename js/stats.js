@@ -1,6 +1,5 @@
 // ============================================================
-// Stellaire TCG — Statistiques (réservé aux admins)
-// L'onglet « Stats » n'apparaît que pour les comptes admins.
+// Stellaire TCG — Statistiques du site (onglet Admin)
 // La vraie protection est côté Supabase : la fonction admin_stats
 // vérifie le mot de passe ET que le compte fait partie des admins.
 // ============================================================
@@ -12,9 +11,21 @@ function isAdminAccount() {
   return !!(state.activeAccount && ADMIN_PSEUDOS.indexOf(state.activeAccount.toLowerCase()) !== -1 && !state.testProfile);
 }
 
-function updateStatsTabVisibility() {
-  const btn = document.getElementById("statsTabBtn");
-  if (btn) btn.style.display = isAdminAccount() ? "inline-flex" : "none";
+// Interroge Supabase. Renvoie { ok: true, data } seulement si le compte est un admin confirmé.
+async function fetchAdminStats() {
+  if (!isAdminAccount()) return { ok: false, reason: "not_admin" };
+  const key = state.activeAccount.toLowerCase();
+  const rec = loadAccountsVault()[key];
+  const client = getSupabaseClient();
+  if (!client || !rec || !rec.cloudHash) return { ok: false, reason: "no_cloud" };
+  try {
+    const res = await client.rpc("admin_stats", { p_key: key, p_hash: rec.cloudHash });
+    if (res.error) return { ok: false, reason: "error" };
+    const d = res.data || {};
+    return d.status === "ok" ? { ok: true, data: d } : { ok: false, reason: d.status || "denied" };
+  } catch (e) {
+    return { ok: false, reason: "error" };
+  }
 }
 
 // Compte une visite par navigateur et par jour (jamais sur le site de démo)
@@ -33,33 +44,15 @@ function countVisit() {
 async function renderAdminStats() {
   const box = document.getElementById("adminStatsBox");
   if (!box) return;
-  if (!isAdminAccount()) {
-    box.innerHTML = '<p class="panel-desc">Réservé aux admins.</p>';
-    return;
-  }
-  const key = state.activeAccount.toLowerCase();
-  const rec = loadAccountsVault()[key];
-  const client = getSupabaseClient();
-  if (!client || !rec || !rec.cloudHash) {
-    box.innerHTML = '<p class="panel-desc">Reconnecte-toi avec ton mot de passe pour voir les statistiques.</p>';
-    return;
-  }
   box.innerHTML = '<p class="panel-desc">Chargement…</p>';
-  let res;
-  try {
-    res = await client.rpc("admin_stats", { p_key: key, p_hash: rec.cloudHash });
-  } catch (e) {
-    res = { error: e };
-  }
-  if (res.error) {
-    box.innerHTML = '<p class="panel-desc">Statistiques indisponibles : la mise à jour Supabase (supabase/mise-a-jour-2.0.sql) n\'a pas encore été faite.</p>';
+  const res = await fetchAdminStats();
+  if (!res.ok) {
+    box.innerHTML = res.reason === "no_cloud"
+      ? '<p class="panel-desc">Reconnecte-toi avec ton mot de passe pour voir les statistiques.</p>'
+      : '<p class="panel-desc">Statistiques indisponibles pour le moment.</p>';
     return;
   }
-  const d = res.data || {};
-  if (d.status && d.status !== "ok") {
-    box.innerHTML = '<p class="panel-desc">Accès refusé par la base de données.</p>';
-    return;
-  }
+  const d = res.data;
 
   const tiles = [
     ["Visites aujourd'hui", d.visites_jour],

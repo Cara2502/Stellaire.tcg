@@ -75,16 +75,10 @@ function pickRandom(list) {
 // Même chances qu'un booster standard, mais uniquement parmi les Pokémon du booster.
 // Si une rareté n'existe pas dans ce type / cette région, on prend la rareté juste en dessous.
 function rollPoolCard(pool) {
-  if (Math.random() < 0.015) {
+  if (Math.random() < SHINY_CHANCE) {
     return rollShinyFromPool(pool, false);
   }
-  const tierRoll = Math.random();
-  let desired = "Commune";
-  if (tierRoll < 0.012) desired = "Mythique";
-  else if (tierRoll < 0.042) desired = "Légendaire";
-  else if (tierRoll < 0.11) desired = "Ultra Rare";
-  else if (tierRoll < 0.24) desired = "Rare";
-  else if (tierRoll < 0.52) desired = "Peu commune";
+  const desired = rollNormalRarity();
 
   const start = RARITY_ORDER.indexOf(desired);
   const order = RARITY_ORDER.slice(start).concat(RARITY_ORDER.slice(0, start).reverse());

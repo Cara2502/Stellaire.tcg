@@ -26,8 +26,8 @@ function renderStats() {
   document.getElementById("buyBoosterBtn").disabled = state.coins < 100;
   document.getElementById("sellDuplicatesBtn").disabled = dupes <= 0;
   document.getElementById("adminTabBtn").style.display = state.adminUnlocked ? "inline-flex" : "none";
+  if (!state.adminUnlocked && isTabActive("admin")) switchTab("boosters");
   updateNavDots();
-  updateStatsTabVisibility();
   renderHeaderAvatar();
 }
 
@@ -88,8 +88,8 @@ function switchTab(tabName) {
     renderBattles();
   } else if (tabName === "profile") {
     renderProfile();
-  } else if (tabName === "stats") {
-    renderAdminStats();
+  } else if (tabName === "admin") {
+    renderAdminTab();
   }
   window.scrollTo(0, 0);
 }

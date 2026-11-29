@@ -8,6 +8,30 @@ const TOTAL_DEX = 1025;
 const CARDS_PER_PAGE = 20; // 4x5 grid
 const MAX_STAR_TRIES_PER_DAY = 3;
 
+// ---- Taux de drop (par carte, boosters standard et boosters de type / région) ----
+// Pour changer les chances, il suffit de modifier les nombres ci-dessous.
+// Avec ces taux : environ 1 booster sur 10 contient un Shiny,
+// et environ 1 booster sur 20 contient un Légendaire ou un Mythique.
+const SHINY_CHANCE = 0.01; // 1 % de chances qu'une carte soit Shiny
+
+const DROP_RATES = [       // chances pour une carte normale (le total fait 100 %)
+  ["Mythique", 0.0015],    // 0,15 %
+  ["Légendaire", 0.0035],  // 0,35 %
+  ["Ultra Rare", 0.03],    // 3 %
+  ["Rare", 0.12],          // 12 %
+  ["Peu commune", 0.30],   // 30 %
+  ["Commune", 0.545]       // 54,5 %
+];
+
+function rollNormalRarity() {
+  let r = Math.random();
+  for (const [rarity, chance] of DROP_RATES) {
+    if (r < chance) return rarity;
+    r -= chance;
+  }
+  return "Commune";
+}
+
 // Répartition des paliers Shiny (le reste = Shiny R)
 const SHINY_TIER_ODDS = { stellaire: 0.04, ur: 0.13, sr: 0.28 };
 

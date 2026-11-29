@@ -165,6 +165,7 @@ async function cloudAfterLogin(key, hash) {
       renderAll();
       showToast(`☁️ ${added} carte(s) récupérée(s) depuis ta sauvegarde en ligne !`);
     }
+    verifyAdmin();
   } else if (status === "not_found") {
     cloudState.active = true;
     await cloudCall("tcg_register", { p_key: key, p_pseudo: state.activeAccount, p_hash: hash, p_data: exportPlayerSnapshot() });

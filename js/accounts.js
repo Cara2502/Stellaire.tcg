@@ -170,7 +170,7 @@ function loadProfileIntoState(profile, displayPseudo) {
     collection: mergedCol,
     packs: mergePacksMax(guest.packs, clean.packs)
   }));
-  next.adminUnlocked = !!guest.adminUnlocked;
+  next.adminUnlocked = false; // confirmé à nouveau par Supabase (verifyAdmin)
   ensureDailyMinigameReset(next);
   // Même heure : on garde le plus bas des deux (pas de boosters gratuits en double en changeant de compte)
   if (next.boosterHour === guest.boosterHour) {
@@ -318,6 +318,7 @@ document.getElementById("loginOrRegisterBtn").addEventListener("click", async ()
         loadProfileIntoState(cloudProfile, cloudPseudo);
         saveState();
         renderAll();
+        verifyAdmin();
         document.getElementById("accountModal").classList.remove("open");
         showToast(`☁️ Compte retrouvé ! Bon retour, ${cloudPseudo} !`);
       } else {

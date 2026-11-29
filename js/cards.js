@@ -45,7 +45,7 @@ function countBoosterOpened() {
 function rollStandardCard() {
   const r = Math.random();
   let isShiny = false;
-  if (r < 0.015) {
+  if (r < SHINY_CHANCE) {
     isShiny = true;
   }
 
@@ -61,18 +61,20 @@ function rollStandardCard() {
     return { dex: chosen, shiny: true, rarity: getShinyRarity(chosen) };
   }
 
-  const tierRoll = Math.random();
-  let desiredRarity = "Commune";
-  if (tierRoll < 0.012) desiredRarity = "Mythique";
-  else if (tierRoll < 0.042) desiredRarity = "Légendaire";
-  else if (tierRoll < 0.11) desiredRarity = "Ultra Rare";
-  else if (tierRoll < 0.24) desiredRarity = "Rare";
-  else if (tierRoll < 0.52) desiredRarity = "Peu commune";
-  else desiredRarity = "Commune";
+  const desiredRarity = rollNormalRarity();
 
   const candidates = DEX.filter(d => d.normalRarity === desiredRarity);
   const chosen = candidates[Math.floor(Math.random() * candidates.length)] || DEX[0];
   return { dex: chosen, shiny: false, rarity: chosen.normalRarity };
+}
+
+// Affiche les taux de drop sous le booster (tirés de js/config.js)
+function renderOddsList() {
+  const list = document.getElementById("oddsList");
+  if (!list) return;
+  const pct = n => `${(n * 100).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} %`;
+  const rows = [["✨ Shiny", SHINY_CHANCE]].concat(DROP_RATES.map(([r, c]) => [r, c * (1 - SHINY_CHANCE)]));
+  list.innerHTML = rows.map(([label, c]) => `<li><span>${escapeHTML(label)}</span><strong>${pct(c)}</strong></li>`).join("");
 }
 
 function rollBigPackCard(index) {

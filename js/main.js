@@ -36,6 +36,8 @@ pollMaintenance();
 fetchAndRenderCloudLeaderboard();
 fetchStarBoard();   // pour savoir si une récompense « champion de la semaine » attend
 countVisit();
+renderOddsList();
+verifyAdmin();      // affiche l'onglet Admin si Supabase confirme le compte admin
 
 // Image de secours : si une illustration n'existe pas (certains Shinys), on prend le petit sprite
 document.addEventListener("error", e => {
