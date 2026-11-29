@@ -1,7 +1,7 @@
 // ============================================================
 // Stellaire TCG — Équipes et Arène
 // Le joueur compose jusqu'à 3 équipes de 6 Pokémon (parmi ses cartes)
-// et affronte les dresseurs de l'Arène (5 combats par jour).
+// et affronte les dresseurs de l'Arène (1 combat par jour).
 // ============================================================
 
 // Puissance de base d'une carte selon sa rareté
@@ -178,7 +178,7 @@ function startBattle(oppIndex) {
     return;
   }
   if (state.battlesUsed >= MAX_BATTLES_PER_DAY) {
-    showToast(`Limite atteinte : ${MAX_BATTLES_PER_DAY} combats par jour.`);
+    showToast("Tu as déjà combattu aujourd'hui : reviens demain !");
     return;
   }
   state.battlesUsed += 1;
@@ -325,7 +325,7 @@ function renderArena() {
   const list = document.getElementById("arenaList");
   const status = document.getElementById("battleStatus");
   const left = Math.max(0, MAX_BATTLES_PER_DAY - state.battlesUsed);
-  status.textContent = `${left} / ${MAX_BATTLES_PER_DAY} combats aujourd'hui`;
+  status.textContent = `${left} / ${MAX_BATTLES_PER_DAY} combat${MAX_BATTLES_PER_DAY > 1 ? "s" : ""} aujourd'hui`;
   status.className = "pill " + (left > 0 ? "pill-gold" : "pill-red");
 
   const teamCards = getTeamCards(state.teams[state.activeTeam]);

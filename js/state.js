@@ -62,11 +62,11 @@ function createDefaultState() {
 
 const MAX_TEAMS = 3;
 const TEAM_SIZE = 6;
-const MAX_BATTLES_PER_DAY = 5;
+const MAX_BATTLES_PER_DAY = 1; // 1 combat d'Arène par jour
 
 // Quêtes de la semaine (remises à zéro chaque lundi)
 const QUEST_DEFS = [
-  { id: "w-1", label: "Gagner 5 combats dans l'Arène", target: 5, rewardCoins: 150, rewardBoosters: 1 },
+  { id: "w-1", label: "Gagner 3 combats dans l'Arène", target: 3, rewardCoins: 150, rewardBoosters: 1 },
   { id: "w-2", label: "Ouvrir 20 boosters", target: 20, rewardCoins: 300, rewardBoosters: 0 },
   { id: "w-3", label: "Attraper 5 étoiles filantes", target: 5, rewardCoins: 0, rewardBoosters: 1 },
   { id: "w-4", label: "Découvrir 15 nouvelles cartes", target: 15, rewardCoins: 250, rewardBoosters: 0 },

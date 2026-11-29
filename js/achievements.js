@@ -39,7 +39,7 @@ const ACHIEVEMENTS = [
   { id: "a-spend-50k", name: "Magnat", desc: "Dépenser 50 000 pièces", target: 50000, value: () => state.stats.coinsSpent, reward: { rewardCoins: 2000 }, title: "Magnat" },
   { id: "a-team", name: "Stratège", desc: "Former une équipe complète de 6 Pokémon", target: TEAM_SIZE, value: () => Math.max(...state.teams.map(t => getTeamCards(t).length)), reward: { rewardCoins: 200 }, title: "Stratège" },
   { id: "a-win-10", name: "Combattant", desc: "Gagner 10 combats dans l'Arène", target: 10, value: () => state.stats.battlesWon, reward: { rewardCoins: 500 }, title: "Combattant" },
-  { id: "a-win-100", name: "Champion", desc: "Gagner 100 combats dans l'Arène", target: 100, value: () => state.stats.battlesWon, reward: { rewardCoins: 3000 }, title: "Champion" },
+  { id: "a-win-100", name: "Champion", desc: "Gagner 50 combats dans l'Arène", target: 50, value: () => state.stats.battlesWon, reward: { rewardCoins: 3000 }, title: "Champion" },
   { id: "a-master", name: "Le Maître est tombé", desc: "Battre le Maître Stellaire", target: 1, value: () => state.stats.masterWins, reward: { rewardCoins: 1000 }, title: "Maître Stellaire" },
   { id: "a-star-400", name: "Réflexes d'acier", desc: "Attraper une étoile filante en moins de 400 ms", target: 1, value: () => (state.stats.bestStarMs > 0 && state.stats.bestStarMs < 400 ? 1 : 0), reward: { rewardCoins: 400 }, title: "Éclair" }
 ];
