@@ -126,7 +126,7 @@ function openCardModal(cardObj, ownedCount) {
   const preview = document.getElementById("modalCardPreview");
   preview.innerHTML = "";
   const el = buildCardElement(cardObj, { ownedCount, locked: ownedCount <= 0 });
-  el.style.maxWidth = "250px";
+  el.style.maxWidth = "320px";
   el.style.margin = "0 auto";
   preview.appendChild(el);
 
@@ -134,25 +134,12 @@ function openCardModal(cardObj, ownedCount) {
   modal.classList.add("open");
 }
 
-// Fiche de la carte : niveau, stats et bouton d'amélioration
+// Sous la carte : seulement l'amélioration (niveau, stats et description sont sur la carte)
 function renderCardSheet(cardObj, ownedCount) {
   const box = document.getElementById("modalCardDetails");
   const card = cardKeyToCard(`${cardObj.dex.id}_${cardObj.shiny ? "S" : "N"}`);
-  const typeStr = card.dex.type2 ? `${card.dex.type1} / ${card.dex.type2}` : card.dex.type1;
   const owned = ownedCount > 0;
   const level = owned ? getCardLevel(card.key) : 1;
-  const stats = getCardStats(card, level);
-  const nextStats = level < MAX_CARD_LEVEL ? getCardStats(card, level + 1) : null;
-
-  const rows = STAT_KEYS.map(k => {
-    const pct = Math.min(100, Math.round((stats[k] / 300) * 100));
-    const gain = owned && nextStats ? `<span class="stat-gain">+${nextStats[k] - stats[k]}</span>` : "";
-    return `<div class="stat-row stat-${k}">
-      <span class="stat-label">${STAT_LABELS[k]}</span>
-      <span class="stat-bar"><span style="width:${pct}%"></span></span>
-      <span class="stat-value">${stats[k]}${gain}</span>
-    </div>`;
-  }).join("");
 
   let upgradeHTML = "";
   if (!owned) {
@@ -166,6 +153,7 @@ function renderCardSheet(cardObj, ownedCount) {
     const enoughCoins = state.coins >= cost.coins;
     upgradeHTML = `
       <div class="upgrade-box">
+        <p class="upgrade-gain">Niveau ${level} → ${level + 1} : <strong>+${Math.round(LEVEL_BONUS * 100)} %</strong> sur toutes les stats</p>
         <div class="upgrade-costs">
           <span class="upgrade-cost ${enoughCopies ? "ok" : "missing"}">🃏 ${cost.copies} doublon${cost.copies > 1 ? "s" : ""} <small>(tu en as ${spare})</small></span>
           <span class="upgrade-cost ${enoughCoins ? "ok" : "missing"}">🪙 ${cost.coins}</span>
@@ -176,14 +164,8 @@ function renderCardSheet(cardObj, ownedCount) {
       </div>`;
   }
 
-  box.innerHTML = `
-    <div class="sheet-level">
-      <span class="level-pill">Niveau ${level} / ${MAX_CARD_LEVEL}</span>
-      <span class="power-pill">⚔ ${getCardPower(card, level)}</span>
-    </div>
-    <div class="stat-list">${rows}</div>
-    ${upgradeHTML}
-    <p class="sheet-meta">${escapeHTML(card.rarity)} • ${card.shiny ? "Shiny" : "Normale"} • ${escapeHTML(typeStr)}</p>`;
+  // Tout (niveau, stats, description) est déjà sur la carte : ici, seulement l'amélioration
+  box.innerHTML = upgradeHTML;
 
   const btn = document.getElementById("upgradeCardBtn");
   if (btn) {

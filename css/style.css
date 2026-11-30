@@ -1870,19 +1870,15 @@ textarea.input-control {
   gap: 12px;
 }
 
-@media (min-width: 480px) {
+/* Cartes assez grandes pour lire la description : 2, puis 3, puis 4 par ligne */
+@media (min-width: 560px) {
   .binder-grid,
-  .summary-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .summary-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 }
 
-@media (min-width: 640px) {
+@media (min-width: 860px) {
   .binder-grid,
-  .summary-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-}
-
-@media (min-width: 900px) {
-  .binder-grid,
-  .summary-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .summary-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
 }
 
 .pager {
@@ -2173,31 +2169,37 @@ textarea.input-control {
   color: #56657c;
 }
 
-/* Cartes moyennes (classeur sur téléphone) : pas de description,
-   stats en 4 colonnes plus grosses, illustration plus grande */
-@container (max-width: 200px) {
-  .ob-inner { gap: 2.6cqw; padding: 5cqw 5cqw 4.4cqw; }
-  .ob-name { font-size: 6.6cqw; }
+/* Cartes moyennes (classeur sur téléphone) : tout reste visible, description comprise ;
+   les stats passent en 4 colonnes pour garder de gros chiffres */
+@container (max-width: 215px) {
+  .ob-inner { gap: 2.4cqw; padding: 4.8cqw 4.8cqw 4cqw; }
   .ob-no { display: none; }
-  .ob-lvl { font-size: 4.2cqw; }
-  .ob-art { flex-basis: 46%; }
-  .ob-rar { font-size: 4.4cqw; letter-spacing: 0.5cqw; }
-  .ob-types { display: none; }
-  .ob-lore { display: none; }
+  .ob-name { font-size: 6.4cqw; }
+  .ob-lvl { font-size: 4cqw; }
+  .ob-art { flex-basis: 34%; }
+  .ob-rar { font-size: 4.2cqw; letter-spacing: 0.4cqw; }
+  .ob-types b { font-size: 4cqw; padding: 0.3cqw 1.6cqw; }
   .ob-stats { grid-template-columns: repeat(4, 1fr); gap: 1.5cqw; }
-  .ob-s { grid-template-columns: 1fr; justify-items: center; gap: 1.6cqw; }
+  .ob-s { grid-template-columns: 1fr; justify-items: center; gap: 1.4cqw; }
   .ob-s .bar { display: none; }
-  .ob-s .k { font-size: 4.6cqw; }
-  .ob-s .v { font-size: 6cqw; }
-  .ob-foot { font-size: 4.4cqw; letter-spacing: 0.3cqw; }
+  .ob-s .k { font-size: 4.2cqw; }
+  .ob-s .v { font-size: 5.4cqw; }
+  .ob-lore { font-size: 4.4cqw; line-height: 1.25; -webkit-line-clamp: 4; line-clamp: 4; }
+  .ob-foot { font-size: 4cqw; letter-spacing: 0.3cqw; }
   .ob-foot .ob-set { display: none; }
-  .ob-pow { font-size: 5.4cqw; }
+  .ob-pow { font-size: 5cqw; }
 }
 
-/* Toutes petites cartes : l'essentiel seulement */
-@container (max-width: 125px) {
+/* Très petites cartes seulement : on retire la description et les types */
+@container (max-width: 140px) {
+  .ob-lore,
+  .ob-types { display: none; }
+  .ob-art { flex-basis: 48%; }
+}
+
+@container (max-width: 110px) {
   .ob-stats { display: none; }
-  .ob-art { flex-basis: 56%; }
+  .ob-art { flex-basis: 58%; }
 }
 
 /* Reflet qui passe sur les plus grosses cartes */
@@ -2242,7 +2244,7 @@ textarea.input-control {
 
 /* Grande version (fenêtre de carte) */
 #modalCardPreview .tcg-card {
-  max-width: 280px;
+  max-width: 320px;
   margin: 0 auto;
 }
 
@@ -2342,6 +2344,17 @@ textarea.input-control {
   border-radius: 14px;
   background: rgba(255, 207, 77, 0.07);
   border: 1px solid rgba(255, 207, 77, 0.25);
+}
+
+.upgrade-gain {
+  margin: 0 0 10px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.upgrade-gain strong {
+  color: #6ff0a8;
 }
 
 .upgrade-costs {
@@ -3730,7 +3743,7 @@ textarea.input-control {
 #accountModal { z-index: 160; } /* au-dessus de l'écran de maintenance */
 
 #modalCardPreview .tcg-card {
-  max-width: 260px;
+  max-width: 320px;
   margin: 0 auto;
 }
 
@@ -3906,7 +3919,7 @@ textarea.input-control {
   position: relative;
   width: 100%;
   max-width: 420px;
-  height: min(560px, 86vh);
+  height: min(600px, 88vh);
 }
 
 .reveal-loading {
@@ -3934,8 +3947,8 @@ textarea.input-control {
 .reveal-card-wrap {
   position: relative;
   z-index: 2;
-  width: 236px;
-  max-width: 70vw;
+  width: 280px;
+  max-width: 74vw;
   aspect-ratio: 5 / 7;
   animation: cardEnter 0.55s cubic-bezier(0.2, 0.9, 0.25, 1.15) both;
 }
