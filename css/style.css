@@ -1291,6 +1291,8 @@ textarea.input-control {
 
 /* ============================================================
    Boutique
+   Les boosters sont mis en scène comme dans une vitrine :
+   piédestal lumineux, rayons qui tournent, reflet qui balaie le booster.
    ============================================================ */
 .shop-hero {
   display: flex;
@@ -1332,13 +1334,11 @@ textarea.input-control {
   font-variant-numeric: tabular-nums;
 }
 
-/* Achats restants du jour : 3 petites lumières */
 .shop-limit {
   display: flex;
   align-items: center;
   gap: 10px;
   padding: 10px 14px;
-  margin-bottom: 18px;
   border-radius: 999px;
   font-size: 13px;
   font-weight: 700;
@@ -1369,9 +1369,10 @@ textarea.input-control {
   align-items: baseline;
   flex-wrap: wrap;
   gap: 4px 10px;
-  margin: 22px 0 12px;
-  font-size: 18px;
+  margin: 28px 0 12px;
+  font-size: 19px;
   font-weight: 900;
+  text-wrap: balance;
 }
 
 .shop-section-title small {
@@ -1380,146 +1381,348 @@ textarea.input-control {
   color: var(--faint);
 }
 
-/* ---- Boosters (grille) ---- */
-.shop-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-}
-
-@media (max-width: 520px) {
-  .shop-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .shop-grid .shop-item:first-child {
-    grid-column: 1 / -1;
-    display: grid;
-    grid-template-columns: 96px 1fr;
-    grid-template-rows: auto auto 1fr;
-    column-gap: 14px;
-    text-align: left;
-  }
-  .shop-grid .shop-item:first-child .shop-pack {
-    grid-row: 1 / 4;
-    width: 96px;
-  }
-  .shop-grid .shop-item:first-child .shop-buy {
-    align-self: end;
-  }
-}
-
-.shop-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  padding: 14px 12px;
-  text-align: center;
-  border-radius: var(--r-lg);
-  background: var(--glass);
-  border: 1px solid var(--line);
-}
-
 .shop-item-name {
   margin: 0;
-  font-size: 15px;
+  font-size: 20px;
   font-weight: 900;
+  letter-spacing: -0.2px;
 }
 
 .shop-item-desc {
   margin: 0;
-  font-size: 12.5px;
-  line-height: 1.45;
+  font-size: 13px;
+  line-height: 1.5;
   color: var(--muted);
 }
 
-.shop-item .cselect,
-.shop-item select {
-  width: 100%;
-  min-height: 40px;
-  border-radius: 12px;
-  font-size: 13px;
-  color: var(--text);
-  background: rgba(255, 255, 255, 0.06);
-  border-color: var(--line-2);
+.vitrine-tag {
+  align-self: flex-start;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--c1) 80%, #fff);
+  background: color-mix(in srgb, var(--c1) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--c1) 40%, transparent);
 }
 
-/* Booster dessiné en CSS (couleurs --c1 / --c2) */
-.shop-pack {
-  --c1: #6a45c8;
-  --c2: #1b1440;
+/* ---- La vitrine d'un booster ---- */
+.showcase {
   position: relative;
-  width: 84px;
+  width: 132px;
   aspect-ratio: 2 / 3;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+}
+
+.showcase-big {
+  width: 158px;
+}
+
+/* Rayons de lumière derrière le booster */
+.sc-rays {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  z-index: -2;
+  width: 260%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--c1) 30%, transparent) 0 8deg, transparent 8deg 24deg);
+  -webkit-mask-image: radial-gradient(circle, #000 0%, rgba(0, 0, 0, 0.5) 30%, transparent 62%);
+  mask-image: radial-gradient(circle, #000 0%, rgba(0, 0, 0, 0.5) 30%, transparent 62%);
+  animation: scSpin 26s linear infinite;
+}
+
+@keyframes scSpin {
+  to { rotate: 360deg; }
+}
+
+/* Piédestal : ellipse lumineuse sous le booster */
+.sc-pedestal {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: -10px;
+  z-index: -1;
+  height: 22px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, color-mix(in srgb, var(--c1) 75%, #fff) 0%, color-mix(in srgb, var(--c1) 35%, transparent) 45%, transparent 72%);
+  filter: blur(2px);
+  animation: scPedestal 3.2s ease-in-out infinite;
+}
+
+@keyframes scPedestal {
+  0%, 100% { opacity: 0.65; transform: scaleX(0.85); }
+  50% { opacity: 1; transform: scaleX(1); }
+}
+
+.sc-img,
+.sc-shine {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+  animation: scFloat 3.2s ease-in-out infinite;
+}
+
+.sc-img {
+  display: none;
+  object-fit: contain;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 14px 16px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 18px color-mix(in srgb, var(--c1) 55%, transparent));
+}
+
+/* Reflet découpé à la forme exacte du booster */
+.sc-shine {
+  display: none;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.55) 47%, rgba(255, 255, 255, 0.1) 53%, transparent 62%) no-repeat;
+  background-size: 300% 100%;
+  -webkit-mask: var(--img) center / contain no-repeat;
+  mask: var(--img) center / contain no-repeat;
+  mix-blend-mode: overlay;
+  animation: scFloat 3.2s ease-in-out infinite, scShine 4.2s ease-in-out infinite;
+}
+
+.showcase.has-art .sc-img,
+.showcase.has-art .sc-shine {
+  display: block;
+}
+
+.sc-fallback {
+  grid-area: 1 / 1;
+  font-size: 46px;
+}
+
+.showcase.has-art .sc-fallback {
+  display: none;
+}
+
+@keyframes scFloat {
+  0%, 100% { transform: translateY(0) rotate(-1.5deg); }
+  50% { transform: translateY(-9px) rotate(1.5deg); }
+}
+
+@keyframes scShine {
+  0%, 35% { background-position: 120% 0; }
+  100% { background-position: -40% 0; }
+}
+
+/* Changement de type / région : le nouveau booster arrive en tournant */
+.showcase.swap .sc-img,
+.showcase.swap .sc-shine {
+  animation: scSwap 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.2), scFloat 3.2s ease-in-out 0.55s infinite;
+}
+
+.showcase.swap .sc-shine {
+  animation: scSwap 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.2), scFloat 3.2s ease-in-out 0.55s infinite, scShine 4.2s ease-in-out infinite;
+}
+
+@keyframes scSwap {
+  from { opacity: 0; transform: translateY(18px) rotateY(80deg) scale(0.85); }
+  to { opacity: 1; transform: none; }
+}
+
+.showcase:hover .sc-img {
+  filter: drop-shadow(0 18px 18px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 26px color-mix(in srgb, var(--c1) 80%, transparent));
+}
+
+/* ---- Vitrine de la semaine ---- */
+.vitrine {
+  display: grid;
+  gap: 12px;
+}
+
+@media (min-width: 640px) {
+  .vitrine { grid-template-columns: 1fr 1fr; }
+}
+
+.vitrine-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 22px 18px 24px;
+  overflow: hidden;
+  border-radius: var(--r-lg);
+  border: 1px solid color-mix(in srgb, var(--c1) 45%, transparent);
+  background:
+    radial-gradient(70% 90% at 22% 55%, color-mix(in srgb, var(--c1) 30%, transparent), transparent 70%),
+    linear-gradient(160deg, color-mix(in srgb, var(--c2) 45%, #0b0d1e), #0b0d1e 70%);
+  isolation: isolate;
+}
+
+.v-shiny {
+  background:
+    radial-gradient(1.5px 1.5px at 78% 18%, #fff, transparent),
+    radial-gradient(1px 1px at 90% 66%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 60% 88%, #fff, transparent),
+    radial-gradient(70% 90% at 22% 55%, rgba(201, 160, 255, 0.32), transparent 70%),
+    linear-gradient(160deg, #1c1240, #0b1630 70%);
+}
+
+.vitrine-body,
+.banner-body,
+.picker-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.vitrine-body .shop-buy,
+.banner-body .shop-buy,
+.picker-info .shop-buy {
+  margin-top: 4px;
+}
+
+/* ---- Booster Standard : grande bannière ---- */
+.banner-item {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding: 24px 20px 26px;
+  border-radius: var(--r-lg);
+  border: 1px solid color-mix(in srgb, var(--c1) 40%, transparent);
+  background:
+    radial-gradient(60% 100% at 18% 50%, color-mix(in srgb, var(--c1) 28%, transparent), transparent 70%),
+    linear-gradient(150deg, color-mix(in srgb, var(--c2) 70%, #0b0d1e), #0b0d1e);
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.pack-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pack-facts li {
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+/* ---- Type / Région : scène + bande de choix ---- */
+.picker-item {
+  --c1: #ffb15c;
+  --c2: #e8452a;
+  overflow: hidden;
+  border-radius: var(--r-lg);
+  border: 1px solid color-mix(in srgb, var(--c1) 40%, transparent);
+  background:
+    radial-gradient(60% 80% at 20% 40%, color-mix(in srgb, var(--c1) 30%, transparent), transparent 70%),
+    linear-gradient(160deg, color-mix(in srgb, var(--c2) 45%, #0b0d1e), #0b0d1e 75%);
+  transition: border-color 0.4s ease;
+  isolation: isolate;
+}
+
+.picker-stage {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 24px 20px 26px;
+}
+
+.picker-strip {
+  display: flex;
+  gap: 8px;
+  padding: 12px 14px 14px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  background: rgba(0, 0, 0, 0.28);
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  scrollbar-width: thin;
+}
+
+.pick {
+  flex: 0 0 auto;
+  width: 62px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 6px;
-  overflow: hidden;
-  border-radius: 6px;
-  border: 1.5px solid rgba(255, 236, 190, 0.75);
-  background:
-    linear-gradient(160deg, rgba(255, 255, 255, 0.28), transparent 42%),
-    linear-gradient(165deg, var(--c1), var(--c2));
-  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.45), 0 0 18px color-mix(in srgb, var(--c1) 45%, transparent);
-  transition: transform 0.25s ease;
+  gap: 4px;
+  padding: 6px 2px 5px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  font: inherit;
+  color: var(--muted);
+  background: transparent;
+  cursor: pointer;
+  scroll-snap-align: center;
+  transition: background 0.2s ease, transform 0.15s ease;
 }
 
-/* Bords crantés en haut et en bas */
-.shop-pack::before,
-.shop-pack::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 8%;
-  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.3) 0 2px, transparent 2px 6px);
+.pick img {
+  width: 40px;
+  height: 60px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 4px 5px rgba(0, 0, 0, 0.5)) saturate(0.75) brightness(0.85);
+  transition: filter 0.2s ease, transform 0.2s ease;
 }
 
-.shop-pack::before { top: 0; }
-.shop-pack::after { bottom: 0; }
-
-.shop-pack-emblem {
-  font-size: 30px;
-  line-height: 1;
-  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.4));
-}
-
-.shop-pack-name {
-  max-width: 92%;
-  font-family: "Didot", "Bodoni 72", Georgia, serif;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 1.5px;
-  text-transform: uppercase;
-  color: #fff6dc;
+.pick span {
+  max-width: 100%;
+  font-size: 10.5px;
+  font-weight: 800;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
 }
 
-.shop-item:hover .shop-pack,
-.shop-feature:hover .shop-pack {
-  transform: translateY(-4px) rotate(-2deg);
+.pick:hover img {
+  filter: drop-shadow(0 4px 5px rgba(0, 0, 0, 0.5));
+  transform: translateY(-3px);
 }
 
-/* Bouton d'achat */
+.pick.is-on {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.08);
+  border-color: color-mix(in srgb, var(--c1) 60%, transparent);
+}
+
+.pick.is-on img {
+  filter: drop-shadow(0 4px 8px color-mix(in srgb, var(--c1) 70%, transparent));
+  transform: translateY(-4px) scale(1.06);
+}
+
+.pick:focus-visible {
+  outline: 2px solid var(--c1);
+  outline-offset: 1px;
+}
+
+/* ---- Bouton d'achat ---- */
 .shop-buy {
   width: 100%;
-  margin-top: auto;
-  padding: 11px 12px;
+  padding: 12px 14px;
   border: 0;
   border-radius: 14px;
   font: inherit;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 900;
   color: #1a1030;
   cursor: pointer;
   background: linear-gradient(135deg, #fff3b0, #ffcf4d 50%, #ff9f43);
   box-shadow: 0 6px 18px rgba(255, 159, 67, 0.3);
   transition: transform 0.12s ease, filter 0.2s ease;
+}
+
+.shop-buy:hover:not(:disabled) {
+  filter: brightness(1.06);
 }
 
 .shop-buy:active {
@@ -1549,92 +1752,8 @@ textarea.input-control {
   to { background-position: 300% 0; }
 }
 
-/* ---- Éditions de la semaine ---- */
-.shop-features {
-  display: grid;
-  gap: 12px;
-}
-
-@media (min-width: 640px) {
-  .shop-features { grid-template-columns: 1fr 1fr; }
-}
-
-.shop-feature {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 16px;
-  overflow: hidden;
-  border-radius: var(--r-lg);
-  border: 1px solid var(--line);
-  isolation: isolate;
-}
-
-.shop-feature::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  opacity: 0.9;
-}
-
-.feature-legend {
-  border-color: rgba(255, 207, 77, 0.45);
-}
-
-.feature-legend::before {
-  background:
-    repeating-conic-gradient(from 0deg at 15% 50%, rgba(255, 207, 77, 0.08) 0 8deg, transparent 8deg 20deg),
-    radial-gradient(120% 120% at 0% 50%, rgba(255, 207, 77, 0.22), transparent 60%),
-    #120e05;
-}
-
-.feature-shiny {
-  border-color: rgba(201, 160, 255, 0.5);
-}
-
-.feature-shiny::before {
-  background:
-    radial-gradient(1.5px 1.5px at 70% 20%, #fff, transparent),
-    radial-gradient(1px 1px at 85% 70%, #fff, transparent),
-    radial-gradient(1.5px 1.5px at 55% 85%, #fff, transparent),
-    radial-gradient(120% 120% at 0% 50%, rgba(201, 160, 255, 0.28), transparent 60%),
-    linear-gradient(135deg, #160f2e, #0c1a2e);
-}
-
-.shop-pack-big {
-  width: 96px;
-  flex-shrink: 0;
-}
-
-.feature-legend .shop-pack-big {
-  animation: legendGlow 2.4s ease-in-out infinite;
-}
-
-.feature-shiny .shop-pack-big {
-  animation: shinyHue 6s linear infinite;
-}
-
-@keyframes legendGlow {
-  0%, 100% { box-shadow: 0 12px 24px rgba(0, 0, 0, 0.45), 0 0 14px rgba(255, 207, 77, 0.4); }
-  50% { box-shadow: 0 12px 24px rgba(0, 0, 0, 0.45), 0 0 34px rgba(255, 207, 77, 0.85); }
-}
-
-@keyframes shinyHue {
-  to { filter: hue-rotate(360deg); }
-}
-
-.shop-feature-body {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-}
-
 .shop-status {
+  align-self: flex-start;
   padding: 3px 10px;
   border-radius: 999px;
   font-size: 11.5px;
@@ -1649,6 +1768,37 @@ textarea.input-control {
 .shop-status.off {
   color: var(--red);
   background: rgba(255, 92, 122, 0.12);
+}
+
+/* Sur téléphone : booster au-dessus, texte en dessous, tout centré */
+@media (max-width: 520px) {
+  .vitrine-item,
+  .banner-item,
+  .picker-stage {
+    flex-direction: column;
+    text-align: center;
+    gap: 22px;
+    padding-top: 30px;
+  }
+  .vitrine-body,
+  .banner-body,
+  .picker-info {
+    align-items: center;
+    width: 100%;
+  }
+  .vitrine-tag,
+  .shop-status {
+    align-self: center;
+  }
+  .pack-facts {
+    justify-content: center;
+  }
+  .showcase {
+    width: 140px;
+  }
+  .showcase-big {
+    width: 160px;
+  }
 }
 
 /* ---- Atelier ---- */
@@ -1692,6 +1842,15 @@ textarea.input-control {
 
 .workshop-stats strong {
   color: var(--text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sc-rays,
+  .sc-pedestal,
+  .sc-img,
+  .sc-shine {
+    animation: none;
+  }
 }
 
 /* ============================================================
@@ -4684,43 +4843,11 @@ textarea.input-control {
 /* ============================================================
    Images générées (boosters, dresseurs, icônes) — en pixel art
    ============================================================ */
-.shop-pack-img,
 .mini-pack-visual img,
 .arena-emoji img,
 .mg-icon img,
 .workshop-icon img {
   image-rendering: pixelated;
-}
-
-.shop-pack-img {
-  display: none;
-}
-
-.shop-pack.has-art {
-  overflow: visible;
-  border: 0;
-  background: none;
-  box-shadow: none;
-}
-
-.shop-pack.has-art::before,
-.shop-pack.has-art::after,
-.shop-pack.has-art .shop-pack-emblem,
-.shop-pack.has-art .shop-pack-name {
-  display: none;
-}
-
-.shop-pack.has-art .shop-pack-img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 14px color-mix(in srgb, var(--c1) 45%, transparent));
-}
-
-.feature-legend .shop-pack.has-art,
-.feature-shiny .shop-pack.has-art {
-  animation: none;
 }
 
 .mini-pack-visual.has-art {

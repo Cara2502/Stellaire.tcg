@@ -123,47 +123,12 @@
         <span id="shopLimitStatus">3 achats restants aujourd'hui</span>
       </div>
 
-      <h2 class="shop-section-title">Boosters <small>6 cartes • 3 achats par jour</small></h2>
-      <div class="shop-grid">
-        <article class="shop-item">
-          <div class="shop-pack" data-pack="standard" style="--c1:#6a45c8;--c2:#1b1440">
-            <span class="shop-pack-emblem">✦</span>
-            <span class="shop-pack-name">Standard</span>
-          </div>
-          <h3 class="shop-item-name">Booster Standard</h3>
-          <p class="shop-item-desc">Tout le Pokédex, Shinys possibles.</p>
-          <button class="shop-buy" id="buyBoosterBtn" type="button">🪙 150</button>
-        </article>
-
-        <article class="shop-item">
-          <div class="shop-pack" id="typePackVisual">
-            <span class="shop-pack-emblem" id="typePackEmoji">🔥</span>
-            <span class="shop-pack-name" id="typePackName">Feu</span>
-          </div>
-          <h3 class="shop-item-name">Booster Élémentaire</h3>
-          <select class="select-control" id="typePackSelect" aria-label="Type du booster"></select>
-          <button class="shop-buy" id="buyTypePackBtn" type="button">🪙 250</button>
-        </article>
-
-        <article class="shop-item">
-          <div class="shop-pack" id="regionPackVisual">
-            <span class="shop-pack-emblem">🗺️</span>
-            <span class="shop-pack-name" id="regionPackName">Kanto</span>
-          </div>
-          <h3 class="shop-item-name">Booster de Région</h3>
-          <select class="select-control" id="regionPackSelect" aria-label="Région du booster"></select>
-          <button class="shop-buy" id="buyRegionPackBtn" type="button">🪙 250</button>
-        </article>
-      </div>
-
-      <h2 class="shop-section-title">Éditions de la semaine <small>1 de chaque • retour le lundi</small></h2>
-      <div class="shop-features">
-        <article class="shop-feature feature-legend">
-          <div class="shop-pack shop-pack-big" data-pack="legend" style="--c1:#ffcf4d;--c2:#8a4b00">
-            <span class="shop-pack-emblem">👑</span>
-            <span class="shop-pack-name">Légendaire</span>
-          </div>
-          <div class="shop-feature-body">
+      <h2 class="shop-section-title">Vitrine de la semaine <small>1 de chaque • retour le lundi</small></h2>
+      <div class="vitrine">
+        <article class="vitrine-item v-legend" style="--c1:#ffcf4d;--c2:#8a4b00">
+          <div class="showcase showcase-big" data-pack="legend"><span class="sc-rays" aria-hidden="true"></span><span class="sc-pedestal" aria-hidden="true"></span><span class="sc-fallback">👑</span></div>
+          <div class="vitrine-body">
+            <span class="vitrine-tag">Édition limitée</span>
             <h3 class="shop-item-name">Booster Légendaire</h3>
             <p class="shop-item-desc">3 cartes : 2 Ultra Rare et <strong>1 Légendaire garantie</strong> (parfois Mythique).</p>
             <span class="shop-status" id="legendPackStatus">1 disponible cette semaine</span>
@@ -171,12 +136,10 @@
           </div>
         </article>
 
-        <article class="shop-feature feature-shiny">
-          <div class="shop-pack shop-pack-big" data-pack="shiny" style="--c1:#c9a0ff;--c2:#2a5fa8">
-            <span class="shop-pack-emblem">✨</span>
-            <span class="shop-pack-name">Shiny</span>
-          </div>
-          <div class="shop-feature-body">
+        <article class="vitrine-item v-shiny" style="--c1:#c9a0ff;--c2:#2a5fa8">
+          <div class="showcase showcase-big" data-pack="shiny"><span class="sc-rays" aria-hidden="true"></span><span class="sc-pedestal" aria-hidden="true"></span><span class="sc-fallback">✨</span></div>
+          <div class="vitrine-body">
+            <span class="vitrine-tag">Édition limitée</span>
             <h3 class="shop-item-name">Booster Shiny</h3>
             <p class="shop-item-desc">3 cartes <strong>toutes Shiny</strong>, dont au moins une Shiny SR.</p>
             <span class="shop-status" id="shinyPackStatus">1 disponible cette semaine</span>
@@ -184,6 +147,47 @@
           </div>
         </article>
       </div>
+
+      <h2 class="shop-section-title">Booster Standard <small>3 achats par jour, tous boosters confondus</small></h2>
+      <article class="banner-item" style="--c1:#8f6cff;--c2:#1b1440">
+        <div class="showcase" data-pack="standard"><span class="sc-rays" aria-hidden="true"></span><span class="sc-pedestal" aria-hidden="true"></span><span class="sc-fallback">✦</span></div>
+        <div class="banner-body">
+          <h3 class="shop-item-name">Booster Standard</h3>
+          <p class="shop-item-desc">Tout le Pokédex, toutes les générations. Un Shiny peut s'y cacher.</p>
+          <ul class="pack-facts"><li>6 cartes</li><li>Shinys possibles</li><li>9 générations</li></ul>
+          <button class="shop-buy" id="buyBoosterBtn" type="button">🪙 150</button>
+        </div>
+      </article>
+
+      <h2 class="shop-section-title">Boosters Élémentaires <small>6 cartes d'un seul type</small></h2>
+      <article class="picker-item" id="typePicker">
+        <div class="picker-stage">
+          <div class="showcase" id="typePackVisual"><span class="sc-rays" aria-hidden="true"></span><span class="sc-pedestal" aria-hidden="true"></span><span class="sc-fallback" id="typePackEmoji">🔥</span></div>
+          <div class="picker-info">
+            <span class="vitrine-tag">Élémentaire</span>
+            <h3 class="shop-item-name" id="typePackName">Feu</h3>
+            <p class="shop-item-desc">Uniquement des Pokémon de ce type. Mêmes chances qu'un booster standard.</p>
+            <button class="shop-buy" id="buyTypePackBtn" type="button">🪙 250</button>
+          </div>
+        </div>
+        <div class="picker-strip" id="typePackStrip" role="listbox" aria-label="Choisir le type"></div>
+        <select class="native-hidden" id="typePackSelect" aria-label="Type du booster"></select>
+      </article>
+
+      <h2 class="shop-section-title">Boosters de Région <small>6 Pokémon d'une seule région</small></h2>
+      <article class="picker-item" id="regionPicker">
+        <div class="picker-stage">
+          <div class="showcase" id="regionPackVisual"><span class="sc-rays" aria-hidden="true"></span><span class="sc-pedestal" aria-hidden="true"></span><span class="sc-fallback">🗺️</span></div>
+          <div class="picker-info">
+            <span class="vitrine-tag">Région</span>
+            <h3 class="shop-item-name" id="regionPackName">Kanto</h3>
+            <p class="shop-item-desc">Les Pokémon d'une seule génération, de Kanto à Paldea.</p>
+            <button class="shop-buy" id="buyRegionPackBtn" type="button">🪙 250</button>
+          </div>
+        </div>
+        <div class="picker-strip" id="regionPackStrip" role="listbox" aria-label="Choisir la région"></div>
+        <select class="native-hidden" id="regionPackSelect" aria-label="Région du booster"></select>
+      </article>
 
       <h2 class="shop-section-title">Atelier</h2>
       <article class="shop-workshop">
