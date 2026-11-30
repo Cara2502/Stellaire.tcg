@@ -97,84 +97,42 @@ function rollBigPackCard(index) {
   return { dex: d, shiny: true, rarity: getShinyRarity(d) };
 }
 
+// Carte au style « Art Déco Royal » : cadre doré, fenêtre en arche et pierre de rareté.
+// Toutes les tailles (classeur, révélation, fenêtre) sont proportionnelles à la largeur de la carte.
 function buildCardElement(cardObj, options = {}) {
-  const { ownedCount = 1, locked = false, compact = false } = options;
+  const { ownedCount = 1, locked = false } = options;
+  const dex = cardObj.dex;
   const card = document.createElement("div");
-  card.className = "tcg-card" + (locked ? " locked" : "");
+  card.className = "tcg-card" + (locked ? " locked" : "") + (cardObj.shiny ? " is-shiny" : "");
   card.setAttribute("data-rarity", cardObj.rarity);
 
-  const foil = document.createElement("div");
-  foil.className = "foil-layer";
-
-  const top = document.createElement("div");
-  top.className = "card-top";
-
-  const dexSpan = document.createElement("span");
-  dexSpan.className = "card-dex";
-  dexSpan.textContent = `#${String(cardObj.dex.id).padStart(3, "0")} • ${cardObj.dex.genLabel}`;
-
-  const rarityChip = document.createElement("span");
-  rarityChip.className = "rarity-chip";
-  rarityChip.textContent = cardObj.rarity;
-
-  top.appendChild(dexSpan);
-  top.appendChild(rarityChip);
-
-  const nameRow = document.createElement("div");
-  nameRow.className = "card-name-row";
-
-  const nameEl = document.createElement("div");
-  nameEl.className = "card-name";
-  nameEl.textContent = cardObj.dex.name;
-
-  const variantEl = document.createElement("span");
-  variantEl.className = "card-variant";
-  variantEl.textContent = cardObj.shiny ? "Shiny" : "Normal";
-
-  nameRow.appendChild(nameEl);
-  nameRow.appendChild(variantEl);
-
-  const artBox = document.createElement("div");
-  artBox.className = "card-art-box";
-
   const img = document.createElement("img");
-  img.src = getSpriteUrl(cardObj.dex.id, cardObj.shiny);
-  img.alt = cardObj.dex.name;
+  img.src = getSpriteUrl(dex.id, cardObj.shiny);
+  img.alt = dex.name;
   img.loading = options.eager ? "eager" : "lazy";
   img.decoding = "async";
   img.onerror = function () {
     if (!this.dataset.fb) {
       this.dataset.fb = "1";
-      this.src = getFallbackSprite(cardObj.dex.id);
+      this.src = getFallbackSprite(dex.id);
     }
   };
-  artBox.appendChild(img);
 
-  const loreEl = document.createElement("div");
-  loreEl.className = "card-lore";
-  loreEl.textContent = cardObj.dex.lore;
-
-  const bottom = document.createElement("div");
-  bottom.className = "card-bottom";
-
-  const typeBadge = document.createElement("span");
-  typeBadge.className = "type-badge";
-  typeBadge.textContent = cardObj.dex.type2 ? `${cardObj.dex.type1}/${cardObj.dex.type2}` : cardObj.dex.type1;
-
-  const countSpan = document.createElement("span");
-  countSpan.textContent = locked ? "Manquant" : `×${ownedCount}`;
-
-  bottom.appendChild(typeBadge);
-  bottom.appendChild(countSpan);
-
-  card.appendChild(foil);
-  card.appendChild(top);
-  card.appendChild(nameRow);
-  card.appendChild(artBox);
-  if (!compact) {
-    card.appendChild(loreEl);
-  }
-  card.appendChild(bottom);
+  const types = dex.type2 ? `${dex.type1} / ${dex.type2}` : dex.type1;
+  card.innerHTML = `
+    <div class="deco-inner">
+      <span class="deco-corner deco-tl" aria-hidden="true"></span>
+      <span class="deco-corner deco-br" aria-hidden="true"></span>
+      <div class="deco-dex">N° ${String(dex.id).padStart(3, "0")}</div>
+      <div class="deco-name">${escapeHTML(dex.name)}</div>
+      <div class="deco-rule" aria-hidden="true"></div>
+      <div class="deco-art"><span class="deco-gem" aria-hidden="true"></span></div>
+      <div class="deco-rarity">${escapeHTML(cardObj.rarity)}</div>
+      <div class="deco-types">${escapeHTML(types)}</div>
+      <div class="deco-foot">${locked ? "MANQUANTE" : `STELLAIRE • ×${ownedCount}`}</div>
+    </div>
+    <div class="foil-layer" aria-hidden="true"></div>`;
+  card.querySelector(".deco-art").prepend(img);
 
   if (!options.noClick) card.addEventListener("click", () => openCardModal(cardObj, ownedCount));
   return card;
@@ -297,7 +255,6 @@ function flipCurrentRevealCard() {
   const shell = document.createElement("div");
   shell.className = "reveal-card-shell" + (tier ? ` tier-${tier}` : "");
   const cardEl = buildCardElement(item, { ownedCount: item.isNew ? 1 : 2, locked: false, eager: true, noClick: true });
-  cardEl.style.minHeight = "285px";
   shell.appendChild(cardEl);
 
   const isLast = revealIndex >= revealQueue.length - 1;
@@ -376,7 +333,7 @@ function renderLastPackSummary() {
   for (const item of state.lastPack) {
     const key = `${item.dex.id}_${item.shiny ? "S" : "N"}`;
     const count = state.collection[key] || 1;
-    grid.appendChild(buildCardElement(item, { ownedCount: count, locked: false, compact: true }));
+    grid.appendChild(buildCardElement(item, { ownedCount: count, locked: false }));
   }
 }
 
