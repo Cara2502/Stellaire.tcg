@@ -85,7 +85,7 @@ async function checkLocalPassword(record, password) {
 
 // ---------- Synchronisation ----------
 function syncActiveAccountSave() {
-  if (!state.activeAccount) return;
+  if (DEMO_MODE || !state.activeAccount) return; // la démo garde sa progression à part
   const vault = loadAccountsVault();
   const key = state.activeAccount.toLowerCase();
   if (vault[key]) {
@@ -122,7 +122,11 @@ function renderAccountBadge() {
   setCloudStatus();
   document.getElementById("statAccountName").textContent =
     state.testProfile ? "🧪 Testeur" : (state.activeAccount || "Invité");
-  document.getElementById("accountStatusText").innerHTML = state.activeAccount
+  document.getElementById("accountStatusText").innerHTML = DEMO_MODE
+    ? (state.activeAccount
+      ? `Connecté au site de test en tant que <strong style="color:var(--accent-cyan)">${escapeHTML(state.activeAccount)}</strong>. Tu joues avec un <strong>profil de test</strong> : ta vraie progression n'est jamais touchée.`
+      : "Connecte-toi avec ton compte Stellaire habituel. Seuls les admins et les testeurs peuvent entrer.")
+    : state.activeAccount
     ? `Connecté en tant que <strong style="color:var(--accent-cyan)">${escapeHTML(state.activeAccount)}</strong>. Ta progression est enregistrée automatiquement.`
     : "Mode <strong>Invité</strong>. Choisis un <strong>pseudo</strong> et un <strong>mot de passe</strong> (sans e-mail) pour créer ou retrouver ton compte.";
 }
@@ -244,6 +248,7 @@ async function loginOrCreateOnline(key, pseudo, pw, cloudHash) {
 
 document.getElementById("loginOrRegisterBtn").addEventListener("click", async () => {
   if (loginBusy) return;
+  if (DEMO_MODE) { demoLogin(); return; } // site de test : connexion séparée (voir demo.js)
   if (state.testProfile) {
     showToast("Quitte d'abord le profil de test (bouton 🧪 Démo).");
     return;
@@ -290,6 +295,7 @@ document.getElementById("loginOrRegisterBtn").addEventListener("click", async ()
 
 // ---------- Déconnexion ----------
 document.getElementById("logoutAccountBtn").addEventListener("click", () => {
+  if (DEMO_MODE) { demoLogout(); return; }
   if (!state.activeAccount) {
     showToast("Tu es déjà en mode Invité.");
     return;

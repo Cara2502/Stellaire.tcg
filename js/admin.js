@@ -14,7 +14,8 @@ let adminCheckBusy = false;
 let adminPlayers = [];
 
 function isAdminAccount() {
-  return !!(state.activeAccount && !state.testProfile && ADMIN_PSEUDOS.indexOf(state.activeAccount.toLowerCase()) !== -1);
+  // Sur la démo, on joue toujours avec un profil de test : l'admin garde son onglet
+  return !!(state.activeAccount && (DEMO_MODE || !state.testProfile) && ADMIN_PSEUDOS.indexOf(state.activeAccount.toLowerCase()) !== -1);
 }
 
 // Demande les statistiques à Supabase : { ok: true, data } seulement pour un admin confirmé
@@ -120,19 +121,25 @@ function renderAdminPlayers() {
   const list = document.getElementById("adminPlayersList");
   const q = (document.getElementById("adminPlayerSearch").value || "").trim().toLowerCase();
   const players = adminPlayers.filter(p => !q || String(p.pseudo || "").toLowerCase().includes(q));
-  document.getElementById("adminPlayersCount").textContent = `${adminPlayers.length} compte${adminPlayers.length > 1 ? "s" : ""}`;
+  const nbTesters = adminTesters.length;
+  document.getElementById("adminPlayersCount").textContent = `${adminPlayers.length} compte${adminPlayers.length > 1 ? "s" : ""}`
+    + (nbTesters ? ` • ${nbTesters} testeur${nbTesters > 1 ? "s" : ""}` : "");
 
   list.innerHTML = "";
   if (!players.length) {
     list.innerHTML = `<p class="panel-desc">${q ? "Aucun joueur ne correspond." : "Aucun compte pour l'instant."}</p>`;
     return;
   }
+  const testerKeys = new Set(adminTesters.map(t => String(t.pseudo || "").toLowerCase()));
   for (const p of players) {
     const pseudo = String(p.pseudo || "");
+    const isAdmin = ADMIN_PSEUDOS.indexOf(pseudo.toLowerCase()) !== -1;
+    const isTester = testerKeys.has(pseudo.toLowerCase());
     const badges = [
       ADMIN_PSEUDOS.indexOf(pseudo.toLowerCase()) !== -1 ? '<span class="player-badge admin">admin</span>' : "",
       p.discord ? '<span class="player-badge">Discord</span>' : "",
-      p.bloque ? '<span class="player-badge locked">bloqué 10 min</span>' : ""
+      p.bloque ? '<span class="player-badge locked">bloqué 10 min</span>' : "",
+      isTester ? '<span class="player-badge tester">🧪 testeur</span>' : ""
     ].join("");
     const row = document.createElement("div");
     row.className = "list-row player-row";
@@ -141,9 +148,19 @@ function renderAdminPlayers() {
         <strong>${escapeHTML(pseudo)}</strong><span class="player-badges">${badges}</span>
         <div class="panel-desc">${Number(p.cartes) || 0} cartes • ${Number(p.shinys) || 0} Shinys • actif ${escapeHTML(timeAgo(p.derniere_activite))}</div>
       </div>
-      <button class="btn-secondary icon-btn" type="button" title="Nouveau mot de passe" aria-label="Nouveau mot de passe pour ${escapeHTML(pseudo)}">🔑</button>
+      <div class="player-actions">
+        ${isAdmin ? "" : `<button class="btn-secondary btn-small" type="button" data-act="tester">${isTester ? "Retirer testeur" : "🧪 Testeur"}</button>`}
+        <button class="btn-secondary icon-btn" type="button" data-act="pwd" title="Nouveau mot de passe" aria-label="Nouveau mot de passe pour ${escapeHTML(pseudo)}">🔑</button>
+      </div>
     `;
-    row.querySelector("button").addEventListener("click", () => {
+    const testerBtn = row.querySelector('[data-act="tester"]');
+    if (testerBtn) {
+      testerBtn.addEventListener("click", () => {
+        testerBtn.disabled = true;
+        changeTester(isTester ? "admin_testeur_retirer" : "admin_testeur_ajouter", pseudo);
+      });
+    }
+    row.querySelector('[data-act="pwd"]').addEventListener("click", () => {
       document.getElementById("adminResetPseudo").value = pseudo;
       const pw = document.getElementById("adminResetPassword");
       pw.focus();
@@ -157,6 +174,7 @@ document.getElementById("refreshStatsBtn").addEventListener("click", renderAdmin
 document.getElementById("adminPlayerSearch").addEventListener("input", renderAdminPlayers);
 
 // ---------- Testeurs du site de démo ----------
+// On nomme / retire un testeur directement depuis la liste des joueurs (badge « 🧪 testeur »).
 let adminTesters = [];
 
 async function loadTesters() {
@@ -164,31 +182,7 @@ async function loadTesters() {
   if (!state.adminUnlocked || !cred) return;
   const r = await cloudCall("admin_testeurs", { p_key: cred.key, p_hash: cred.hash });
   adminTesters = r.ok && r.data && Array.isArray(r.data.testeurs) ? r.data.testeurs : [];
-  renderTesters();
-}
-
-function renderTesters() {
-  const list = document.getElementById("adminTestersList");
-  document.getElementById("adminTestersCount").textContent = `${adminTesters.length} testeur${adminTesters.length > 1 ? "s" : ""}`;
-  list.innerHTML = "";
-  if (!adminTesters.length) {
-    list.innerHTML = '<p class="panel-desc">Aucun testeur pour l\'instant : seuls les admins peuvent entrer sur la démo.</p>';
-    return;
-  }
-  for (const t of adminTesters) {
-    const pseudo = String(t.pseudo || "");
-    const row = document.createElement("div");
-    row.className = "list-row player-row";
-    row.innerHTML = `
-      <div>
-        <strong>🧪 ${escapeHTML(pseudo)}</strong>
-        <div class="panel-desc">Nommé par ${escapeHTML(String(t.ajoute_par || "?"))} • ${escapeHTML(timeAgo(t.ajoute_le))}</div>
-      </div>
-      <button class="btn-secondary" type="button">Retirer</button>
-    `;
-    row.querySelector("button").addEventListener("click", () => changeTester("admin_testeur_retirer", pseudo));
-    list.appendChild(row);
-  }
+  renderAdminPlayers();
 }
 
 async function changeTester(fn, pseudo) {
@@ -198,21 +192,12 @@ async function changeTester(fn, pseudo) {
   const adding = fn === "admin_testeur_ajouter";
   const messages = {
     ok: adding ? `🧪 ${pseudo} est maintenant testeur.` : `${pseudo} n'est plus testeur.`,
-    not_found: `Aucun compte nommé « ${pseudo} » (il doit d'abord créer son compte).`,
+    not_found: `Aucun compte nommé « ${pseudo} ».`,
     denied: "Reconnecte-toi avec ton compte admin."
   };
   showToast(r.ok ? (messages[r.data] || "Échec inattendu.") : "Serveur injoignable, réessaie.");
-  if (r.ok && r.data === "ok") {
-    if (adding) document.getElementById("adminTesterPseudo").value = "";
-    loadTesters();
-  }
+  await loadTesters();
 }
-
-document.getElementById("adminTesterAddBtn").addEventListener("click", () => {
-  const pseudo = (document.getElementById("adminTesterPseudo").value || "").trim();
-  if (pseudo.length < 2) { showToast("Entre le pseudo du joueur."); return; }
-  changeTester("admin_testeur_ajouter", pseudo);
-});
 
 // ---------- Mot de passe oublié d'un joueur ----------
 // Le nouveau mot de passe est transformé en empreinte ICI, dans le navigateur de l'admin :

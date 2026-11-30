@@ -137,8 +137,7 @@ function openCardModal(cardObj, ownedCount) {
   const typeStr = cardObj.dex.type2 ? `${cardObj.dex.type1} / ${cardObj.dex.type2}` : cardObj.dex.type1;
   document.getElementById("modalCardDetails").innerHTML =
     `<strong>Rareté :</strong> ${cardObj.rarity} • <strong>Variante :</strong> ${cardObj.shiny ? "Shiny" : "Normale"}<br>` +
-    `<strong>Types :</strong> ${typeStr} • <strong>Valeur estimée :</strong> ${val} pièces<br>` +
-    `<strong>Description :</strong> ${cardObj.dex.lore}`;
+    `<strong>Types :</strong> ${typeStr} • <strong>Valeur estimée :</strong> ${val} pièces`;
   modal.classList.add("open");
 }
 

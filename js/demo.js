@@ -1,15 +1,16 @@
 // ============================================================
-// Stellaire TCG — Boîte à outils du site de démo
-// N'existe QUE sur le site de démo (adresse de test Vercel « -git- » ou en local),
+// Stellaire TCG — Site de test (démo)
+// N'existe QUE sur le site de test (adresse de test Vercel « -git- » ou en local),
 // jamais sur le vrai site.
 //
-// Le profil de test n'envoie RIEN dans Supabase (ni classement, ni sauvegarde).
-// C'est pour ça que les outils qui modifient la partie ne marchent qu'avec lui :
-// sur un vrai compte, les triches partiraient dans la vraie base.
+// On s'y connecte avec son compte habituel, mais SEULEMENT pour vérifier
+// qu'on est admin ou testeur. On joue ensuite avec un profil de test séparé :
+// rien n'est envoyé sur le vrai compte, ni dans le classement.
+// La progression de test reste sur l'appareil (une par compte).
 // ============================================================
 
-const DEMO_BACKUP_KEY = "stellaire_tcg_demo_backup";
 const DEMO_INFINITE_KEY = "stellaire_tcg_demo_infinite";
+const DEMO_SAVE_PREFIX = "stellaire_tcg_demo_profil_";
 
 // ---------- Profil de test ----------
 function isInfiniteTestProfile() {
@@ -26,6 +27,7 @@ function buildTestProfile(full) {
       if (Math.random() < 0.15) collection[`${d.id}_S`] = 1 + Math.floor(Math.random() * 2);
     }
     packs.shiny = 10;
+    packs.legend = 5;
     for (const t of TYPES_FR) packs[`type:${t}`] = 3;
     for (const r of REGIONS) packs[`region:${r.gen}`] = 3;
   }
@@ -40,36 +42,104 @@ function buildTestProfile(full) {
   };
 }
 
+// Repart d'un profil de test neuf (complet ou vide) en restant connecté
 function enterTestProfile(full) {
-  if (state.activeAccount) {
-    // On enregistre le vrai compte avant de passer au profil de test (il revient en quittant)
-    clearTimeout(accountSyncTimer);
-    syncActiveAccountSave();
-  }
-  if (!state.testProfile) {
-    try { localStorage.setItem(DEMO_BACKUP_KEY, JSON.stringify(toPersistable(state))); } catch (e) {}
-  }
+  const account = state.activeAccount;
   try { localStorage.setItem(DEMO_INFINITE_KEY, full ? "1" : "0"); } catch (e) {}
   state = sanitizeState(buildTestProfile(full));
+  state.activeAccount = account;
   if (full) autoFillTeam();
   saveState();
+  verifyAdmin();
   renderAll();
-  showToast(full ? "🧪 Profil de test chargé : pièces et boosters infinis !" : "🧪 Profil de test vide : comme un nouveau joueur.");
+  showToast(full ? "🧪 Profil de test complet : pièces et boosters infinis !" : "🧪 Profil de test vide : comme un nouveau joueur.");
 }
 
-function leaveTestProfile() {
-  if (!state.testProfile) return;
-  let restored = null;
-  try { restored = JSON.parse(localStorage.getItem(DEMO_BACKUP_KEY) || "null"); } catch (e) {}
-  state = restored ? sanitizeState(restored) : createDefaultState();
-  state.testProfile = false;
+// Progression de test d'un compte, gardée sur l'appareil quand on se déconnecte
+function saveDemoProgress() {
+  if (!state.activeAccount || !state.testProfile) return;
+  try { localStorage.setItem(DEMO_SAVE_PREFIX + state.activeAccount.toLowerCase(), JSON.stringify(toPersistable(state))); } catch (e) {}
+}
+
+function loadDemoProgress(key, pseudo) {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(DEMO_SAVE_PREFIX + key) || "null"); } catch (e) {}
+  const next = sanitizeState(saved || buildTestProfile(false));
+  next.testProfile = true;
+  next.activeAccount = pseudo;
+  return next;
+}
+
+// ---------- Connexion au site de test ----------
+async function demoLogin() {
+  if (loginBusy) return;
+  const wait = loginLimiter.secondsLeft();
+  if (wait > 0) { showToast(`Trop d'essais. Réessaie dans ${wait} s.`); return; }
+  if (!CAN_STRONG_HASH) { showToast("Connexion impossible : ouvre le site en HTTPS."); return; }
+
+  const pseudo = (document.getElementById("accountPseudoInput").value || "").trim();
+  const pw = document.getElementById("accountPasswordInput").value || "";
+  if (pseudo.length < 2) { showToast("Entre ton pseudo."); return; }
+  if (!pw) { showToast("Entre ton mot de passe."); return; }
+  const key = pseudo.toLowerCase();
+  if (state.activeAccount && state.activeAccount.toLowerCase() !== key) {
+    showToast("Déconnecte-toi d'abord pour changer de compte.");
+    return;
+  }
+
+  const btn = document.getElementById("loginOrRegisterBtn");
+  const label = btn.textContent;
+  loginBusy = true;
+  btn.disabled = true;
+  btn.textContent = "Un instant…";
   try {
-    localStorage.removeItem(DEMO_BACKUP_KEY);
-    localStorage.removeItem(DEMO_INFINITE_KEY);
-  } catch (e) {}
+    const cloudHash = await cloudDeriveHash(pseudo, pw);
+    const r = await cloudCall("acces_demo", { p_key: key, p_hash: cloudHash });
+    if (!r.ok) { showToast("Serveur injoignable, réessaie dans un instant."); return; }
+    if (r.data === "auth") {
+      loginLimiter.fail();
+      showToast("Pseudo ou mot de passe incorrect.");
+      return;
+    }
+    if (r.data !== "ok") {
+      showToast("Ce compte n'est pas testeur. Demande à Cara25 ou Ronflex de te nommer testeur.");
+      return;
+    }
+    loginLimiter.reset();
+    // Seule l'empreinte du mot de passe est gardée (pour l'onglet Admin et la vérification d'accès)
+    const vault = loadAccountsVault();
+    vault[key] = { pseudo, cloudHash };
+    saveAccountsVault(vault);
+    state = loadDemoProgress(key, pseudo);
+    saveState();
+    setDemoAccess(key);
+    hideDemoGate();
+    closeAccountModal();
+    renderAll();
+    verifyAdmin();
+    showToast(`🧪 Bienvenue sur le site de test, ${pseudo} ! Ta vraie progression n'est pas touchée.`);
+  } catch (e) {
+    showToast("Erreur pendant la connexion, réessaie.");
+  } finally {
+    loginBusy = false;
+    btn.disabled = false;
+    btn.textContent = label;
+  }
+}
+
+function demoLogout() {
+  if (state.activeAccount) {
+    saveDemoProgress();
+    const vault = loadAccountsVault();
+    delete vault[state.activeAccount.toLowerCase()];
+    saveAccountsVault(vault);
+  }
+  state = createDefaultState();
   saveState();
+  clearDemoAccess();
+  closeAccountModal();
   renderAll();
-  showToast("Profil de test quitté.");
+  checkDemoAccess();
 }
 
 function autoFillTeam() {
@@ -111,9 +181,14 @@ function previewOverlay(id) {
 
 // Chaque outil : section, libellé, action. « free » = utilisable sans le profil de test.
 const DEMO_TOOLS = [
-  { section: "Profil", label: "🧪 Profil de test complet (tout infini)", run: () => enterTestProfile(true), free: true, noSave: true },
-  { section: "Profil", label: "🐣 Profil de test vide (nouveau joueur)", run: () => enterTestProfile(false), free: true, noSave: true },
-  { section: "Profil", label: "↩️ Quitter le profil de test", run: leaveTestProfile, noSave: true },
+  { section: "Profil", label: "🧪 Recommencer avec tout infini", run: async () => {
+    if (!(await askConfirm("Remplacer ton profil de test par un profil complet (pièces et boosters infinis) ?", { confirmLabel: "Recommencer" }))) return;
+    enterTestProfile(true);
+  }, noSave: true },
+  { section: "Profil", label: "🐣 Recommencer à zéro (nouveau joueur)", run: async () => {
+    if (!(await askConfirm("Remettre ton profil de test à zéro, comme un nouveau joueur ?", { confirmLabel: "Recommencer", danger: true }))) return;
+    enterTestProfile(false);
+  }, noSave: true },
 
   { section: "Ressources", label: "💰 +10 000 pièces", run: () => { state.coins += 10000; } },
   { section: "Ressources", label: "🎴 +50 boosters", run: () => { state.boosters += 50; } },
@@ -161,7 +236,7 @@ const DEMO_TOOLS = [
 
 async function runDemoTool(tool) {
   if (!tool.free && !state.testProfile) {
-    showToast("Charge d'abord un profil de test (en haut de la liste).");
+    showToast("Connecte-toi d'abord au site de test.");
     return;
   }
   closeDemoPanel();
@@ -179,8 +254,8 @@ function closeDemoPanel() {
 
 function renderDemoPanel() {
   document.getElementById("demoStatus").textContent = state.testProfile
-    ? "✅ Profil de test actif : rien n'est envoyé dans la vraie base de données."
-    : "Tu n'es pas sur le profil de test : charge-le pour débloquer les outils.";
+    ? `✅ Profil de test de ${state.activeAccount || "?"} : rien n'est envoyé sur ton vrai compte ni dans le classement.`
+    : "Connecte-toi au site de test pour débloquer les outils.";
   const box = document.getElementById("demoTools");
   box.innerHTML = "";
   let section = null;
@@ -229,10 +304,9 @@ function renderDemoPanel() {
 
 // ============================================================
 // Accès réservé aux testeurs
-// Le site de démo demande de se connecter ; seuls les comptes nommés
-// testeurs dans l'onglet Admin (et les admins) peuvent entrer.
-// L'accès vérifié est retenu 7 jours sur l'appareil, pour pouvoir
-// ensuite passer au profil de test sans compte.
+// Il faut être connecté avec un compte admin ou testeur (vérifié par Supabase).
+// L'accès vérifié est retenu 7 jours sur l'appareil, pour continuer à jouer
+// si le serveur est momentanément injoignable.
 // ============================================================
 const DEMO_ACCESS_KEY = "stellaire_demo_acces";
 const DEMO_ACCESS_DAYS = 7;
@@ -259,7 +333,7 @@ function showDemoGate(reason) {
   const logout = document.getElementById("demoGateLogout");
   const messages = {
     checking: "Vérification de ton accès…",
-    login: "Ce site de test est réservé aux testeurs de Stellaire. Connecte-toi avec ton compte pour entrer.",
+    login: "Ce site de test est réservé aux admins et aux testeurs. Connecte-toi avec ton compte Stellaire habituel : ici tu joueras avec un profil de test séparé, ta vraie progression n'est jamais touchée.",
     denied: `Ton compte « ${state.activeAccount || ""} » n'est pas testeur. Demande à Cara25 ou Ronflex de te nommer testeur.`,
     offline: "Impossible de vérifier ton accès pour le moment (pas de réseau). Réessaie dans un instant."
   };
@@ -277,24 +351,33 @@ function hideDemoGate() {
 
 async function checkDemoAccess() {
   if (!DEMO_MODE) return;
+  // Ancienne version de la démo : on jouait avec la vraie progression.
+  // On la remplace par un profil de test (la vraie sauvegarde en ligne n'est pas touchée).
+  if (state.activeAccount && !state.testProfile) {
+    const pseudo = state.activeAccount;
+    state = loadDemoProgress(pseudo.toLowerCase(), pseudo);
+    saveState();
+    renderAll();
+  }
   const cred = getActiveCloudCredentials();
-  if (cred) {
-    if (!getDemoAccess()) showDemoGate("checking");
-    const r = await cloudCall("acces_demo", { p_key: cred.key, p_hash: cred.hash });
-    if (r.ok && r.data === "ok") {
-      setDemoAccess(cred.key);
-      hideDemoGate();
-    } else if (r.ok) {
-      clearDemoAccess();
-      showDemoGate("denied");
-    } else if (getDemoAccess()) {
-      hideDemoGate(); // serveur injoignable : on garde l'accès déjà vérifié
-    } else {
-      showDemoGate("offline");
-    }
+  if (!cred) {
+    if (state.testProfile) { state = createDefaultState(); saveState(); renderAll(); }
+    showDemoGate("login");
     return;
   }
-  if (getDemoAccess()) hideDemoGate(); else showDemoGate("login");
+  if (!getDemoAccess()) showDemoGate("checking");
+  const r = await cloudCall("acces_demo", { p_key: cred.key, p_hash: cred.hash });
+  if (r.ok && r.data === "ok") {
+    setDemoAccess(cred.key);
+    hideDemoGate();
+  } else if (r.ok) {
+    clearDemoAccess();
+    showDemoGate("denied");
+  } else if (getDemoAccess()) {
+    hideDemoGate(); // serveur injoignable : on garde l'accès déjà vérifié
+  } else {
+    showDemoGate("offline");
+  }
 }
 
 if (DEMO_MODE) {
@@ -310,7 +393,8 @@ if (DEMO_MODE) {
     .demo-gate h2 { margin: 0; font-size: 26px; font-weight: 900; }
     .demo-gate p { margin: 0; max-width: 380px; font-size: 15px; line-height: 1.5; color: #a0a8d4; }
     .demo-gate .demo-gate-actions { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 320px; margin-top: 6px; }
-    .demo-gate a { color: #a0a8d4; font-size: 13px; }`;
+    .demo-gate a { color: #a0a8d4; font-size: 13px; }
+    #accountModal { z-index: 160; } /* la fenêtre de connexion passe au-dessus de l'écran d'accès */`;
   document.head.appendChild(style);
 
   const gate = document.createElement("div");
@@ -327,10 +411,13 @@ if (DEMO_MODE) {
     <a href="https://stellairetcg.vercel.app">Aller sur le vrai site</a>`;
   document.body.appendChild(gate);
   document.getElementById("demoGateLogin").addEventListener("click", () => document.getElementById("openAccountModalBtn").click());
-  document.getElementById("demoGateLogout").addEventListener("click", () => {
-    document.getElementById("logoutAccountBtn").click();
-    checkDemoAccess();
-  });
+  document.getElementById("demoGateLogout").addEventListener("click", demoLogout);
+
+  // Fenêtre de connexion adaptée au site de test (pas de création de compte, pas de Discord)
+  document.getElementById("loginOrRegisterBtn").textContent = "Entrer sur le site de test";
+  document.getElementById("accountPasswordInput").placeholder = "Mot de passe de ton compte";
+  const forgot = document.querySelector("#accountModal .forgot-box");
+  if (forgot) forgot.style.display = "none";
   checkDemoAccess();
 
   // Bouton flottant + fenêtre (créés ici pour ne rien ajouter au vrai site)

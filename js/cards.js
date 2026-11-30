@@ -129,6 +129,7 @@ function buildCardElement(cardObj, options = {}) {
       <div class="deco-art"><span class="deco-gem" aria-hidden="true"></span></div>
       <div class="deco-rarity">${escapeHTML(cardObj.rarity)}</div>
       <div class="deco-types">${escapeHTML(types)}</div>
+      ${locked ? "" : `<div class="deco-lore">${escapeHTML(dex.lore)}</div>`}
       <div class="deco-foot">${locked ? "MANQUANTE" : `STELLAIRE • ×${ownedCount}`}</div>
     </div>
     <div class="foil-layer" aria-hidden="true"></div>`;

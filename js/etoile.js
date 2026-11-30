@@ -38,7 +38,7 @@ function recordStarTime(ms) {
 // Envoi du temps : uniquement avec un compte en ligne (le mot de passe est vérifié par Supabase)
 async function submitStarTime(ms) {
   const cred = getActiveCloudCredentials();
-  if (!cred || state.testProfile) return;
+  if (DEMO_MODE || !cred || state.testProfile) return;
   const r = await cloudCall("etoile_soumettre", { p_key: cred.key, p_hash: cred.hash, p_ms: ms, p_avatar: state.profile.avatar || null });
   if (r.ok && r.data === "ok") fetchStarBoard();
 }

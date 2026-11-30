@@ -20,7 +20,7 @@ function computeCurrentPlayerStats() {
 // Envoie le score du joueur connecté (seulement s'il a changé)
 async function syncScoreToSupabase() {
   const cred = getActiveCloudCredentials();
-  if (!cred || state.testProfile) return; // le profil de test n'écrit jamais dans la vraie base
+  if (DEMO_MODE || !cred || state.testProfile) return; // le profil de test n'écrit jamais dans la vraie base
   const stats = computeCurrentPlayerStats();
   const payload = {
     p_key: cred.key,

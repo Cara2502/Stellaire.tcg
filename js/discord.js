@@ -194,6 +194,10 @@ document.getElementById("discordRecoverBtn").addEventListener("click", () => sta
 function renderDiscordBox() {
   const box = document.getElementById("discordBox");
   if (!box) return;
+  if (DEMO_MODE) {
+    box.innerHTML = '<p class="panel-desc">Discord n\'est pas disponible sur le site de test.</p>';
+    return;
+  }
   if (!state.activeAccount || state.testProfile) {
     box.innerHTML = '<p class="panel-desc">Crée un compte (bouton « Compte » en haut) pour pouvoir le lier à Discord.</p>';
     return;

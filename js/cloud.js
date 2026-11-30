@@ -49,7 +49,9 @@ async function cloudDeriveHash(pseudo, password) {
 
 function setCloudStatus() {
   const el = document.getElementById("cloudStatusText");
-  if (!state.activeAccount) {
+  if (DEMO_MODE) {
+    el.textContent = "🧪 Site de test : rien n'est sauvegardé sur ton vrai compte ni envoyé au classement.";
+  } else if (!state.activeAccount) {
     el.textContent = "☁️ Avec un compte, tes cartes sont sauvegardées en ligne : tu les retrouves après une mise à jour ou sur un autre appareil.";
   } else if (cloudState.available === false) {
     el.textContent = "☁️ Sauvegarde en ligne injoignable pour l'instant : tes cartes sont gardées sur l'appareil en attendant.";
@@ -63,7 +65,7 @@ function setCloudStatus() {
 // Envoie la sauvegarde (au plus une fois toutes les 8 secondes)
 async function cloudPushSave() {
   const cred = getActiveCloudCredentials();
-  if (!cred || cloudState.busy || state.testProfile) return;
+  if (DEMO_MODE || !cred || cloudState.busy || state.testProfile) return; // la démo n'écrit jamais dans la vraie base
   const wait = 8000 - (Date.now() - cloudState.lastPush);
   if (wait > 0) {
     clearTimeout(cloudState.retry);
@@ -99,6 +101,7 @@ function forgetCloudHash(key) {
 
 // Juste après la connexion : récupère les cartes du compte en ligne absentes de l'appareil
 async function cloudAfterLogin(key, hash) {
+  if (DEMO_MODE) return;
   const r = await cloudCall("tcg_login", { p_key: key, p_hash: hash });
   const status = r.ok && r.data ? r.data.status : null;
   if (status === "ok") {
@@ -130,9 +133,12 @@ const DEFAULT_MAINT_MSG = "Le site est en maintenance. On revient très vite !";
 let maintenance = { on: false, message: "" };
 
 function applyMaintenance() {
-  const blocking = maintenance.on && !state.adminUnlocked;
+  // Le site de test reste toujours ouvert : la maintenance ne ferme que le site officiel
+  const blocking = maintenance.on && !state.adminUnlocked && !DEMO_MODE;
   document.getElementById("maintOverlay").classList.toggle("open", blocking);
-  document.getElementById("maintBanner").classList.toggle("open", maintenance.on && state.adminUnlocked);
+  const banner = document.getElementById("maintBanner");
+  banner.classList.toggle("open", maintenance.on && (state.adminUnlocked || DEMO_MODE));
+  if (DEMO_MODE) banner.textContent = "🛠️ Le site officiel est en maintenance. Le site de test, lui, reste ouvert.";
   document.getElementById("maintMessageText").textContent = maintenance.message || DEFAULT_MAINT_MSG;
 
   const pill = document.getElementById("maintStatusPill");

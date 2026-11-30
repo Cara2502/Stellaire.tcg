@@ -1417,7 +1417,7 @@ textarea.input-control {
   --glow: transparent;
   position: relative;
   container-type: inline-size;
-  aspect-ratio: 300 / 420;
+  aspect-ratio: 300 / 390;
   width: 100%;
   padding: 2.3cqw;
   border-radius: 4.6cqw;
@@ -1464,7 +1464,8 @@ textarea.input-control {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 4.6cqw 4cqw 3.6cqw;
+  padding: 4cqw 5cqw 3.4cqw;
+  line-height: 1.2;
   background:
     repeating-linear-gradient(90deg, color-mix(in srgb, var(--gold) 7%, transparent) 0 1px, transparent 1px 7.3cqw),
     radial-gradient(120% 80% at 50% 0%, color-mix(in srgb, var(--gem) 25%, transparent), transparent 60%),
@@ -1494,8 +1495,8 @@ textarea.input-control {
 
 .deco-name {
   max-width: 100%;
-  margin-top: 0.6cqw;
-  font-size: 7.3cqw;
+  margin-top: 0.4cqw;
+  font-size: 6.8cqw;
   font-weight: 700;
   letter-spacing: 0.6cqw;
   line-height: 1.15;
@@ -1514,7 +1515,7 @@ textarea.input-control {
 .deco-rule {
   width: 70%;
   height: 3.4cqw;
-  margin: 1.3cqw 0 3.3cqw;
+  margin: 0.8cqw 0 2.4cqw;
   background:
     linear-gradient(var(--gold), var(--gold)) center / 100% 1px no-repeat,
     radial-gradient(circle, var(--gem) 0 1.15cqw, var(--gold) 1.15cqw 1.7cqw, transparent 1.85cqw) center / 4cqw 4cqw no-repeat;
@@ -1523,8 +1524,8 @@ textarea.input-control {
 /* Fenêtre en arche avec rayons */
 .deco-art {
   position: relative;
-  width: 70%;
-  aspect-ratio: 210 / 200;
+  width: 56%;
+  aspect-ratio: 210 / 185;
   flex-shrink: 0;
   display: grid;
   place-items: center;
@@ -1562,7 +1563,7 @@ textarea.input-control {
 }
 
 .deco-rarity {
-  margin-top: 6.5cqw;
+  margin-top: 5.6cqw;
   font-size: max(7px, 4.3cqw);
   font-weight: 700;
   letter-spacing: 1.5cqw;
@@ -1577,8 +1578,8 @@ textarea.input-control {
 
 .deco-types {
   max-width: 100%;
-  margin-top: 1.5cqw;
-  font-size: max(7px, 4.3cqw);
+  margin-top: 0.8cqw;
+  font-size: max(7px, 4cqw);
   font-style: italic;
   letter-spacing: 0.6cqw;
   color: #b9aa86;
@@ -1587,8 +1588,43 @@ textarea.input-control {
   text-overflow: ellipsis;
 }
 
+/* Description de la carte, dans un petit cartouche doré */
+.deco-lore {
+  width: 100%;
+  margin-top: 2.2cqw;
+  padding: 1.8cqw 2.6cqw;
+  border-top: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
+  background: rgba(0, 0, 0, 0.22);
+  font-size: 3.2cqw;
+  font-style: italic;
+  line-height: 1.28;
+  text-align: center;
+  color: #d9ccaa;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  line-clamp: 5;
+  overflow: hidden;
+}
+
+/* Petites cartes (classeur sur téléphone) : description raccourcie à 3 lignes */
+@container (max-width: 200px) {
+  .deco-lore {
+    font-size: max(5.5px, 3.2cqw);
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+  }
+}
+
+/* Très petites cartes (classeur sur 4-5 colonnes) : texte illisible, on le cache */
+@container (max-width: 125px) {
+  .deco-lore { display: none; }
+}
+
 .deco-foot {
   margin-top: auto;
+  padding-top: 1.4cqw;
   font-size: max(6.5px, 3.6cqw);
   letter-spacing: 1cqw;
   color: var(--gold);
@@ -2501,6 +2537,24 @@ textarea.input-control {
   background: rgba(255, 209, 102, 0.15);
 }
 
+.player-badge.tester {
+  color: #7ff0c8;
+  background: rgba(54, 224, 160, 0.15);
+}
+
+.player-actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn-small {
+  padding: 7px 10px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
 .player-badge.locked {
   color: var(--red);
   background: rgba(255, 92, 122, 0.15);
@@ -2824,7 +2878,7 @@ textarea.input-control {
   z-index: 2;
   width: 236px;
   max-width: 70vw;
-  aspect-ratio: 300 / 420;
+  aspect-ratio: 300 / 390;
   animation: cardEnter 0.55s cubic-bezier(0.2, 0.9, 0.25, 1.15) both;
 }
 
@@ -2958,7 +3012,7 @@ textarea.input-control {
 /* Dos de carte (style Art Déco) */
 .card-back {
   position: relative;
-  aspect-ratio: 300 / 420;
+  aspect-ratio: 300 / 390;
   border-radius: 14px;
   padding: 7px;
   background: linear-gradient(145deg, #8a6a2c, #f2d68f 30%, #a8803a 55%, #f7e2a6 80%, #8a6a2c);
