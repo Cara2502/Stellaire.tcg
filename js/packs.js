@@ -315,7 +315,7 @@ function updateShopPackVisuals() {
   if (typeSel && typeSel.value) {
     const info = getPackInfo(`type:${typeSel.value}`);
     const v = document.getElementById("typePackVisual");
-    const box = v.closest(".picker-item");
+    const box = v.closest(".pack-picker");
     box.style.setProperty("--c1", info.colors[0]);
     box.style.setProperty("--c2", info.colors[1]);
     setShowcase(v, getPackImage(`type:${typeSel.value}`));
@@ -326,7 +326,7 @@ function updateShopPackVisuals() {
   if (regionSel && regionSel.value) {
     const info = getPackInfo(`region:${regionSel.value}`);
     const v = document.getElementById("regionPackVisual");
-    const box = v.closest(".picker-item");
+    const box = v.closest(".pack-picker");
     box.style.setProperty("--c1", info.colors[0]);
     box.style.setProperty("--c2", info.colors[1]);
     setShowcase(v, getPackImage(`region:${regionSel.value}`));

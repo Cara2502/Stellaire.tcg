@@ -1624,7 +1624,7 @@ textarea.input-control {
 }
 
 /* ---- Type / Région : scène + bande de choix ---- */
-.picker-item {
+.pack-picker {
   --c1: #ffb15c;
   --c2: #e8452a;
   overflow: hidden;
