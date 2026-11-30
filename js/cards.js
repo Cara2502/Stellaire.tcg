@@ -122,22 +122,33 @@ function buildCardElement(cardObj, options = {}) {
     }
   };
 
-  const types = dex.type2 ? `${dex.type1} / ${dex.type2}` : dex.type1;
+  // Style « Obsidienne » : verre noir, coins coupés, néon de la rareté
+  const typeChips = [dex.type1, dex.type2].filter(Boolean).map(t => `<b>${escapeHTML(t)}</b>`).join("");
+  let body;
+  if (locked) {
+    body = `<div class="ob-missing">Manquante</div>`;
+  } else {
+    const st = getCardStats({ dex, shiny: cardObj.shiny, rarity: cardObj.rarity, key }, level);
+    const stat = (k, label) => `<div class="ob-s"><span class="k">${label}</span><span class="bar"><i style="width:${Math.min(100, Math.round(st[k] / 3))}%"></i></span><span class="v">${st[k]}</span></div>`;
+    body = `
+      <div class="ob-stats">${stat("pv", "PV")}${stat("atq", "ATQ")}${stat("def", "DÉF")}${stat("vit", "VIT")}</div>
+      <p class="ob-lore">${escapeHTML(dex.lore)}</p>
+      <footer class="ob-foot"><span class="ob-set">Stellaire//TCG • ×${ownedCount}</span><span class="ob-pow">⚔ ${getCardPower({ dex, shiny: cardObj.shiny, rarity: cardObj.rarity, key }, level)}</span></footer>`;
+  }
   card.innerHTML = `
-    <div class="deco-frame"><div class="deco-inner">
-      <span class="deco-corner deco-tl" aria-hidden="true"></span>
-      <span class="deco-corner deco-br" aria-hidden="true"></span>
-      <div class="deco-dex">N° ${String(dex.id).padStart(3, "0")}</div>
-      <div class="deco-name">${escapeHTML(dex.name)}</div>
-      <div class="deco-rule" aria-hidden="true"></div>
-      <div class="deco-art"><span class="deco-gem" aria-hidden="true"></span></div>
-      <div class="deco-rarity">${escapeHTML(cardObj.rarity)}</div>
-      <div class="deco-types">${escapeHTML(types)}</div>
-      ${locked ? "" : `<div class="deco-lore">${escapeHTML(dex.lore)}</div>`}
-      <div class="deco-foot">${locked ? "MANQUANTE" : `NIV. ${level} • ×${ownedCount}`}</div>
-    </div></div>
+    <div class="ob-frame"></div>
+    <div class="ob-inner">
+      <header class="ob-head">
+        <span class="ob-no">N° ${String(dex.id).padStart(3, "0")}</span>
+        <span class="ob-name">${escapeHTML(dex.name)}</span>
+        ${locked ? "" : `<span class="ob-lvl">LV.${level}</span>`}
+      </header>
+      <div class="ob-art"></div>
+      <div class="ob-meta"><span class="ob-rar">${escapeHTML(cardObj.rarity)}</span><span class="ob-types">${typeChips}</span></div>
+      ${body}
+    </div>
     <div class="foil-layer" aria-hidden="true"></div>`;
-  card.querySelector(".deco-art").prepend(img);
+  card.querySelector(".ob-art").prepend(img);
   if (upgradable) {
     const up = document.createElement("span");
     up.className = "upgrade-flag";

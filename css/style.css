@@ -1264,13 +1264,13 @@ textarea.input-control {
 }
 
 /* Grosses cartes du tirage : halo qui respire */
-.summary-grid .tcg-card.summary-star .deco-frame {
+.summary-grid .tcg-card.summary-star {
   animation: starHalo 2.4s ease-in-out infinite;
 }
 
 @keyframes starHalo {
-  0%, 100% { box-shadow: 0 2cqw 5cqw rgba(0, 0, 0, 0.5), 0 0 4cqw color-mix(in srgb, var(--gem) 45%, transparent); }
-  50% { box-shadow: 0 2cqw 5cqw rgba(0, 0, 0, 0.5), 0 0 11cqw color-mix(in srgb, var(--gem) 85%, transparent); }
+  0%, 100% { filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 6px color-mix(in srgb, var(--rc) 45%, transparent)); }
+  50% { filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 16px color-mix(in srgb, var(--rc) 90%, transparent)); }
 }
 
 /* Petite étiquette « Nouveau » */
@@ -1866,7 +1866,7 @@ textarea.input-control {
    ============================================================ */
 .binder-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr)); /* 2 cartes par ligne : le style Art Déco reste lisible */
+  grid-template-columns: repeat(2, minmax(0, 1fr)); /* 2 cartes par ligne : les cartes restent lisibles */
   gap: 12px;
 }
 
@@ -1913,211 +1913,227 @@ textarea.input-control {
 }
 
 /* ============================================================
-   Cartes Pokémon — style « Art Déco Royal »
-   Toutes les tailles sont en « cqw » (% de la largeur de la carte) :
-   la carte garde exactement le même look, petite ou grande.
-   Couleurs par rareté : --bg (fond), --gem (pierre / texte de rareté).
+   Cartes Pokémon — style « Obsidienne »
+   Verre noir, coins coupés et néon de la couleur de la rareté.
+   Tout ce qui est DANS la carte est en « cqw » (% de la largeur de la
+   carte) : même rendu dans le classeur, au tirage et dans la fiche.
+   La carte elle-même n'utilise jamais de cqw (il viserait l'écran).
    ============================================================ */
 .tcg-card {
-  --gold: #c9a45c;
-  --bg: #1c1f24;
-  --gem: #b0763c;
-  --frame: linear-gradient(145deg, #8a6a2c, #f2d68f 30%, #a8803a 55%, #f7e2a6 80%, #8a6a2c);
-  --glow: transparent;
+  --rc: #c79a6b;
+  --cut: 6.2cqw;
   position: relative;
-  /* La carte sert de repère de taille : tout ce qui est DEDANS est en « cqw »
-     (% de la largeur de la carte). La carte elle-même ne doit pas en utiliser. */
   container-type: inline-size;
-  aspect-ratio: 300 / 390;
+  aspect-ratio: 5 / 7;
   width: 100%;
   cursor: pointer;
   user-select: none;
+  color: #f2f8ff;
+  font-family: "Rajdhani", "Inter", system-ui, sans-serif;
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.5));
   transition: transform 0.15s ease;
-  font-family: "Didot", "Bodoni 72", "Bodoni MT", "Playfair Display", Georgia, "Noto Serif", serif;
 }
 
 .tcg-card:active {
   transform: scale(0.97);
 }
 
-/* Cadre doré (fin) + ombre */
-.deco-frame {
+/* ---- Couleur néon de chaque rareté ---- */
+.tcg-card[data-rarity="Peu commune"] { --rc: #3ccf8e; }
+.tcg-card[data-rarity="Rare"] { --rc: #4d8ff0; }
+.tcg-card[data-rarity="Ultra Rare"] { --rc: #b07cff; }
+.tcg-card[data-rarity="Légendaire"] { --rc: #ffcf4d; }
+.tcg-card[data-rarity="Mythique"] { --rc: #ff5f9a; }
+.tcg-card[data-rarity="Shiny R"] { --rc: #5fe0d0; }
+.tcg-card[data-rarity="Shiny SR"] { --rc: #7fd3ff; }
+.tcg-card[data-rarity="Shiny UR"] { --rc: #ffd36e; }
+.tcg-card[data-rarity="Shiny Stellaire"] { --rc: #ff8fd8; }
+
+/* Les plus grosses cartes brillent tout autour */
+.tcg-card[data-rarity="Ultra Rare"],
+.tcg-card[data-rarity="Légendaire"],
+.tcg-card[data-rarity="Mythique"],
+.tcg-card[data-rarity="Shiny UR"],
+.tcg-card[data-rarity="Shiny Stellaire"] {
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 9px color-mix(in srgb, var(--rc) 45%, transparent));
+}
+
+/* Bordure néon (dégradé) et verre noir, tous deux à coins coupés */
+.ob-frame,
+.ob-inner,
+.foil-layer {
+  clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
+}
+
+.ob-frame {
   position: absolute;
   inset: 0;
-  padding: 1.8cqw;
-  border-radius: 4cqw;
-  background: var(--frame);
-  box-shadow: 0 2cqw 5cqw rgba(0, 0, 0, 0.5), 0 0 6cqw var(--glow);
+  background: linear-gradient(160deg, var(--rc), rgba(255, 255, 255, 0.1) 30%, rgba(255, 255, 255, 0.1) 70%, var(--rc));
 }
 
-/* ---- Couleurs de chaque rareté ---- */
-.tcg-card[data-rarity="Peu commune"] { --bg: #10241b; --gem: #3ccf8e; }
-.tcg-card[data-rarity="Rare"] { --bg: #12203a; --gem: #4d8ff0; }
-.tcg-card[data-rarity="Ultra Rare"] { --bg: #241634; --gem: #a56cf2; }
-.tcg-card[data-rarity="Légendaire"] { --bg: #0f0f12; --gem: #ffcf4d; --glow: rgba(240, 200, 110, 0.35); }
-.tcg-card[data-rarity="Mythique"] { --bg: #26101c; --gem: #ff5f9a; --glow: rgba(255, 95, 154, 0.35); }
-
-/* Les Shinys ont un cadre nacré au lieu du cadre doré */
-.tcg-card.is-shiny {
-  --gold: #d9cdf2;
-  --frame: linear-gradient(145deg, #b9a6e8, #f4efff 28%, #9fd8ef 52%, #ffd9f0 76%, #b9a6e8);
-}
-.tcg-card[data-rarity="Shiny R"] { --bg: #0f2429; --gem: #5fe0d0; }
-.tcg-card[data-rarity="Shiny SR"] { --bg: #0f1c33; --gem: #7fd3ff; }
-.tcg-card[data-rarity="Shiny UR"] { --bg: #1d1430; --gem: #ffd36e; --glow: rgba(255, 211, 110, 0.3); }
-.tcg-card[data-rarity="Shiny Stellaire"] {
-  --bg: #120f2a;
-  --gem: #ff8fd8;
-  --glow: rgba(220, 160, 255, 0.45);
-  --frame: linear-gradient(145deg, #c9a0ff, #fff1c2 25%, #9fe8ff 50%, #ffc0ea 75%, #c9a0ff);
+.tcg-card.is-shiny .ob-frame {
+  background: linear-gradient(160deg, #ff8fd8, #7fd3ff 30%, rgba(255, 255, 255, 0.14) 50%, #fff1a8 75%, #c9a0ff);
 }
 
-/* ---- Intérieur ---- */
-.deco-inner {
-  position: relative;
-  height: 100%;
-  overflow: hidden;
-  border-radius: 2.6cqw;
+.ob-inner {
+  position: absolute;
+  inset: max(1px, 0.6cqw);
   display: flex;
   flex-direction: column;
+  gap: 2.3cqw;
+  padding: 4.6cqw 4.6cqw 3.8cqw;
+  overflow: hidden;
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 3px),
+    radial-gradient(120% 60% at 50% 0%, color-mix(in srgb, var(--rc) 28%, transparent), transparent 60%),
+    #07080e;
+}
+
+.ob-head {
+  display: flex;
   align-items: center;
-  padding: 4cqw 5cqw 3.4cqw;
-  line-height: 1.2;
-  background:
-    repeating-linear-gradient(90deg, color-mix(in srgb, var(--gold) 7%, transparent) 0 1px, transparent 1px 7.3cqw),
-    radial-gradient(120% 80% at 50% 0%, color-mix(in srgb, var(--gem) 25%, transparent), transparent 60%),
-    var(--bg);
+  gap: 2.3cqw;
 }
 
-/* Coins : équerre + petit losange */
-.deco-corner {
-  position: absolute;
-  width: 7.3cqw;
-  height: 7.3cqw;
-  opacity: 0.9;
-  background:
-    linear-gradient(var(--gold), var(--gold)) 0 0 / 100% 0.7cqw no-repeat,
-    linear-gradient(var(--gold), var(--gold)) 0 0 / 0.7cqw 100% no-repeat,
-    linear-gradient(45deg, transparent 42%, var(--gold) 42% 58%, transparent 58%) 2cqw 2cqw / 2.7cqw 2.7cqw no-repeat;
+.ob-no {
+  font-weight: 600;
+  font-size: 3.5cqw;
+  letter-spacing: 0.4cqw;
+  color: var(--rc);
+  white-space: nowrap;
 }
 
-.deco-tl { top: 2.3cqw; left: 2.3cqw; }
-.deco-br { bottom: 2.3cqw; right: 2.3cqw; transform: rotate(180deg); }
-
-.deco-dex {
-  font-size: max(6.5px, 4cqw);
-  letter-spacing: 1.3cqw;
-  color: var(--gold);
-}
-
-.deco-name {
-  max-width: 100%;
-  margin-top: 0.4cqw;
-  font-size: 6.8cqw;
+.ob-name {
+  flex: 1;
+  min-width: 0;
+  font-family: "Orbitron", "Rajdhani", system-ui, sans-serif;
   font-weight: 700;
-  letter-spacing: 0.6cqw;
-  line-height: 1.15;
+  font-size: 5.6cqw;
+  line-height: 1.05;
+  letter-spacing: 0.5cqw;
   text-transform: uppercase;
-  color: #f6e7c1;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  text-shadow: 0 0 4.6cqw color-mix(in srgb, var(--rc) 80%, transparent);
 }
 
-.tcg-card.is-shiny .deco-name {
-  color: #ffffff;
+.ob-lvl {
+  font-family: "Orbitron", "Rajdhani", system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 3.3cqw;
+  color: var(--rc);
+  white-space: nowrap;
+  padding: 1cqw 2cqw;
+  border: max(1px, 0.38cqw) solid var(--rc);
+  box-shadow: 0 0 3.8cqw color-mix(in srgb, var(--rc) 50%, transparent);
 }
 
-/* Filet doré avec une perle de la couleur de la rareté */
-.deco-rule {
-  width: 70%;
-  height: 3.4cqw;
-  margin: 0.8cqw 0 2.4cqw;
-  background:
-    linear-gradient(var(--gold), var(--gold)) center / 100% 1px no-repeat,
-    radial-gradient(circle, var(--gem) 0 1.15cqw, var(--gold) 1.15cqw 1.7cqw, transparent 1.85cqw) center / 4cqw 4cqw no-repeat;
-}
-
-/* Fenêtre en arche avec rayons */
-.deco-art {
+/* Fenêtre de l'illustration : trame hexagonale + halo */
+.ob-art {
   position: relative;
-  width: 56%;
-  aspect-ratio: 210 / 185;
-  flex-shrink: 0;
+  flex: 0 0 38%;
   display: grid;
   place-items: center;
-  border-radius: 999px 999px 3.3cqw 3.3cqw;
-  border: 0.7cqw solid var(--gold);
   background:
-    repeating-conic-gradient(from 0deg at 50% 100%, color-mix(in srgb, var(--gem) 24%, transparent) 0 6deg, transparent 6deg 12deg),
-    radial-gradient(circle at 50% 70%, color-mix(in srgb, var(--gem) 45%, transparent), transparent 70%),
-    rgba(0, 0, 0, 0.25);
-  box-shadow: inset 0 0 0 1.7cqw var(--bg), inset 0 0 0 2cqw color-mix(in srgb, var(--gold) 60%, transparent);
+    linear-gradient(60deg, transparent 49.5%, rgba(255, 255, 255, 0.06) 50%, transparent 50.5%) 0 0 / 8.5cqw 14.6cqw,
+    linear-gradient(-60deg, transparent 49.5%, rgba(255, 255, 255, 0.06) 50%, transparent 50.5%) 0 0 / 8.5cqw 14.6cqw,
+    radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--rc) 35%, transparent), transparent 65%);
+  border-top: 1px solid color-mix(in srgb, var(--rc) 50%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--rc) 50%, transparent);
 }
 
-.deco-art img {
-  width: 85%;
-  height: 85%;
+.ob-art img {
+  width: 84%;
+  height: 94%;
   object-fit: contain;
-  filter: drop-shadow(0 2cqw 3.3cqw rgba(0, 0, 0, 0.5));
+  filter: drop-shadow(0 0 3.8cqw color-mix(in srgb, var(--rc) 70%, transparent));
 }
 
-/* Pierre précieuse de rareté */
-.deco-gem {
-  position: absolute;
-  bottom: -4.3cqw;
-  left: 50%;
-  width: 8cqw;
-  height: 8cqw;
-  transform: translateX(-50%) rotate(45deg);
-  background: linear-gradient(135deg, #ffffff, var(--gem) 45%, color-mix(in srgb, var(--gem) 55%, #000));
-  border: 0.7cqw solid var(--gold);
-  box-shadow: 0 0 4cqw var(--gem);
+.ob-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 2cqw;
 }
 
-.tcg-card[data-rarity="Shiny Stellaire"] .deco-gem {
-  background: conic-gradient(#ff8fd8, #ffe28a, #8ff0c8, #8fd0ff, #c9a0ff, #ff8fd8);
-}
-
-.deco-rarity {
-  margin-top: 5.6cqw;
-  font-size: max(7px, 4.3cqw);
+.ob-rar {
+  font-family: "Orbitron", "Rajdhani", system-ui, sans-serif;
   font-weight: 700;
-  letter-spacing: 1.5cqw;
+  font-size: 3.6cqw;
+  letter-spacing: 0.7cqw;
   text-transform: uppercase;
-  color: var(--gem);
+  color: var(--rc);
   white-space: nowrap;
 }
 
-.tcg-card[data-rarity="Commune"] .deco-rarity {
-  color: #c79a6b;
+.ob-types {
+  display: flex;
+  gap: 1.5cqw;
+  min-width: 0;
 }
 
-.deco-types {
-  max-width: 100%;
-  margin-top: 0.8cqw;
-  font-size: max(7px, 4cqw);
-  font-style: italic;
-  letter-spacing: 0.6cqw;
-  color: #b9aa86;
+.ob-types b {
+  font-weight: 600;
+  font-size: 3.6cqw;
+  line-height: 1.25;
+  color: #cfe3ff;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  padding: 0.3cqw 2cqw;
+  border: max(1px, 0.38cqw) solid rgba(255, 255, 255, 0.22);
+  text-transform: uppercase;
+  letter-spacing: 0.2cqw;
 }
 
-/* Description de la carte, dans un petit cartouche doré */
-.deco-lore {
-  width: 100%;
-  margin-top: 2.2cqw;
-  padding: 1.8cqw 2.6cqw;
-  border-top: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
-  border-bottom: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
-  background: rgba(0, 0, 0, 0.22);
-  font-size: 3.2cqw;
-  font-style: italic;
-  line-height: 1.28;
-  text-align: center;
-  color: #d9ccaa;
+.ob-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2.3cqw 4.6cqw;
+}
+
+.ob-s {
+  display: grid;
+  grid-template-columns: 10cqw 1fr 9.5cqw;
+  align-items: center;
+  gap: 1.9cqw;
+  line-height: 1;
+}
+
+.ob-s .k {
+  font-weight: 600;
+  font-size: 3.6cqw;
+  letter-spacing: 0.2cqw;
+  color: #7f95b3;
+}
+
+.ob-s .v {
+  font-family: "Orbitron", "Rajdhani", system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 4.1cqw;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.ob-s .bar {
+  height: 1.15cqw;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.ob-s .bar i {
+  display: block;
+  height: 100%;
+  background: var(--rc);
+  box-shadow: 0 0 3cqw var(--rc);
+}
+
+.ob-lore {
+  margin: 0;
+  font-weight: 500;
+  font-size: 3.85cqw;
+  line-height: 1.3;
+  color: #9cb0c9;
+  border-left: max(1px, 0.77cqw) solid var(--rc);
+  padding-left: 2.7cqw;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 5;
@@ -2125,33 +2141,69 @@ textarea.input-control {
   overflow: hidden;
 }
 
-/* Petites cartes (classeur sur téléphone) : description raccourcie à 3 lignes */
-@container (max-width: 200px) {
-  .deco-lore {
-    font-size: max(5.5px, 3.2cqw);
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
-  }
-}
-
-/* Très petites cartes (classeur sur 4-5 colonnes) : texte illisible, on le cache */
-@container (max-width: 125px) {
-  .deco-lore { display: none; }
-}
-
-.deco-foot {
+.ob-foot {
   margin-top: auto;
-  padding-top: 1.4cqw;
-  font-size: max(6.5px, 3.6cqw);
-  letter-spacing: 1cqw;
-  color: var(--gold);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 2cqw;
+  font-weight: 600;
+  font-size: 3.4cqw;
+  letter-spacing: 0.55cqw;
+  text-transform: uppercase;
+  color: #56657c;
+  white-space: nowrap;
 }
 
-/* Reflet qui passe sur les grosses cartes */
+.ob-pow {
+  font-family: "Orbitron", "Rajdhani", system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 4.1cqw;
+  letter-spacing: 0;
+  color: var(--rc);
+}
+
+.ob-missing {
+  margin: auto 0;
+  text-align: center;
+  font-family: "Orbitron", "Rajdhani", system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 4.2cqw;
+  letter-spacing: 1cqw;
+  color: #56657c;
+}
+
+/* Cartes moyennes (classeur sur téléphone) : pas de description,
+   stats en 4 colonnes plus grosses, illustration plus grande */
+@container (max-width: 200px) {
+  .ob-inner { gap: 2.6cqw; padding: 5cqw 5cqw 4.4cqw; }
+  .ob-name { font-size: 6.6cqw; }
+  .ob-no { display: none; }
+  .ob-lvl { font-size: 4.2cqw; }
+  .ob-art { flex-basis: 46%; }
+  .ob-rar { font-size: 4.4cqw; letter-spacing: 0.5cqw; }
+  .ob-types { display: none; }
+  .ob-lore { display: none; }
+  .ob-stats { grid-template-columns: repeat(4, 1fr); gap: 1.5cqw; }
+  .ob-s { grid-template-columns: 1fr; justify-items: center; gap: 1.6cqw; }
+  .ob-s .bar { display: none; }
+  .ob-s .k { font-size: 4.6cqw; }
+  .ob-s .v { font-size: 6cqw; }
+  .ob-foot { font-size: 4.4cqw; letter-spacing: 0.3cqw; }
+  .ob-foot .ob-set { display: none; }
+  .ob-pow { font-size: 5.4cqw; }
+}
+
+/* Toutes petites cartes : l'essentiel seulement */
+@container (max-width: 125px) {
+  .ob-stats { display: none; }
+  .ob-art { flex-basis: 56%; }
+}
+
+/* Reflet qui passe sur les plus grosses cartes */
 .foil-layer {
   position: absolute;
-  inset: 1.8cqw;
-  border-radius: 2.6cqw;
+  inset: 0;
   pointer-events: none;
   opacity: 0;
 }
@@ -2161,29 +2213,29 @@ textarea.input-control {
 .tcg-card[data-rarity="Shiny UR"] .foil-layer,
 .tcg-card[data-rarity="Shiny Stellaire"] .foil-layer {
   opacity: 1;
-  background: linear-gradient(120deg, transparent 35%, rgba(255, 235, 180, 0.22) 47%, transparent 58%);
+  background: linear-gradient(120deg, transparent 35%, color-mix(in srgb, var(--rc) 30%, transparent) 47%, rgba(255, 255, 255, 0.12) 50%, transparent 60%);
   background-size: 260% 100%;
-  animation: decoShine 4.5s ease-in-out infinite;
+  animation: obShine 4.5s ease-in-out infinite;
 }
 
 .tcg-card[data-rarity="Shiny Stellaire"] .foil-layer {
-  background: linear-gradient(120deg, transparent 30%, rgba(255, 143, 216, 0.22) 42%, rgba(143, 208, 255, 0.22) 52%, transparent 64%);
+  background: linear-gradient(120deg, transparent 30%, rgba(255, 143, 216, 0.25) 42%, rgba(143, 208, 255, 0.25) 52%, transparent 64%);
   background-size: 260% 100%;
 }
 
-@keyframes decoShine {
+@keyframes obShine {
   0%, 40% { background-position: 120% 0; }
   100% { background-position: -40% 0; }
 }
 
-/* Carte manquante (classeur) : silhouette */
+/* Carte manquante (classeur) : silhouette éteinte */
 .tcg-card.locked {
   cursor: default;
   opacity: 0.45;
   filter: grayscale(1);
 }
 
-.tcg-card.locked .deco-art img {
+.tcg-card.locked .ob-art img {
   filter: brightness(0);
   opacity: 0.6;
 }
@@ -3884,7 +3936,7 @@ textarea.input-control {
   z-index: 2;
   width: 236px;
   max-width: 70vw;
-  aspect-ratio: 300 / 390;
+  aspect-ratio: 5 / 7;
   animation: cardEnter 0.55s cubic-bezier(0.2, 0.9, 0.25, 1.15) both;
 }
 
@@ -3926,7 +3978,7 @@ textarea.input-control {
   position: absolute;
   inset: 0;
   z-index: 2;
-  border-radius: 10px;
+  clip-path: polygon(6.2% 0, 100% 0, 100% 95.6%, 93.8% 100%, 0 100%, 0 4.4%);
   pointer-events: none;
   opacity: 0;
   background: radial-gradient(circle at var(--mx, 50%) var(--my, 30%), rgba(255, 255, 255, 0.38), transparent 48%);
@@ -4197,7 +4249,8 @@ textarea.input-control {
 
 /* Indices sur le dos : une grosse carte se fait remarquer avant même d'être retournée */
 .hint-shiny .card-back {
-  box-shadow: 0 0 0 2px #e9e0ff, 0 0 34px rgba(190, 220, 255, 0.7), 0 24px 50px rgba(0, 0, 0, 0.6);
+  --bc: #bfe6ff;
+  filter: drop-shadow(0 0 14px rgba(190, 220, 255, 0.75)) drop-shadow(0 20px 30px rgba(0, 0, 0, 0.6));
 }
 
 .hint-shiny .card-back-emblem {
@@ -4205,21 +4258,18 @@ textarea.input-control {
 }
 
 .hint-legendary .card-back {
-  animation: backGlowGold 1.3s ease-in-out infinite;
+  --bc: #ffcf4d;
+  animation: backGlow 1.3s ease-in-out infinite;
 }
 
 .hint-mythic .card-back {
-  animation: backGlowPink 1.1s ease-in-out infinite;
+  --bc: #ff5f9a;
+  animation: backGlow 1.1s ease-in-out infinite;
 }
 
-@keyframes backGlowGold {
-  0%, 100% { box-shadow: 0 0 0 2px var(--gold), 0 0 26px rgba(255, 207, 70, 0.5); }
-  50% { box-shadow: 0 0 0 3px #fff3c4, 0 0 60px rgba(255, 207, 70, 0.95); }
-}
-
-@keyframes backGlowPink {
-  0%, 100% { box-shadow: 0 0 0 2px var(--pink), 0 0 26px rgba(255, 95, 168, 0.55); }
-  50% { box-shadow: 0 0 0 3px #ffd1ef, 0 0 66px rgba(255, 95, 168, 1); }
+@keyframes backGlow {
+  0%, 100% { filter: drop-shadow(0 0 8px color-mix(in srgb, var(--bc) 55%, transparent)) drop-shadow(0 20px 30px rgba(0, 0, 0, 0.6)); }
+  50% { filter: drop-shadow(0 0 26px var(--bc)) drop-shadow(0 20px 30px rgba(0, 0, 0, 0.6)); }
 }
 
 /* « Charge » juste avant l'explosion */
@@ -4245,58 +4295,65 @@ textarea.input-control {
   100% { transform: scale(0.94); }
 }
 
-/* Dos de carte (style Art Déco) */
+/* Dos de carte (style Obsidienne) : verre noir, coins coupés, néon violet */
 .card-back {
+  --bc: #8f7cff;
   position: relative;
-  aspect-ratio: 300 / 390;
-  border-radius: 10px;
-  padding: 4px;
-  background: linear-gradient(145deg, #8a6a2c, #f2d68f 30%, #a8803a 55%, #f7e2a6 80%, #8a6a2c);
-  box-shadow: 0 24px 50px rgba(0, 0, 0, 0.6);
+  aspect-ratio: 5 / 7;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 12px;
-  color: #c9a45c;
+  gap: 14px;
   isolation: isolate;
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--bc) 40%, transparent)) drop-shadow(0 20px 30px rgba(0, 0, 0, 0.6));
+}
+
+.card-back::before,
+.card-back::after {
+  content: "";
+  position: absolute;
+  clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
 }
 
 .card-back::before {
-  content: "";
-  position: absolute;
-  inset: 4px;
+  inset: 0;
+  z-index: -2;
+  background: linear-gradient(160deg, var(--bc), rgba(255, 255, 255, 0.1) 30%, rgba(255, 255, 255, 0.1) 70%, var(--bc));
+}
+
+.card-back::after {
+  inset: 1.5px;
   z-index: -1;
-  border-radius: 7px;
   background:
-    repeating-conic-gradient(from 0deg at 50% 50%, rgba(201, 164, 92, 0.16) 0 6deg, transparent 6deg 12deg),
-    radial-gradient(circle at 50% 50%, rgba(201, 164, 92, 0.25), transparent 55%),
-    #14161c;
-  box-shadow: inset 0 0 0 6px #14161c, inset 0 0 0 7px rgba(201, 164, 92, 0.7);
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 3px),
+    linear-gradient(60deg, transparent 49.5%, rgba(255, 255, 255, 0.05) 50%, transparent 50.5%) 0 0 / 22px 38px,
+    linear-gradient(-60deg, transparent 49.5%, rgba(255, 255, 255, 0.05) 50%, transparent 50.5%) 0 0 / 22px 38px,
+    radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--bc) 35%, transparent), transparent 60%),
+    #07080e;
 }
 
 .card-back-emblem {
-  width: 92px;
-  height: 92px;
+  width: 86px;
+  height: 86px;
   display: grid;
   place-items: center;
-  font-size: 54px;
+  font-size: 46px;
   line-height: 1;
-  color: #f2d68f;
-  border: 2px solid #c9a45c;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(201, 164, 92, 0.25), #14161c 70%);
-  box-shadow: 0 0 0 6px #14161c, 0 0 0 7px rgba(201, 164, 92, 0.6), 0 0 30px rgba(242, 214, 143, 0.35);
-  text-shadow: 0 0 18px rgba(242, 214, 143, 0.8);
+  color: #fff;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--bc) 45%, #07080e), #07080e 75%);
+  text-shadow: 0 0 14px var(--bc), 0 0 28px var(--bc);
 }
 
 .card-back-label {
-  font-family: "Didot", "Bodoni 72", Georgia, serif;
-  font-size: 14px;
+  font-family: "Orbitron", "Rajdhani", system-ui, sans-serif;
+  font-size: 13px;
   font-weight: 700;
-  letter-spacing: 5px;
+  letter-spacing: 4px;
   text-transform: uppercase;
-  color: #f6e7c1;
+  color: #f2f8ff;
+  text-shadow: 0 0 10px color-mix(in srgb, var(--bc) 80%, transparent);
 }
 
 @keyframes sparkle {
