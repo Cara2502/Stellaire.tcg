@@ -122,15 +122,22 @@ const DEMO_MODE = (function () {
 })();
 
 const HOURLY_BOOSTER_REFILL = 2;
+const BOOSTER_REFILL_HOURS = 2;      // boosters gratuits rendus toutes les 2 heures (0h, 2h, 4h…)
+const MAX_SHOP_BOOSTERS_PER_DAY = 3; // achats de boosters en boutique par jour (standard + type + région)
 
+// Clé du créneau en cours : « AAAA-MM-JJ-HH » avec HH = début du créneau de 2 h (00, 02, 04…)
 function getCurrentHourKey() {
   const now = new Date();
-  return `${getTodayKey()}-${String(now.getHours()).padStart(2, "0")}`;
+  const slot = Math.floor(now.getHours() / BOOSTER_REFILL_HOURS) * BOOSTER_REFILL_HOURS;
+  return `${getTodayKey()}-${String(slot).padStart(2, "0")}`;
 }
 
+// Temps restant avant le prochain créneau (« 1:23:45 » ou « 23:45 »)
 function getHourlyBoosterTimerText() {
   const now = new Date();
+  const hoursLeft = BOOSTER_REFILL_HOURS - 1 - (now.getHours() % BOOSTER_REFILL_HOURS);
   const minsLeft = 59 - now.getMinutes();
   const secsLeft = 59 - now.getSeconds();
-  return `${String(minsLeft).padStart(2, "0")}:${String(secsLeft).padStart(2, "0")}`;
+  const mmss = `${String(minsLeft).padStart(2, "0")}:${String(secsLeft).padStart(2, "0")}`;
+  return hoursLeft > 0 ? `${hoursLeft}:${mmss}` : mmss;
 }

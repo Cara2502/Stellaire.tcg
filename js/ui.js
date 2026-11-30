@@ -13,7 +13,6 @@ function renderStats() {
   document.getElementById("statBoosters").textContent = totalBoosters();
   const coinEl = document.getElementById("statCoins"); if (coinEl) coinEl.textContent = state.coins;
   document.getElementById("statOwned").textContent = ownedKeys.length;
-  document.getElementById("shopStockBoosters").textContent = totalBoosters();
   const freeEl = document.getElementById("freeBoostersCount"); if (freeEl) freeEl.textContent = state.hourlyFree;
   const bonusEl = document.getElementById("bonusBoostersCount"); if (bonusEl) bonusEl.textContent = state.boosters;
   const shopCoinsEl = document.getElementById("shopCoins"); if (shopCoinsEl) shopCoinsEl.textContent = state.coins;
@@ -23,7 +22,7 @@ function renderStats() {
   document.getElementById("binderProgressText").textContent =
     `${ownedKeys.length} / 2050 cartes découvertes • ${shinyOwned} / 1025 Shinys`;
   document.getElementById("openBoosterBtn").disabled = totalBoosters() <= 0;
-  document.getElementById("buyBoosterBtn").disabled = state.coins < 100;
+  document.getElementById("buyBoosterBtn").disabled = state.coins < 100 || (Number(state.shopBuys) || 0) >= MAX_SHOP_BOOSTERS_PER_DAY;
   document.getElementById("sellDuplicatesBtn").disabled = dupes <= 0;
   document.getElementById("adminTabBtn").style.display = state.adminUnlocked ? "inline-flex" : "none";
   if (!state.adminUnlocked && isTabActive("admin")) switchTab("boosters");
@@ -135,7 +134,7 @@ document.getElementById("openBoosterBtn").addEventListener("click", () => {
     renderAll();
   }
   if (totalBoosters() <= 0) {
-    showToast("Plus de booster ! Reviens à l'heure pile ou passe par la boutique.");
+    showToast("Plus de booster ! Ils reviennent toutes les 2 heures, ou passe par la boutique.");
     return;
   }
   const pull = [];
@@ -148,7 +147,8 @@ document.getElementById("openBoosterBtn").addEventListener("click", () => {
 });
 
 document.getElementById("buyBoosterBtn").addEventListener("click", () => {
-  if (!spendCoins(100)) return;
+  if (!useShopBuy()) return;
+  if (!spendCoins(100)) { state.shopBuys -= 1; return; }
   state.boosters += 1;
   saveState();
   renderAll();

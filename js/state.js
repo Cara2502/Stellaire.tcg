@@ -44,7 +44,7 @@ function createDefaultState() {
   return {
     // Boosters et pièces
     boosters: 0,                        // boosters « bonus » (achetés / gagnés) : ne disparaissent jamais
-    hourlyFree: HOURLY_BOOSTER_REFILL,  // boosters gratuits, remis à 2 à chaque heure pile
+    hourlyFree: HOURLY_BOOSTER_REFILL,  // boosters gratuits, remis à 2 toutes les 2 heures
     boosterHour: getCurrentHourKey(),
     coins: 250,
     packs: {},                          // boosters spéciaux : { "type:Feu": 2, "region:1": 1, "shiny": 1 }
@@ -85,6 +85,10 @@ function createDefaultState() {
     battleDay: today,
     battlesUsed: 0,
 
+    // Boutique (limite d'achats de boosters par jour)
+    shopDay: today,
+    shopBuys: 0,
+
     // Étoile filante (classement de la semaine)
     starWeek: { week, ms: 0 },
     starRewardsClaimed: [],
@@ -96,7 +100,7 @@ function createDefaultState() {
 }
 
 // ---------- Remises à zéro ----------
-// Boosters gratuits : remis à 2 à chaque heure pile (ils ne s'accumulent pas).
+// Boosters gratuits : remis à 2 toutes les 2 heures (ils ne s'accumulent pas).
 // Comparaison de texte AAAA-MM-JJ-HH : si l'horloge de l'appareil recule, rien n'est redonné.
 function ensureHourlyBoosterReset(s) {
   const currentHour = getCurrentHourKey();
@@ -130,6 +134,10 @@ function ensureDailyMissionReset(s) {
 
 function ensureDailyBattleReset(s) {
   const today = getTodayKey();
+  if (s.shopDay !== today) {
+    s.shopDay = today;
+    s.shopBuys = 0;
+  }
   if (s.battleDay !== today) {
     s.battleDay = today;
     s.battlesUsed = 0;
@@ -333,6 +341,8 @@ function sanitizeState(source) {
   s.activeTeam = clampInt(src.activeTeam, 0, MAX_TEAMS - 1, 0);
   s.battleDay = validDay(src.battleDay, d.battleDay);
   s.battlesUsed = clampInt(src.battlesUsed, 0, MAX_BATTLES_PER_DAY, 0);
+  s.shopDay = validDay(src.shopDay, d.shopDay);
+  s.shopBuys = clampInt(src.shopBuys, 0, MAX_SHOP_BOOSTERS_PER_DAY, 0);
 
   const sw = src.starWeek && typeof src.starWeek === "object" ? src.starWeek : {};
   s.starWeek = { week: validWeek(sw.week, d.starWeek.week), ms: clampInt(sw.ms, 0, 100000, 0) };

@@ -57,8 +57,8 @@ function tick() {
     saveState();
     renderAll();
     showToast(today !== state.missionDay
-      ? "Nouveau jour : missions, mini-jeux et combat sont de retour !"
-      : "Nouvelle heure : tes 2 boosters gratuits sont de retour !");
+      ? "Nouveau jour : missions, mini-jeux, combat et boutique sont de retour !"
+      : "Tes 2 boosters gratuits sont de retour !");
   } else {
     document.getElementById("hourlyBoosterTimer").textContent = getHourlyBoosterTimerText();
   }

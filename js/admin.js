@@ -267,6 +267,7 @@ function resetDailyLimits() {
   state.minigameDay = null;
   state.missionDay = null;
   state.battleDay = null;
+  state.shopDay = null;
   ensureAllResets(state);
   saveState();
   renderAll();
