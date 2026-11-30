@@ -120,7 +120,7 @@ function buildCardElement(cardObj, options = {}) {
 
   const types = dex.type2 ? `${dex.type1} / ${dex.type2}` : dex.type1;
   card.innerHTML = `
-    <div class="deco-inner">
+    <div class="deco-frame"><div class="deco-inner">
       <span class="deco-corner deco-tl" aria-hidden="true"></span>
       <span class="deco-corner deco-br" aria-hidden="true"></span>
       <div class="deco-dex">N° ${String(dex.id).padStart(3, "0")}</div>
@@ -131,7 +131,7 @@ function buildCardElement(cardObj, options = {}) {
       <div class="deco-types">${escapeHTML(types)}</div>
       ${locked ? "" : `<div class="deco-lore">${escapeHTML(dex.lore)}</div>`}
       <div class="deco-foot">${locked ? "MANQUANTE" : `STELLAIRE • ×${ownedCount}`}</div>
-    </div>
+    </div></div>
     <div class="foil-layer" aria-hidden="true"></div>`;
   card.querySelector(".deco-art").prepend(img);
 
@@ -184,8 +184,8 @@ function startFullscreenReveal(cards) {
   const overlay = document.getElementById("revealOverlay");
   document.body.classList.add("no-scroll");
   overlay.classList.add("open");
-  document.getElementById("revealCounter").textContent = "Ouverture…";
-  document.getElementById("revealStageCenter").innerHTML = '<div class="reveal-loading">Ouverture du booster…</div>';
+  document.getElementById("revealCounter").textContent = `${cards.length} cartes`;
+  document.getElementById("revealStageCenter").innerHTML = "";
 
   const drawnCards = [];
   for (const c of cards) {
@@ -197,10 +197,84 @@ function startFullscreenReveal(cards) {
   saveState();
   renderCounters(); // léger : le gros rendu attend la fin de la révélation
 
+  revealPhase = "pack";
+  revealPackReady = false;
+  revealPackTapped = false;
+  showPackIntro(drawnCards);
   preloadCardImages(cards).then(() => {
     if (!revealActive || myToken !== revealToken) return;
-    showNextRevealCard();
+    revealPackReady = true;
+    if (revealPackTapped) openPackIntro(); // le joueur a déjà touché : on ouvre dès que c'est prêt
   });
+}
+
+// ---------- Le booster, avant les cartes ----------
+// « pack » : le booster attend qu'on le touche • « opening » : il se déchire • « cards » : les cartes
+let revealPhase = "cards";
+let revealPackReady = false;
+let revealPackTapped = false;
+
+function getPackAura(cards) {
+  if (cards.some(c => getRevealTier(c) === "mythic")) return "mythic";
+  if (cards.some(c => getRevealTier(c) === "legendary")) return "legendary";
+  if (cards.some(c => c.shiny)) return "shiny";
+  return "";
+}
+
+function showPackIntro(cards) {
+  const stage = document.getElementById("revealStageCenter");
+  const aura = getPackAura(cards);
+  const scene = document.createElement("div");
+  scene.className = "reveal-scene pack-scene";
+  scene.innerHTML = `
+    <div class="reveal-fx" aria-hidden="true"></div>
+    <div class="pack-wrap${aura ? ` aura-${aura}` : ""}">
+      <div class="pack-top" aria-hidden="true"></div>
+      <div class="pack-body">
+        <div class="pack-shine" aria-hidden="true"></div>
+        <div class="pack-logo">✦</div>
+        <div class="pack-title">STELLAIRE</div>
+        <div class="pack-sub">Booster • ${cards.length} cartes</div>
+      </div>
+      <div class="pack-tear" aria-hidden="true"></div>
+    </div>
+    <div class="reveal-caption"><div class="reveal-caption-sub reveal-tap-hint">Touche le booster pour l'ouvrir</div></div>`;
+  stage.appendChild(scene);
+}
+
+function openPackIntro() {
+  if (revealPhase !== "pack") return;
+  revealPackTapped = true;
+  const scene = document.querySelector("#revealStageCenter .pack-scene");
+  if (!scene) return;
+  if (!revealPackReady) {
+    // Images pas encore prêtes : le booster tremble en attendant
+    scene.querySelector(".pack-wrap").classList.add("waiting");
+    scene.querySelector(".reveal-tap-hint").textContent = "Ouverture…";
+    return;
+  }
+  revealPhase = "opening";
+  const wrap = scene.querySelector(".pack-wrap");
+  const fx = scene.querySelector(".reveal-fx");
+  scene.querySelector(".reveal-caption").style.opacity = "0";
+  wrap.classList.remove("waiting");
+  wrap.classList.add("opening");
+  const fast = prefersReducedMotion();
+  setTimeout(() => {
+    wrap.classList.add("torn");
+    scene.style.setProperty("--rc", wrap.classList.contains("aura-mythic") ? "#ff8fd8"
+      : wrap.classList.contains("aura-legendary") ? "#ffcf4d"
+      : wrap.classList.contains("aura-shiny") ? "#bfe6ff" : "#f2d68f");
+    if (!fast) {
+      addFxNode(fx, "fx-star-burst", {}, 1100);
+      addFxNode(fx, "fx-ring", {}, 1100);
+    }
+  }, fast ? 0 : 480);
+  setTimeout(() => {
+    revealPhase = "cards";
+    showNextRevealCard(true);
+    setTimeout(() => scene.remove(), 700);
+  }, fast ? 150 : 1050);
 }
 
 // Révélation au choix du joueur : chaque carte arrive face cachée,
@@ -235,10 +309,10 @@ function prefersReducedMotion() {
 }
 
 function currentRevealScene() {
-  return document.querySelector("#revealStageCenter .reveal-scene:not(.leaving)");
+  return document.querySelector("#revealStageCenter .reveal-scene:not(.leaving):not(.pack-scene)");
 }
 
-function showNextRevealCard() {
+function showNextRevealCard(fromPack) {
   const stage = document.getElementById("revealStageCenter");
   const counter = document.getElementById("revealCounter");
 
@@ -257,7 +331,7 @@ function showNextRevealCard() {
   const loading = stage.querySelector(".reveal-loading");
   if (loading) loading.remove();
   const old = currentRevealScene();
-  if (old) {
+  if (old && !old.classList.contains("pack-scene")) {
     old.classList.add("leaving");
     setTimeout(() => old.remove(), 450);
   }
@@ -265,23 +339,26 @@ function showNextRevealCard() {
   // Indice avant de retourner : une grosse carte brille et vibre déjà un peu
   const hint = tier ? ` hint-${tier}` : (item.shiny ? " hint-shiny" : "");
   const scene = document.createElement("div");
-  scene.className = "reveal-scene";
+  scene.className = "reveal-scene" + (fromPack ? " from-pack" : "");
   scene.style.setProperty("--rc", REVEAL_COLORS[item.rarity] || "#c9a45c");
   scene.innerHTML = `
     <div class="reveal-fx" aria-hidden="true"></div>
     <div class="reveal-card-wrap${hint}">
-      <div class="reveal-flip">
-        <div class="reveal-face reveal-face-back">
-          <div class="card-back"><div class="card-back-emblem">✦</div><div class="card-back-label">Stellaire TCG</div></div>
+      <div class="reveal-tilt">
+        <div class="reveal-flip">
+          <div class="reveal-face reveal-face-back">
+            <div class="card-back"><div class="card-back-emblem">✦</div><div class="card-back-label">Stellaire TCG</div></div>
+          </div>
+          <div class="reveal-face reveal-face-front"><div class="reveal-glare" aria-hidden="true"></div></div>
         </div>
-        <div class="reveal-face reveal-face-front"></div>
       </div>
     </div>
     <div class="reveal-caption"><div class="reveal-caption-sub reveal-tap-hint">Touche la carte pour la retourner</div></div>`;
   // La face avant est préparée tout de suite (image déjà chargée) : le retournement reste fluide
-  scene.querySelector(".reveal-face-front").appendChild(
+  scene.querySelector(".reveal-face-front").prepend(
     buildCardElement(item, { ownedCount: item.isNew ? 1 : 2, eager: true, noClick: true })
   );
+  if (item.shiny || tier) scene.querySelector(".reveal-glare").classList.add("holo");
   stage.appendChild(scene);
 }
 
@@ -424,7 +501,10 @@ function playPulseFx(fx, withSparkles) {
 document.getElementById("revealOverlay").addEventListener("click", e => {
   if (e.target.closest(".reveal-hud")) return; // boutons du haut
   if (!revealActive || revealBusy || revealIndex >= revealQueue.length) return;
-  if (!currentRevealScene()) return; // encore en chargement
+  if (revealPhase === "pack") { openPackIntro(); return; }
+  if (revealPhase !== "cards") return; // le booster est en train de s'ouvrir
+  const sc = currentRevealScene();
+  if (!sc || sc.classList.contains("pack-scene")) return;
   if (!revealFlipped) {
     flipCurrentRevealCard();
   } else {
@@ -433,10 +513,40 @@ document.getElementById("revealOverlay").addEventListener("click", e => {
   }
 });
 
+// ---------- La carte retournée suit le doigt (ou la souris) ----------
+function tiltRevealCard(e) {
+  const scene = currentRevealScene();
+  const wrap = scene && scene.querySelector(".reveal-card-wrap.flipped");
+  if (!wrap || prefersReducedMotion()) return;
+  const r = wrap.getBoundingClientRect();
+  const x = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+  const y = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
+  const tilt = wrap.querySelector(".reveal-tilt");
+  tilt.style.setProperty("--ry", `${(x - 0.5) * 22}deg`);
+  tilt.style.setProperty("--rx", `${(0.5 - y) * 22}deg`);
+  tilt.style.setProperty("--mx", `${x * 100}%`);
+  tilt.style.setProperty("--my", `${y * 100}%`);
+}
+
+function resetRevealTilt() {
+  document.querySelectorAll("#revealStageCenter .reveal-tilt").forEach(t => {
+    t.style.setProperty("--rx", "0deg");
+    t.style.setProperty("--ry", "0deg");
+  });
+}
+
+document.getElementById("revealOverlay").addEventListener("pointermove", tiltRevealCard);
+document.getElementById("revealOverlay").addEventListener("pointerleave", resetRevealTilt);
+document.getElementById("revealOverlay").addEventListener("pointerup", e => {
+  if (e.pointerType !== "mouse") setTimeout(resetRevealTilt, 350); // au doigt : la carte revient à plat
+});
+
 function finishRevealToSummary() {
   revealActive = false;
   revealBusy = false;
+  revealPhase = "cards";
   revealToken++;
+  summaryAnimate = true;
   document.getElementById("revealStageCenter").innerHTML = "";
   document.getElementById("revealOverlay").classList.remove("open");
   document.body.classList.remove("no-scroll");
@@ -482,11 +592,32 @@ function renderLastPackSummary() {
   }
 
   grid.innerHTML = "";
-  for (const item of state.lastPack) {
+  const animate = summaryAnimate;
+  summaryAnimate = false;
+  const sorted = state.lastPack.slice().sort((a, b) => summaryRank(b) - summaryRank(a));
+  sorted.forEach((item, i) => {
     const key = `${item.dex.id}_${item.shiny ? "S" : "N"}`;
     const count = state.collection[key] || 1;
-    grid.appendChild(buildCardElement(item, { ownedCount: count, locked: false }));
-  }
+    const el = buildCardElement(item, { ownedCount: count, locked: false });
+    if (item.shiny || getRevealTier(item)) el.classList.add("summary-star");
+    if (item.isNew) {
+      const tag = document.createElement("span");
+      tag.className = "summary-new";
+      tag.textContent = "Nouveau";
+      el.appendChild(tag);
+    }
+    if (animate && !prefersReducedMotion()) {
+      el.classList.add("summary-in");
+      el.style.animationDelay = `${i * 70}ms`;
+    }
+    grid.appendChild(el);
+  });
+}
+
+let summaryAnimate = false;
+const SUMMARY_ORDER = ["Commune", "Peu commune", "Rare", "Shiny R", "Ultra Rare", "Shiny SR", "Légendaire", "Shiny UR", "Mythique", "Shiny Stellaire"];
+function summaryRank(item) {
+  return SUMMARY_ORDER.indexOf(item.rarity) * 10 + (item.isNew ? 1 : 0);
 }
 
 let binderEntriesCache = null;

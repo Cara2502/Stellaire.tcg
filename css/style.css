@@ -1252,6 +1252,43 @@ textarea.input-control {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
+  perspective: 1200px;
+}
+
+/* Récapitulatif : les cartes arrivent une à une en se retournant */
+.summary-grid .tcg-card.summary-in {
+  animation: summaryIn 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+}
+
+@keyframes summaryIn {
+  from { opacity: 0; transform: translateY(26px) rotateY(80deg) scale(0.88); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Grosses cartes du tirage : halo qui respire */
+.summary-grid .tcg-card.summary-star .deco-frame {
+  animation: starHalo 2.4s ease-in-out infinite;
+}
+
+@keyframes starHalo {
+  0%, 100% { box-shadow: 0 2cqw 5cqw rgba(0, 0, 0, 0.5), 0 0 4cqw color-mix(in srgb, var(--gem) 45%, transparent); }
+  50% { box-shadow: 0 2cqw 5cqw rgba(0, 0, 0, 0.5), 0 0 11cqw color-mix(in srgb, var(--gem) 85%, transparent); }
+}
+
+/* Petite étiquette « Nouveau » */
+.summary-new {
+  position: absolute;
+  top: -6px;
+  right: -4px;
+  z-index: 3;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: 10px;
+  font-weight: 900;
+  color: #0b0d18;
+  background: linear-gradient(135deg, #fff3b0, #ffcf4d);
+  box-shadow: 0 4px 12px rgba(255, 207, 77, 0.45);
 }
 
 /* ============================================================
@@ -1416,13 +1453,11 @@ textarea.input-control {
   --frame: linear-gradient(145deg, #8a6a2c, #f2d68f 30%, #a8803a 55%, #f7e2a6 80%, #8a6a2c);
   --glow: transparent;
   position: relative;
+  /* La carte sert de repère de taille : tout ce qui est DEDANS est en « cqw »
+     (% de la largeur de la carte). La carte elle-même ne doit pas en utiliser. */
   container-type: inline-size;
   aspect-ratio: 300 / 390;
   width: 100%;
-  padding: 2.3cqw;
-  border-radius: 4.6cqw;
-  background: var(--frame);
-  box-shadow: 0 2.5cqw 6cqw rgba(0, 0, 0, 0.55), 0 0 7cqw var(--glow);
   cursor: pointer;
   user-select: none;
   transition: transform 0.15s ease;
@@ -1431,6 +1466,16 @@ textarea.input-control {
 
 .tcg-card:active {
   transform: scale(0.97);
+}
+
+/* Cadre doré (fin) + ombre */
+.deco-frame {
+  position: absolute;
+  inset: 0;
+  padding: 1.8cqw;
+  border-radius: 4cqw;
+  background: var(--frame);
+  box-shadow: 0 2cqw 5cqw rgba(0, 0, 0, 0.5), 0 0 6cqw var(--glow);
 }
 
 /* ---- Couleurs de chaque rareté ---- */
@@ -1460,7 +1505,7 @@ textarea.input-control {
   position: relative;
   height: 100%;
   overflow: hidden;
-  border-radius: 3cqw;
+  border-radius: 2.6cqw;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1633,8 +1678,8 @@ textarea.input-control {
 /* Reflet qui passe sur les grosses cartes */
 .foil-layer {
   position: absolute;
-  inset: 2.3cqw;
-  border-radius: 3cqw;
+  inset: 1.8cqw;
+  border-radius: 2.6cqw;
   pointer-events: none;
   opacity: 0;
 }
@@ -2905,6 +2950,236 @@ textarea.input-control {
   to { opacity: 0; transform: translate3d(-85%, -20px, 0) rotate(-16deg) scale(0.85); }
 }
 
+/* Inclinaison au doigt (la carte retournée) */
+.reveal-tilt {
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 0.25s ease-out;
+}
+
+/* Reflet de lumière qui suit le doigt, arc-en-ciel sur les Shinys et Légendaires */
+.reveal-glare {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: 10px;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle at var(--mx, 50%) var(--my, 30%), rgba(255, 255, 255, 0.38), transparent 48%);
+  mix-blend-mode: soft-light;
+  transition: opacity 0.5s ease 0.4s;
+}
+
+.reveal-glare.holo {
+  background:
+    radial-gradient(circle at var(--mx, 50%) var(--my, 30%), rgba(255, 255, 255, 0.45), transparent 45%),
+    linear-gradient(115deg, transparent 20%, rgba(255, 120, 200, 0.28) 35%, rgba(120, 220, 255, 0.28) 50%, rgba(255, 240, 140, 0.28) 65%, transparent 80%);
+  background-size: 100% 100%, 250% 250%;
+  background-position: 0 0, var(--mx, 50%) var(--my, 50%);
+  mix-blend-mode: color-dodge;
+}
+
+.reveal-card-wrap.flipped .reveal-glare {
+  opacity: 1;
+}
+
+/* La 1re carte sort du booster */
+.reveal-scene.from-pack .reveal-card-wrap {
+  animation: cardFromPack 0.75s cubic-bezier(0.2, 0.9, 0.25, 1.1) both;
+}
+
+@keyframes cardFromPack {
+  0% { opacity: 0; transform: translate3d(0, 90px, 0) scale(0.6); }
+  50% { opacity: 1; transform: translate3d(0, -18px, 0) scale(1.04); }
+  100% { opacity: 1; transform: none; }
+}
+
+/* ---------- Le booster ---------- */
+.pack-wrap {
+  --aura: rgba(201, 164, 92, 0.45);
+  position: relative;
+  z-index: 2;
+  width: 200px;
+  max-width: 58vw;
+  aspect-ratio: 200 / 300;
+  animation: packIn 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.2) both, packFloat 3s ease-in-out 0.6s infinite;
+  filter: drop-shadow(0 0 26px var(--aura)) drop-shadow(0 24px 30px rgba(0, 0, 0, 0.6));
+}
+
+.pack-wrap.aura-shiny { --aura: rgba(190, 225, 255, 0.75); }
+.pack-wrap.aura-legendary { --aura: rgba(255, 207, 77, 0.85); }
+.pack-wrap.aura-mythic { --aura: rgba(255, 110, 190, 0.9); }
+
+@keyframes packIn {
+  from { opacity: 0; transform: translateY(60px) scale(0.7) rotate(-6deg); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes packFloat {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-10px) rotate(1.5deg); }
+}
+
+.pack-top,
+.pack-body {
+  position: absolute;
+  left: 0;
+  right: 0;
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.16), transparent 40%),
+    linear-gradient(165deg, #2a1d5c, #4a2a8a 45%, #1b1440);
+  border: 2px solid #d9b46a;
+}
+
+/* Bande du haut (celle qu'on déchire), bords crantés */
+.pack-top {
+  top: 0;
+  height: 13%;
+  border-bottom: none;
+  border-radius: 6px 6px 0 0;
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.18) 0 3px, transparent 3px 8px),
+    linear-gradient(165deg, #3a2878, #2a1d5c);
+  transition: transform 0.55s cubic-bezier(0.3, 0.6, 0.4, 1), opacity 0.55s ease;
+}
+
+.pack-body {
+  top: 13%;
+  bottom: 0;
+  border-top: 1px dashed rgba(217, 180, 106, 0.8);
+  border-radius: 0 0 6px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  overflow: hidden;
+  transition: transform 0.6s cubic-bezier(0.5, 0, 0.75, 0) 0.25s, opacity 0.5s ease 0.35s;
+}
+
+.pack-body::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 7%;
+  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.18) 0 3px, transparent 3px 8px);
+}
+
+.pack-shine {
+  position: absolute;
+  inset: -50%;
+  background: linear-gradient(115deg, transparent 40%, rgba(255, 240, 200, 0.28) 48%, rgba(190, 220, 255, 0.2) 52%, transparent 60%);
+  animation: packShine 3.2s ease-in-out infinite;
+}
+
+@keyframes packShine {
+  0%, 30% { transform: translateX(-40%); }
+  100% { transform: translateX(40%); }
+}
+
+.pack-logo {
+  position: relative;
+  width: 74px;
+  height: 74px;
+  display: grid;
+  place-items: center;
+  font-size: 40px;
+  color: #f2d68f;
+  border: 2px solid #d9b46a;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(242, 214, 143, 0.3), rgba(20, 16, 40, 0.9) 70%);
+  box-shadow: 0 0 0 5px rgba(20, 16, 40, 0.8), 0 0 0 6px rgba(217, 180, 106, 0.6), 0 0 24px rgba(242, 214, 143, 0.45);
+  text-shadow: 0 0 16px rgba(242, 214, 143, 0.9);
+}
+
+.pack-title {
+  position: relative;
+  font-family: "Didot", "Bodoni 72", Georgia, serif;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: 5px;
+  color: #f6e7c1;
+}
+
+.pack-sub {
+  position: relative;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: #c9b8f0;
+}
+
+/* Ligne de lumière à l'endroit de la déchirure */
+.pack-tear {
+  position: absolute;
+  left: -6%;
+  right: -6%;
+  top: 13%;
+  height: 3px;
+  margin-top: -1px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, transparent, #fff, var(--aura), #fff, transparent);
+  box-shadow: 0 0 16px #fff, 0 0 30px var(--aura);
+  transform: scaleX(0);
+  opacity: 0;
+}
+
+/* En attente (images pas encore prêtes) */
+.pack-wrap.waiting {
+  animation: packWait 0.5s ease-in-out infinite;
+}
+
+@keyframes packWait {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-2deg); }
+  75% { transform: rotate(2deg); }
+}
+
+/* Ouverture : tremblement, la déchirure s'allume… */
+.pack-wrap.opening {
+  animation: packShake 0.48s ease-in both;
+}
+
+.pack-wrap.opening .pack-tear {
+  animation: tearGlow 0.48s ease-in forwards;
+}
+
+@keyframes packShake {
+  0% { transform: scale(1); }
+  20% { transform: scale(1.04) rotate(-2.5deg); }
+  40% { transform: scale(1.06) rotate(3deg); }
+  60% { transform: scale(1.08) rotate(-3.5deg); }
+  80% { transform: scale(1.1) rotate(3deg); }
+  100% { transform: scale(1.06) rotate(0deg); }
+}
+
+@keyframes tearGlow {
+  from { transform: scaleX(0); opacity: 0.6; }
+  to { transform: scaleX(1); opacity: 1; }
+}
+
+/* … puis la bande s'envole et le booster glisse vers le bas */
+.pack-wrap.torn .pack-top {
+  transform: translate(40px, -130px) rotate(28deg);
+  opacity: 0;
+}
+
+.pack-wrap.torn .pack-tear {
+  transform: scaleX(1);
+  opacity: 0;
+  transition: opacity 0.4s ease 0.15s;
+}
+
+.pack-wrap.torn .pack-body {
+  transform: translateY(70vh) rotate(-4deg);
+  opacity: 0;
+}
+
 /* Petite respiration de la carte face cachée */
 .reveal-flip {
   position: relative;
@@ -3013,8 +3288,8 @@ textarea.input-control {
 .card-back {
   position: relative;
   aspect-ratio: 300 / 390;
-  border-radius: 14px;
-  padding: 7px;
+  border-radius: 10px;
+  padding: 4px;
   background: linear-gradient(145deg, #8a6a2c, #f2d68f 30%, #a8803a 55%, #f7e2a6 80%, #8a6a2c);
   box-shadow: 0 24px 50px rgba(0, 0, 0, 0.6);
   display: flex;
@@ -3029,9 +3304,9 @@ textarea.input-control {
 .card-back::before {
   content: "";
   position: absolute;
-  inset: 7px;
+  inset: 4px;
   z-index: -1;
-  border-radius: 9px;
+  border-radius: 7px;
   background:
     repeating-conic-gradient(from 0deg at 50% 50%, rgba(201, 164, 92, 0.16) 0 6deg, transparent 6deg 12deg),
     radial-gradient(circle at 50% 50%, rgba(201, 164, 92, 0.25), transparent 55%),
@@ -3343,6 +3618,9 @@ textarea.input-control {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .pack-wrap,
+  .pack-shine,
+  .summary-grid .tcg-card.summary-in,
   .reveal-card-wrap,
   .reveal-card-wrap.flipped,
   .reveal-card-wrap:not(.flipped) .reveal-flip,
