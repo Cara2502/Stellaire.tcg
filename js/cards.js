@@ -170,7 +170,6 @@ function renderCounters() {
   document.getElementById("statBoosters").textContent = totalBoosters();
   const fe = document.getElementById("freeBoostersCount"); if (fe) fe.textContent = state.hourlyFree;
   const be = document.getElementById("bonusBoostersCount"); if (be) be.textContent = state.boosters;
-  const so = document.getElementById("shopStockBoosters"); if (so) so.textContent = totalBoosters();
   document.getElementById("statOwned").textContent = Object.keys(state.collection).length;
   document.getElementById("openBoosterBtn").disabled = totalBoosters() <= 0;
 }

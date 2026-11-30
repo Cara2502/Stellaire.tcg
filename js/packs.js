@@ -183,7 +183,8 @@ function renderShopPacks() {
   }
   updateShopPackVisuals();
 
-  const canAfford = state.coins >= SPECIAL_PACK_PRICE;
+  const left = renderShopLimit();
+  const canAfford = state.coins >= SPECIAL_PACK_PRICE && left > 0;
   document.getElementById("buyTypePackBtn").disabled = !canAfford;
   document.getElementById("buyRegionPackBtn").disabled = !canAfford;
 
@@ -216,6 +217,37 @@ function updateShopPackVisuals() {
   }
 }
 
+// ---------- Limite d'achats de boosters par jour ----------
+function shopBuysLeft() {
+  ensureAllResets(state);
+  return Math.max(0, MAX_SHOP_BOOSTERS_PER_DAY - (Number(state.shopBuys) || 0));
+}
+
+// Réserve un achat (renvoie false et prévient le joueur si la limite est atteinte)
+function useShopBuy() {
+  if (shopBuysLeft() <= 0) {
+    showToast(`Limite atteinte : ${MAX_SHOP_BOOSTERS_PER_DAY} boosters achetés aujourd'hui. Reviens demain !`);
+    renderAll();
+    return false;
+  }
+  state.shopBuys = (Number(state.shopBuys) || 0) + 1;
+  return true;
+}
+
+function renderShopLimit() {
+  const left = shopBuysLeft();
+  const el = document.getElementById("shopLimitStatus");
+  if (el) {
+    el.textContent = left > 0
+      ? `${left} achat${left > 1 ? "s" : ""} restant${left > 1 ? "s" : ""} aujourd'hui`
+      : "Limite du jour atteinte";
+    el.className = "pill " + (left > 0 ? "pill-green" : "pill-red");
+  }
+  const buyBtn = document.getElementById("buyBoosterBtn");
+  if (buyBtn) buyBtn.disabled = left <= 0 || state.coins < 100;
+  return left;
+}
+
 function buySpecialPack(id) {
   if (!isValidPackId(id)) return;
   const price = id === "shiny" ? SHINY_PACK_PRICE : SPECIAL_PACK_PRICE;
@@ -223,7 +255,9 @@ function buySpecialPack(id) {
     showToast("Tu as déjà acheté ton Booster Shiny cette semaine !");
     return;
   }
+  if (id !== "shiny" && !useShopBuy()) return;
   if (!spendCoins(price)) {
+    if (id !== "shiny") state.shopBuys -= 1;
     showToast("Pas assez de pièces.");
     return;
   }
