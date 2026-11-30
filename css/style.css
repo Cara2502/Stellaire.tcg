@@ -1411,16 +1411,23 @@ textarea.input-control {
 /* ---- La vitrine d'un booster ---- */
 .showcase {
   position: relative;
-  width: 132px;
+  width: 150px;
   aspect-ratio: 2 / 3;
   flex-shrink: 0;
   display: grid;
+  /* Une seule case qui prend toute la vitrine : l'image la remplit entièrement */
+  grid-template-columns: 100%;
+  grid-template-rows: 100%;
   place-items: center;
   isolation: isolate;
 }
 
 .showcase-big {
-  width: 158px;
+  width: 170px;
+}
+
+.picker-stage .showcase {
+  width: 160px;
 }
 
 /* Rayons de lumière derrière le booster */
@@ -1793,11 +1800,12 @@ textarea.input-control {
   .pack-facts {
     justify-content: center;
   }
-  .showcase {
-    width: 140px;
+  .showcase,
+  .picker-stage .showcase {
+    width: 160px;
   }
   .showcase-big {
-    width: 160px;
+    width: 175px;
   }
 }
 
