@@ -36,15 +36,13 @@ function rollNormalRarity() {
 const SHINY_TIER_ODDS = { stellaire: 0.04, ur: 0.13, sr: 0.28 };
 
 // Difficulté des mini-jeux (assouplie) — un élément par essai du jour
-// Mini-jeux (difficulté qui monte à chaque essai du jour)
-const SEQ_LENGTHS = [5, 6, 7];          // Séquence Stellaire : nombre d'astres à retenir
-const SEQ_STEP_MS = [700, 600, 520];    // Séquence Stellaire : délai entre deux astres
-const STAR_WINDOW_MS = [1300, 1100, 950]; // Étoile Filante : temps pour l'attraper
-const STAR_SIZE_PX = [50, 46, 42];
-const RAIN_GOAL = 12;                   // Pluie d'Astres : étoiles à attraper
-const RAIN_LIVES = 3;                   // Pluie d'Astres : vies
-const RAIN_FALL_MS = [2300, 2000, 1750]; // Pluie d'Astres : temps de chute
-const SHELL_SWAPS = 9;                  // Coffre Astral : nombre d'échanges
+const SEQ_LENGTHS = [3, 4, 5];          // Séquence Stellaire : longueur
+const SEQ_STEP_MS = [850, 850, 850];    // Séquence Stellaire : délai entre deux astres
+const STAR_WINDOW_MS = [1800, 1600, 1400]; // Étoile Filante : durée d'apparition
+const STAR_SIZE_PX = [54, 50, 46];
+const RAIN_TARGETS = 3;                 // Pluie d'Astres : étoiles à toucher
+const RAIN_WINDOW_MS = [2000, 1800, 1600]; // Pluie d'Astres : temps par étoile
+const RAIN_SIZE_PX = [54, 50, 46];
 
 // ---- Utilitaires de sécurité ----
 const CARD_KEY_RE = /^(\d{1,4})_([NS])$/;

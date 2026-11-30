@@ -2522,469 +2522,145 @@ textarea.input-control {
    Mini-jeux
    ============================================================ */
 .game-list {
-  display: grid;
-  gap: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
-@media (min-width: 720px) {
-  .game-list { grid-template-columns: 1fr 1fr; }
-}
-
-.mg-card {
-  --accent: #8f7cff;
+.game-card {
   display: flex;
   flex-direction: column;
   gap: 12px;
   padding: 14px;
-  border-radius: var(--r-lg);
-  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
-  background:
-    radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 60%),
-    var(--glass);
 }
 
-.mg-star { --accent: #ffd166; }
-.mg-chest { --accent: #ff9f43; }
-.mg-seq { --accent: #c56cff; }
-.mg-rain { --accent: #4fd8ff; }
-
-.mg-head {
+.game-head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 12px;
 }
 
-.mg-icon {
-  width: 46px;
-  height: 46px;
-  flex-shrink: 0;
-  display: grid;
-  place-items: center;
-  font-size: 24px;
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--accent) 20%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent);
-}
-
-.mg-title {
+.game-head > div {
   flex: 1;
   min-width: 0;
 }
 
-.mg-title h3 {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 900;
-}
-
-.mg-title p {
-  margin: 2px 0 0;
-  font-size: 12px;
-  color: var(--muted);
-}
-
-/* Essais restants : petites lumières */
-.mg-tries {
-  display: flex;
-  gap: 5px;
-}
-
-.mg-tries span {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.14);
-}
-
-.mg-tries span.on {
-  background: var(--accent);
-  box-shadow: 0 0 10px var(--accent);
-}
-
-/* Terrain de jeu */
-.mg-arena {
-  position: relative;
-  height: 220px;
-  overflow: hidden;
-  border-radius: var(--r-md);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  touch-action: manipulation;
-  user-select: none;
-  -webkit-user-select: none;
-}
-
-.mg-tall {
-  height: 300px;
-}
-
-.mg-sky {
-  background:
-    radial-gradient(1px 1px at 12% 22%, #fff, transparent),
-    radial-gradient(1px 1px at 32% 68%, rgba(255, 255, 255, 0.8), transparent),
-    radial-gradient(1.5px 1.5px at 56% 18%, #fff, transparent),
-    radial-gradient(1px 1px at 74% 52%, rgba(255, 255, 255, 0.7), transparent),
-    radial-gradient(1.5px 1.5px at 88% 82%, #fff, transparent),
-    radial-gradient(1px 1px at 46% 90%, rgba(255, 255, 255, 0.6), transparent),
-    radial-gradient(120% 80% at 50% 120%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 60%),
-    linear-gradient(180deg, #050716, #0d1036);
-}
-
-.mg-arena.is-armed {
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent), inset 0 0 40px color-mix(in srgb, var(--accent) 18%, transparent);
-}
-
-.mg-hint {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  padding: 18px;
-  text-align: center;
-  font-size: 13.5px;
-  font-weight: 700;
-  line-height: 1.45;
-  color: var(--muted);
-  pointer-events: none;
-}
-
-.mg-hint-bottom {
-  inset: auto 0 0 0;
-  padding: 10px 14px;
-}
-
-.mg-hint:empty {
-  display: none;
-}
-
-/* Bouton « Jouer » */
-.mg-play {
-  width: 100%;
-  padding: 13px;
-  border: 0;
+.game-icon {
+  width: 46px;
+  height: 46px;
+  flex-shrink: 0;
   border-radius: 14px;
-  font: inherit;
-  font-size: 15px;
-  font-weight: 900;
-  color: #0b0d18;
-  cursor: pointer;
-  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 55%, #fff), var(--accent));
-  box-shadow: 0 8px 20px color-mix(in srgb, var(--accent) 35%, transparent);
-  transition: transform 0.12s ease;
-}
-
-.mg-play:active {
-  transform: scale(0.97);
-}
-
-.mg-play:disabled {
-  cursor: default;
-  color: var(--faint);
-  background: rgba(255, 255, 255, 0.07);
-  box-shadow: none;
-}
-
-/* Étincelles au toucher */
-.mg-spark {
-  position: absolute;
-  z-index: 5;
-  width: 6px;
-  height: 6px;
-  margin: -3px 0 0 -3px;
-  border-radius: 50%;
-  background: var(--c);
-  box-shadow: 0 0 8px var(--c);
-  pointer-events: none;
-  animation: mgSpark 0.55s ease-out forwards;
-}
-
-@keyframes mgSpark {
-  to { opacity: 0; transform: translate(var(--x), var(--y)) scale(0.3); }
-}
-
-/* ---- Étoile Filante ---- */
-.mg-target {
-  position: absolute;
-  z-index: 2;
   display: grid;
   place-items: center;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  font-size: 26px;
-  line-height: 1;
-  cursor: pointer;
-  background: transparent;
-  animation: mgDrift var(--t, 1200ms) linear forwards;
+  font-size: 24px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid var(--line);
 }
 
-.mg-gold {
-  color: #fff3b0;
-  text-shadow: 0 0 10px #ffd166, 0 0 22px #ff9f43;
-  background: radial-gradient(circle, rgba(255, 209, 102, 0.45), transparent 65%);
+.game-name {
+  font-size: 17px;
+  font-weight: 900;
 }
 
-/* Traînée lumineuse derrière l'étoile dorée */
-.mg-gold::after {
-  content: "";
-  position: absolute;
-  right: 50%;
-  top: 50%;
-  width: 60px;
-  height: 3px;
-  margin-top: -1.5px;
-  border-radius: 3px;
-  background: linear-gradient(90deg, transparent, rgba(255, 209, 102, 0.8));
-  transform-origin: right center;
-  transform: rotate(var(--trail, 200deg));
+.game-desc {
+  margin: 3px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+.star-arena {
+  position: relative;
+  height: 160px;
+  border-radius: var(--r-md);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background:
+    radial-gradient(1px 1px at 20% 30%, #fff, transparent),
+    radial-gradient(1px 1px at 70% 60%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 40% 80%, rgba(255, 255, 255, 0.8), transparent),
+    radial-gradient(1px 1px at 85% 20%, #fff, transparent),
+    radial-gradient(circle at 50% 120%, rgba(143, 124, 255, 0.4), transparent 60%),
+    #070a22;
+  border: 1px solid var(--line-2);
+}
+
+.star-arena-hint {
+  padding: 0 16px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+  text-align: center;
   pointer-events: none;
 }
 
-.mg-decoy {
-  color: #ff7a8a;
-  text-shadow: 0 0 10px #ff5c7a;
-  background: radial-gradient(circle, rgba(255, 92, 122, 0.3), transparent 65%);
-  animation-duration: 2.2s;
-}
-
-@keyframes mgDrift {
-  from { transform: translate(0, 0) scale(0.6); }
-  12% { transform: translate(calc(var(--dx) * 0.1), calc(var(--dy) * 0.1)) scale(1); }
-  to { transform: translate(var(--dx), var(--dy)) scale(0.9); }
-}
-
-/* ---- Coffre Astral (bonneteau) ---- */
-.mg-vault {
-  background:
-    radial-gradient(80% 60% at 50% 100%, rgba(255, 159, 67, 0.22), transparent 70%),
-    linear-gradient(180deg, #120b05, #1d1208);
-}
-
-.shell-row {
+.shooting-star-target {
   position: absolute;
-  left: 50%;
-  top: 34px;
-  width: min(330px, 92%);
-  height: 120px;
-  transform: translateX(-50%);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #6b3a00;
+  font-weight: 900;
+  background: radial-gradient(circle, #fffbe6 0%, #ffd93b 55%, #ff9a2e 100%);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.85), 0 0 24px rgba(255, 200, 80, 0.9);
+  animation: starPulse 0.45s ease-in-out infinite alternate;
 }
 
-.shell-chest {
-  --slot: 0;
-  position: absolute;
-  top: 0;
-  left: calc(var(--slot) * 33.333%);
-  width: 33.333%;
-  height: 120px;
+@keyframes starPulse {
+  from { transform: scale(0.92); }
+  to { transform: scale(1.08); }
+}
+
+.chest-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.chest-btn {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  cursor: pointer;
-  transition: left 0.26s cubic-bezier(0.45, 0, 0.3, 1);
-}
-
-.shell-chest .chest-icon {
-  width: 76px;
-  height: 76px;
-  display: grid;
-  place-items: center;
-  font-size: 40px;
-  border-radius: 20px;
-  background: linear-gradient(160deg, #7a4a1c, #3a220c);
-  border: 2px solid #d9a25c;
-  box-shadow: 0 10px 18px rgba(0, 0, 0, 0.5), inset 0 2px 0 rgba(255, 220, 160, 0.3);
-  transition: transform 0.2s ease, box-shadow 0.3s ease;
-}
-
-.shell-chest .chest-sub {
-  min-height: 18px;
-  font-size: 12.5px;
+  gap: 4px;
+  min-height: 96px;
+  padding: 10px 6px;
+  border-radius: var(--r-md);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--line-2);
+  font-size: 13px;
   font-weight: 800;
-  color: #f0c890;
+  transition: transform 0.12s ease, background 0.2s ease;
 }
 
-.shell-chest:not(:disabled):hover .chest-icon,
-.shell-chest:not(:disabled):active .chest-icon {
-  transform: translateY(-5px);
-  box-shadow: 0 14px 24px rgba(0, 0, 0, 0.5), 0 0 22px rgba(255, 159, 67, 0.6);
+.chest-btn:active:not(:disabled) {
+  transform: scale(0.95);
 }
 
-.shell-chest:disabled {
-  cursor: default;
+.chest-btn:disabled {
+  opacity: 0.5;
 }
 
-.shell-chest.is-open .chest-icon {
-  animation: chestPop 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.4);
-}
-
-.shell-chest.is-prize .chest-icon {
-  border-color: #ffe28a;
-  background: linear-gradient(160deg, #b88420, #5a3a08);
-  box-shadow: 0 10px 18px rgba(0, 0, 0, 0.5), 0 0 26px rgba(255, 209, 102, 0.8);
-}
-
-.shell-chest.chosen .chest-sub {
-  padding: 2px 8px;
-  border-radius: 999px;
-  color: #1a1030;
-  background: #ffd166;
-}
-
-@keyframes chestPop {
-  from { transform: scale(0.7); }
-  to { transform: scale(1); }
-}
-
-/* ---- Séquence Stellaire ---- */
-.mg-orbit {
-  height: 250px;
+.chest-btn.chosen {
+  opacity: 1;
+  border-color: rgba(255, 209, 102, 0.6);
   background:
-    radial-gradient(circle at 50% 45%, rgba(197, 108, 255, 0.25), transparent 55%),
-    linear-gradient(180deg, #0b0620, #170a33);
+    radial-gradient(circle at 50% 0%, rgba(255, 209, 102, 0.3), transparent 70%),
+    rgba(255, 255, 255, 0.05);
+  box-shadow: var(--glow-gold);
 }
 
-.seq-pads {
-  position: absolute;
-  left: 50%;
-  top: 14px;
-  display: grid;
-  grid-template-columns: repeat(2, 76px);
-  gap: 12px;
-  transform: translateX(-50%);
+.chest-icon {
+  font-size: 28px;
 }
 
-.seq-pad {
-  --pc: #ffd166;
-  width: 76px;
-  height: 76px;
-  display: grid;
-  place-items: center;
-  padding: 0;
-  border-radius: 50%;
-  border: 2px solid color-mix(in srgb, var(--pc) 55%, transparent);
-  font-size: 32px;
-  cursor: pointer;
-  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--pc) 35%, #1a1033), #120a26 75%);
-  opacity: 0.7;
-  transition: transform 0.12s ease, opacity 0.2s ease;
-}
-
-.pad-sun { --pc: #ffb347; }
-.pad-moon { --pc: #9fd0ff; }
-.pad-planet { --pc: #c56cff; }
-.pad-comet { --pc: #ff6f91; }
-
-.seq-pad:active {
-  transform: scale(0.92);
-}
-
-.seq-pad.lit {
-  opacity: 1;
-  transform: scale(1.1);
-  background: radial-gradient(circle at 35% 30%, #fff, var(--pc) 45%, color-mix(in srgb, var(--pc) 40%, #000));
-  box-shadow: 0 0 30px var(--pc), 0 0 60px color-mix(in srgb, var(--pc) 60%, transparent);
-}
-
-.seq-pad.wrong {
-  opacity: 1;
-  animation: padWrong 0.35s ease;
-  box-shadow: 0 0 24px #ff5c7a;
-  border-color: #ff5c7a;
-}
-
-@keyframes padWrong {
-  25% { transform: translateX(-6px); }
-  75% { transform: translateX(6px); }
-}
-
-.seq-progress {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 40px;
-  display: flex;
-  justify-content: center;
-  gap: 6px;
-}
-
-.seq-progress span {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.15);
-}
-
-.seq-progress span.done {
-  background: #c56cff;
-  box-shadow: 0 0 8px #c56cff;
-}
-
-/* ---- Pluie d'Astres ---- */
-.rain-hud {
-  position: absolute;
-  top: 8px;
-  left: 10px;
-  right: 10px;
-  z-index: 3;
-  display: flex;
-  justify-content: space-between;
-  font-size: 14px;
-  font-weight: 900;
-  pointer-events: none;
-}
-
-.rain-score {
-  color: #bfe6ff;
-  text-shadow: 0 0 8px #4fd8ff;
-}
-
-.rain-drop {
-  position: absolute;
-  top: -50px;
-  z-index: 2;
-  display: grid;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  font-size: 26px;
-  line-height: 1;
-  cursor: pointer;
-  background: transparent;
-  animation: rainFall var(--fall, 2000ms) linear forwards;
-}
-
-.rain-drop.is-star {
-  color: #e8f6ff;
-  text-shadow: 0 0 10px #4fd8ff, 0 0 20px #4fd8ff;
-  background: radial-gradient(circle, rgba(79, 216, 255, 0.35), transparent 65%);
-}
-
-.rain-drop.is-meteor {
-  filter: drop-shadow(0 0 8px #ff5c7a);
-}
-
-@keyframes rainFall {
-  to { transform: translateY(var(--h, 360px)); }
-}
-
-.mg-arena.hurt {
-  animation: arenaHurt 0.35s ease;
-}
-
-@keyframes arenaHurt {
-  0%, 100% { box-shadow: inset 0 0 0 0 transparent; }
-  40% { box-shadow: inset 0 0 0 3px #ff5c7a, inset 0 0 40px rgba(255, 92, 122, 0.4); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .mg-target { animation: none; }
+.chest-sub {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  text-align: center;
 }
 
 /* ============================================================
