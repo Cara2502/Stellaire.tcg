@@ -144,7 +144,7 @@ function demoLogout() {
 
 function autoFillTeam() {
   const owned = Object.keys(state.collection).map(cardKeyToCard).filter(Boolean);
-  owned.sort((a, b) => getCardPower(b, state.collection[b.key]) - getCardPower(a, state.collection[a.key]));
+  owned.sort((a, b) => getCardPower(b) - getCardPower(a));
   state.teams[state.activeTeam].members = owned.slice(0, TEAM_SIZE).map(c => c.key);
 }
 

@@ -4,12 +4,6 @@
 // et affronte les dresseurs de l'Arène (1 essai par dresseur et par jour).
 // ============================================================
 
-// Puissance de base d'une carte selon sa rareté
-const RARITY_POWER = {
-  "Commune": 20, "Peu commune": 30, "Rare": 45, "Ultra Rare": 62, "Légendaire": 82, "Mythique": 92,
-  "Shiny R": 50, "Shiny SR": 68, "Shiny UR": 88, "Shiny Stellaire": 100
-};
-
 // Table des types (attaquant → défenseur) : fort ×1,35 • peu efficace ×0,8 • sans effet ×0,6
 const TYPE_CHART = {
   "Normal":   { strong: [], weak: ["Roche", "Acier"], immune: ["Spectre"] },
@@ -35,40 +29,26 @@ const TYPE_CHART = {
 // Les 4 dresseurs de l'Arène, du plus facile au plus dur
 const ARENA_OPPONENTS = [
   {
-    id: "novice", name: "Dresseur Débutant", emoji: "🧢",
+    id: "novice", name: "Dresseur Débutant", emoji: "🧢", level: 1,
     rarities: ["Commune", "Commune", "Peu commune", "Peu commune", "Commune", "Peu commune"],
-    reward: { rewardCoins: 40 }, rewardText: "+40 pièces"
+    reward: { rewardCoins: 25 }, rewardText: "+25 pièces"
   },
   {
-    id: "ranger", name: "Ranger Céleste", emoji: "🌲",
+    id: "ranger", name: "Ranger Céleste", emoji: "🌲", level: 3,
     rarities: ["Peu commune", "Rare", "Rare", "Peu commune", "Rare", "Ultra Rare"],
-    reward: { rewardCoins: 90 }, rewardText: "+90 pièces"
+    reward: { rewardCoins: 60 }, rewardText: "+60 pièces"
   },
   {
-    id: "champion", name: "Champion d'Arène", emoji: "🏅",
+    id: "champion", name: "Champion d'Arène", emoji: "🏅", level: 5,
     rarities: ["Rare", "Ultra Rare", "Ultra Rare", "Rare", "Légendaire", "Ultra Rare"],
-    reward: { rewardBoosters: 1, rewardCoins: 60 }, rewardText: "+1 Booster et +60 pièces"
+    reward: { rewardBoosters: 1, rewardCoins: 40 }, rewardText: "+1 Booster et +40 pièces"
   },
   {
-    id: "master", name: "Maître Stellaire", emoji: "👑",
+    id: "master", name: "Maître Stellaire", emoji: "👑", level: 8,
     rarities: ["Mythique", "Shiny Stellaire", "Shiny UR", "Légendaire", "Mythique", "Shiny UR"],
-    reward: { rewardCoins: 150, rewardShinyCard: 1 }, rewardText: "1 carte Shiny garantie et +150 pièces"
+    reward: { rewardCoins: 100, rewardShinyCard: 1 }, rewardText: "1 carte Shiny garantie et +100 pièces"
   }
 ];
-
-function cardKeyToCard(key) {
-  const m = CARD_KEY_RE.exec(String(key));
-  if (!m) return null;
-  const dex = DEX[Number(m[1]) - 1];
-  if (!dex) return null;
-  const shiny = m[2] === "S";
-  return { dex, shiny, rarity: shiny ? getShinyRarity(dex) : dex.normalRarity, key };
-}
-
-// Puissance d'une carte : sa rareté + un petit bonus pour les exemplaires en double (max +10)
-function getCardPower(card, copies = 1) {
-  return (RARITY_POWER[card.rarity] || 20) + Math.min(10, Math.max(0, copies - 1));
-}
 
 function typeMultiplier(attacker, defender) {
   const atkTypes = [attacker.dex.type1, attacker.dex.type2].filter(Boolean);
@@ -114,7 +94,7 @@ function getOpponentTeam(opp) {
     const list = pool.length ? pool : all;
     const dex = list[Math.floor(rand() * list.length)] || DEX[0];
     used.add(dex.id);
-    return { dex, shiny, rarity, key: `${dex.id}_${shiny ? "S" : "N"}` };
+    return { dex, shiny, rarity, key: `${dex.id}_${shiny ? "S" : "N"}`, level: opp.level || 1 };
   });
 }
 
@@ -126,10 +106,36 @@ function getTeamCards(team) {
 }
 
 function getTeamPower(cards, isPlayer) {
-  return cards.reduce((sum, c) => sum + getCardPower(c, isPlayer ? state.collection[c.key] || 1 : 1), 0);
+  return cards.reduce((sum, c) => sum + getCardPower(c, isPlayer ? getCardLevel(c.key) : c.level || 1), 0);
 }
 
 // ---- Combat : 6 duels, ton Pokémon n°1 contre le n°1 adverse, etc. ----
+// Chaque duel se joue au tour par tour avec les stats des cartes :
+// le plus rapide frappe en premier, l'Attaque (× avantage de type) est
+// réduite par la Défense adverse, le premier à 0 PV perd.
+function fightDuel(mine, theirs) {
+  const a = getCardStats(mine, getCardLevel(mine.key));
+  const b = getCardStats(theirs, theirs.level || 1);
+  const multA = typeMultiplier(mine, theirs);
+  const multB = typeMultiplier(theirs, mine);
+  const hpMaxA = a.pv * 2;
+  const hpMaxB = b.pv * 2;
+  let hpA = hpMaxA;
+  let hpB = hpMaxB;
+  const hit = (atk, mult, def) => Math.max(1, atk * mult * (60 / (60 + def))) * (0.85 + Math.random() * 0.3);
+  const firstA = a.vit > b.vit || (a.vit === b.vit && Math.random() < 0.5);
+  let aTurn = firstA;
+  for (let t = 0; t < 40 && hpA > 0 && hpB > 0; t++) {
+    if (aTurn) hpB -= hit(a.atq, multA, b.def);
+    else hpA -= hit(b.atq, multB, a.def);
+    aTurn = !aTurn;
+  }
+  const leftA = Math.max(0, hpA) / hpMaxA;
+  const leftB = Math.max(0, hpB) / hpMaxB;
+  const win = hpB <= 0 ? true : hpA <= 0 ? false : leftA >= leftB;
+  return { win, leftA, leftB, firstA, advantage: multA };
+}
+
 function simulateBattle(myCards, oppCards) {
   const duels = [];
   let myWins = 0;
@@ -142,13 +148,11 @@ function simulateBattle(myCards, oppCards) {
       duels.push({ mine: null, theirs, win: false });
       continue;
     }
-    const myScore = getCardPower(mine, state.collection[mine.key] || 1) * typeMultiplier(mine, theirs) * (0.85 + Math.random() * 0.3);
-    const oppScore = getCardPower(theirs, 1) * typeMultiplier(theirs, mine) * (0.85 + Math.random() * 0.3);
-    const win = myScore >= oppScore;
-    if (win) myWins += 1;
-    mySum += myScore;
-    oppSum += oppScore;
-    duels.push({ mine, theirs, win, advantage: typeMultiplier(mine, theirs) });
+    const d = fightDuel(mine, theirs);
+    if (d.win) myWins += 1;
+    mySum += d.leftA;
+    oppSum += d.leftB;
+    duels.push({ mine, theirs, win: d.win, advantage: d.advantage, hpLeft: Math.round((d.win ? d.leftA : d.leftB) * 100), firstA: d.firstA });
   }
   const victory = myWins > 3 || (myWins === 3 && mySum >= oppSum);
   return { duels, myWins, victory };
@@ -222,9 +226,11 @@ function showBattleAnimation(opp, team, result, bonusCard) {
       const row = document.createElement("div");
       row.className = "duel-row " + (d.win ? "duel-win" : "duel-lose");
       const side = (c, label) => c
-        ? `<div class="duel-side"><img src="${getSpriteUrl(c.dex.id, c.shiny)}" alt="" loading="eager" /><div><strong>${escapeHTML(c.dex.name)}${c.shiny ? " ✨" : ""}</strong><span>${escapeHTML(c.rarity)}</span></div></div>`
+        ? `<div class="duel-side"><img src="${getSpriteUrl(c.dex.id, c.shiny)}" alt="" loading="eager" /><div><strong>${escapeHTML(c.dex.name)}${c.shiny ? " ✨" : ""}</strong><span>Niv. ${c.level || getCardLevel(c.key)} • ⚔ ${getCardPower(c, c.level || getCardLevel(c.key))}</span></div></div>`
         : `<div class="duel-side duel-empty"><div class="duel-placeholder">?</div><div><strong>${label}</strong><span>Place vide</span></div></div>`;
-      const hint = d.mine && d.advantage > 1 ? '<span class="duel-hint">Super efficace !</span>' : "";
+      const hint = d.mine
+        ? (d.advantage > 1 ? '<span class="duel-hint">Super efficace !</span>' : `<span class="duel-hint duel-hp">${d.hpLeft}% PV</span>`)
+        : "";
       row.innerHTML = `${side(d.mine, "Personne")}<div class="duel-vs">${d.win ? "✔" : "✖"}${hint}</div>${side(d.theirs, "")}`;
       list.appendChild(row);
       document.getElementById("battleScore").textContent = `${score} / ${i + 1}`;
@@ -292,7 +298,7 @@ function renderTeamEditor() {
       slot.innerHTML = `
         <img src="${getSpriteUrl(card.dex.id, card.shiny)}" alt="" loading="lazy" />
         <span class="team-slot-name">${escapeHTML(card.dex.name)}${card.shiny ? " ✨" : ""}</span>
-        <span class="team-slot-power">⚔ ${getCardPower(card, state.collection[card.key] || 1)}</span>
+        <span class="team-slot-power">⚔ ${getCardPower(card)}</span>
         <span class="team-slot-remove" aria-label="Retirer">✕</span>`;
     } else {
       slot.innerHTML = `<span class="team-slot-plus">+</span><span class="team-slot-name">Place ${i + 1}</span>`;
@@ -342,7 +348,7 @@ function renderArena() {
         <span class="arena-emoji">${opp.emoji}</span>
         <div>
           <strong>${escapeHTML(opp.name)}</strong>
-          <div class="panel-desc">Puissance ${getTeamPower(oppCards, false)} • Récompense : ${escapeHTML(opp.rewardText)}</div>
+          <div class="panel-desc">Pokémon niveau ${opp.level} • Puissance ${getTeamPower(oppCards, false)} • Récompense : ${escapeHTML(opp.rewardText)}</div>
         </div>
       </div>
       <div class="arena-team">${oppCards.map(c => `<figure><img src="${getSpriteUrl(c.dex.id, c.shiny)}" alt="${escapeHTML(c.dex.name)}" loading="lazy" /><figcaption>${escapeHTML(c.dex.type1)}</figcaption></figure>`).join("")}</div>
@@ -371,7 +377,7 @@ document.getElementById("autoTeamBtn").addEventListener("click", () => {
     showToast("Ouvre d'abord quelques boosters !");
     return;
   }
-  owned.sort((a, b) => getCardPower(b, state.collection[b.key]) - getCardPower(a, state.collection[a.key]));
+  owned.sort((a, b) => getCardPower(b) - getCardPower(a));
   state.teams[state.activeTeam].members = owned.slice(0, TEAM_SIZE).map(c => c.key);
   saveState();
   renderBattles();

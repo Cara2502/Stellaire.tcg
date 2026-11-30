@@ -3,10 +3,10 @@
 // Boosters par type (élément), par région, et Booster Shiny (1 par semaine).
 // ============================================================
 
-const SPECIAL_PACK_PRICE = 150;   // booster de type ou de région (10 cartes)
-const SHINY_PACK_PRICE = 800;     // Booster Shiny, 1 achat par semaine
+const SPECIAL_PACK_PRICE = 250;   // booster de type ou de région
+const SHINY_PACK_PRICE = 1500;    // Booster Shiny, 1 achat par semaine
 const SHINY_PACK_SIZE = 3;        // 3 cartes, toutes Shiny
-const LEGEND_PACK_PRICE = 2500;   // Booster Légendaire, 1 achat par semaine
+const LEGEND_PACK_PRICE = 4000;   // Booster Légendaire, 1 achat par semaine
 const LEGEND_PACK_SIZE = 3;       // 3 cartes : 2 Ultra Rare ou mieux + 1 Légendaire / Mythique garantie
 
 const REGIONS = [
@@ -40,14 +40,14 @@ function getPackInfo(id) {
   const [kind, value] = id.split(":");
   if (kind === "type") {
     const st = TYPE_STYLE[value] || ["#ddd", "#999", "★"];
-    return { name: `Booster ${value}`, emoji: st[2], colors: [st[0], st[1]], desc: `10 cartes de type ${value}` };
+    return { name: `Booster ${value}`, emoji: st[2], colors: [st[0], st[1]], desc: `${BOOSTER_SIZE} cartes de type ${value}` };
   }
   const region = REGIONS.find(r => String(r.gen) === value) || REGIONS[0];
   const hue = (region.gen * 40) % 360;
   return {
     name: `Booster ${region.name}`, emoji: "🗺️",
     colors: [`hsl(${hue}, 85%, 72%)`, `hsl(${(hue + 40) % 360}, 70%, 48%)`],
-    desc: `10 Pokémon de ${region.name}`
+    desc: `${BOOSTER_SIZE} Pokémon de ${region.name}`
   };
 }
 
@@ -148,7 +148,7 @@ function rollPackCards(id) {
   }
   const pool = getPackPool(id);
   const cards = [];
-  for (let i = 0; i < 10; i++) cards.push(rollPoolCard(pool));
+  for (let i = 0; i < BOOSTER_SIZE; i++) cards.push(rollPoolCard(pool));
   return cards;
 }
 
@@ -210,6 +210,13 @@ function renderShopPacks() {
   updateShopPackVisuals();
 
   const left = renderShopLimit();
+  const price = (id, n) => { const b = document.getElementById(id); if (b) b.textContent = `🪙 ${formatNumber(n)}`; };
+  price("buyBoosterBtn", STANDARD_BOOSTER_PRICE);
+  price("buyTypePackBtn", SPECIAL_PACK_PRICE);
+  price("buyRegionPackBtn", SPECIAL_PACK_PRICE);
+  price("buyShinyPackBtn", SHINY_PACK_PRICE);
+  price("buyLegendPackBtn", LEGEND_PACK_PRICE);
+  renderWorkshop();
   const canAfford = state.coins >= SPECIAL_PACK_PRICE && left > 0;
   document.getElementById("buyTypePackBtn").disabled = !canAfford;
   document.getElementById("buyRegionPackBtn").disabled = !canAfford;
@@ -222,7 +229,7 @@ function renderShopPacks() {
   shinyStatus.textContent = boughtThisWeek
     ? `Déjà acheté • revient dans ${getWeekEndText()}`
     : "1 disponible cette semaine";
-  shinyStatus.className = "pill " + (boughtThisWeek ? "pill-red" : "pill-green");
+  shinyStatus.className = "shop-status " + (boughtThisWeek ? "off" : "ok");
 
   const legendBought = state.legendPackWeek === week;
   const legendBtn = document.getElementById("buyLegendPackBtn");
@@ -232,7 +239,7 @@ function renderShopPacks() {
     legendStatus.textContent = legendBought
       ? `Déjà acheté • revient dans ${getWeekEndText()}`
       : "1 disponible cette semaine";
-    legendStatus.className = "pill " + (legendBought ? "pill-red" : "pill-green");
+    legendStatus.className = "shop-status " + (legendBought ? "off" : "ok");
   }
 }
 
@@ -242,16 +249,28 @@ function updateShopPackVisuals() {
   if (typeSel && typeSel.value) {
     const info = getPackInfo(`type:${typeSel.value}`);
     const v = document.getElementById("typePackVisual");
-    v.setAttribute("style", packVisualStyle(info));
-    v.innerHTML = `<span>${info.emoji}</span>`;
-    document.getElementById("typePackName").textContent = `${info.emoji} ${info.name}`;
+    v.style.setProperty("--c1", info.colors[0]);
+    v.style.setProperty("--c2", info.colors[1]);
+    document.getElementById("typePackEmoji").textContent = info.emoji;
+    document.getElementById("typePackName").textContent = typeSel.value;
   }
   if (regionSel && regionSel.value) {
     const info = getPackInfo(`region:${regionSel.value}`);
     const v = document.getElementById("regionPackVisual");
-    v.setAttribute("style", packVisualStyle(info));
-    document.getElementById("regionPackName").textContent = info.name;
+    v.style.setProperty("--c1", info.colors[0]);
+    v.style.setProperty("--c2", info.colors[1]);
+    document.getElementById("regionPackName").textContent = info.name.replace("Booster ", "");
   }
+}
+
+// ---------- Atelier (doublons → niveaux) ----------
+function renderWorkshop() {
+  let spare = 0;
+  for (const k of Object.keys(state.collection)) spare += getSpareCopies(k);
+  const ready = countUpgradableCards();
+  const s = document.getElementById("shopSpareCount"); if (s) s.textContent = formatNumber(spare);
+  const u = document.getElementById("shopUpgradeCount"); if (u) u.textContent = formatNumber(ready);
+  const b = document.getElementById("goUpgradeBtn"); if (b) b.disabled = ready <= 0;
 }
 
 // ---------- Limite d'achats de boosters par jour ----------
@@ -276,12 +295,16 @@ function renderShopLimit() {
   const el = document.getElementById("shopLimitStatus");
   if (el) {
     el.textContent = left > 0
-      ? `${left} achat${left > 1 ? "s" : ""} restant${left > 1 ? "s" : ""} aujourd'hui`
-      : "Limite du jour atteinte";
-    el.className = "pill " + (left > 0 ? "pill-green" : "pill-red");
+      ? `${left} achat${left > 1 ? "s" : ""} de booster restant${left > 1 ? "s" : ""} aujourd'hui`
+      : "Limite du jour atteinte • reviens demain";
+  }
+  const dots = document.getElementById("shopLimitDots");
+  if (dots) {
+    dots.innerHTML = Array.from({ length: MAX_SHOP_BOOSTERS_PER_DAY }, (_, i) =>
+      `<span class="${i < left ? "on" : ""}"></span>`).join("");
   }
   const buyBtn = document.getElementById("buyBoosterBtn");
-  if (buyBtn) buyBtn.disabled = left <= 0 || state.coins < 100;
+  if (buyBtn) buyBtn.disabled = left <= 0 || state.coins < STANDARD_BOOSTER_PRICE;
   return left;
 }
 

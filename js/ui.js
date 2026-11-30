@@ -8,7 +8,6 @@ function renderStats() {
   if (isTabActive("leaderboard")) renderLeaderboard();
   const ownedKeys = Object.keys(state.collection);
   const shinyOwned = ownedKeys.filter(k => k.endsWith("_S")).length;
-  const { dupes, value } = countDuplicates();
 
   document.getElementById("statBoosters").textContent = totalBoosters();
   const coinEl = document.getElementById("statCoins"); if (coinEl) coinEl.textContent = state.coins;
@@ -18,12 +17,10 @@ function renderStats() {
   const shopCoinsEl = document.getElementById("shopCoins"); if (shopCoinsEl) shopCoinsEl.textContent = state.coins;
   const timerEl = document.getElementById("hourlyBoosterTimer");
   if (timerEl) timerEl.textContent = getHourlyBoosterTimerText();
-  document.getElementById("shopDuplicatesCount").textContent = `${dupes} (+${value})`;
   document.getElementById("binderProgressText").textContent =
     `${ownedKeys.length} / 2050 cartes découvertes • ${shinyOwned} / 1025 Shinys`;
   document.getElementById("openBoosterBtn").disabled = totalBoosters() <= 0;
-  document.getElementById("buyBoosterBtn").disabled = state.coins < 100 || (Number(state.shopBuys) || 0) >= MAX_SHOP_BOOSTERS_PER_DAY;
-  document.getElementById("sellDuplicatesBtn").disabled = dupes <= 0;
+  document.getElementById("buyBoosterBtn").disabled = state.coins < STANDARD_BOOSTER_PRICE || (Number(state.shopBuys) || 0) >= MAX_SHOP_BOOSTERS_PER_DAY;
   document.getElementById("adminTabBtn").style.display = state.adminUnlocked ? "" : "none";
   updateSegBars();
   if (!state.adminUnlocked && isTabActive("admin")) switchTab("boosters");
@@ -133,12 +130,74 @@ function openCardModal(cardObj, ownedCount) {
   el.style.margin = "0 auto";
   preview.appendChild(el);
 
-  const val = getCardValue(cardObj.rarity, cardObj.shiny);
-  const typeStr = cardObj.dex.type2 ? `${cardObj.dex.type1} / ${cardObj.dex.type2}` : cardObj.dex.type1;
-  document.getElementById("modalCardDetails").innerHTML =
-    `<strong>Rareté :</strong> ${cardObj.rarity} • <strong>Variante :</strong> ${cardObj.shiny ? "Shiny" : "Normale"}<br>` +
-    `<strong>Types :</strong> ${typeStr} • <strong>Valeur estimée :</strong> ${val} pièces`;
+  renderCardSheet(cardObj, ownedCount);
   modal.classList.add("open");
+}
+
+// Fiche de la carte : niveau, stats et bouton d'amélioration
+function renderCardSheet(cardObj, ownedCount) {
+  const box = document.getElementById("modalCardDetails");
+  const card = cardKeyToCard(`${cardObj.dex.id}_${cardObj.shiny ? "S" : "N"}`);
+  const typeStr = card.dex.type2 ? `${card.dex.type1} / ${card.dex.type2}` : card.dex.type1;
+  const owned = ownedCount > 0;
+  const level = owned ? getCardLevel(card.key) : 1;
+  const stats = getCardStats(card, level);
+  const nextStats = level < MAX_CARD_LEVEL ? getCardStats(card, level + 1) : null;
+
+  const rows = STAT_KEYS.map(k => {
+    const pct = Math.min(100, Math.round((stats[k] / 300) * 100));
+    const gain = owned && nextStats ? `<span class="stat-gain">+${nextStats[k] - stats[k]}</span>` : "";
+    return `<div class="stat-row stat-${k}">
+      <span class="stat-label">${STAT_LABELS[k]}</span>
+      <span class="stat-bar"><span style="width:${pct}%"></span></span>
+      <span class="stat-value">${stats[k]}${gain}</span>
+    </div>`;
+  }).join("");
+
+  let upgradeHTML = "";
+  if (!owned) {
+    upgradeHTML = '<p class="upgrade-note">Obtiens cette carte dans un booster pour pouvoir l\'améliorer.</p>';
+  } else if (level >= MAX_CARD_LEVEL) {
+    upgradeHTML = '<p class="upgrade-note upgrade-max">★ Niveau maximum atteint !</p>';
+  } else {
+    const cost = getUpgradeCost(card);
+    const spare = getSpareCopies(card.key);
+    const enoughCopies = spare >= cost.copies;
+    const enoughCoins = state.coins >= cost.coins;
+    upgradeHTML = `
+      <div class="upgrade-box">
+        <div class="upgrade-costs">
+          <span class="upgrade-cost ${enoughCopies ? "ok" : "missing"}">🃏 ${cost.copies} doublon${cost.copies > 1 ? "s" : ""} <small>(tu en as ${spare})</small></span>
+          <span class="upgrade-cost ${enoughCoins ? "ok" : "missing"}">🪙 ${cost.coins}</span>
+        </div>
+        <button class="btn-primary btn-block" type="button" id="upgradeCardBtn" ${enoughCopies && enoughCoins ? "" : "disabled"}>
+          Améliorer au niveau ${level + 1}
+        </button>
+      </div>`;
+  }
+
+  box.innerHTML = `
+    <div class="sheet-level">
+      <span class="level-pill">Niveau ${level} / ${MAX_CARD_LEVEL}</span>
+      <span class="power-pill">⚔ ${getCardPower(card, level)}</span>
+    </div>
+    <div class="stat-list">${rows}</div>
+    ${upgradeHTML}
+    <p class="sheet-meta">${escapeHTML(card.rarity)} • ${card.shiny ? "Shiny" : "Normale"} • ${escapeHTML(typeStr)}</p>`;
+
+  const btn = document.getElementById("upgradeCardBtn");
+  if (btn) {
+    btn.addEventListener("click", () => {
+      if (!upgradeCard(card)) return;
+      const preview = document.getElementById("modalCardPreview");
+      openCardModal(cardObj, state.collection[card.key] || 1);
+      preview.classList.remove("level-up");
+      void preview.offsetWidth;
+      preview.classList.add("level-up");
+      showToast(`⬆️ ${card.dex.name} passe au niveau ${getCardLevel(card.key)} !`);
+      renderAll();
+    });
+  }
 }
 
 // Petit message en bas de l'écran
@@ -174,7 +233,7 @@ document.getElementById("openBoosterBtn").addEventListener("click", () => {
     return;
   }
   const pull = [];
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < BOOSTER_SIZE; i++) {
     pull.push(rollStandardCard());
   }
   if (state.hourlyFree > 0) state.hourlyFree -= 1; else state.boosters -= 1;
@@ -184,25 +243,18 @@ document.getElementById("openBoosterBtn").addEventListener("click", () => {
 
 document.getElementById("buyBoosterBtn").addEventListener("click", () => {
   if (!useShopBuy()) return;
-  if (!spendCoins(100)) { state.shopBuys -= 1; return; }
+  if (!spendCoins(STANDARD_BOOSTER_PRICE)) { state.shopBuys -= 1; return; }
   state.boosters += 1;
   saveState();
   renderAll();
   showToast("1 Booster ajouté à ton stock !");
 });
 
-document.getElementById("sellDuplicatesBtn").addEventListener("click", () => {
-  const { dupes, value } = countDuplicates();
-  if (dupes <= 0) return;
-  for (const key of Object.keys(state.collection)) {
-    if (state.collection[key] > 1) {
-      state.collection[key] = 1;
-    }
-  }
-  state.coins += value;
-  saveState();
-  renderAll();
-  showToast(`${dupes} doublon(s) vendu(s) pour +${value} pièces !`);
+// Atelier de la boutique : ouvre le classeur filtré sur les cartes améliorables
+document.getElementById("goUpgradeBtn").addEventListener("click", () => {
+  document.getElementById("ownedFilter").value = "upgrade";
+  state.binderPage = 0;
+  switchTab("binder");
 });
 
 document.getElementById("prevPageBtn").addEventListener("click", () => {

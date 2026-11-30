@@ -160,7 +160,7 @@ function renderPickerGrid() {
     .filter(c => !q || c.dex.name.toLowerCase().includes(q) || String(c.dex.id).includes(q) || c.dex.type1.toLowerCase().includes(q) || (c.dex.type2 || "").toLowerCase().includes(q));
 
   if (pickerOptions.sortByPower) {
-    cards.sort((a, b) => getCardPower(b, state.collection[b.key]) - getCardPower(a, state.collection[a.key]));
+    cards.sort((a, b) => getCardPower(b) - getCardPower(a));
   } else {
     cards.sort((a, b) => a.dex.id - b.dex.id || (a.shiny ? 1 : -1));
   }
@@ -183,7 +183,7 @@ function renderPickerGrid() {
     b.type = "button";
     b.className = "picker-item";
     b.setAttribute("data-rarity", c.rarity);
-    const power = pickerOptions.sortByPower ? `<span class="picker-power">⚔ ${getCardPower(c, state.collection[c.key])}</span>` : "";
+    const power = pickerOptions.sortByPower ? `<span class="picker-power">⚔ ${getCardPower(c)}</span>` : "";
     b.innerHTML = `<img src="${getSpriteUrl(c.dex.id, c.shiny)}" alt="" loading="lazy" /><span class="picker-name">${escapeHTML(c.dex.name)}${c.shiny ? " ✨" : ""}</span><span class="picker-rarity">${escapeHTML(c.rarity)}</span>${power}`;
     b.addEventListener("click", () => {
       const cb = pickerOptions && pickerOptions.onPick;

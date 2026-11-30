@@ -16,20 +16,20 @@ const WEEK_RE = /^\d{4}-W\d{2}$/;
 
 // Missions du jour (remises à zéro chaque jour)
 const DAILY_MISSION_DEFS = [
-  { id: "m-1", label: "Ouvrir 1 booster", target: 1, rewardCoins: 50 },
-  { id: "m-2", label: "Découvrir 5 nouvelles cartes", target: 5, rewardCoins: 80 },
-  { id: "m-3", label: "Jouer à un mini-jeu", target: 1, rewardCoins: 50 },
-  { id: "m-4", label: "Ouvrir 3 boosters", target: 3, rewardCoins: 100, rewardBoosters: 1 },
-  { id: "m-7", label: "Jouer 3 fois aux mini-jeux", target: 3, rewardCoins: 80 },
-  { id: "m-9", label: "Faire un combat dans l'Arène", target: 1, rewardCoins: 60 }
+  { id: "m-1", label: "Ouvrir 1 booster", target: 1, rewardCoins: 30 },
+  { id: "m-2", label: "Découvrir 5 nouvelles cartes", target: 5, rewardCoins: 50 },
+  { id: "m-3", label: "Jouer à un mini-jeu", target: 1, rewardCoins: 30 },
+  { id: "m-4", label: "Ouvrir 3 boosters", target: 3, rewardCoins: 60 },
+  { id: "m-7", label: "Jouer 3 fois aux mini-jeux", target: 3, rewardCoins: 50 },
+  { id: "m-9", label: "Faire un combat dans l'Arène", target: 1, rewardCoins: 40 }
 ];
 
 // Quêtes de la semaine (remises à zéro chaque lundi)
 const QUEST_DEFS = [
-  { id: "w-1", label: "Gagner 3 combats dans l'Arène", target: 3, rewardCoins: 150, rewardBoosters: 1 },
-  { id: "w-2", label: "Ouvrir 20 boosters", target: 20, rewardCoins: 300 },
+  { id: "w-1", label: "Gagner 3 combats dans l'Arène", target: 3, rewardCoins: 100, rewardBoosters: 1 },
+  { id: "w-2", label: "Ouvrir 20 boosters", target: 20, rewardCoins: 180 },
   { id: "w-3", label: "Attraper 5 étoiles filantes", target: 5, rewardBoosters: 1 },
-  { id: "w-4", label: "Découvrir 15 nouvelles cartes", target: 15, rewardCoins: 250 },
+  { id: "w-4", label: "Découvrir 15 nouvelles cartes", target: 15, rewardCoins: 150 },
   { id: "w-5", label: "Battre le Maître Stellaire", target: 1, rewardShinyPack: 1 }
 ];
 
@@ -46,13 +46,14 @@ function createDefaultState() {
     boosters: 0,                        // boosters « bonus » (achetés / gagnés) : ne disparaissent jamais
     hourlyFree: HOURLY_BOOSTER_REFILL,  // boosters gratuits, remis à 2 toutes les 2 heures
     boosterHour: getCurrentHourKey(),
-    coins: 250,
+    coins: 150,
     packs: {},                          // boosters spéciaux : { "type:Feu": 2, "region:1": 1, "shiny": 1 }
     shinyPackWeek: null,                // semaine du dernier Booster Shiny acheté
     legendPackWeek: null,               // semaine du dernier Booster Légendaire acheté
 
     // Cartes
     collection: {},                     // { "25_N": 2, "25_S": 1 } = numéro + Normal/Shiny → nombre d'exemplaires
+    cardLevels: {},                     // { "25_N": 3 } = niveau des cartes améliorées (1 par défaut)
     lastPack: [],
     binderPage: 0,
 
@@ -301,7 +302,8 @@ function sanitizeStats(stats) {
     battlesWon: clampInt(s.battlesWon, 0, 10000000, 0),
     masterWins: clampInt(s.masterWins, 0, 10000000, 0),
     starsCaught: clampInt(s.starsCaught, 0, 10000000, 0),
-    bestStarMs: clampInt(s.bestStarMs, 0, 100000, 0)
+    bestStarMs: clampInt(s.bestStarMs, 0, 100000, 0),
+    upgrades: clampInt(s.upgrades, 0, 10000000, 0)
   };
 }
 
@@ -319,6 +321,13 @@ function sanitizeState(source) {
   s.legendPackWeek = validWeek(src.legendPackWeek, null);
 
   s.collection = sanitizeCollection(src.collection);
+  s.cardLevels = {};
+  if (src.cardLevels && typeof src.cardLevels === "object") {
+    for (const [k, v] of Object.entries(src.cardLevels)) {
+      const lvl = clampInt(v, 1, MAX_CARD_LEVEL, 1);
+      if (isValidCardKey(k) && lvl > 1 && s.collection[k] > 0) s.cardLevels[k] = lvl;
+    }
+  }
   s.lastPack = sanitizeLastPack(src.lastPack);
   s.binderPage = clampInt(src.binderPage, 0, 10000, 0);
 

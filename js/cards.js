@@ -102,8 +102,12 @@ function rollBigPackCard(index) {
 function buildCardElement(cardObj, options = {}) {
   const { ownedCount = 1, locked = false } = options;
   const dex = cardObj.dex;
+  const key = `${dex.id}_${cardObj.shiny ? "S" : "N"}`;
+  const level = options.level || getCardLevel(key);
+  const upgradable = !locked && !options.noClick && (state.collection[key] || 0) > 0
+    && canUpgradeCard({ dex, shiny: cardObj.shiny, rarity: cardObj.rarity, key });
   const card = document.createElement("div");
-  card.className = "tcg-card" + (locked ? " locked" : "") + (cardObj.shiny ? " is-shiny" : "");
+  card.className = "tcg-card" + (locked ? " locked" : "") + (cardObj.shiny ? " is-shiny" : "") + (upgradable ? " can-upgrade" : "");
   card.setAttribute("data-rarity", cardObj.rarity);
 
   const img = document.createElement("img");
@@ -130,10 +134,17 @@ function buildCardElement(cardObj, options = {}) {
       <div class="deco-rarity">${escapeHTML(cardObj.rarity)}</div>
       <div class="deco-types">${escapeHTML(types)}</div>
       ${locked ? "" : `<div class="deco-lore">${escapeHTML(dex.lore)}</div>`}
-      <div class="deco-foot">${locked ? "MANQUANTE" : `STELLAIRE • ×${ownedCount}`}</div>
+      <div class="deco-foot">${locked ? "MANQUANTE" : `NIV. ${level} • ×${ownedCount}`}</div>
     </div></div>
     <div class="foil-layer" aria-hidden="true"></div>`;
   card.querySelector(".deco-art").prepend(img);
+  if (upgradable) {
+    const up = document.createElement("span");
+    up.className = "upgrade-flag";
+    up.textContent = "▲";
+    up.title = "Amélioration possible";
+    card.appendChild(up);
+  }
 
   if (!options.noClick) card.addEventListener("click", () => openCardModal(cardObj, ownedCount));
   return card;
@@ -647,6 +658,7 @@ function getFilteredBinderEntries() {
     const count = state.collection[entry.key] || 0;
     if (ownVal === "owned" && count <= 0) return false;
     if (ownVal === "missing" && count > 0) return false;
+    if (ownVal === "upgrade" && !(count > 0 && canUpgradeCard(entry))) return false;
 
     if (q) {
       const dexStr = String(entry.dex.id);
@@ -740,19 +752,3 @@ function renderMissions() {
   if (resetEl) resetEl.textContent = `Nouvelles quêtes dans ${getWeekEndText()}`;
 }
 
-function countDuplicates() {
-  let dupes = 0;
-  let value = 0;
-  for (const [key, count] of Object.entries(state.collection)) {
-    if (count > 1) {
-      const extra = count - 1;
-      dupes += extra;
-      const [idStr, mode] = key.split("_");
-      const d = DEX[Number(idStr) - 1];
-      const isShiny = mode === "S";
-      const rarity = d ? (isShiny ? getShinyRarity(d) : d.normalRarity) : "Commune";
-      value += extra * Math.max(10, Math.floor(getCardValue(rarity, isShiny) * 0.5));
-    }
-  }
-  return { dupes, value };
-}
