@@ -307,80 +307,82 @@
       <div class="page-head">
         <h1 class="page-title">Mini-jeux</h1>
       </div>
-      <p class="page-sub">3 essais par jour et par jeu • chaque essai est plus difficile que le précédent.</p>
+      <p class="page-sub">Chaque mini-jeu se recharge tous les jours.</p>
 
       <div class="game-list">
-        <article class="mg-card mg-star">
-          <header class="mg-head">
-            <span class="mg-icon"><img src="img/icones/etoile-filante.png" alt="" onerror="this.replaceWith('🌠')" /></span>
-            <div class="mg-title">
-              <h3>Étoile Filante</h3>
-              <p>Réflexes • ton temps compte pour le classement</p>
+        <article class="game-card">
+          <div class="game-head">
+            <span class="game-icon">🌠</span>
+            <div>
+              <h3 class="game-name">Étoile Filante</h3>
+              <p class="game-desc">Touche l'étoile dorée le plus vite possible. Ton temps compte pour le classement !</p>
             </div>
-            <div class="mg-tries" id="starGameStatus"></div>
-          </header>
-          <div class="mg-arena mg-sky" id="starArena">
-            <div class="mg-hint" id="starArenaHint"></div>
+            <span class="tag tag-gold" id="starGameStatus">3 / 3</span>
           </div>
-          <button class="mg-play" id="playStarGameBtn" type="button">Lancer</button>
+          <div class="star-arena" id="starArena">
+            <div class="star-arena-hint" id="starArenaHint">Appuie sur « Lancer » pour faire apparaître l'étoile.</div>
+          </div>
+          <button class="btn-primary btn-block" id="playStarGameBtn" type="button">Lancer</button>
         </article>
 
-        <article class="mg-card mg-chest">
-          <header class="mg-head">
-            <span class="mg-icon"><img src="img/icones/coffre.png" alt="" onerror="this.replaceWith('🧰')" /></span>
-            <div class="mg-title">
-              <h3>Coffre Astral</h3>
-              <p>Suis le coffre au booster • 1 partie par jour</p>
+        <article class="game-card">
+          <div class="game-head">
+            <span class="game-icon">🧰</span>
+            <div>
+              <h3 class="game-name">Coffre Astral</h3>
+              <p class="game-desc">Choisis <strong>un seul</strong> coffre par jour.</p>
             </div>
-            <div class="mg-tries" id="chestGameStatus"></div>
-          </header>
-          <div class="mg-arena mg-vault">
-            <div class="shell-row">
-              <button class="shell-chest" id="pickChest0Btn" type="button" disabled><span class="chest-icon">🧰</span><span class="chest-sub">?</span></button>
-              <button class="shell-chest" id="pickChest1Btn" type="button" disabled><span class="chest-icon">🧰</span><span class="chest-sub">?</span></button>
-              <button class="shell-chest" id="pickChest2Btn" type="button" disabled><span class="chest-icon">🧰</span><span class="chest-sub">?</span></button>
-            </div>
-            <div class="mg-hint mg-hint-bottom" id="chestHint"></div>
+            <span class="tag" id="chestGameStatus">1 choix</span>
           </div>
-          <button class="mg-play" id="playChestGameBtn" type="button">Jouer</button>
+          <div class="chest-grid">
+            <button class="chest-btn" id="pickChest0Btn" type="button" data-chest="0">
+              <span class="chest-icon">🧰</span><span>Coffre 1</span><span class="chest-sub" id="chestSub0">Scellé</span>
+            </button>
+            <button class="chest-btn" id="pickChest1Btn" type="button" data-chest="1">
+              <span class="chest-icon">🧰</span><span>Coffre 2</span><span class="chest-sub" id="chestSub1">Scellé</span>
+            </button>
+            <button class="chest-btn" id="pickChest2Btn" type="button" data-chest="2">
+              <span class="chest-icon">🧰</span><span>Coffre 3</span><span class="chest-sub" id="chestSub2">Scellé</span>
+            </button>
+          </div>
         </article>
 
-        <article class="mg-card mg-seq">
-          <header class="mg-head">
-            <span class="mg-icon"><img src="img/icones/sequence.png" alt="" onerror="this.replaceWith('🔮')" /></span>
-            <div class="mg-title">
-              <h3>Séquence Stellaire</h3>
-              <p>Mémoire • 5, puis 6, puis 7 astres • +1 booster</p>
+        <article class="game-card">
+          <div class="game-head">
+            <span class="game-icon">🔮</span>
+            <div>
+              <h3 class="game-name">Séquence Stellaire</h3>
+              <p class="game-desc">Retiens l'ordre des astres (3, puis 4, puis 5) et répète-le pour gagner un booster.</p>
             </div>
-            <div class="mg-tries" id="seqGameStatus"></div>
-          </header>
-          <div class="mg-arena mg-orbit">
-            <div class="seq-pads">
-              <button class="seq-pad pad-sun" id="seqPad0" type="button" aria-label="Soleil">☀️</button>
-              <button class="seq-pad pad-moon" id="seqPad1" type="button" aria-label="Lune">🌙</button>
-              <button class="seq-pad pad-planet" id="seqPad2" type="button" aria-label="Planète">🪐</button>
-              <button class="seq-pad pad-comet" id="seqPad3" type="button" aria-label="Comète">☄️</button>
-            </div>
-            <div class="seq-progress" id="seqProgress"></div>
-            <div class="mg-hint mg-hint-bottom" id="seqHint"></div>
+            <span class="tag" id="seqGameStatus">3 / 3</span>
           </div>
-          <button class="mg-play" type="button" id="playSeqGameBtn">Démarrer</button>
+          <div class="chest-grid">
+            <button class="chest-btn" type="button" id="seqPad0" data-pad="0">
+              <span class="chest-icon">☀️</span><span>Soleil</span><span class="chest-sub" id="seqSub0">Touche 1</span>
+            </button>
+            <button class="chest-btn" type="button" id="seqPad1" data-pad="1">
+              <span class="chest-icon">🌙</span><span>Lune</span><span class="chest-sub" id="seqSub1">Touche 2</span>
+            </button>
+            <button class="chest-btn" type="button" id="seqPad2" data-pad="2">
+              <span class="chest-icon">🪐</span><span>Comète</span><span class="chest-sub" id="seqSub2">Touche 3</span>
+            </button>
+          </div>
+          <button class="btn-primary btn-block" type="button" id="playSeqGameBtn">Démarrer</button>
         </article>
 
-        <article class="mg-card mg-rain">
-          <header class="mg-head">
-            <span class="mg-icon"><img src="img/icones/pluie.png" alt="" onerror="this.replaceWith('☄️')" /></span>
-            <div class="mg-title">
-              <h3>Pluie d'Astres</h3>
-              <p>Attrape 12 étoiles, évite les météores • +1 booster</p>
+        <article class="game-card">
+          <div class="game-head">
+            <span class="game-icon">☄️</span>
+            <div>
+              <h3 class="game-name">Pluie d'Astres</h3>
+              <p class="game-desc">Touche 3 étoiles d'affilée pour décrocher un booster.</p>
             </div>
-            <div class="mg-tries" id="rainGameStatus"></div>
-          </header>
-          <div class="mg-arena mg-sky mg-tall" id="rainArena">
-            <div class="rain-hud" id="rainHud"></div>
-            <div class="mg-hint" id="rainArenaHint"></div>
+            <span class="tag tag-gold" id="rainGameStatus">3 / 3</span>
           </div>
-          <button class="mg-play" type="button" id="playRainGameBtn">Lancer</button>
+          <div class="star-arena" id="rainArena">
+            <div class="star-arena-hint" id="rainArenaHint">Appuie sur « Lancer » pour démarrer la pluie d'astres.</div>
+          </div>
+          <button class="btn-primary btn-block" type="button" id="playRainGameBtn">Lancer</button>
         </article>
       </div>
     </section>
