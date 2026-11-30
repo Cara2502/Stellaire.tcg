@@ -186,7 +186,7 @@ function renderCounters() {
   document.getElementById("openBoosterBtn").disabled = totalBoosters() <= 0;
 }
 
-function startFullscreenReveal(cards) {
+function startFullscreenReveal(cards, packId) {
   revealQueue = [];
   revealIndex = 0;
   revealActive = true;
@@ -211,7 +211,7 @@ function startFullscreenReveal(cards) {
   revealPhase = "pack";
   revealPackReady = false;
   revealPackTapped = false;
-  showPackIntro(drawnCards);
+  showPackIntro(drawnCards, packId);
   preloadCardImages(cards).then(() => {
     if (!revealActive || myToken !== revealToken) return;
     revealPackReady = true;
@@ -232,7 +232,7 @@ function getPackAura(cards) {
   return "";
 }
 
-function showPackIntro(cards) {
+function showPackIntro(cards, packId) {
   const stage = document.getElementById("revealStageCenter");
   const aura = getPackAura(cards);
   const scene = document.createElement("div");
@@ -251,6 +251,14 @@ function showPackIntro(cards) {
     </div>
     <div class="reveal-caption"><div class="reveal-caption-sub reveal-tap-hint">Touche le booster pour l'ouvrir</div></div>`;
   stage.appendChild(scene);
+  // Image du booster : on la pose sur les deux morceaux (bande du haut + corps) pour garder la déchirure
+  const art = new Image();
+  art.onload = () => {
+    const wrap = scene.querySelector(".pack-wrap");
+    wrap.style.setProperty("--pack-img", `url("${art.src}")`);
+    wrap.classList.add("has-art");
+  };
+  art.src = getPackImage(packId);
 }
 
 function openPackIntro() {

@@ -4680,3 +4680,103 @@ textarea.input-control {
 .install-row .block-sub {
   margin: 4px 0 0;
 }
+
+/* ============================================================
+   Images générées (boosters, dresseurs, icônes) — en pixel art
+   ============================================================ */
+.shop-pack-img,
+.mini-pack-visual img,
+.arena-emoji img,
+.mg-icon img,
+.workshop-icon img {
+  image-rendering: pixelated;
+}
+
+.shop-pack-img {
+  display: none;
+}
+
+.shop-pack.has-art {
+  overflow: visible;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.shop-pack.has-art::before,
+.shop-pack.has-art::after,
+.shop-pack.has-art .shop-pack-emblem,
+.shop-pack.has-art .shop-pack-name {
+  display: none;
+}
+
+.shop-pack.has-art .shop-pack-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 14px color-mix(in srgb, var(--c1) 45%, transparent));
+}
+
+.feature-legend .shop-pack.has-art,
+.feature-shiny .shop-pack.has-art {
+  animation: none;
+}
+
+.mini-pack-visual.has-art {
+  border: 0;
+  background: none !important;
+  box-shadow: none;
+}
+
+.mini-pack-visual img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.45));
+}
+
+.arena-emoji img,
+.mg-icon img,
+.workshop-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.arena-emoji {
+  overflow: hidden;
+}
+
+.mg-icon {
+  padding: 3px;
+}
+
+/* Booster de l'ouverture avec son image : la bande du haut et le corps gardent la déchirure */
+.pack-wrap.has-art .pack-top,
+.pack-wrap.has-art .pack-body {
+  border: 0;
+  border-radius: 0;
+  background-image: var(--pack-img);
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+}
+
+.pack-wrap.has-art .pack-top {
+  background-size: 100% 769%;
+  background-position: top;
+}
+
+.pack-wrap.has-art .pack-body {
+  background-size: 100% 115%;
+  background-position: bottom;
+}
+
+.pack-wrap.has-art .pack-body::after,
+.pack-wrap.has-art .pack-logo,
+.pack-wrap.has-art .pack-title,
+.pack-wrap.has-art .pack-sub,
+.pack-wrap.has-art .pack-shine {
+  display: none;
+}
+

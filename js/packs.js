@@ -51,6 +51,16 @@ function getPackInfo(id) {
   };
 }
 
+// Image du booster (générée, dans img/boosters/) : standard, shiny, legend, type-…, region-…
+function getPackImage(id) {
+  if (!id || id === "standard") return "img/boosters/standard.png";
+  if (id === "shiny" || id === "legend") return `img/boosters/${id}.png`;
+  const [kind, value] = String(id).split(":");
+  if (kind === "region") return `img/boosters/region-${value}.png`;
+  const slug = String(value).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  return `img/boosters/type-${slug}.png`;
+}
+
 function packVisualStyle(info) {
   return `background: radial-gradient(circle at 25% 25%, rgba(255,255,255,0.55), transparent 55%), linear-gradient(135deg, ${info.colors[0]}, ${info.colors[1]});`;
 }
@@ -158,7 +168,7 @@ function openSpecialPack(id) {
   state.packs[id] -= 1;
   if (state.packs[id] <= 0) delete state.packs[id];
   countBoosterOpened();
-  startFullscreenReveal(rollPackCards(id));
+  startFullscreenReveal(rollPackCards(id), id);
 }
 
 // ---- Affichage : stock (onglet Boosters) ----
@@ -182,7 +192,7 @@ function renderPackInventory() {
     const item = document.createElement("div");
     item.className = "mini-pack";
     item.innerHTML = `
-      <div class="mini-pack-visual" style="${packVisualStyle(info)}"><span>${info.emoji}</span></div>
+      <div class="mini-pack-visual has-art" style="${packVisualStyle(info)}"><img src="${getPackImage(id)}" alt="" loading="lazy" onerror="this.parentNode.classList.remove('has-art');this.replaceWith(Object.assign(document.createElement('span'),{textContent:'${info.emoji}'}))" /></div>
       <div class="mini-pack-body">
         <strong>${escapeHTML(info.name)}</strong>
         <div class="panel-desc">${escapeHTML(info.desc)} • ×${state.packs[id]}</div>
@@ -217,6 +227,7 @@ function renderShopPacks() {
   price("buyShinyPackBtn", SHINY_PACK_PRICE);
   price("buyLegendPackBtn", LEGEND_PACK_PRICE);
   renderWorkshop();
+  document.querySelectorAll(".shop-pack[data-pack]").forEach(box => setShopPackImage(box, getPackImage(box.dataset.pack)));
   const canAfford = state.coins >= SPECIAL_PACK_PRICE && left > 0;
   document.getElementById("buyTypePackBtn").disabled = !canAfford;
   document.getElementById("buyRegionPackBtn").disabled = !canAfford;
@@ -243,6 +254,20 @@ function renderShopPacks() {
   }
 }
 
+// Met l'image dans un booster de la boutique (le dessin CSS reste si l'image manque)
+function setShopPackImage(box, src) {
+  let img = box.querySelector(".shop-pack-img");
+  if (!img) {
+    img = document.createElement("img");
+    img.className = "shop-pack-img";
+    img.alt = "";
+    img.addEventListener("load", () => box.classList.add("has-art"));
+    img.addEventListener("error", () => box.classList.remove("has-art"));
+    box.appendChild(img);
+  }
+  if (img.getAttribute("src") !== src) img.src = src;
+}
+
 function updateShopPackVisuals() {
   const typeSel = document.getElementById("typePackSelect");
   const regionSel = document.getElementById("regionPackSelect");
@@ -251,6 +276,7 @@ function updateShopPackVisuals() {
     const v = document.getElementById("typePackVisual");
     v.style.setProperty("--c1", info.colors[0]);
     v.style.setProperty("--c2", info.colors[1]);
+    setShopPackImage(v, getPackImage(`type:${typeSel.value}`));
     document.getElementById("typePackEmoji").textContent = info.emoji;
     document.getElementById("typePackName").textContent = typeSel.value;
   }
@@ -259,6 +285,7 @@ function updateShopPackVisuals() {
     const v = document.getElementById("regionPackVisual");
     v.style.setProperty("--c1", info.colors[0]);
     v.style.setProperty("--c2", info.colors[1]);
+    setShopPackImage(v, getPackImage(`region:${regionSel.value}`));
     document.getElementById("regionPackName").textContent = info.name.replace("Booster ", "");
   }
 }

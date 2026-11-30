@@ -238,7 +238,7 @@ document.getElementById("openBoosterBtn").addEventListener("click", () => {
   }
   if (state.hourlyFree > 0) state.hourlyFree -= 1; else state.boosters -= 1;
   countBoosterOpened();
-  startFullscreenReveal(pull);
+  startFullscreenReveal(pull, "standard");
 });
 
 document.getElementById("buyBoosterBtn").addEventListener("click", () => {
