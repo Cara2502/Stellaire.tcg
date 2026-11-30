@@ -175,7 +175,7 @@ function renderCounters() {
 }
 
 function startFullscreenReveal(cards) {
-  revealQueue = cards;
+  revealQueue = [];
   revealIndex = 0;
   revealActive = true;
   const myToken = ++revealToken;
@@ -191,6 +191,7 @@ function startFullscreenReveal(cards) {
     const isNew = addCardToCollection(c.dex.id, c.shiny);
     drawnCards.push(Object.assign({}, c, { isNew }));
   }
+  revealQueue = drawnCards; // avec « isNew » : « Doublon » seulement pour les cartes déjà possédées
   state.lastPack = drawnCards;
   saveState();
   renderCounters(); // léger : le gros rendu attend la fin de la révélation
@@ -202,14 +203,38 @@ function startFullscreenReveal(cards) {
 }
 
 // Révélation au choix du joueur : chaque carte arrive face cachée,
-// un appui la retourne, un deuxième passe à la suivante.
+// un appui la retourne (vraie rotation 3D), un deuxième l'envoie sur le côté
+// et fait entrer la suivante. Les Shinys font jaillir des étoiles,
+// les Légendaires / Mythiques chargent puis explosent.
 // Le bouton « Tout révéler » (en haut) saute directement au récapitulatif.
 let revealFlipped = false;
+let revealBusy = false; // pendant la « charge » d'une grosse carte, on ignore les appuis
+
+const REVEAL_COLORS = {
+  "Commune": "#c79a6b",
+  "Peu commune": "#3ccf8e",
+  "Rare": "#4d8ff0",
+  "Ultra Rare": "#a56cf2",
+  "Légendaire": "#ffcf4d",
+  "Mythique": "#ff5f9a",
+  "Shiny R": "#5fe0d0",
+  "Shiny SR": "#7fd3ff",
+  "Shiny UR": "#ffd36e",
+  "Shiny Stellaire": "#ff8fd8"
+};
 
 function getRevealTier(item) {
   if (item.rarity === "Mythique" || item.rarity === "Shiny Stellaire") return "mythic";
   if (item.rarity === "Légendaire" || item.rarity === "Shiny UR") return "legendary";
   return "";
+}
+
+function prefersReducedMotion() {
+  return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+function currentRevealScene() {
+  return document.querySelector("#revealStageCenter .reveal-scene:not(.leaving)");
 }
 
 function showNextRevealCard() {
@@ -224,56 +249,181 @@ function showNextRevealCard() {
   const item = revealQueue[revealIndex];
   const tier = getRevealTier(item);
   revealFlipped = false;
+  revealBusy = false;
   counter.textContent = `Carte ${revealIndex + 1} / ${revealQueue.length}`;
-  stage.innerHTML = "";
 
-  // Dos de carte : une lueur dorée / rose annonce une très grosse carte
-  const shell = document.createElement("div");
-  shell.className = "reveal-card-shell";
-  const back = document.createElement("div");
-  back.className = "card-back" + (tier ? ` card-back-${tier}` : "") + (item.shiny ? " card-back-shiny" : "");
-  back.innerHTML = '<div class="card-back-emblem">✦</div><div class="card-back-label">Stellaire TCG</div>';
-  shell.appendChild(back);
+  // L'ancienne carte part sur le côté pendant que la nouvelle arrive
+  const loading = stage.querySelector(".reveal-loading");
+  if (loading) loading.remove();
+  const old = currentRevealScene();
+  if (old) {
+    old.classList.add("leaving");
+    setTimeout(() => old.remove(), 450);
+  }
 
-  const caption = document.createElement("div");
-  caption.className = "reveal-caption";
-  caption.innerHTML = '<div class="reveal-caption-sub reveal-tap-hint">Touche la carte pour la retourner</div>';
-
-  stage.appendChild(shell);
-  stage.appendChild(caption);
+  // Indice avant de retourner : une grosse carte brille et vibre déjà un peu
+  const hint = tier ? ` hint-${tier}` : (item.shiny ? " hint-shiny" : "");
+  const scene = document.createElement("div");
+  scene.className = "reveal-scene";
+  scene.style.setProperty("--rc", REVEAL_COLORS[item.rarity] || "#c9a45c");
+  scene.innerHTML = `
+    <div class="reveal-fx" aria-hidden="true"></div>
+    <div class="reveal-card-wrap${hint}">
+      <div class="reveal-flip">
+        <div class="reveal-face reveal-face-back">
+          <div class="card-back"><div class="card-back-emblem">✦</div><div class="card-back-label">Stellaire TCG</div></div>
+        </div>
+        <div class="reveal-face reveal-face-front"></div>
+      </div>
+    </div>
+    <div class="reveal-caption"><div class="reveal-caption-sub reveal-tap-hint">Touche la carte pour la retourner</div></div>`;
+  // La face avant est préparée tout de suite (image déjà chargée) : le retournement reste fluide
+  scene.querySelector(".reveal-face-front").appendChild(
+    buildCardElement(item, { ownedCount: item.isNew ? 1 : 2, eager: true, noClick: true })
+  );
+  stage.appendChild(scene);
 }
 
 function flipCurrentRevealCard() {
-  const stage = document.getElementById("revealStageCenter");
+  const scene = currentRevealScene();
   const item = revealQueue[revealIndex];
-  if (!item) return;
+  if (!scene || !item) return;
   const tier = getRevealTier(item);
+  const wrap = scene.querySelector(".reveal-card-wrap");
+  const fx = scene.querySelector(".reveal-fx");
   revealFlipped = true;
-  stage.innerHTML = "";
 
-  const shell = document.createElement("div");
-  shell.className = "reveal-card-shell" + (tier ? ` tier-${tier}` : "");
-  const cardEl = buildCardElement(item, { ownedCount: item.isNew ? 1 : 2, locked: false, eager: true, noClick: true });
-  shell.appendChild(cardEl);
+  const reveal = () => {
+    wrap.classList.remove("charging");
+    wrap.classList.add("flipped");
+    if (tier) playExplosionFx(fx, tier);
+    if (item.shiny) playStarFx(fx, tier ? 26 : 18);
+    if (!tier && !item.shiny) playPulseFx(fx, item.rarity === "Ultra Rare" || item.rarity === "Rare");
+    if ((tier || item.shiny) && navigator.vibrate) {
+      try { navigator.vibrate(tier ? [25, 40, 70] : 30); } catch (e) {}
+    }
+    showRevealCaption(scene, item);
+    revealBusy = false;
+  };
 
+  if (tier && !prefersReducedMotion()) {
+    // La carte « charge » : elle tremble et brille de plus en plus, puis explose
+    revealBusy = true;
+    wrap.classList.add("charging");
+    setTimeout(reveal, 650);
+  } else {
+    reveal();
+  }
+}
+
+function showRevealCaption(scene, item) {
   const isLast = revealIndex >= revealQueue.length - 1;
-  const caption = document.createElement("div");
-  caption.className = "reveal-caption";
+  const caption = scene.querySelector(".reveal-caption");
+  const badge = item.isNew
+    ? '<span class="reveal-badge reveal-badge-new">✦ Nouvelle carte</span>'
+    : '<span class="reveal-badge reveal-badge-dupe">Doublon</span>';
   caption.innerHTML = `
-    <div class="reveal-caption-title">${escapeHTML(item.dex.name)} • <span class="rar-tag">${escapeHTML(item.rarity)}</span></div>
-    <div class="reveal-caption-sub">${item.isNew ? "Nouvelle entrée au classeur !" : "Doublon ajouté"}</div>
-    <div class="reveal-caption-sub reveal-tap-hint">${isLast ? "Touche pour voir le récapitulatif" : "Touche pour la carte suivante"}</div>
-  `;
+    <div class="reveal-caption-title">${escapeHTML(item.dex.name)}</div>
+    <div class="reveal-caption-rarity">${escapeHTML(item.rarity)} ${badge}</div>
+    <div class="reveal-caption-sub reveal-tap-hint">${isLast ? "Touche pour voir le récapitulatif" : "Touche pour la carte suivante"}</div>`;
+  caption.classList.add("show");
+}
 
-  stage.appendChild(shell);
-  stage.appendChild(caption);
+// ---------- Effets ----------
+function addFxNode(fx, className, vars, life) {
+  const el = document.createElement("span");
+  el.className = className;
+  for (const [k, v] of Object.entries(vars || {})) el.style.setProperty(k, v);
+  fx.appendChild(el);
+  if (life) setTimeout(() => el.remove(), life);
+  return el;
+}
+
+function rand(min, max) {
+  return min + Math.random() * (max - min);
+}
+
+// Shiny : une étoile géante tourne derrière la carte et des étoiles jaillissent tout autour
+function playStarFx(fx, count) {
+  if (prefersReducedMotion()) { addFxNode(fx, "fx-star-halo"); return; }
+  addFxNode(fx, "fx-star-halo");
+  addFxNode(fx, "fx-star-burst", {}, 1200);
+  const colors = ["#ffffff", "#fff3b0", "#ffc8f0", "#b8f0ff", "#d8c8ff"];
+  for (let i = 0; i < count; i++) {
+    const angle = (360 / count) * i + rand(-8, 8);
+    addFxNode(fx, "fx-star", {
+      "--a": `${angle}deg`,
+      "--d": `${rand(120, 230)}px`,
+      "--s": `${rand(10, 24)}px`,
+      "--t": `${rand(0.9, 1.5)}s`,
+      "--delay": `${rand(0, 0.15)}s`,
+      "--c": colors[i % colors.length]
+    }, 1800);
+  }
+  // Petites étincelles qui scintillent tant que la carte est affichée
+  for (let i = 0; i < 9; i++) {
+    addFxNode(fx, "fx-twinkle", {
+      "--x": `${rand(-150, 150)}px`,
+      "--y": `${rand(-200, 200)}px`,
+      "--s": `${rand(8, 16)}px`,
+      "--delay": `${rand(0.3, 2)}s`
+    });
+  }
+}
+
+// Légendaire / Mythique : flash, ondes de choc, rayons de lumière et éclats
+function playExplosionFx(fx, tier) {
+  const palette = tier === "mythic"
+    ? ["#ffffff", "#ff8fd8", "#ff5f9a", "#c9a0ff", "#ffd1ef"]
+    : ["#ffffff", "#ffe28a", "#ffcf4d", "#ff9d3d", "#fff3c4"];
+  addFxNode(fx, "fx-rays");
+  addFxNode(fx, "fx-glow");
+  if (prefersReducedMotion()) return;
+  addFxNode(fx, "fx-flash", {}, 700);
+  addFxNode(fx, "fx-ring", {}, 1100);
+  addFxNode(fx, "fx-ring fx-ring-2", {}, 1300);
+  for (let i = 0; i < 34; i++) {
+    const angle = rand(0, Math.PI * 2);
+    const dist = rand(130, 280);
+    addFxNode(fx, "fx-spark" + (i % 3 === 0 ? " fx-spark-long" : ""), {
+      "--x": `${Math.cos(angle) * dist}px`,
+      "--y": `${Math.sin(angle) * dist}px`,
+      "--r": `${(angle * 180) / Math.PI + 90}deg`,
+      "--s": `${rand(5, 11)}px`,
+      "--t": `${rand(0.7, 1.3)}s`,
+      "--c": palette[i % palette.length]
+    }, 1500);
+  }
+  const overlay = document.getElementById("revealOverlay");
+  overlay.classList.remove("shake");
+  void overlay.offsetWidth;
+  overlay.classList.add("shake");
+  setTimeout(() => overlay.classList.remove("shake"), 500);
+}
+
+// Cartes classiques : une simple onde de la couleur de la rareté
+function playPulseFx(fx, withSparkles) {
+  if (prefersReducedMotion()) return;
+  addFxNode(fx, "fx-pulse", {}, 900);
+  if (!withSparkles) return;
+  for (let i = 0; i < 8; i++) {
+    const angle = (360 / 8) * i + rand(-10, 10);
+    addFxNode(fx, "fx-star fx-star-small", {
+      "--a": `${angle}deg`,
+      "--d": `${rand(110, 160)}px`,
+      "--s": `${rand(8, 12)}px`,
+      "--t": `${rand(0.7, 1)}s`,
+      "--delay": "0s",
+      "--c": "var(--rc)"
+    }, 1200);
+  }
 }
 
 // Un appui n'importe où sur la scène : retourne la carte, puis passe à la suivante
 document.getElementById("revealOverlay").addEventListener("click", e => {
   if (e.target.closest(".reveal-hud")) return; // boutons du haut
-  if (!revealActive || revealIndex >= revealQueue.length) return;
-  if (!document.querySelector("#revealStageCenter .reveal-card-shell")) return; // encore en chargement
+  if (!revealActive || revealBusy || revealIndex >= revealQueue.length) return;
+  if (!currentRevealScene()) return; // encore en chargement
   if (!revealFlipped) {
     flipCurrentRevealCard();
   } else {
@@ -284,7 +434,9 @@ document.getElementById("revealOverlay").addEventListener("click", e => {
 
 function finishRevealToSummary() {
   revealActive = false;
+  revealBusy = false;
   revealToken++;
+  document.getElementById("revealStageCenter").innerHTML = "";
   document.getElementById("revealOverlay").classList.remove("open");
   document.body.classList.remove("no-scroll");
   switchTab("boosters");

@@ -95,7 +95,7 @@ function findPokemon(query) {
 function demoPack(filter, shiny) {
   const pool = DEX.filter(filter);
   const cards = [];
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < 4; i++) {
     const dex = pickRandom(pool);
     cards.push({ dex, shiny, rarity: shiny ? getShinyRarity(dex) : dex.normalRarity });
   }
@@ -118,6 +118,7 @@ const DEMO_TOOLS = [
   { section: "Ressources", label: "💰 +10 000 pièces", run: () => { state.coins += 10000; } },
   { section: "Ressources", label: "🎴 +50 boosters", run: () => { state.boosters += 50; } },
   { section: "Ressources", label: "✨ +5 Boosters Shiny", run: () => addPacks("shiny", 5) },
+  { section: "Ressources", label: "👑 +3 Boosters Légendaires", run: () => addPacks("legend", 3) },
   { section: "Ressources", label: "🗺️ +3 de chaque booster spécial", run: () => {
     for (const t of TYPES_FR) addPacks(`type:${t}`, 3);
     for (const r of REGIONS) addPacks(`region:${r.gen}`, 3);
@@ -131,12 +132,12 @@ const DEMO_TOOLS = [
     state.lastPack = [];
   } },
 
-  { section: "Tirages (animations)", label: "🌟 Pack 10 Mythiques", run: () => demoPack(d => d.category === "mythical", false), noSave: true },
-  { section: "Tirages (animations)", label: "👑 Pack 10 Légendaires", run: () => demoPack(d => d.category === "legendary", false), noSave: true },
-  { section: "Tirages (animations)", label: "💖 Pack 10 Shiny Stellaire", run: () => demoPack(d => getShinyRarity(d) === "Shiny Stellaire", true), noSave: true },
+  { section: "Tirages (animations)", label: "🌟 Pack 4 Mythiques", run: () => demoPack(d => d.category === "mythical", false), noSave: true },
+  { section: "Tirages (animations)", label: "👑 Pack 4 Légendaires", run: () => demoPack(d => d.category === "legendary", false), noSave: true },
+  { section: "Tirages (animations)", label: "💖 Pack 4 Shiny Stellaire", run: () => demoPack(d => getShinyRarity(d) === "Shiny Stellaire", true), noSave: true },
 
   { section: "Temps", label: "🌅 Passer au jour suivant", run: () => { state.minigameDay = null; state.missionDay = null; state.battleDay = null; } },
-  { section: "Temps", label: "📅 Passer à la semaine suivante", run: () => { state.weekKey = null; state.shinyPackWeek = null; state.starWeek = null; } },
+  { section: "Temps", label: "📅 Passer à la semaine suivante", run: () => { state.weekKey = null; state.shinyPackWeek = null; state.legendPackWeek = null; state.starWeek = null; } },
   { section: "Temps", label: "⏱️ Recharger les boosters gratuits", run: () => { state.boosterHour = null; } },
 
   { section: "Progression", label: "✅ Finir missions et quêtes", run: () => {
@@ -155,7 +156,7 @@ const DEMO_TOOLS = [
   { section: "Progression", label: "⚔️ Équipe avec les plus forts", run: autoFillTeam },
 
   { section: "Aperçus", label: "🛠️ Écran de maintenance", run: () => previewOverlay("maintOverlay"), free: true, noSave: true },
-  { section: "Aperçus", label: "👋 Fenêtre de bienvenue", run: () => document.getElementById("welcomeModal").classList.add("open"), free: true, noSave: true }
+
 ];
 
 async function runDemoTool(tool) {

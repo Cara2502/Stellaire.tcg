@@ -1,7 +1,7 @@
 // ============================================================
 // Stellaire TCG — Équipes et Arène
 // Le joueur compose jusqu'à 3 équipes de 6 Pokémon (parmi ses cartes)
-// et affronte les dresseurs de l'Arène (1 combat par jour).
+// et affronte les dresseurs de l'Arène (1 essai par dresseur et par jour).
 // ============================================================
 
 // Puissance de base d'une carte selon sa rareté
@@ -177,11 +177,12 @@ function startBattle(oppIndex) {
     showToast("Ajoute d'abord des Pokémon à ton équipe !");
     return;
   }
-  if (state.battlesUsed >= MAX_BATTLES_PER_DAY) {
-    showToast("Tu as déjà combattu aujourd'hui : reviens demain !");
+  if (state.battlesDone.includes(opp.id)) {
+    showToast(`Tu as déjà affronté ${opp.name} aujourd'hui : reviens demain !`);
     return;
   }
-  state.battlesUsed += 1;
+  state.battlesDone.push(opp.id);
+  state.battlesUsed = state.battlesDone.length;
   updateMissionProgress("m-9", 1);
   battleRunning = true;
   const oppCards = getOpponentTeam(opp);
@@ -325,8 +326,9 @@ function renderTeamEditor() {
 function renderArena() {
   const list = document.getElementById("arenaList");
   const status = document.getElementById("battleStatus");
-  const left = Math.max(0, MAX_BATTLES_PER_DAY - state.battlesUsed);
-  status.textContent = `${left} / ${MAX_BATTLES_PER_DAY} combat${MAX_BATTLES_PER_DAY > 1 ? "s" : ""} aujourd'hui`;
+  const total = ARENA_OPPONENTS.length;
+  const left = Math.max(0, total - state.battlesDone.length);
+  status.textContent = `${left} / ${total} combat${left > 1 ? "s" : ""} restant${left > 1 ? "s" : ""} aujourd'hui`;
   status.className = "pill " + (left > 0 ? "pill-gold" : "pill-red");
 
   const teamCards = getTeamCards(state.teams[state.activeTeam]);
@@ -345,10 +347,10 @@ function renderArena() {
       </div>
       <div class="arena-team">${oppCards.map(c => `<figure><img src="${getSpriteUrl(c.dex.id, c.shiny)}" alt="${escapeHTML(c.dex.name)}" loading="lazy" /><figcaption>${escapeHTML(c.dex.type1)}</figcaption></figure>`).join("")}</div>
       <p class="panel-desc">Astuce : place tes Pokémon dans l'ordre pour qu'ils aient l'avantage de type sur leur adversaire.</p>
-      <button class="btn-primary" type="button">Combattre</button>
+      <button class="btn-primary" type="button">${state.battlesDone.includes(opp.id) ? "Déjà affronté aujourd'hui" : "Combattre"}</button>
     `;
     const btn = card.querySelector("button");
-    btn.disabled = left <= 0 || !teamCards.length;
+    btn.disabled = state.battlesDone.includes(opp.id) || !teamCards.length;
     btn.addEventListener("click", () => startBattle(idx));
     list.appendChild(card);
   });

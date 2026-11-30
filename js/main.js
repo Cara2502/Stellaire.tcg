@@ -38,7 +38,8 @@ saveState();
 renderAll();
 renderOddsList();
 applyMaintenance();
-if (!state.activeAccount && !state.testProfile && !welcomeSeen()) {
+// Sur la démo, l'écran d'accès (testeurs) remplace la fenêtre de bienvenue
+if (!DEMO_MODE && !state.activeAccount && !state.testProfile && !welcomeSeen()) {
   document.getElementById("welcomeModal").classList.add("open");
 }
 

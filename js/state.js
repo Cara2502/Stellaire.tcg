@@ -8,7 +8,7 @@
 // ---------- Limites et définitions ----------
 const MAX_TEAMS = 3;
 const TEAM_SIZE = 6;
-const MAX_BATTLES_PER_DAY = 1; // combats d'Arène par jour
+const MAX_BATTLES_PER_DAY = 4; // combats d'Arène par jour : 1 essai par dresseur (4 dresseurs)
 
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const HOUR_RE = /^\d{4}-\d{2}-\d{2}-\d{2}$/;
@@ -49,6 +49,7 @@ function createDefaultState() {
     coins: 250,
     packs: {},                          // boosters spéciaux : { "type:Feu": 2, "region:1": 1, "shiny": 1 }
     shinyPackWeek: null,                // semaine du dernier Booster Shiny acheté
+    legendPackWeek: null,               // semaine du dernier Booster Légendaire acheté
 
     // Cartes
     collection: {},                     // { "25_N": 2, "25_S": 1 } = numéro + Normal/Shiny → nombre d'exemplaires
@@ -84,6 +85,7 @@ function createDefaultState() {
     activeTeam: 0,
     battleDay: today,
     battlesUsed: 0,
+    battlesDone: [],                    // dresseurs déjà affrontés aujourd'hui (1 essai chacun)
 
     // Boutique (limite d'achats de boosters par jour)
     shopDay: today,
@@ -141,6 +143,7 @@ function ensureDailyBattleReset(s) {
   if (s.battleDay !== today) {
     s.battleDay = today;
     s.battlesUsed = 0;
+    s.battlesDone = [];
   }
 }
 
@@ -187,7 +190,7 @@ function mergeCollectionMaps(targetCol, sourceCol) {
 
 // "shiny", "type:<Type>" ou "region:<1-9>"
 function isValidPackId(id) {
-  if (id === "shiny") return true;
+  if (id === "shiny" || id === "legend") return true;
   const m = /^(type|region):(.+)$/.exec(String(id));
   if (!m) return false;
   if (m[1] === "type") return TYPES_FR.indexOf(m[2]) !== -1;
@@ -313,6 +316,7 @@ function sanitizeState(source) {
   s.coins = clampInt(src.coins, 0, 10000000, d.coins);
   s.packs = sanitizePacks(src.packs);
   s.shinyPackWeek = validWeek(src.shinyPackWeek, null);
+  s.legendPackWeek = validWeek(src.legendPackWeek, null);
 
   s.collection = sanitizeCollection(src.collection);
   s.lastPack = sanitizeLastPack(src.lastPack);
@@ -341,6 +345,9 @@ function sanitizeState(source) {
   s.activeTeam = clampInt(src.activeTeam, 0, MAX_TEAMS - 1, 0);
   s.battleDay = validDay(src.battleDay, d.battleDay);
   s.battlesUsed = clampInt(src.battlesUsed, 0, MAX_BATTLES_PER_DAY, 0);
+  s.battlesDone = Array.isArray(src.battlesDone)
+    ? [...new Set(src.battlesDone.filter(id => typeof id === "string" && /^[a-z]{1,20}$/.test(id)))].slice(0, MAX_BATTLES_PER_DAY)
+    : [];
   s.shopDay = validDay(src.shopDay, d.shopDay);
   s.shopBuys = clampInt(src.shopBuys, 0, MAX_SHOP_BOOSTERS_PER_DAY, 0);
 

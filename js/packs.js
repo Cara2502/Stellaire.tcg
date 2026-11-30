@@ -6,6 +6,8 @@
 const SPECIAL_PACK_PRICE = 150;   // booster de type ou de région (10 cartes)
 const SHINY_PACK_PRICE = 800;     // Booster Shiny, 1 achat par semaine
 const SHINY_PACK_SIZE = 3;        // 3 cartes, toutes Shiny
+const LEGEND_PACK_PRICE = 2500;   // Booster Légendaire, 1 achat par semaine
+const LEGEND_PACK_SIZE = 3;       // 3 cartes : 2 Ultra Rare ou mieux + 1 Légendaire / Mythique garantie
 
 const REGIONS = [
   { gen: 1, name: "Kanto" }, { gen: 2, name: "Johto" }, { gen: 3, name: "Hoenn" },
@@ -31,6 +33,9 @@ const RARITY_ORDER = ["Mythique", "Légendaire", "Ultra Rare", "Rare", "Peu comm
 function getPackInfo(id) {
   if (id === "shiny") {
     return { name: "Booster Shiny", emoji: "✨", colors: ["#ffd6f5", "#9a63f0"], desc: `${SHINY_PACK_SIZE} cartes, toutes Shiny` };
+  }
+  if (id === "legend") {
+    return { name: "Booster Légendaire", emoji: "👑", colors: ["#fff1b8", "#d98a1c"], desc: `${LEGEND_PACK_SIZE} cartes, 1 Légendaire garantie` };
   }
   const [kind, value] = id.split(":");
   if (kind === "type") {
@@ -116,7 +121,24 @@ function rollShinyFromPool(pool, atLeastSR) {
   return { dex: chosen, shiny: true, rarity: getShinyRarity(chosen) };
 }
 
+// Booster Légendaire : 2 cartes Ultra Rare (ou mieux) puis une Légendaire / Mythique garantie
+function rollLegendPack() {
+  const ultra = DEX.filter(d => d.normalRarity === "Ultra Rare");
+  const legends = DEX.filter(d => d.category === "legendary");
+  const mythics = DEX.filter(d => d.category === "mythical");
+  const cards = [];
+  for (let i = 0; i < LEGEND_PACK_SIZE; i++) {
+    const last = i === LEGEND_PACK_SIZE - 1;
+    const pool = last ? (Math.random() < 0.15 ? mythics : legends) : ultra;
+    const dex = pickRandom(pool);
+    const shiny = Math.random() < SHINY_CHANCE * 3;
+    cards.push({ dex, shiny, rarity: shiny ? getShinyRarity(dex) : dex.normalRarity });
+  }
+  return cards;
+}
+
 function rollPackCards(id) {
+  if (id === "legend") return rollLegendPack();
   if (id === "shiny") {
     const cards = [];
     for (let i = 0; i < SHINY_PACK_SIZE; i++) {
@@ -140,12 +162,16 @@ function openSpecialPack(id) {
 }
 
 // ---- Affichage : stock (onglet Boosters) ----
+function packSortRank(id) {
+  return id === "legend" ? 0 : id === "shiny" ? 1 : 2;
+}
+
 function renderPackInventory() {
   const wrap = document.getElementById("packInventoryWrap");
   const grid = document.getElementById("packInventoryGrid");
   if (!wrap || !grid) return;
   const ids = Object.keys(state.packs).filter(id => state.packs[id] > 0)
-    .sort((a, b) => (a === "shiny" ? -1 : b === "shiny" ? 1 : a.localeCompare(b)));
+    .sort((a, b) => packSortRank(a) - packSortRank(b) || a.localeCompare(b));
   grid.innerHTML = "";
   if (!ids.length) {
     grid.innerHTML = '<p class="panel-desc">Aucun booster spécial pour l\'instant. Tu peux en acheter dans la <strong>Boutique</strong> ou en gagner dans l\'<strong>Arène</strong> et les <strong>quêtes</strong>.</p>';
@@ -197,6 +223,17 @@ function renderShopPacks() {
     ? `Déjà acheté • revient dans ${getWeekEndText()}`
     : "1 disponible cette semaine";
   shinyStatus.className = "pill " + (boughtThisWeek ? "pill-red" : "pill-green");
+
+  const legendBought = state.legendPackWeek === week;
+  const legendBtn = document.getElementById("buyLegendPackBtn");
+  const legendStatus = document.getElementById("legendPackStatus");
+  if (legendBtn && legendStatus) {
+    legendBtn.disabled = legendBought || state.coins < LEGEND_PACK_PRICE;
+    legendStatus.textContent = legendBought
+      ? `Déjà acheté • revient dans ${getWeekEndText()}`
+      : "1 disponible cette semaine";
+    legendStatus.className = "pill " + (legendBought ? "pill-red" : "pill-green");
+  }
 }
 
 function updateShopPackVisuals() {
@@ -250,18 +287,24 @@ function renderShopLimit() {
 
 function buySpecialPack(id) {
   if (!isValidPackId(id)) return;
-  const price = id === "shiny" ? SHINY_PACK_PRICE : SPECIAL_PACK_PRICE;
+  const weekly = id === "shiny" || id === "legend"; // 1 par semaine, hors limite du jour
+  const price = id === "shiny" ? SHINY_PACK_PRICE : id === "legend" ? LEGEND_PACK_PRICE : SPECIAL_PACK_PRICE;
   if (id === "shiny" && state.shinyPackWeek === getWeekKey()) {
     showToast("Tu as déjà acheté ton Booster Shiny cette semaine !");
     return;
   }
-  if (id !== "shiny" && !useShopBuy()) return;
+  if (id === "legend" && state.legendPackWeek === getWeekKey()) {
+    showToast("Tu as déjà acheté ton Booster Légendaire cette semaine !");
+    return;
+  }
+  if (!weekly && !useShopBuy()) return;
   if (!spendCoins(price)) {
-    if (id !== "shiny") state.shopBuys -= 1;
+    if (!weekly) state.shopBuys -= 1;
     showToast("Pas assez de pièces.");
     return;
   }
   if (id === "shiny") state.shinyPackWeek = getWeekKey();
+  if (id === "legend") state.legendPackWeek = getWeekKey();
   addPacks(id, 1);
   saveState();
   renderAll();
@@ -277,3 +320,4 @@ document.getElementById("buyRegionPackBtn").addEventListener("click", () => {
   buySpecialPack(`region:${document.getElementById("regionPackSelect").value}`);
 });
 document.getElementById("buyShinyPackBtn").addEventListener("click", () => buySpecialPack("shiny"));
+document.getElementById("buyLegendPackBtn").addEventListener("click", () => buySpecialPack("legend"));

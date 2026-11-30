@@ -64,14 +64,185 @@ const TYPES_FR = [
   "Vol", "Psy", "Insecte", "Roche", "Spectre", "Dragon", "Ténèbres", "Acier", "Fée", "Normal"
 ];
 
-const LORE_TEMPLATES = [
-  "Veille silencieusement sur son territoire et réagit au moindre changement d'énergie.",
-  "Sa présence éveille une brise particulière qui annonce un changement de climat.",
-  "Il ajuste sa posture et son souffle pour garder l'équilibre face au danger.",
-  "Ses mouvements précis trahissent une longue habitude des milieux sauvages.",
-  "Une lueur discrète parcourt son corps lorsqu'il concentre sa puissance.",
-  "Il observe les voyageurs de loin avant de décider de s'approcher ou non."
+// ---------- Descriptions des cartes ----------
+// Chaque description est assemblée à partir de trois morceaux (type, rang, région)
+// choisis selon le numéro du Pokémon : deux cartes voisines n'ont presque jamais le même texte.
+const LORE_BY_TYPE = {
+  "Plante": [
+    "Il puise son énergie dans la lumière du matin et s'assoupit dès que le ciel se couvre.",
+    "Là où il se repose, l'herbe repousse plus verte en quelques jours.",
+    "Les feuilles qui l'entourent frémissent à son approche, même sans vent.",
+    "Il dégage un parfum de terre mouillée qui apaise les voyageurs fatigués."
+  ],
+  "Feu": [
+    "La chaleur qu'il dégage suffit à sécher la rosée sur plusieurs mètres.",
+    "Sa flamme change de couleur selon son humeur : bleue quand il est calme, rouge vif au combat.",
+    "On raconte qu'il réchauffe les campements perdus pendant les nuits d'hiver.",
+    "Des étincelles s'échappent de lui à chaque éclat de rire."
+  ],
+  "Eau": [
+    "Il suit les courants pendant des jours sans jamais se fatiguer.",
+    "Son chant se propage sous la surface et guide les bancs égarés.",
+    "Il sent l'arrivée de la pluie bien avant que les nuages n'apparaissent.",
+    "Les reflets sur sa peau imitent le scintillement d'un lac au soleil."
+  ],
+  "Électrik": [
+    "L'air crépite autour de lui les jours d'orage.",
+    "Il recharge son énergie en se blottissant près des lignes électriques.",
+    "Un simple frisson de sa part peut faire clignoter toutes les lumières d'une maison.",
+    "Ses réflexes sont si vifs qu'il esquive les gouttes de pluie."
+  ],
+  "Glace": [
+    "Son souffle dessine des fleurs de givre sur les vitres.",
+    "Il ne se sent vraiment chez lui que lorsque la neige tombe à gros flocons.",
+    "Les flaques gèlent instantanément sous ses pas.",
+    "Il sculpte des abris de glace d'une précision étonnante."
+  ],
+  "Combat": [
+    "Il s'entraîne chaque matin avant le lever du soleil, sans jamais sauter une séance.",
+    "Il respecte profondément les adversaires qui ne baissent jamais les bras.",
+    "Ses poings frappent si vite que l'œil ne voit qu'un souffle d'air.",
+    "Il médite longuement après chaque combat pour en tirer une leçon."
+  ],
+  "Poison": [
+    "Les couleurs vives de son corps avertissent les curieux de garder leurs distances.",
+    "Il se plaît dans les marais où personne n'ose s'aventurer.",
+    "Une seule goutte de ce qu'il sécrète suffit à faire faner une fleur.",
+    "Il est bien plus doux qu'il n'y paraît avec ceux qui gagnent sa confiance."
+  ],
+  "Sol": [
+    "Il creuse des galeries si longues qu'elles relient parfois deux villages.",
+    "Il sent les tremblements de la terre bien avant les humains.",
+    "La poussière qu'il soulève forme des tourbillons visibles de loin.",
+    "Il aime se rouler dans la terre chaude après une averse."
+  ],
+  "Vol": [
+    "Il plane des heures durant en profitant des courants chauds.",
+    "On le voit souvent tracer de grands cercles au-dessus des falaises.",
+    "Il connaît par cœur la direction de tous les vents de sa région.",
+    "Ses plumes changent légèrement de teinte au fil des saisons."
+  ],
+  "Psy": [
+    "Il devine souvent ce que pense son Dresseur avant même qu'il ne parle.",
+    "Les objets se mettent à flotter quand il se concentre trop fort.",
+    "Ses rêves seraient si puissants qu'ils s'invitent dans ceux des autres.",
+    "Il fixe parfois un point vide pendant des minutes, comme s'il voyait l'avenir."
+  ],
+  "Insecte": [
+    "Il travaille sans relâche et ne gaspille jamais rien de ce qu'il trouve.",
+    "Ses antennes captent la moindre vibration dans les herbes hautes.",
+    "Il se cache sous les feuilles pendant la journée et sort au crépuscule.",
+    "Il communique avec ses semblables par de minuscules battements d'ailes."
+  ],
+  "Roche": [
+    "Son corps est si dur que les marteaux rebondissent dessus.",
+    "Il peut rester immobile si longtemps que la mousse finit par le recouvrir.",
+    "Il se nourrit des minéraux qu'il trouve au fond des grottes.",
+    "Chaque éraflure sur sa carapace raconte une ancienne bataille."
+  ],
+  "Spectre": [
+    "Il adore surprendre les promeneurs en apparaissant juste derrière eux.",
+    "La température baisse brusquement dans les pièces qu'il traverse.",
+    "On l'entend rire doucement dans les maisons abandonnées.",
+    "Il se glisse à travers les murs comme s'ils n'existaient pas."
+  ],
+  "Dragon": [
+    "Son rugissement fait trembler les montagnes environnantes.",
+    "Il ne se montre qu'aux Dresseurs dont il juge le cœur sincère.",
+    "Sa force grandit avec les années et semble ne jamais avoir de limite.",
+    "Les anciens racontent qu'il veille sur les vallées cachées depuis des siècles."
+  ],
+  "Ténèbres": [
+    "Il se fond dans l'obscurité et ne laisse briller que ses yeux.",
+    "Il préfère agir la nuit, quand tout le monde dort.",
+    "Rusé et joueur, il adore dérober les objets brillants.",
+    "On le croit souvent méchant, alors qu'il est surtout très méfiant."
+  ],
+  "Acier": [
+    "Son corps métallique résonne comme une cloche lorsqu'on le frappe.",
+    "Il ne rouille jamais, même après des jours sous la pluie.",
+    "Il polit sa carapace avec soin jusqu'à pouvoir s'y refléter.",
+    "Il supporte des températures qui feraient fondre bien des armures."
+  ],
+  "Fée": [
+    "Une poussière scintillante flotte dans l'air derrière lui.",
+    "Il aime les endroits fleuris et les sourires sincères.",
+    "Sa simple présence semble rendre les gens plus joyeux.",
+    "On dit qu'il danse au clair de lune quand personne ne regarde."
+  ],
+  "Normal": [
+    "Curieux de tout, il s'approche volontiers des humains.",
+    "Il s'adapte à presque tous les milieux, des forêts aux grandes villes.",
+    "Il passe ses journées à explorer et ses soirées à dormir profondément.",
+    "Sa bonne humeur est contagieuse pour tous ceux qui l'entourent."
+  ]
+};
+
+const LORE_BY_RANK = {
+  mythical: [
+    "Très peu de personnes peuvent affirmer l'avoir déjà vu de leurs propres yeux.",
+    "Son existence a longtemps été considérée comme une simple légende.",
+    "Les rares témoignages à son sujet ne se ressemblent jamais."
+  ],
+  legendary: [
+    "Les récits anciens lui attribuent la naissance de paysages entiers.",
+    "Sa puissance est telle que les plus grands Dresseurs le respectent.",
+    "Il n'apparaît que lorsque l'équilibre du monde est menacé."
+  ],
+  pseudo: [
+    "Il atteint ce stade après une très longue évolution, ce qui le rend redoutable.",
+    "Les Dresseurs qui le possèdent l'ont élevé avec une patience infinie."
+  ],
+  fossil: [
+    "Il a été ramené à la vie à partir d'un fossile vieux de plusieurs millénaires.",
+    "Il vivait déjà à une époque où les continents n'avaient pas leur forme actuelle."
+  ],
+  special: [
+    "Son origine reste un mystère que les chercheurs tentent encore d'éclaircir.",
+    "Il ne ressemble à aucune autre espèce connue."
+  ],
+  B: [
+    "Encore jeune, il découvre le monde avec beaucoup d'enthousiasme.",
+    "Il grandit vite lorsqu'on lui donne beaucoup d'attention.",
+    "Il est souvent le tout premier compagnon des jeunes Dresseurs."
+  ],
+  M: [
+    "Il a déjà beaucoup appris, mais son évolution n'est pas terminée.",
+    "Plus fort qu'avant, il reste parfois maladroit avec sa nouvelle taille."
+  ],
+  F: [
+    "Arrivé au sommet de son évolution, il impose le respect par son calme.",
+    "Son expérience fait de lui un allié précieux en combat.",
+    "Il protège volontiers les plus jeunes de son espèce."
+  ],
+  S: [
+    "Il n'évolue pas, mais compense largement par son caractère unique.",
+    "Il a sa propre façon de faire, que personne ne peut copier."
+  ]
+};
+
+const LORE_REGIONS = ["Kanto", "Johto", "Hoenn", "Sinnoh", "Unys", "Kalos", "Alola", "Galar", "Paldea"];
+const LORE_REGION_LINES = [
+  "On le croise surtout dans la région de {r}.",
+  "Les habitants de {r} le connaissent bien.",
+  "Il a été observé pour la première fois à {r}.",
+  "Il fait partie des espèces emblématiques de {r}."
 ];
+
+function buildLore(id, type1, type2, category, stage, gen) {
+  // Petit mélange du numéro pour que les morceaux ne tournent pas tous en même temps
+  const h = (id * 2654435761) >>> 0;
+  const typeKey = type2 && (h % 3 === 0) ? type2 : type1;
+  const typeLines = LORE_BY_TYPE[typeKey] || LORE_BY_TYPE.Normal;
+  const rankLines = LORE_BY_RANK[category] || LORE_BY_RANK[stage] || LORE_BY_RANK.S;
+  const parts = [typeLines[h % typeLines.length], rankLines[(h >>> 4) % rankLines.length]];
+  // Une carte sur deux ajoute sa région d'origine
+  if ((h >>> 8) % 2 === 0) {
+    const region = LORE_REGIONS[gen - 1] || "Kanto";
+    parts.push(LORE_REGION_LINES[(h >>> 10) % LORE_REGION_LINES.length].replace("{r}", region));
+  }
+  return parts.join(" ");
+}
 
 const GEN_RANGES = [
   { gen: 1, start: 1, end: 151, label: "Gen I" },
@@ -120,7 +291,8 @@ for (let id = 1; id <= TOTAL_DEX; id++) {
     else normalRarity = "Peu commune"; // M (intermédiaire) ou S (sans évolution)
   }
 
-  const lore = LORE_TEMPLATES[id % LORE_TEMPLATES.length];
+  const lore = buildLore(id, primaryType, secondaryType && secondaryType !== primaryType ? secondaryType : null,
+    category, EVO_STAGES.charAt(id - 1), genObj.gen);
   const frName = FR_POKEMON_NAMES[id - 1] || ("Pokémon #" + String(id).padStart(3, "0"));
 
   DEX.push({
