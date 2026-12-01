@@ -5557,10 +5557,8 @@ textarea.input-control {
   border-radius: 999px;
   font-size: 13px;
   font-weight: 900;
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(20, 22, 40, 0.85);
   border: 1px solid rgba(255, 255, 255, 0.16);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
 }
 
 .reveal-counter:empty {
@@ -5568,18 +5566,18 @@ textarea.input-control {
 }
 
 /* ---------- Scène ---------- */
+/* La scène est toujours un conteneur à défilement (bloqué hors de la grille) :
+   passer à la grille ne force pas le téléphone à tout recalculer */
 .reveal-stage-center {
   position: absolute;
   inset: 0;
   z-index: 5;
   padding-top: calc(64px + var(--safe-t, 0px));
-}
-
-.reveal-overlay[data-mode="grid"] .reveal-stage-center {
+  padding-bottom: calc(190px + var(--safe-b, 0px));
+  overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
-  padding-bottom: calc(190px + var(--safe-b, 0px));
 }
 
 .reveal-stage-center.shake {
@@ -5714,19 +5712,41 @@ textarea.input-control {
 .rv-pack.has-art .rv-pack-top {
   background-size: 100% 769.2%;
   background-position: top;
-  filter: drop-shadow(0 -4px 18px var(--aura));
 }
 
 .rv-pack.has-art .rv-pack-body {
   background-size: 100% 114.94%;
   background-position: bottom;
-  overflow: visible;
-  filter: drop-shadow(0 0 22px var(--aura)) drop-shadow(0 24px 26px rgba(0, 0, 0, 0.6));
 }
 
 .rv-pack.has-art .rv-pack-ghost {
   background-size: 100% 100%;
-  filter: brightness(0.55);
+  opacity: 0.5;
+}
+
+/* Lueur + ombre du booster : un simple dégradé derrière lui (bien plus léger qu'un filtre) */
+.rv-pack::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset: -22% -30%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--aura), transparent 75%);
+  opacity: 0.75;
+  pointer-events: none;
+}
+
+.rv-pack::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  left: 8%;
+  right: 8%;
+  bottom: -9%;
+  height: 10%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.65), transparent);
+  pointer-events: none;
 }
 
 .rv-pack-fallback {
@@ -5758,11 +5778,27 @@ textarea.input-control {
 .rv-pack-shine {
   position: absolute;
   inset: 0;
+  overflow: hidden;
   pointer-events: none;
-  background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.5) 47%, rgba(255, 255, 255, 0.08) 53%, transparent 62%) no-repeat;
-  background-size: 300% 100%;
   mix-blend-mode: overlay;
-  animation: rvPackShine 3.6s ease-in-out infinite;
+}
+
+.rv-pack-shine::before,
+.rv-back-sheen::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -100%;
+  width: 100%;
+  background: linear-gradient(115deg, transparent 20%, rgba(255, 255, 255, 0.5) 45%, rgba(255, 255, 255, 0.08) 55%, transparent 80%);
+  animation: rvSweep 3.6s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes rvSweep {
+  0%, 35% { transform: translateX(0); }
+  100% { transform: translateX(200%); }
 }
 
 .rv-pack.has-art .rv-pack-shine {
@@ -5770,10 +5806,6 @@ textarea.input-control {
   mask: var(--pack-img) bottom / 100% 114.94% no-repeat;
 }
 
-@keyframes rvPackShine {
-  0%, 35% { background-position: 120% 0; }
-  100% { background-position: -40% 0; }
-}
 
 /* Plusieurs boosters : une pile derrière + le nombre */
 .rv-pack-ghost {
@@ -6106,10 +6138,29 @@ textarea.input-control {
 .rv-back-sheen {
   position: absolute;
   inset: 0;
+  overflow: hidden;
   pointer-events: none;
-  background: linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, 0.22) 48%, transparent 58%) no-repeat;
-  background-size: 300% 100%;
-  animation: rvPackShine 4s ease-in-out infinite;
+}
+
+.rv-back-sheen::before {
+  opacity: 0.45;
+  animation-duration: 4s;
+}
+
+/* Reflet animé seulement sur la carte qu'on regarde (pas sur les 60 cartes de la grille) */
+.rv-cell .rv-back-sheen::before,
+.rv-card:not(.is-top) .rv-back-sheen::before {
+  animation: none;
+  display: none;
+}
+
+.rv-back::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: #000;
+  opacity: 0;
 }
 
 /* Reflet de lumière sur la carte retournée (arc-en-ciel pour les Shinys et Légendaires) */
@@ -6141,6 +6192,13 @@ textarea.input-control {
 
 .flipped .rv-glare {
   opacity: 1;
+}
+
+/* Dans la grille : rien qui bouge en continu sur chaque carte (c'était la cause principale du lag) */
+.rv-cell .rv-glare.holo,
+.rv-cell .tcg-card,
+.rv-cell .tcg-card * {
+  animation: none !important;
 }
 
 /* ---------- Le paquet (1 booster) ---------- */
@@ -6192,9 +6250,8 @@ textarea.input-control {
   opacity: 0;
 }
 
-.rv-card:not(.is-top) .rv-back-sheen {
-  animation: none;
-  background: rgba(0, 0, 0, calc(var(--d) * 0.18));
+.rv-card:not(.is-top) .rv-back::after {
+  opacity: calc(var(--d) * 0.18);
 }
 
 /* La carte du dessus respire doucement */
@@ -6252,13 +6309,14 @@ textarea.input-control {
   animation: rvCharge 1s ease-in both;
 }
 
-.rv-card.charging .rv-back-sheen {
+.rv-card.charging .rv-back::after {
+  background: color-mix(in srgb, var(--rc) 60%, #fff);
   animation: rvChargeSheen 1s ease-in both;
 }
 
 @keyframes rvChargeSheen {
-  from { background: color-mix(in srgb, var(--rc) 0%, transparent); }
-  to { background: color-mix(in srgb, var(--rc) 55%, rgba(255, 255, 255, 0.5)); }
+  from { opacity: 0; }
+  to { opacity: 0.6; }
 }
 
 .rv-card.charging .rv-move::before {
@@ -6341,6 +6399,7 @@ textarea.input-control {
   -webkit-mask-image: radial-gradient(circle, #000 0%, rgba(0, 0, 0, 0.5) 18%, transparent 45%);
   mask-image: radial-gradient(circle, #000 0%, rgba(0, 0, 0, 0.5) 18%, transparent 45%);
   animation: rvSpin 22s linear infinite;
+  will-change: rotate;
 }
 
 .rv-halo {
@@ -6522,6 +6581,29 @@ textarea.input-control {
   margin: 0 auto;
 }
 
+.rv-grid-scene.is-prebuilt {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Grille serrée (×5 / ×10) : « Nouveau » devient une petite étoile dorée */
+.rv-grid-scene.dense .rv-new-tag {
+  top: -4px;
+  right: -4px;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  font-size: 0;
+  display: grid;
+  place-items: center;
+}
+
+.rv-grid-scene.dense .rv-new-tag::before {
+  content: "✦";
+  font-size: 10px;
+  line-height: 1;
+}
+
 .rv-grid-scene.few {
   max-width: 560px;
 }
@@ -6573,8 +6655,65 @@ textarea.input-control {
   to { opacity: 1; transform: none; }
 }
 
+/* Dans la grille, retournement « à plat » (la carte se rétrécit puis se rouvre de l'autre côté) :
+   pas de 3D, donc pas 120 calques à dessiner d'un coup sur le téléphone */
+.rv-cell {
+  perspective: none;
+}
+
+.rv-cell .rv-move,
+.rv-cell .rv-tilt,
 .rv-cell .rv-flip {
-  transition-duration: 0.6s;
+  transform-style: flat;
+  -webkit-transform-style: flat;
+}
+
+.rv-cell .rv-face {
+  backface-visibility: visible;
+  -webkit-backface-visibility: visible;
+}
+
+.rv-cell .rv-front {
+  transform: none;
+  visibility: hidden;
+  transition: visibility 0s linear 0.26s;
+}
+
+.rv-cell .rv-back {
+  transition: visibility 0s linear 0.26s;
+}
+
+.rv-cell.flipped .rv-front {
+  visibility: visible;
+}
+
+.rv-cell.flipped .rv-back {
+  visibility: hidden;
+}
+
+.rv-cell .rv-flip,
+.rv-cell.flipped .rv-flip {
+  transform: none;
+  transition: none;
+}
+
+.rv-cell.flipped .rv-flip {
+  animation: rvFlat 0.52s ease-in-out;
+}
+
+.rv-cell.no-anim .rv-front,
+.rv-cell.no-anim .rv-back {
+  transition: none;
+}
+
+.rv-cell.no-anim .rv-flip {
+  animation: none;
+}
+
+@keyframes rvFlat {
+  0% { transform: scaleX(1); }
+  50% { transform: scaleX(0) scaleY(1.04); }
+  100% { transform: scaleX(1); }
 }
 
 /* Les cartes spéciales encore cachées brillent et battent comme un cœur */
@@ -6693,7 +6832,7 @@ textarea.input-control {
   align-items: center;
   gap: 10px;
   text-align: center;
-  background: linear-gradient(to top, rgba(4, 5, 15, 0.98) 55%, rgba(4, 5, 15, 0));
+  background: linear-gradient(to top, #04050f 78%, rgba(4, 5, 15, 0));
   transform: translateY(110%);
   transition: transform 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.05);
   pointer-events: none;
@@ -6702,6 +6841,11 @@ textarea.input-control {
 .rv-dock.show {
   transform: none;
   pointer-events: auto;
+}
+
+.reveal-overlay.spotting .rv-dock {
+  opacity: 0;
+  pointer-events: none;
 }
 
 .rv-dock-line {

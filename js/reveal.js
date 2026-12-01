@@ -57,6 +57,10 @@ function rvIsHit(item) {
   return item.shiny || SUMMARY_ORDER.indexOf(item.rarity) >= SUMMARY_ORDER.indexOf("Ultra Rare");
 }
 
+// Téléphones et petites machines : moins de particules, toile moins définie
+const RV_LOW = (navigator.hardwareConcurrency || 4) <= 4
+  || !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+
 function prefersReducedMotion() {
   return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 }
@@ -339,6 +343,14 @@ function rvShowPack() {
     pack.classList.add("has-art");
   };
   art.src = getPackImage(rv.packId);
+
+  // On prépare les cartes pendant que le booster attend : l'ouverture ne fige plus l'écran
+  const token = rv.token;
+  setTimeout(() => {
+    if (!rv || rv.token !== token || rv.phase !== "pack") return;
+    if (rv.multi) rvBuildGridScene(true);
+    else rvBuildDeck(scene);
+  }, 450);
 }
 
 function rvPackEl() {
@@ -349,14 +361,15 @@ function rvPackEl() {
 function rvTearProgress(dx) {
   const pack = rvPackEl();
   if (!pack || rv.phase !== "pack") return;
-  const w = pack.getBoundingClientRect().width || 200;
+  const rect = (rvPointer && rvPointer.packRect) || pack.getBoundingClientRect();
+  const w = rect.width || 200;
   rv.tear = Math.max(0, Math.min(1, Math.abs(dx) / (w * 0.85)));
   pack.classList.add("tearing");
   pack.style.setProperty("--tear", rv.tear.toFixed(3));
   pack.style.setProperty("--tear-origin", dx >= 0 ? "left" : "right");
   pack.style.setProperty("--tear-dir", dx >= 0 ? "1" : "-1");
   if (rv.tear > 0.08 && Math.random() < 0.35) {
-    const r = pack.getBoundingClientRect();
+    const r = rect;
     const x = dx >= 0 ? r.left + r.width * rv.tear : r.right - r.width * rv.tear;
     rvFxBurst(x, r.top + r.height * 0.13, { count: 3, colors: ["#fff", "#ffe9a8"], speed: [1, 3], size: [1, 2.5], life: [18, 30], gravity: 0.08 });
   }
@@ -399,7 +412,7 @@ function rvTearPack() {
   }[aura];
 
   // Le paquet de cartes est déjà là, caché dans le booster
-  if (!rv.multi) rvBuildDeck(scene);
+  if (!rv.multi && !scene.querySelector(".rv-deck")) rvBuildDeck(scene);
 
   const tearAt = fast ? 0 : fromSwipe ? 120 : 520;
   rvLater(() => {
@@ -608,6 +621,55 @@ function rvGridCols(n) {
   return wide ? 8 : 6;
 }
 
+// Construit la grille (sans l'afficher) : fait pendant que le booster attend, pour ne pas figer l'écran
+function rvBuildGridScene(chunked) {
+  const list = rv.gridOrder;
+  const dense = rvGridCols(list.length) >= 5;
+  const scene = rvEl("div", "rv-scene rv-grid-scene is-prebuilt" + (list.length <= 12 ? " few" : "") + (dense ? " dense" : ""));
+  scene.innerHTML = `<h2 class="rv-grid-title">Tes cartes</h2>`;
+  const grid = rvEl("div", "rv-grid");
+  grid.style.setProperty("--cols", rvGridCols(list.length));
+  // Un seul écouteur pour toute la grille
+  grid.addEventListener("click", e => {
+    const cell = e.target.closest(".rv-cell");
+    if (!cell || !rv) return;
+    e.stopPropagation();
+    rvCellTap(cell, rv.gridOrder[Number(cell.dataset.i)]);
+  });
+  scene.appendChild(grid);
+  rvStage().appendChild(scene);
+  rv.gridScene = scene;
+
+  let next = 0;
+  const addCells = max => {
+    const frag = document.createDocumentFragment();
+    const end = Math.min(list.length, next + max);
+    for (; next < end; next++) {
+      const item = list[next];
+      const cell = rvBuildCard(item, "rv-cell");
+      cell.dataset.i = next;
+      if (item.isNew) cell.appendChild(rvEl("span", "rv-new-tag", "Nouveau"));
+      frag.appendChild(cell);
+    }
+    grid.appendChild(frag);
+  };
+  // Construite par petits morceaux (6 cartes par image) pour que le booster reste fluide
+  rv.gridFinish = () => { addCells(list.length); rv.gridFinish = null; };
+  if (chunked) {
+    const token = rv.token;
+    const pump = () => {
+      if (!rv || rv.token !== token || !rv.gridFinish) return;
+      addCells(6);
+      if (next < list.length) requestAnimationFrame(pump);
+      else rv.gridFinish = null;
+    };
+    requestAnimationFrame(pump);
+  } else {
+    rv.gridFinish();
+  }
+  return scene;
+}
+
 function rvShowGrid({ deal, summary }) {
   if (!rv) return;
   const stage = rvStage();
@@ -616,78 +678,80 @@ function rvShowGrid({ deal, summary }) {
   rvSetMode("grid");
   rvTint("");
 
-  const packScene = stage.querySelector(".rv-pack-scene");
-  const packRect = packScene && packScene.querySelector(".rv-pack") ? packScene.querySelector(".rv-pack").getBoundingClientRect() : null;
-  stage.querySelectorAll(".rv-scene").forEach(s => {
+  const packEl = stage.querySelector(".rv-pack-scene .rv-pack");
+  const packRect = packEl ? packEl.getBoundingClientRect() : null;
+  stage.querySelectorAll(".rv-scene:not(.rv-grid-scene)").forEach(s => {
     s.classList.add("leaving");
     setTimeout(() => s.remove(), 450);
   });
 
-  const scene = rvEl("div", "rv-scene rv-grid-scene" + (list.length <= 12 ? " few" : ""));
-  const title = summary ? "Ton tirage" : "Tes cartes";
-  scene.innerHTML = `<h2 class="rv-grid-title">${title}</h2>`;
-  const grid = rvEl("div", "rv-grid");
-  grid.style.setProperty("--cols", rvGridCols(list.length));
+  const scene = rv.gridScene && rv.gridScene.isConnected ? rv.gridScene : rvBuildGridScene(false);
+  if (rv.gridFinish) rv.gridFinish();
+  const grid = scene.querySelector(".rv-grid");
+  const cells = Array.from(grid.children);
+  scene.querySelector(".rv-grid-title").textContent = summary ? "Ton tirage" : "Tes cartes";
   rv.hitsLeft = 0;
-
-  list.forEach((item, i) => {
-    const cell = rvBuildCard(item, "rv-cell");
-    cell.dataset.i = i;
-    if (item.isNew) cell.appendChild(rvEl("span", "rv-new-tag", "Nouveau"));
-    if (summary) cell.classList.add("flipped", "revealed");
-    else if (rvIsHit(item)) { cell.classList.add("is-hit"); rv.hitsLeft += 1; }
-    cell.addEventListener("click", e => { e.stopPropagation(); rvCellTap(cell, item); });
-    grid.appendChild(cell);
+  cells.forEach(cell => {
+    cell.classList.remove("deal-in", "pop-in", "glowing");
+    cell.style.animationDelay = "";
+    if (summary) {
+      cell.classList.remove("is-hit");
+      if (!cell.classList.contains("revealed")) cell.classList.add("flipped", "revealed", "no-anim");
+    }
+    else if (rvIsHit(list[Number(cell.dataset.i)]) && !cell.classList.contains("revealed")) { cell.classList.add("is-hit"); rv.hitsLeft += 1; }
   });
-  scene.appendChild(grid);
-  stage.appendChild(scene);
+  scene.classList.remove("is-prebuilt");
   stage.scrollTop = 0;
 
   const fast = prefersReducedMotion();
-  const cells = Array.from(grid.children);
 
   if (summary) {
     rvSetCounter("Récapitulatif");
     rvSetSkip(false);
-    if (!fast) cells.forEach((c, i) => { c.classList.add("pop-in"); c.style.animationDelay = `${Math.min(i * 45, 900)}ms`; });
+    if (!fast) cells.forEach((c, i) => { c.classList.add("pop-in"); c.style.animationDelay = `${Math.min(i * 30, 700)}ms`; });
     rvShowSummaryDock();
     rvLater(() => rvSummaryFx(grid), fast ? 0 : 350);
     return;
   }
 
-  // Les cartes sont distribuées depuis le booster
+  // Les cartes sont distribuées depuis le booster (on lit toutes les positions d'abord, puis on écrit)
   rvSetCounter(`${list.length} cartes`);
   const step = Math.min(28, 900 / list.length);
   if (deal && packRect) {
     const cx = packRect.left + packRect.width / 2;
     const cy = packRect.top + packRect.height / 2;
+    const rects = cells.map(c => c.getBoundingClientRect());
     cells.forEach((c, i) => {
-      const r = c.getBoundingClientRect();
-      c.style.setProperty("--fx", `${cx - (r.left + r.width / 2)}px`);
-      c.style.setProperty("--fy", `${cy - (r.top + r.height / 2)}px`);
-      c.style.setProperty("--fr", `${rand(-30, 30)}deg`);
-      c.style.animationDelay = `${i * step}ms`;
+      const r = rects[i];
+      c.style.setProperty("--fx", `${Math.round(cx - (r.left + r.width / 2))}px`);
+      c.style.setProperty("--fy", `${Math.round(cy - (r.top + r.height / 2))}px`);
+      c.style.setProperty("--fr", `${Math.round(rand(-30, 30))}deg`);
+      c.style.animationDelay = `${Math.round(i * step)}ms`;
       c.classList.add("deal-in");
     });
   }
   const dealTime = deal ? list.length * step + 500 : 100;
   rvSetDock(`<div class="rv-dock-line">Les cartes se retournent…</div>`);
 
-  // Retournement en cascade des cartes « normales »
-  const normal = cells.filter(c => !c.classList.contains("is-hit"));
-  const flipStep = fast ? 0 : Math.min(45, 1100 / Math.max(1, normal.length));
-  normal.forEach((c, k) => {
+  // Retournement en cascade des cartes « normales », par petits groupes (moins de travail par image)
+  const normal = cells.filter(c => !c.classList.contains("is-hit") && !c.classList.contains("revealed"));
+  const group = list.length > 12 ? 3 : 1;
+  const flipStep = fast ? 0 : Math.min(60, 1100 / Math.max(1, Math.ceil(normal.length / group)));
+  for (let k = 0; k < normal.length; k += group) {
+    const batch = normal.slice(k, k + group);
     rvLater(() => {
-      if (c.classList.contains("revealed")) return;
-      c.classList.add("flipped", "revealed");
-      const item = list[Number(c.dataset.i)];
-      if (!fast && rvTier(item)) rvRevealFxSmall(c, item);
-    }, dealTime + k * flipStep);
-  });
+      for (const c of batch) {
+        if (c.classList.contains("revealed")) continue;
+        c.classList.add("flipped", "revealed");
+        const item = list[Number(c.dataset.i)];
+        if (!fast && !RV_LOW && (rvTier(item) === "rare" || rvTier(item) === "epic")) rvRevealFxSmall(c, item);
+      }
+    }, dealTime + (k / group) * flipStep);
+  }
   rvLater(() => {
     cells.filter(c => c.classList.contains("is-hit")).forEach(c => c.classList.add("glowing"));
     rvAfterCascade();
-  }, dealTime + normal.length * flipStep + 250);
+  }, dealTime + Math.ceil(normal.length / group) * flipStep + 250);
 }
 
 function rvAfterCascade() {
@@ -755,6 +819,7 @@ function rvOpenSpot(cell, item, toReveal) {
     move.style.transform = "";
   }
   cell.classList.add("in-spot");
+  overlay.classList.add("spotting");
   requestAnimationFrame(() => spot.classList.add("open"));
 
   if (toReveal) {
@@ -827,6 +892,7 @@ function rvCloseSpot() {
   }
   el.classList.remove("open");
   el.classList.add("closing");
+  document.getElementById("revealOverlay").classList.remove("spotting");
   setTimeout(() => {
     el.remove();
     cell.classList.remove("in-spot");
@@ -973,14 +1039,14 @@ function rvFxResize() {
   if (!canvas) return;
   rvFx.canvas = canvas;
   rvFx.ctx = canvas.getContext("2d");
-  rvFx.dpr = Math.min(2, window.devicePixelRatio || 1);
+  rvFx.dpr = Math.min(RV_LOW ? 1.25 : 2, window.devicePixelRatio || 1);
   canvas.width = Math.round(window.innerWidth * rvFx.dpr);
   canvas.height = Math.round(window.innerHeight * rvFx.dpr);
 }
 
 function rvFxBurst(x, y, o) {
   if (!rvFx.ctx || prefersReducedMotion()) return;
-  const count = Math.min(o.count || 20, 220);
+  const count = Math.max(1, Math.round(Math.min(o.count || 20, 220) * (RV_LOW ? 0.5 : 1)));
   const spread = o.spread != null ? o.spread : Math.PI * 2;
   const base = o.angle != null ? o.angle : 0;
   for (let i = 0; i < count; i++) {
@@ -1003,7 +1069,8 @@ function rvFxBurst(x, y, o) {
       vr: rand(-0.15, 0.15)
     });
   }
-  if (rvFx.parts.length > 900) rvFx.parts.splice(0, rvFx.parts.length - 900);
+  const maxParts = RV_LOW ? 260 : 700;
+  if (rvFx.parts.length > maxParts) rvFx.parts.splice(0, rvFx.parts.length - maxParts);
   if (!rvFx.running) {
     rvFx.running = true;
     rvFx.last = performance.now();
@@ -1097,6 +1164,10 @@ function rvOnDown(e) {
     if (!rv.spot) return; // la grille gère ses appuis elle-même (et peut défiler)
   }
   rvPointer = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, type: e.pointerType };
+  if (rv.phase === "pack") {
+    const pack = rvPackEl();
+    if (pack) rvPointer.packRect = pack.getBoundingClientRect();
+  }
 }
 
 function rvOnMove(e) {
@@ -1166,6 +1237,7 @@ function rvTilt(e) {
 // ============================================================
 function skipRevealToSummary() {
   if (!rv) return;
+  if (rv.phase === "summary") return;
   if (rv.spot) rvCloseSpot();
   rvClearTimers();
   rv.timers = [];
@@ -1182,6 +1254,7 @@ function closeReveal(options = {}) {
   summaryAnimate = true;
   const overlay = document.getElementById("revealOverlay");
   overlay.querySelectorAll(".rv-spot, .rv-ring, .rv-flash").forEach(n => n.remove());
+  overlay.classList.remove("spotting");
   rvStage().innerHTML = "";
   rvSetDock("");
   rvTint("");
@@ -1300,4 +1373,8 @@ function renderLastPackSummary() {
   if (more) more.addEventListener("click", () => { lastPackShowAll = !lastPackShowAll; renderLastPackSummary(); });
 
   window.addEventListener("resize", () => { if (revealActive) rvFxResize(); });
+  // Hors de la grille, la molette ne doit pas faire défiler la scène
+  rvStage().addEventListener("wheel", e => {
+    if (rv && rv.phase !== "grid" && rv.phase !== "summary") e.preventDefault();
+  }, { passive: false });
 })();
