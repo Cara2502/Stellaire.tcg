@@ -19,6 +19,7 @@ const NETWORK_TIMEOUT_MS = 4000;
 const SITE_FILES = [
   "/",
   "/css/style.css",
+  "/js/collection.js",
   "/manifest.webmanifest",
   "/favicon.svg",
   "/icons/icon-192.png",

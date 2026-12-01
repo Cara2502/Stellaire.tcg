@@ -287,13 +287,16 @@
       <article class="shop-workshop">
         <div class="workshop-icon" aria-hidden="true"><img src="img/icones/atelier.png" alt="" onerror="this.replaceWith('⚒️')" /></div>
         <div class="workshop-body">
-          <h3 class="shop-item-name">Améliorer tes cartes</h3>
-          <p class="shop-item-desc">Tes doublons ne se revendent plus : ils font monter tes cartes de niveau (jusqu'au niveau 10) et les rendent plus fortes dans l'Arène.</p>
+          <h3 class="shop-item-name">Améliorer et revendre</h3>
+          <p class="shop-item-desc">Tes doublons font monter tes cartes de niveau (jusqu'au niveau 10) pour l'Arène. Ceux qui ne te servent pas se revendent contre des pièces.</p>
           <div class="workshop-stats">
             <span><strong id="shopSpareCount">0</strong> doublons</span>
             <span><strong id="shopUpgradeCount">0</strong> cartes améliorables</span>
           </div>
-          <button class="shop-buy shop-buy-green" id="goUpgradeBtn" type="button">Voir les cartes améliorables ▲</button>
+          <div class="workshop-actions">
+            <button class="shop-buy shop-buy-green" id="goUpgradeBtn" type="button">Améliorer ▲</button>
+            <button class="shop-buy" id="goSellBtn" type="button">Revendre 🪙</button>
+          </div>
         </div>
       </article>
     </section>
@@ -308,8 +311,27 @@
 
       <label class="search-field">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <input type="search" id="searchInput" placeholder="Nom ou numéro du Pokémon" autocomplete="off" />
+        <input type="search" id="searchInput" placeholder="Nom, n°, type, rareté, atq>100…" autocomplete="off" enterkeyhint="search" />
+        <button class="search-help-btn" id="searchHelpBtn" type="button" aria-label="Aide de la recherche" aria-expanded="false">?</button>
       </label>
+      <div class="search-understood" id="searchUnderstood" hidden></div>
+      <div class="search-help" id="searchHelp" hidden>
+        <p>Tu peux mélanger plusieurs mots, ils s'additionnent. Touche un exemple pour l'essayer :</p>
+        <div class="search-examples">
+          <button type="button" data-q="feu">feu</button>
+          <button type="button" data-q="légendaire">légendaire</button>
+          <button type="button" data-q="shiny">shiny</button>
+          <button type="button" data-q="dragon atq>100">dragon atq&gt;100</button>
+          <button type="button" data-q="pv>=150">pv&gt;=150</button>
+          <button type="button" data-q="puissance>90">puissance&gt;90</button>
+          <button type="button" data-q="niv>=3">niv&gt;=3</button>
+          <button type="button" data-q="doublons commune">doublons commune</button>
+          <button type="button" data-q="améliorable">améliorable</button>
+          <button type="button" data-q="kanto">kanto</button>
+        </div>
+        <p class="search-help-small">Stats : <b>pv</b>, <b>atq</b>, <b>def</b>, <b>vit</b>, <b>puissance</b>, <b>niv</b>, <b>nb</b> (exemplaires), avec &gt; &lt; &gt;= &lt;= ou =.
+          Mots : types, raretés (commune, peu commune, rare, ultra rare, légendaire, mythique, shiny r/sr/ur/stellaire), régions, <b>doublons</b>, <b>manquante</b>, <b>possédée</b>, <b>max</b>.</p>
+      </div>
 
       <div class="filter-chips">
         <select class="select-control" id="genFilter" aria-label="Génération">
@@ -334,7 +356,55 @@
           <option value="owned">Possédées</option>
           <option value="missing">Manquantes</option>
           <option value="upgrade">Améliorables ▲</option>
+          <option value="dupes">Avec doublons</option>
         </select>
+        <select class="select-control" id="rarityFilter" aria-label="Rareté">
+          <option value="all">Toutes les raretés</option>
+          <option>Commune</option>
+          <option>Peu commune</option>
+          <option>Rare</option>
+          <option>Ultra Rare</option>
+          <option>Légendaire</option>
+          <option>Mythique</option>
+          <option>Shiny R</option>
+          <option>Shiny SR</option>
+          <option>Shiny UR</option>
+          <option>Shiny Stellaire</option>
+        </select>
+        <select class="select-control" id="typeFilter" aria-label="Type">
+          <option value="all">Tous les types</option>
+        </select>
+      </div>
+
+      <div class="binder-toolbar">
+        <div class="sort-control">
+          <select class="select-control" id="sortSelect" aria-label="Trier par">
+            <option value="id">Tri : N°</option>
+            <option value="name">Tri : Nom (A → Z)</option>
+            <option value="power">Tri : Puissance</option>
+            <option value="atq">Tri : Attaque</option>
+            <option value="def">Tri : Défense</option>
+            <option value="pv">Tri : PV</option>
+            <option value="vit">Tri : Vitesse</option>
+            <option value="rarity">Tri : Rareté</option>
+            <option value="type">Tri : Type</option>
+            <option value="level">Tri : Niveau</option>
+            <option value="count">Tri : Exemplaires</option>
+          </select>
+          <button class="sort-dir-btn" id="sortDirBtn" type="button" aria-label="Inverser l'ordre">↓</button>
+        </div>
+        <span class="binder-count" id="binderCount"></span>
+      </div>
+
+      <div class="atelier-bar">
+        <button class="atelier-btn atelier-btn-up" id="autoUpgradeBtn" type="button">
+          <span class="atelier-btn-ico" aria-hidden="true">▲</span>
+          <span class="atelier-btn-txt"><strong>Tout améliorer</strong><small id="autoUpgradeHint">—</small></span>
+        </button>
+        <button class="atelier-btn atelier-btn-sell" id="openSellBtn" type="button">
+          <span class="atelier-btn-ico" aria-hidden="true">🪙</span>
+          <span class="atelier-btn-txt"><strong>Revendre</strong><small id="sellHint">—</small></span>
+        </button>
       </div>
 
       <div class="binder-grid" id="binderGrid"></div>
@@ -782,6 +852,7 @@
   <script src="js/minigames.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/ui-kit.js"></script>
+  <script src="js/collection.js"></script>
   <script src="js/admin.js"></script>
   <script src="js/accounts.js"></script>
   <script src="js/cloud.js"></script>

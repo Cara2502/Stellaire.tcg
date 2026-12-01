@@ -24,6 +24,7 @@ Site de cartes Pokémon à collectionner (projet de fan, non officiel).
 | `js/state.js` | Sauvegarde du joueur, **missions du jour** et **quêtes de la semaine** |
 | `js/cards.js` | Boosters, révélation des cartes, classeur, missions |
 | `js/packs.js` | Boosters spéciaux (type, région, Shiny) |
+| `js/collection.js` | Classeur : recherche avancée, tri, **revente des doublons** (prix dans `SELL_VALUE`), amélioration automatique |
 | `js/minigames.js` | Mini-jeux |
 | `js/battles.js` | Équipes et Arène (adversaires, puissance, types) |
 | `js/achievements.js` | Succès et titres |

@@ -169,7 +169,8 @@ function renderCardSheet(cardObj, ownedCount) {
   }
 
   // Tout (niveau, stats, description) est déjà sur la carte : ici, seulement l'amélioration
-  box.innerHTML = upgradeHTML;
+  box.innerHTML = upgradeHTML + (owned ? cardSellHTML(card) : "");
+  if (owned) bindCardSell(card, cardObj);
 
   const btn = document.getElementById("upgradeCardBtn");
   if (btn) {
@@ -236,12 +237,8 @@ document.getElementById("buyBoosterBtn").addEventListener("click", () => {
   showToast("1 Booster ajouté à ton stock !");
 });
 
-// Atelier de la boutique : ouvre le classeur filtré sur les cartes améliorables
-document.getElementById("goUpgradeBtn").addEventListener("click", () => {
-  document.getElementById("ownedFilter").value = "upgrade";
-  state.binderPage = 0;
-  switchTab("binder");
-});
+// Atelier de la boutique : amélioration automatique (voir js/collection.js)
+document.getElementById("goUpgradeBtn").addEventListener("click", () => openAtelier("upgrade"));
 
 document.getElementById("prevPageBtn").addEventListener("click", () => {
   const totalPages = Math.max(1, Math.ceil(getFilteredBinderEntries().length / CARDS_PER_PAGE));

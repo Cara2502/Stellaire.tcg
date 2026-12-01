@@ -663,31 +663,9 @@ function getAllBinderEntries() {
   return entries;
 }
 
+// Filtres, recherche avancée et tri : voir js/collection.js
 function getFilteredBinderEntries() {
-  const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
-  const genVal = document.getElementById("genFilter").value;
-  const varVal = document.getElementById("variantFilter").value;
-  const ownVal = document.getElementById("ownedFilter").value;
-
-  return getAllBinderEntries().filter(entry => {
-    if (genVal !== "all" && String(entry.dex.gen) !== genVal) return false;
-    if (varVal === "normal" && entry.shiny) return false;
-    if (varVal === "shiny" && !entry.shiny) return false;
-
-    const count = state.collection[entry.key] || 0;
-    if (ownVal === "owned" && count <= 0) return false;
-    if (ownVal === "missing" && count > 0) return false;
-    if (ownVal === "upgrade" && !(count > 0 && canUpgradeCard(entry))) return false;
-
-    if (q) {
-      const dexStr = String(entry.dex.id);
-      const padded = String(entry.dex.id).padStart(3, "0");
-      const matchName = entry.dex.name.toLowerCase().includes(q);
-      const matchNum = dexStr.includes(q) || padded.includes(q);
-      if (!matchName && !matchNum) return false;
-    }
-    return true;
-  });
+  return filterAndSortBinder(getAllBinderEntries());
 }
 
 function renderBinder() {
@@ -706,6 +684,7 @@ function renderBinder() {
   }
 
   document.getElementById("pageIndicator").textContent = `Page ${state.binderPage + 1} / ${totalPages}`;
+  renderAtelierBar(filtered.length);
 }
 
 function describeReward(r) {
