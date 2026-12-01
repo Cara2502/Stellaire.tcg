@@ -504,14 +504,14 @@
           <span class="tag tag-gold" id="teamPower">Puissance : 0</span>
         </div>
         <div class="team-slots" id="teamSlots"></div>
-        <p class="hint">Touche une place pour choisir un Pokémon. L'ordre compte : 1er contre 1er, 2e contre 2e…</p>
+        <p class="hint">Touche une place pour choisir un Pokémon. Pendant le combat, tu choisis qui commence et qui entre ensuite.</p>
       </section>
 
       <section class="block">
         <div class="block-head">
           <h3 class="block-title">Adversaires</h3>
         </div>
-        <p class="block-sub">6 duels au tour par tour : le plus rapide frappe en premier, l'Attaque et les types (Eau bat Feu…) font les dégâts, la Défense les réduit. Gagne au moins 4 duels. Améliore tes cartes avec tes doublons pour battre les dresseurs les plus forts !</p>
+        <p class="block-sub">Combat tour par tour : à chaque tour, pose 1 <strong>Astre ✦</strong> sur un de tes Pokémon pour charger ses attaques, utilise tes objets (Potion, Repli…), fais battre en retraite au bon moment et profite des types (Eau bat Feu…). Le premier qui met <strong>3 Pokémon K.O.</strong> gagne. Améliore tes cartes avec tes doublons pour battre les dresseurs les plus forts !</p>
         <div class="arena-list" id="arenaList"></div>
       </section>
     </section>
@@ -760,17 +760,8 @@
     </div>
   </div>
 
-  <div class="modal-backdrop" id="battleModal">
-    <div class="modal-box battle-box">
-      <div class="modal-head">
-        <strong id="battleTitle">Combat</strong>
-        <span class="tag tag-gold">Duels : <strong id="battleScore">0 / 0</strong></span>
-      </div>
-      <div class="duel-list" id="battleDuels"></div>
-      <div class="battle-outcome" id="battleOutcome"></div>
-      <button class="btn-primary btn-block" type="button" id="closeBattleBtn">Continuer</button>
-    </div>
-  </div>
+  <!-- Écran de combat (rempli par js/combat.js) -->
+  <div class="cb-overlay" id="combatOverlay" role="dialog" aria-modal="true" aria-label="Combat"></div>
 
   <!-- Écran de maintenance -->
   <div class="maint-overlay" id="maintOverlay">
@@ -801,6 +792,7 @@
   <script src="js/leaderboard.js"></script>
   <script src="js/packs.js"></script>
   <script src="js/battles.js"></script>
+  <script src="js/combat.js"></script>
   <script src="js/achievements.js"></script>
   <script src="js/profile.js"></script>
   <script src="js/etoile.js"></script>

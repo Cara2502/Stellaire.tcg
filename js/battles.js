@@ -2,6 +2,7 @@
 // Stellaire TCG — Équipes et Arène
 // Le joueur compose jusqu'à 3 équipes de 6 Pokémon (parmi ses cartes)
 // et affronte les dresseurs de l'Arène (1 essai par dresseur et par jour).
+// Le combat lui-même (règles, IA, écran animé) est dans combat.js.
 // ============================================================
 
 // Table des types (attaquant → défenseur) : fort ×1,35 • peu efficace ×0,8 • sans effet ×0,6
@@ -50,25 +51,6 @@ const ARENA_OPPONENTS = [
   }
 ];
 
-function typeMultiplier(attacker, defender) {
-  const atkTypes = [attacker.dex.type1, attacker.dex.type2].filter(Boolean);
-  const defTypes = [defender.dex.type1, defender.dex.type2].filter(Boolean);
-  let best = 0.6;
-  for (const atk of atkTypes) {
-    const chart = TYPE_CHART[atk];
-    let m = 1;
-    if (chart) {
-      for (const def of defTypes) {
-        if (chart.strong.indexOf(def) !== -1) m *= 1.35;
-        else if (chart.weak.indexOf(def) !== -1) m *= 0.8;
-        else if (chart.immune.indexOf(def) !== -1) m *= 0.6;
-      }
-    }
-    best = Math.max(best, m);
-  }
-  return Math.min(1.8, best);
-}
-
 // Générateur aléatoire « fixe » : l'équipe adverse est la même toute la journée
 function seededRandom(seedText) {
   let h = 1779033703 ^ seedText.length;
@@ -109,55 +91,6 @@ function getTeamPower(cards, isPlayer) {
   return cards.reduce((sum, c) => sum + getCardPower(c, isPlayer ? getCardLevel(c.key) : c.level || 1), 0);
 }
 
-// ---- Combat : 6 duels, ton Pokémon n°1 contre le n°1 adverse, etc. ----
-// Chaque duel se joue au tour par tour avec les stats des cartes :
-// le plus rapide frappe en premier, l'Attaque (× avantage de type) est
-// réduite par la Défense adverse, le premier à 0 PV perd.
-function fightDuel(mine, theirs) {
-  const a = getCardStats(mine, getCardLevel(mine.key));
-  const b = getCardStats(theirs, theirs.level || 1);
-  const multA = typeMultiplier(mine, theirs);
-  const multB = typeMultiplier(theirs, mine);
-  const hpMaxA = a.pv * 2;
-  const hpMaxB = b.pv * 2;
-  let hpA = hpMaxA;
-  let hpB = hpMaxB;
-  const hit = (atk, mult, def) => Math.max(1, atk * mult * (60 / (60 + def))) * (0.85 + Math.random() * 0.3);
-  const firstA = a.vit > b.vit || (a.vit === b.vit && Math.random() < 0.5);
-  let aTurn = firstA;
-  for (let t = 0; t < 40 && hpA > 0 && hpB > 0; t++) {
-    if (aTurn) hpB -= hit(a.atq, multA, b.def);
-    else hpA -= hit(b.atq, multB, a.def);
-    aTurn = !aTurn;
-  }
-  const leftA = Math.max(0, hpA) / hpMaxA;
-  const leftB = Math.max(0, hpB) / hpMaxB;
-  const win = hpB <= 0 ? true : hpA <= 0 ? false : leftA >= leftB;
-  return { win, leftA, leftB, firstA, advantage: multA };
-}
-
-function simulateBattle(myCards, oppCards) {
-  const duels = [];
-  let myWins = 0;
-  let mySum = 0;
-  let oppSum = 0;
-  for (let i = 0; i < TEAM_SIZE; i++) {
-    const mine = myCards[i] || null;
-    const theirs = oppCards[i];
-    if (!mine) {
-      duels.push({ mine: null, theirs, win: false });
-      continue;
-    }
-    const d = fightDuel(mine, theirs);
-    if (d.win) myWins += 1;
-    mySum += d.leftA;
-    oppSum += d.leftB;
-    duels.push({ mine, theirs, win: d.win, advantage: d.advantage, hpLeft: Math.round((d.win ? d.leftA : d.leftB) * 100), firstA: d.firstA });
-  }
-  const victory = myWins > 3 || (myWins === 3 && mySum >= oppSum);
-  return { duels, myWins, victory };
-}
-
 function giveBattleReward(opp) {
   const r = opp.reward;
   giveReward(r);
@@ -169,12 +102,17 @@ function giveBattleReward(opp) {
   return bonusCard;
 }
 
-let battleRunning = false;
-
+// ---- Lancer un combat (le moteur et l'écran sont dans combat.js) ----
 function startBattle(oppIndex) {
-  if (battleRunning) return;
+  if (cb) return;
   ensureDailyBattleReset(state);
   const opp = ARENA_OPPONENTS[oppIndex];
+  const saved = loadBattleProgress();
+  if (saved) {
+    // Un combat est déjà en cours : on le reprend
+    openCombatScreen(saved, finishBattle);
+    return;
+  }
   const team = state.teams[state.activeTeam];
   const myCards = getTeamCards(team);
   if (!myCards.length) {
@@ -185,15 +123,22 @@ function startBattle(oppIndex) {
     showToast(`Tu as déjà affronté ${opp.name} aujourd'hui : reviens demain !`);
     return;
   }
+  // L'essai du jour est compté dès le début (pas de « recommencer » en rechargeant)
   state.battlesDone.push(opp.id);
   state.battlesUsed = state.battlesDone.length;
   updateMissionProgress("m-9", 1);
-  battleRunning = true;
-  const oppCards = getOpponentTeam(opp);
-  const result = simulateBattle(myCards, oppCards);
+  saveState();
+  const battle = createBattle(oppIndex, myCards, getOpponentTeam(opp));
+  saveBattleProgress(battle);
+  openCombatScreen(battle, finishBattle);
+  renderArena();
+}
 
+// Fin du combat : récompenses (appelé une seule fois par combat)
+function finishBattle(b) {
+  const opp = ARENA_OPPONENTS.find(o => o.id === b.opp);
   let bonusCard = null;
-  if (result.victory) {
+  if (b.winner === "me" && opp) {
     state.stats.battlesWon += 1;
     updateMissionProgress("w-1", 1);
     if (opp.id === "master") {
@@ -203,57 +148,8 @@ function startBattle(oppIndex) {
     bonusCard = giveBattleReward(opp);
   }
   saveState();
-  showBattleAnimation(opp, team, result, bonusCard);
+  return { bonusCard };
 }
-
-function showBattleAnimation(opp, team, result, bonusCard) {
-  const modal = document.getElementById("battleModal");
-  const title = document.getElementById("battleTitle");
-  const list = document.getElementById("battleDuels");
-  const outcome = document.getElementById("battleOutcome");
-  const closeBtn = document.getElementById("closeBattleBtn");
-  title.textContent = `${team.name} contre ${opp.emoji} ${opp.name}`;
-  list.innerHTML = "";
-  outcome.innerHTML = "";
-  outcome.className = "battle-outcome";
-  closeBtn.disabled = true;
-  modal.classList.add("open");
-
-  let score = 0;
-  result.duels.forEach((d, i) => {
-    setTimeout(() => {
-      if (d.win) score += 1;
-      const row = document.createElement("div");
-      row.className = "duel-row " + (d.win ? "duel-win" : "duel-lose");
-      const side = (c, label) => c
-        ? `<div class="duel-side"><img src="${getSpriteUrl(c.dex.id, c.shiny)}" alt="" loading="eager" /><div><strong>${escapeHTML(c.dex.name)}${c.shiny ? " ✨" : ""}</strong><span>Niv. ${c.level || getCardLevel(c.key)} • ⚔ ${getCardPower(c, c.level || getCardLevel(c.key))}</span></div></div>`
-        : `<div class="duel-side duel-empty"><div class="duel-placeholder">?</div><div><strong>${label}</strong><span>Place vide</span></div></div>`;
-      const hint = d.mine
-        ? (d.advantage > 1 ? '<span class="duel-hint">Super efficace !</span>' : `<span class="duel-hint duel-hp">${d.hpLeft}% PV</span>`)
-        : "";
-      row.innerHTML = `${side(d.mine, "Personne")}<div class="duel-vs">${d.win ? "✔" : "✖"}${hint}</div>${side(d.theirs, "")}`;
-      list.appendChild(row);
-      document.getElementById("battleScore").textContent = `${score} / ${i + 1}`;
-    }, 450 + i * 650);
-  });
-
-  setTimeout(() => {
-    battleRunning = false;
-    closeBtn.disabled = false;
-    outcome.classList.add(result.victory ? "is-win" : "is-lose");
-    const extra = bonusCard ? `<div class="panel-desc">Carte gagnée : <strong>${escapeHTML(bonusCard.dex.name)} ✨ (${escapeHTML(bonusCard.rarity)})</strong></div>` : "";
-    outcome.innerHTML = result.victory
-      ? `<strong>Victoire ${result.myWins} – ${TEAM_SIZE - result.myWins} !</strong><div class="panel-desc">Récompense : ${escapeHTML(opp.rewardText)}</div>${extra}`
-      : `<strong>Défaite ${result.myWins} – ${TEAM_SIZE - result.myWins}</strong><div class="panel-desc">Renforce ton équipe ou choisis des types plus efficaces.</div>`;
-    renderAll();
-  }, 450 + result.duels.length * 650 + 200);
-}
-
-document.getElementById("closeBattleBtn").addEventListener("click", () => {
-  if (battleRunning) return;
-  document.getElementById("battleModal").classList.remove("open");
-});
-document.getElementById("battleScore").textContent = "0 / 0";
 
 // ---- Affichage de l'onglet Combats ----
 function renderBattles() {
@@ -338,9 +234,19 @@ function renderArena() {
   status.className = "pill " + (left > 0 ? "pill-gold" : "pill-red");
 
   const teamCards = getTeamCards(state.teams[state.activeTeam]);
+  const ongoing = loadBattleProgress();
   list.innerHTML = "";
+  if (ongoing) {
+    const o = ARENA_OPPONENTS.find(x => x.id === ongoing.opp);
+    const banner = document.createElement("div");
+    banner.className = "arena-resume";
+    banner.innerHTML = `<span>⚔️ Combat en cours contre <strong>${escapeHTML(o.name)}</strong> (${ongoing.me.eclats} ✦ ${ongoing.foe.eclats})</span><button class="btn-primary" type="button">Reprendre</button>`;
+    banner.querySelector("button").addEventListener("click", () => startBattle(ARENA_OPPONENTS.indexOf(o)));
+    list.appendChild(banner);
+  }
   ARENA_OPPONENTS.forEach((opp, idx) => {
     const oppCards = getOpponentTeam(opp);
+    const isOngoing = !!ongoing && ongoing.opp === opp.id;
     const card = document.createElement("div");
     card.className = "arena-card";
     card.innerHTML = `
@@ -352,11 +258,11 @@ function renderArena() {
         </div>
       </div>
       <div class="arena-team">${oppCards.map(c => `<figure><img src="${getSpriteUrl(c.dex.id, c.shiny)}" alt="${escapeHTML(c.dex.name)}" loading="lazy" /><figcaption>${escapeHTML(c.dex.type1)}</figcaption></figure>`).join("")}</div>
-      <p class="panel-desc">Astuce : place tes Pokémon dans l'ordre pour qu'ils aient l'avantage de type sur leur adversaire.</p>
-      <button class="btn-primary" type="button">${state.battlesDone.includes(opp.id) ? "Déjà affronté aujourd'hui" : "Combattre"}</button>
+      <p class="panel-desc">Types de l'équipe : ${[...new Set(oppCards.map(c => c.dex.type1))].map(t => escapeHTML(t)).join(", ")}. Prépare des Pokémon qui ont l'avantage !</p>
+      <button class="btn-primary" type="button">${isOngoing ? "Reprendre le combat" : state.battlesDone.includes(opp.id) ? "Déjà affronté aujourd'hui" : "Combattre"}</button>
     `;
     const btn = card.querySelector("button");
-    btn.disabled = state.battlesDone.includes(opp.id) || !teamCards.length;
+    btn.disabled = !isOngoing && (state.battlesDone.includes(opp.id) || !teamCards.length || !!ongoing);
     btn.addEventListener("click", () => startBattle(idx));
     list.appendChild(card);
   });
