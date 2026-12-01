@@ -92,8 +92,7 @@ function syncActiveAccountSave() {
     vault[key].profile = exportPlayerSnapshot();
     saveAccountsVault(vault);
   }
-  syncScoreToSupabase();
-  cloudPushSave();
+  cloudPushSave(); // le score du classement est envoyé juste après (voir cloud.js)
 }
 
 // Charge la sauvegarde d'un compte, en gardant ce que l'invité avait déjà gagné

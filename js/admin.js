@@ -139,6 +139,7 @@ function renderAdminPlayers() {
       ADMIN_PSEUDOS.indexOf(pseudo.toLowerCase()) !== -1 ? '<span class="player-badge admin">admin</span>' : "",
       p.discord ? '<span class="player-badge">Discord</span>' : "",
       p.bloque ? '<span class="player-badge locked">bloqué 10 min</span>' : "",
+      Number(p.alertes) > 0 ? `<span class="player-badge locked" title="Gros gain de cartes d'un coup dans une sauvegarde (30 derniers jours) : à vérifier">⚠️ ${Number(p.alertes)} alerte${Number(p.alertes) > 1 ? "s" : ""}</span>` : "",
       isTester ? '<span class="player-badge tester">🧪 testeur</span>' : ""
     ].join("");
     const row = document.createElement("div");

@@ -1,7 +1,9 @@
 // ============================================================
 // Stellaire TCG — Classement des collections
-// Table Supabase « classement » (lecture publique). Les scores sont envoyés
-// par la fonction classement_soumettre, qui vérifie le mot de passe du joueur.
+// Table Supabase « classement » (lecture publique). La fonction
+// classement_soumettre vérifie le mot de passe du joueur puis RECOMPTE
+// elle-même ses cartes depuis sa sauvegarde en ligne (mise à jour 2.6) :
+// les chiffres envoyés ici ne servent plus qu'à éviter les envois inutiles.
 // ============================================================
 
 let leaderboardRows = [];

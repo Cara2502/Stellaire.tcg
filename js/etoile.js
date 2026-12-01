@@ -6,7 +6,7 @@
 // ============================================================
 
 const STAR_TABLE = "classement_etoile";
-const STAR_MIN_VALID_MS = 100;          // en dessous : impossible pour un humain, ignoré
+const STAR_MIN_VALID_MS = 200;          // en dessous : impossible pour un humain, ignoré (même limite côté serveur)
 const STAR_WEEKLY_REWARD = { rewardCoins: 300, rewardShinyPack: 1 };
 
 let starBoardRows = [];

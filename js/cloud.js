@@ -80,6 +80,9 @@ async function cloudPushSave() {
       r = await cloudCall("tcg_register", { p_key: cred.key, p_pseudo: state.activeAccount, p_hash: cred.hash, p_data: snap });
     }
     cloudState.lastPush = Date.now();
+    // Le serveur recompte le classement depuis la sauvegarde en ligne :
+    // on envoie donc le score seulement une fois la sauvegarde enregistrée.
+    if (r.ok && r.data === "ok") syncScoreToSupabase();
     if (r.ok && (r.data === "bad_password" || r.data === "exists")) {
       forgetCloudHash(cred.key);
       showToast("Ce pseudo est déjà pris en ligne avec un autre mot de passe : sauvegarde en ligne désactivée.");
