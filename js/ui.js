@@ -29,8 +29,9 @@ function renderStats() {
 }
 
 // ---------- Navigation ----------
-// Barre du bas = 5 sections ; certaines ont des sous-onglets (Ouvrir / Boutique…)
+// Barre du bas = 6 sections ; certaines ont des sous-onglets (Ouvrir / Boutique…)
 const NAV_GROUPS = {
+  home: ["home"],
   boosters: ["boosters", "shop"],
   binder: ["binder"],
   play: ["missions", "minigames", "battles"],
@@ -76,6 +77,7 @@ function isTabActive(name) {
 // On ne reconstruit que ce qui est visible (gros gain de fluidité sur mobile)
 function renderAll() {
   renderStats();
+  if (isTabActive("home") && typeof renderHome === "function") renderHome();
   if (isTabActive("binder")) renderBinder();
   if (isTabActive("missions")) renderMissions();
   if (isTabActive("minigames")) renderMinigames();
@@ -94,7 +96,9 @@ function switchTab(tabName) {
   document.querySelectorAll(".view").forEach(v => {
     v.classList.toggle("active", v.id === `view-${tabName}`);
   });
-  if (tabName === "leaderboard") {
+  if (tabName === "home") {
+    if (typeof renderHome === "function") renderHome();
+  } else if (tabName === "leaderboard") {
     renderLeaderboard();
     fetchAndRenderCloudLeaderboard();
     setLeaderboardMode(leaderboardMode);

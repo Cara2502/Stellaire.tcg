@@ -51,8 +51,8 @@
 
     <!-- Sous-onglets de chaque section (un seul visible à la fois) -->
     <div class="seg-wrap">
-      <div class="seg" data-group="boosters">
-        <button class="seg-btn active" type="button" data-tab="boosters">Ouvrir</button>
+      <div class="seg" data-group="boosters" hidden>
+        <button class="seg-btn" type="button" data-tab="boosters">Ouvrir</button>
         <button class="seg-btn" type="button" data-tab="shop">Boutique</button>
       </div>
       <div class="seg" data-group="play" hidden>
@@ -66,8 +66,99 @@
       </div>
     </div>
 
+    <!-- ===================== ACCUEIL ===================== -->
+    <section class="view active" id="view-home">
+      <!-- Bonjour + profil -->
+      <div class="home-hello">
+        <button class="home-avatar" id="homeAvatarBtn" type="button" aria-label="Mon profil"><span id="homeAvatar"></span></button>
+        <div class="home-hello-text">
+          <span class="home-greet" id="homeGreeting">Bonjour</span>
+          <h1 class="home-name" id="homeName">Dresseur</h1>
+          <span class="home-title" id="homeTitle">Dresseur</span>
+        </div>
+        <button class="btn-ghost home-login" id="homeLoginBtn" type="button">Se connecter</button>
+      </div>
+
+      <!-- Boosters prêts à ouvrir -->
+      <section class="home-hero" id="homeHero">
+        <div class="home-hero-art" aria-hidden="true">
+          <div class="home-hero-rays"></div>
+          <img src="img/boosters/standard.png" alt="" />
+        </div>
+        <div class="home-hero-body">
+          <span class="home-kicker" id="homeHeroKicker">Prêt à ouvrir</span>
+          <h2 class="home-hero-title" id="homeHeroTitle">2 boosters à ouvrir</h2>
+          <div class="home-hero-stats">
+            <span><small>Gratuits</small><strong id="homeFreeCount">2 / 2</strong></span>
+            <span><small>Bonus</small><strong id="homeBonusCount">0</strong></span>
+            <span><small>Recharge</small><strong id="homeTimer">--:--</strong></span>
+          </div>
+          <div class="home-hero-actions">
+            <button class="btn-primary btn-big" id="homeOpenBtn" type="button">Ouvrir un booster</button>
+            <button class="btn-secondary" id="homeShopBtn" type="button">Boutique</button>
+          </div>
+          <button class="home-special" id="homeSpecialBtn" type="button" hidden>✨ <strong>1 booster spécial</strong> en stock</button>
+        </div>
+      </section>
+
+      <div class="home-grid">
+        <!-- Collection -->
+        <section class="home-panel home-collection">
+          <div class="home-panel-head">
+            <h3>Ma collection</h3>
+            <button class="home-link" id="homeBinderBtn" type="button">Classeur ›</button>
+          </div>
+          <div class="home-collection-main">
+            <div class="home-ring" id="homeRing" style="--p:0">
+              <div class="home-ring-inner">
+                <strong id="homeRingPct">0 %</strong>
+                <small>Pokédex</small>
+              </div>
+            </div>
+            <ul class="home-collection-stats">
+              <li><small>Découverts</small><strong id="homeDexCount">0 / 1025</strong></li>
+              <li><small>Cartes normales</small><strong id="homeNormalCount">0</strong></li>
+              <li><small>Cartes Shiny</small><strong class="home-shiny" id="homeShinyCount">0</strong></li>
+            </ul>
+          </div>
+          <button class="home-upgrade" id="homeUpgradeBtn" type="button">
+            <span class="home-task-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/><path d="M5 21h14"/></svg></span>
+            <span id="homeUpgradeText"><strong>0</strong> carte prête à être améliorée</span>
+            <span class="home-task-go">›</span>
+          </button>
+        </section>
+
+        <!-- À faire aujourd'hui -->
+        <section class="home-panel">
+          <div class="home-panel-head">
+            <h3>Aujourd'hui</h3>
+          </div>
+          <div class="home-tasks" id="homeTodayList"></div>
+        </section>
+      </div>
+
+      <!-- Dernier tirage -->
+      <section class="home-panel" id="homeLastPull" hidden>
+        <div class="home-panel-head">
+          <h3>Dernier tirage</h3>
+          <button class="home-link" id="homeLastPullBtn" type="button">Voir tout ›</button>
+        </div>
+        <div class="home-pulls" id="homeLastPullStrip"></div>
+      </section>
+
+      <!-- Raccourcis -->
+      <section class="home-shortcuts" aria-label="Raccourcis">
+        <button class="home-shortcut" type="button" data-home-tab="binder" style="--c1:#4fd8ff;--c2:#4d8ff0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H20v16H7.5A2.5 2.5 0 0 0 5 20.5z"/><path d="M5 20.5A1.5 1.5 0 0 0 6.5 22H20"/><path d="M9 7h7"/></svg><span>Classeur</span></button>
+        <button class="home-shortcut" type="button" data-home-tab="shop" style="--c1:#ffd166;--c2:#ff9f43"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16l-1.2 11.2A2 2 0 0 1 16.8 21H7.2a2 2 0 0 1-2-1.8z"/><path d="M8.5 8V6.5a3.5 3.5 0 0 1 7 0V8"/></svg><span>Boutique</span></button>
+        <button class="home-shortcut" type="button" data-home-tab="minigames" style="--c1:#ff8fd8;--c2:#ff5fa8"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="20" height="11" rx="5.5"/><path d="M7 10.5v4M5 12.5h4"/><circle cx="15.5" cy="11.5" r="1"/><circle cx="18" cy="14" r="1"/></svg><span>Mini-jeux</span></button>
+        <button class="home-shortcut" type="button" data-home-tab="battles" style="--c1:#ff8a6b;--c2:#ff5c7a"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="m13 19 6-6M16 16l4 4M19 21l2-2"/><path d="M9.5 6.5 14 2h3v3l-4.5 4.5"/><path d="M5 14l-2 2 2 2 2-2"/></svg><span>Arène</span></button>
+        <button class="home-shortcut" type="button" data-home-tab="missions" style="--c1:#6ff0b8;--c2:#36e0a0"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="m8 9 1.5 1.5L12 8M8 15l1.5 1.5L12 14M14.5 9.5H17M14.5 15.5H17"/></svg><span>Missions</span></button>
+        <button class="home-shortcut" type="button" data-home-tab="leaderboard" style="--c1:#c3b5ff;--c2:#8f7cff"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8v6a4 4 0 0 1-8 0z"/><path d="M8 5H5a3 3 0 0 0 3 4.5M16 5h3a3 3 0 0 1-3 4.5"/><path d="M12 13v4M8 21h8M9.5 17h5"/></svg><span>Classement</span></button>
+      </section>
+    </section>
+
     <!-- ===================== BOOSTERS ===================== -->
-    <section class="view active" id="view-boosters">
+    <section class="view" id="view-boosters">
       <div class="hero-card pack-hero">
         <div class="pack-stage">
           <div class="pack-glow"></div>
@@ -542,7 +633,11 @@
 
   <!-- ===================== BARRE DE NAVIGATION DU BAS ===================== -->
   <nav class="bottom-nav" aria-label="Navigation principale">
-    <button class="bnav-btn active" type="button" data-group="boosters">
+    <button class="bnav-btn active" type="button" data-group="home">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 8.5V20a1 1 0 0 0 1 1H10v-6h4v6h3.5a1 1 0 0 0 1-1V8.5"/></svg>
+      <span>Accueil</span>
+    </button>
+    <button class="bnav-btn" type="button" data-group="boosters">
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="12" height="16" rx="2.5"/><path d="M8 21h9.5a2.5 2.5 0 0 0 2.5-2.5V7"/></svg>
       <span>Boosters</span>
     </button>
@@ -698,6 +793,7 @@
   <script src="js/etoile.js"></script>
   <script src="js/discord.js"></script>
   <script src="js/demo.js"></script>
+  <script src="js/home.js"></script>
   <script src="js/pwa.js"></script>
   <script src="js/main.js"></script>
 </body>

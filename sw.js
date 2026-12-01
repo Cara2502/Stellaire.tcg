@@ -26,6 +26,7 @@ const SITE_FILES = [
   "/js/minigames.js", "/js/ui.js", "/js/ui-kit.js", "/js/admin.js", "/js/accounts.js", "/js/cloud.js",
   "/js/leaderboard.js", "/js/packs.js", "/js/battles.js", "/js/achievements.js", "/js/profile.js",
   "/js/etoile.js", "/js/discord.js", "/js/demo.js", "/js/pwa.js", "/js/main.js",
+  "/js/home.js",
   "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.min.js"
 ];
 
