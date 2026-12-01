@@ -74,8 +74,13 @@ function createDefaultState() {
     starTriesUsed: 0,
     seqTriesUsed: 0,
     rainTriesUsed: 0,
+    quizTriesUsed: 0,
     chestOpenedIndex: -1,               // -1 = pas encore de coffre ouvert aujourd'hui
     chestRewards: null,
+    mgMedals: { star: 0, rain: 0, seq: 0, quiz: 0 }, // meilleure médaille du jour (0 = aucune, 1 Bronze, 2 Argent, 3 Or)
+    mgCoinsToday: 0,                    // pièces gagnées aux mini-jeux aujourd'hui
+    mgBoostersToday: 0,                 // boosters gagnés aux mini-jeux aujourd'hui
+    mgBest: { rain: 0, seq: 0, quiz: 0 }, // records de tous les temps
 
     // Équipes et Arène
     teams: [
@@ -122,8 +127,12 @@ function ensureDailyMinigameReset(s) {
     s.starTriesUsed = 0;
     s.seqTriesUsed = 0;
     s.rainTriesUsed = 0;
+    s.quizTriesUsed = 0;
     s.chestOpenedIndex = -1;
     s.chestRewards = null;
+    s.mgMedals = { star: 0, rain: 0, seq: 0, quiz: 0 };
+    s.mgCoinsToday = 0;
+    s.mgBoostersToday = 0;
   }
 }
 
@@ -244,7 +253,7 @@ function sanitizeChestRewards(rewards) {
   for (const it of rewards) {
     if (!it || typeof it.label !== "string") return null;
     out.push({
-      type: it.type === "booster" ? "booster" : "coins",
+      type: it.type === "booster" || it.type === "shiny" ? it.type : "coins",
       amount: clampInt(it.amount, 0, 1000, 0),
       label: it.label.slice(0, 40)
     });
@@ -348,7 +357,14 @@ function sanitizeState(source) {
   s.seqTriesUsed = clampInt(src.seqTriesUsed, 0, MAX_STAR_TRIES_PER_DAY, 0);
   s.rainTriesUsed = clampInt(src.rainTriesUsed, 0, MAX_STAR_TRIES_PER_DAY, 0);
   s.chestOpenedIndex = clampInt(src.chestOpenedIndex, -1, 2, -1);
+  s.quizTriesUsed = clampInt(src.quizTriesUsed, 0, MAX_STAR_TRIES_PER_DAY, 0);
   s.chestRewards = sanitizeChestRewards(src.chestRewards);
+  const medals = src.mgMedals && typeof src.mgMedals === "object" ? src.mgMedals : {};
+  s.mgMedals = { star: clampInt(medals.star, 0, 3, 0), rain: clampInt(medals.rain, 0, 3, 0), seq: clampInt(medals.seq, 0, 3, 0), quiz: clampInt(medals.quiz, 0, 3, 0) };
+  s.mgCoinsToday = clampInt(src.mgCoinsToday, 0, 100000, 0);
+  s.mgBoostersToday = clampInt(src.mgBoostersToday, 0, 100, 0);
+  const best = src.mgBest && typeof src.mgBest === "object" ? src.mgBest : {};
+  s.mgBest = { rain: clampInt(best.rain, 0, 100000, 0), seq: clampInt(best.seq, 0, 1000, 0), quiz: clampInt(best.quiz, 0, 100, 0) };
 
   s.teams = sanitizeTeams(src.teams);
   s.activeTeam = clampInt(src.activeTeam, 0, MAX_TEAMS - 1, 0);
