@@ -209,24 +209,7 @@ document.querySelectorAll(".seg-btn[data-tab]").forEach(btn => {
   btn.addEventListener("click", () => switchTab(btn.dataset.tab));
 });
 
-document.getElementById("openBoosterBtn").addEventListener("click", () => {
-  if (revealActive) return; // évite le double-tap sur iOS
-  if (ensureAllResets(state)) {
-    saveState();
-    renderAll();
-  }
-  if (totalBoosters() <= 0) {
-    showToast("Plus de booster ! Ils reviennent toutes les 2 heures, ou passe par la boutique.");
-    return;
-  }
-  const pull = [];
-  for (let i = 0; i < BOOSTER_SIZE; i++) {
-    pull.push(rollStandardCard());
-  }
-  if (state.hourlyFree > 0) state.hourlyFree -= 1; else state.boosters -= 1;
-  countBoosterOpened();
-  startFullscreenReveal(pull, "standard");
-});
+// Boutons « Ouvrir ×1 / ×5 / ×10 » : voir js/reveal.js
 
 document.getElementById("buyBoosterBtn").addEventListener("click", () => {
   if (!useShopBuy()) return;
@@ -266,8 +249,6 @@ document.getElementById("nextPageBtn").addEventListener("click", () => {
 });
 
 // ---------- Fenêtres de révélation et de carte ----------
-document.getElementById("skipToSummaryBtn").addEventListener("click", finishRevealToSummary);
-document.getElementById("closeRevealBtn").addEventListener("click", finishRevealToSummary);
 document.getElementById("closeCardModalBtn").addEventListener("click", () => {
   document.getElementById("cardModal").classList.remove("open");
 });

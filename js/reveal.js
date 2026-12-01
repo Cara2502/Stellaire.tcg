@@ -1,0 +1,1303 @@
+// ============================================================
+// Stellaire TCG — Ouverture des boosters
+// Le booster se déchire (au doigt ou d'un appui), puis :
+//  • 1 booster  : les cartes forment un paquet, on les retourne une à une
+//                 (la meilleure en dernier), on les balaie sur le côté ;
+//  • 5 ou 10    : toutes les cartes se posent en grille et se retournent en cascade,
+//                 les grosses cartes restent cachées et brillent : on les révèle soi-même.
+// Les effets (étincelles, étoiles, rayons) dépendent de la rareté.
+// Tout finit sur un récapitulatif avec « Ouvrir encore » et « Terminer ».
+// ============================================================
+
+let revealActive = false;
+let revealToken = 0;
+let rv = null;            // l'ouverture en cours (null quand l'écran est fermé)
+let summaryAnimate = false;
+let lastPackShowAll = false;
+
+const REVEAL_COLORS = {
+  "Commune": "#c79a6b",
+  "Peu commune": "#3ccf8e",
+  "Rare": "#4d8ff0",
+  "Ultra Rare": "#a56cf2",
+  "Légendaire": "#ffcf4d",
+  "Mythique": "#ff5f9a",
+  "Shiny R": "#5fe0d0",
+  "Shiny SR": "#7fd3ff",
+  "Shiny UR": "#ffd36e",
+  "Shiny Stellaire": "#ff8fd8"
+};
+
+// De la plus petite à la plus grosse rareté
+const SUMMARY_ORDER = ["Commune", "Peu commune", "Rare", "Shiny R", "Ultra Rare", "Shiny SR", "Légendaire", "Shiny UR", "Mythique", "Shiny Stellaire"];
+
+function summaryRank(item) {
+  return SUMMARY_ORDER.indexOf(item.rarity) * 10 + (item.isNew ? 1 : 0);
+}
+
+// Palier d'effets : "mythic" > "legendary" > "epic" > "rare" > ""
+function rvTier(item) {
+  switch (item.rarity) {
+    case "Mythique": case "Shiny Stellaire": return "mythic";
+    case "Légendaire": case "Shiny UR": return "legendary";
+    case "Ultra Rare": case "Shiny SR": return "epic";
+    case "Rare": case "Shiny R": return "rare";
+    default: return "";
+  }
+}
+
+// Ancien nom, encore utilisé ailleurs : seulement les très grosses cartes
+function getRevealTier(item) {
+  const t = rvTier(item);
+  return t === "mythic" || t === "legendary" ? t : "";
+}
+
+// Une « grosse » carte : on la laisse cachée dans la grille pour que le joueur la révèle
+function rvIsHit(item) {
+  return item.shiny || SUMMARY_ORDER.indexOf(item.rarity) >= SUMMARY_ORDER.indexOf("Ultra Rare");
+}
+
+function prefersReducedMotion() {
+  return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+}
+
+function rand(min, max) {
+  return min + Math.random() * (max - min);
+}
+
+function rvColor(item) {
+  return REVEAL_COLORS[item.rarity] || "#c9a45c";
+}
+
+function rvCardKey(item) {
+  return `${item.dex.id}_${item.shiny ? "S" : "N"}`;
+}
+
+function rvPackName(packId) {
+  if (!packId || packId === "standard") return "Booster Standard";
+  try { return getPackInfo(packId).name; } catch (e) { return "Booster"; }
+}
+
+// Minuterie liée à l'ouverture en cours : ignorée si l'écran a été fermé entre-temps
+function rvLater(fn, ms) {
+  if (!rv) return;
+  const token = rv.token;
+  const id = setTimeout(() => {
+    if (rv && rv.token === token && revealActive) fn();
+  }, ms);
+  rv.timers.push(id);
+}
+
+function rvClearTimers() {
+  if (rv) rv.timers.forEach(clearTimeout);
+}
+
+function rvEl(tag, className, html) {
+  const el = document.createElement(tag);
+  if (className) el.className = className;
+  if (html != null) el.innerHTML = html;
+  return el;
+}
+
+function rvVibrate(pattern) {
+  if (navigator.vibrate) { try { navigator.vibrate(pattern); } catch (e) {} }
+}
+
+// ---------- Préchargement des images (fini les images figées sur iPhone) ----------
+function preloadCardImages(cards) {
+  const seen = new Set();
+  const jobs = [];
+  for (const c of cards) {
+    const src = getSpriteUrl(c.dex.id, c.shiny);
+    if (seen.has(src)) continue;
+    seen.add(src);
+    jobs.push(new Promise(resolve => {
+      let done = false;
+      const finish = () => { if (!done) { done = true; resolve(); } };
+      const img = new Image();
+      img.decoding = "async";
+      img.onload = () => { if (img.decode) img.decode().then(finish, finish); else finish(); };
+      img.onerror = () => {
+        const fb = new Image();
+        fb.onload = finish;
+        fb.onerror = finish;
+        fb.src = getFallbackSprite(c.dex.id);
+      };
+      img.src = src;
+    }));
+  }
+  return Promise.race([Promise.all(jobs), new Promise(r => setTimeout(r, 3500))]);
+}
+
+function renderCounters() {
+  document.getElementById("statBoosters").textContent = totalBoosters();
+  const fe = document.getElementById("freeBoostersCount"); if (fe) fe.textContent = state.hourlyFree;
+  const be = document.getElementById("bonusBoostersCount"); if (be) be.textContent = state.boosters;
+  document.getElementById("statOwned").textContent = Object.keys(state.collection).length;
+  renderOpenButtons();
+}
+
+// ============================================================
+// Ouvrir 1, 5 ou 10 boosters
+// ============================================================
+function packsAvailable(packId) {
+  if (!packId || packId === "standard") return totalBoosters();
+  return Math.max(0, Number(state.packs[packId]) || 0);
+}
+
+function openPacks(packId, n) {
+  if (revealActive) return false; // évite le double appui sur iPhone
+  packId = packId || "standard";
+  n = Math.max(1, Math.min(10, Math.floor(Number(n)) || 1));
+
+  if (packId === "standard") {
+    if (ensureAllResets(state)) { saveState(); renderAll(); }
+    const have = totalBoosters();
+    if (have <= 0) {
+      showToast("Plus de booster ! Ils reviennent toutes les 2 heures, ou passe par la boutique.");
+      return false;
+    }
+    if (have < n) {
+      showToast(`Il te faut ${n} boosters pour ça (tu en as ${have}).`);
+      return false;
+    }
+    const cards = [];
+    for (let p = 0; p < n; p++) {
+      for (let i = 0; i < BOOSTER_SIZE; i++) cards.push(rollStandardCard());
+      if (state.hourlyFree > 0) state.hourlyFree -= 1; else state.boosters -= 1;
+      countBoosterOpened();
+    }
+    startFullscreenReveal(cards, "standard", { packs: n });
+    return true;
+  }
+
+  if (!isValidPackId(packId)) return false;
+  const have = packsAvailable(packId);
+  if (have < n) {
+    showToast(have > 0 ? `Tu n'as que ${have} ${rvPackName(packId)}.` : "Tu n'as plus ce booster.");
+    return false;
+  }
+  state.packs[packId] = have - n;
+  if (state.packs[packId] <= 0) delete state.packs[packId];
+  const cards = [];
+  for (let p = 0; p < n; p++) {
+    cards.push(...rollPackCards(packId));
+    countBoosterOpened();
+  }
+  startFullscreenReveal(cards, packId, { packs: n });
+  return true;
+}
+
+// Boutons « Ouvrir ×1 / ×5 / ×10 » de l'onglet Boosters
+function renderOpenButtons() {
+  const have = totalBoosters();
+  const main = document.getElementById("openBoosterBtn");
+  if (main) main.disabled = have <= 0;
+  [5, 10].forEach(n => {
+    const b = document.getElementById(`openBooster${n}Btn`);
+    if (b) {
+      b.disabled = have < n;
+      b.title = have < n ? `Il faut ${n} boosters` : `Ouvrir ${n} boosters d'un coup`;
+    }
+  });
+}
+
+// Le booster de l'onglet Boosters = la même image que le Booster Standard de la boutique
+function renderBoosterHero() {
+  const box = document.querySelector("#view-boosters .hero-showcase");
+  if (box && typeof setShowcase === "function") setShowcase(box, getPackImage("standard"));
+  renderOpenButtons();
+}
+
+// ============================================================
+// Lancement
+// ============================================================
+function startFullscreenReveal(cards, packId, opts = {}) {
+  if (rv) rvClearTimers();
+  revealActive = true;
+  const token = ++revealToken;
+  const packs = Math.max(1, Number(opts.packs) || 1);
+
+  const drawn = cards.map(c => Object.assign({}, c, { isNew: addCardToCollection(c.dex.id, c.shiny) }));
+  state.lastPack = drawn;
+  lastPackShowAll = false;
+  saveState();
+  renderCounters(); // léger : le gros rendu attend la fin
+
+  const byRank = (dir) => drawn
+    .map((c, i) => ({ c, i }))
+    .sort((a, b) => dir * (SUMMARY_ORDER.indexOf(a.c.rarity) - SUMMARY_ORDER.indexOf(b.c.rarity)) || a.i - b.i)
+    .map(x => x.c);
+
+  rv = {
+    token,
+    cards: drawn,
+    packId: packId || "standard",
+    fromPack: !!packId,          // ouverture « normale » (sinon : outils admin / démo)
+    packs,
+    multi: packs > 1,
+    deckOrder: byRank(1),        // paquet : la meilleure carte en dernier
+    gridOrder: byRank(-1),       // grille : les meilleures en haut
+    phase: "pack",
+    ready: false,
+    wantOpen: false,
+    timers: [],
+    index: 0,
+    flipped: false,
+    busy: false,
+    lockUntil: 0,
+    tear: 0,
+    hitsLeft: 0,
+    spot: null
+  };
+
+  const overlay = document.getElementById("revealOverlay");
+  document.body.classList.add("no-scroll");
+  overlay.classList.add("open");
+  overlay.dataset.mode = "pack";
+  overlay.style.removeProperty("--bgc");
+  document.getElementById("revealStageCenter").innerHTML = "";
+  rvSetDock("");
+  rvSetSkip(true);
+  rvFxResize();
+  rvSetCounter(packs > 1 ? `${packs} boosters • ${drawn.length} cartes` : rvPackName(rv.packId));
+
+  rvShowPack();
+  preloadCardImages(drawn).then(() => {
+    if (!rv || rv.token !== token) return;
+    rv.ready = true;
+    if (rv.wantOpen) rvTearPack();
+  });
+}
+
+function rvSetCounter(text) {
+  document.getElementById("revealCounter").textContent = text;
+}
+
+function rvSetSkip(visible) {
+  const b = document.getElementById("skipToSummaryBtn");
+  if (b) b.hidden = !visible;
+}
+
+function rvStage() {
+  return document.getElementById("revealStageCenter");
+}
+
+function rvSetMode(mode) {
+  document.getElementById("revealOverlay").dataset.mode = mode;
+}
+
+function rvTint(color) {
+  const overlay = document.getElementById("revealOverlay");
+  if (color) overlay.style.setProperty("--bgc", color);
+  else overlay.style.removeProperty("--bgc");
+}
+
+// ============================================================
+// 1. Le booster
+// ============================================================
+function rvPackAura(cards) {
+  const tiers = cards.map(rvTier);
+  if (tiers.includes("mythic")) return "mythic";
+  if (tiers.includes("legendary")) return "legendary";
+  if (cards.some(c => c.shiny)) return "shiny";
+  if (tiers.includes("epic")) return "epic";
+  return "";
+}
+
+function rvShowPack() {
+  const aura = rvPackAura(rv.cards);
+  const scene = rvEl("div", "rv-scene rv-pack-scene");
+  const ghosts = rv.multi
+    ? '<div class="rv-pack-ghost g2" aria-hidden="true"></div><div class="rv-pack-ghost g1" aria-hidden="true"></div>'
+    : "";
+  scene.innerHTML = `
+    <div class="rv-pack-halo${aura ? ` aura-${aura}` : ""}" aria-hidden="true"></div>
+    <div class="rv-pack${aura ? ` aura-${aura}` : ""}${rv.multi ? " is-multi" : ""}" role="button" aria-label="Ouvrir le booster">
+      ${ghosts}
+      <div class="rv-pack-top" aria-hidden="true"></div>
+      <div class="rv-pack-body" aria-hidden="true">
+        <div class="rv-pack-fallback"><span>✦</span><b>STELLAIRE</b></div>
+        <span class="rv-pack-shine"></span>
+      </div>
+      <div class="rv-pack-tear" aria-hidden="true"></div>
+      <div class="rv-pack-beam" aria-hidden="true"></div>
+      ${rv.multi ? `<span class="rv-pack-count">×${rv.packs}</span>` : ""}
+    </div>
+    <div class="rv-hint">
+      <div class="rv-hint-swipe" aria-hidden="true"><i></i></div>
+      <strong>Glisse ton doigt sur le booster pour le déchirer</strong>
+      <span>ou touche-le</span>
+    </div>`;
+  rvStage().appendChild(scene);
+
+  const art = new Image();
+  art.onload = () => {
+    const pack = scene.querySelector(".rv-pack");
+    if (!pack) return;
+    pack.style.setProperty("--pack-img", `url("${art.src}")`);
+    pack.classList.add("has-art");
+  };
+  art.src = getPackImage(rv.packId);
+}
+
+function rvPackEl() {
+  return rvStage().querySelector(".rv-pack");
+}
+
+// Déchirure qui suit le doigt (0 → 1)
+function rvTearProgress(dx) {
+  const pack = rvPackEl();
+  if (!pack || rv.phase !== "pack") return;
+  const w = pack.getBoundingClientRect().width || 200;
+  rv.tear = Math.max(0, Math.min(1, Math.abs(dx) / (w * 0.85)));
+  pack.classList.add("tearing");
+  pack.style.setProperty("--tear", rv.tear.toFixed(3));
+  pack.style.setProperty("--tear-origin", dx >= 0 ? "left" : "right");
+  pack.style.setProperty("--tear-dir", dx >= 0 ? "1" : "-1");
+  if (rv.tear > 0.08 && Math.random() < 0.35) {
+    const r = pack.getBoundingClientRect();
+    const x = dx >= 0 ? r.left + r.width * rv.tear : r.right - r.width * rv.tear;
+    rvFxBurst(x, r.top + r.height * 0.13, { count: 3, colors: ["#fff", "#ffe9a8"], speed: [1, 3], size: [1, 2.5], life: [18, 30], gravity: 0.08 });
+  }
+}
+
+function rvTearCancel() {
+  const pack = rvPackEl();
+  if (!pack) return;
+  rv.tear = 0;
+  pack.classList.remove("tearing");
+  pack.style.setProperty("--tear", "0");
+}
+
+function rvTearPack() {
+  if (!rv || rv.phase !== "pack") return;
+  const pack = rvPackEl();
+  const scene = rvStage().querySelector(".rv-pack-scene");
+  if (!pack || !scene) return;
+  if (!rv.ready) {
+    // Images pas encore prêtes : le booster tremble en attendant, il s'ouvrira tout seul
+    rv.wantOpen = true;
+    pack.classList.add("waiting");
+    scene.querySelector(".rv-hint").innerHTML = "<strong>Préparation des cartes…</strong>";
+    return;
+  }
+  rv.phase = "opening";
+  const fast = prefersReducedMotion();
+  const fromSwipe = rv.tear > 0.3;
+  pack.classList.remove("waiting");
+  pack.classList.add("opening");
+  if (fromSwipe) pack.classList.add("from-swipe");
+  scene.querySelector(".rv-hint").classList.add("gone");
+  const aura = rvPackAura(rv.cards);
+  const auraColors = {
+    mythic: ["#ffffff", "#ff8fd8", "#ff5f9a", "#c9a0ff"],
+    legendary: ["#ffffff", "#ffe28a", "#ffcf4d", "#ff9d3d"],
+    shiny: ["#ffffff", "#bfe6ff", "#ffc8f0", "#fff3b0"],
+    epic: ["#ffffff", "#d7b8ff", "#a56cf2"],
+    "": ["#ffffff", "#fff3c4", "#f2d68f"]
+  }[aura];
+
+  // Le paquet de cartes est déjà là, caché dans le booster
+  if (!rv.multi) rvBuildDeck(scene);
+
+  const tearAt = fast ? 0 : fromSwipe ? 120 : 520;
+  rvLater(() => {
+    pack.classList.add("torn");
+    rvVibrate(18);
+    if (!fast) {
+      const r = pack.getBoundingClientRect();
+      rvFxBurst(r.left + r.width / 2, r.top + r.height * 0.13, {
+        count: aura ? 70 : 45, colors: auraColors, speed: [3, 9], size: [1.5, 4], life: [35, 70],
+        gravity: 0.12, angle: -Math.PI / 2, spread: Math.PI * 0.9, shape: "mix"
+      });
+    }
+  }, tearAt);
+
+  if (!rv.multi) {
+    rvLater(() => scene.classList.add("deck-rise"), tearAt + (fast ? 0 : 220));
+    rvLater(() => scene.classList.add("pack-drop"), tearAt + (fast ? 50 : 750));
+    rvLater(() => {
+      scene.classList.add("deck-ready");
+      rv.phase = "deck";
+      rvSetMode("deck");
+      rvLayoutDeck();
+    }, tearAt + (fast ? 100 : 1250));
+  } else {
+    rvLater(() => scene.classList.add("pack-drop"), tearAt + (fast ? 0 : 450));
+    rvLater(() => rvShowGrid({ deal: !fast, summary: false }), tearAt + (fast ? 50 : 700));
+  }
+}
+
+// ============================================================
+// 2. Le paquet de cartes (1 booster)
+// ============================================================
+const RV_BACK_HTML = `
+  <div class="rv-back-art">
+    <span class="rv-back-ring"></span>
+    <span class="rv-back-star">✦</span>
+    <span class="rv-back-name">STELLAIRE</span>
+    <span class="rv-back-sub">Trading Card Game</span>
+  </div>
+  <span class="rv-back-sheen"></span>`;
+
+function rvBuildCard(item, className) {
+  const tier = rvTier(item);
+  const el = rvEl("div", `${className}${tier ? ` t-${tier}` : ""}${item.shiny ? " t-shiny" : ""}`);
+  el.style.setProperty("--rc", rvColor(item));
+  el.innerHTML = `
+    <div class="rv-move">
+      <div class="rv-tilt">
+        <div class="rv-flip">
+          <div class="rv-face rv-back">${RV_BACK_HTML}</div>
+          <div class="rv-face rv-front"><div class="rv-glare${item.shiny || tier === "legendary" || tier === "mythic" ? " holo" : ""}" aria-hidden="true"></div></div>
+        </div>
+      </div>
+    </div>`;
+  const count = state.collection[rvCardKey(item)] || 1;
+  el.querySelector(".rv-front").prepend(buildCardElement(item, { ownedCount: count, eager: true, noClick: true }));
+  return el;
+}
+
+function rvBuildDeck(scene) {
+  const deck = rvEl("div", "rv-deck");
+  deck.innerHTML = `
+    <div class="rv-deck-fx" aria-hidden="true"><span class="rv-rays"></span><span class="rv-halo"></span></div>`;
+  rv.deckOrder.forEach((item, i) => {
+    const card = rvBuildCard(item, "rv-card");
+    card.dataset.i = i;
+    deck.appendChild(card);
+  });
+  const caption = rvEl("div", "rv-caption");
+  scene.appendChild(deck);
+  scene.appendChild(caption);
+  rvLayoutDeck();
+}
+
+function rvDeckCards() {
+  return Array.from(rvStage().querySelectorAll(".rv-deck .rv-card:not(.gone)"));
+}
+
+function rvTopCard() {
+  return rvStage().querySelector(`.rv-deck .rv-card[data-i="${rv.index}"]`);
+}
+
+// Place les cartes en pile : la carte du dessus devant, les autres un peu en dessous
+function rvLayoutDeck() {
+  if (!rv) return;
+  for (const card of rvDeckCards()) {
+    const d = Number(card.dataset.i) - rv.index;
+    card.style.setProperty("--d", Math.min(d, 4));
+    card.style.zIndex = String(100 - d);
+    card.classList.toggle("is-top", d === 0);
+    card.classList.toggle("is-deep", d > 3);
+  }
+  if (rv.phase === "deck") {
+    rvSetCounter(`Carte ${rv.index + 1} / ${rv.deckOrder.length}`);
+    const caption = rvStage().querySelector(".rv-caption");
+    if (caption) {
+      caption.classList.remove("show");
+      caption.innerHTML = `<div class="rv-cap-hint">${rv.index === 0 ? "Touche la carte pour la retourner" : "Touche pour retourner"}</div>`;
+      requestAnimationFrame(() => caption.classList.add("show", "hint-only"));
+    }
+    const top = rvTopCard();
+    const item = rv.deckOrder[rv.index];
+    // Indice avant de la retourner : le dos d'une grosse carte brille déjà
+    if (top && item && (rvTier(item) === "legendary" || rvTier(item) === "mythic")) rvTint(rvColor(item));
+    else rvTint("");
+  }
+}
+
+function rvFlipTop() {
+  const card = rvTopCard();
+  const item = rv.deckOrder[rv.index];
+  if (!card || !item || rv.flipped) return;
+  rv.flipped = true;
+  const tier = rvTier(item);
+  const fast = prefersReducedMotion();
+  const reveal = () => {
+    card.classList.remove("charging", "charging-soft");
+    card.classList.add("flipped");
+    rvLater(() => rvRevealFx(card, item, rvStage().querySelector(".rv-deck")), fast ? 0 : 160);
+    rvCaption(item);
+    rv.busy = false;
+    rv.lockUntil = Date.now() + 380; // évite de passer la carte par un double appui
+  };
+  if ((tier === "legendary" || tier === "mythic") && !fast) {
+    rv.busy = true;
+    card.classList.add("charging");
+    rvTint(rvColor(item));
+    rvVibrate([12, 60, 12, 60, 12]);
+    rvLater(reveal, tier === "mythic" ? 1150 : 950);
+  } else if ((tier === "epic" || item.shiny) && !fast) {
+    rv.busy = true;
+    card.classList.add("charging-soft");
+    rvLater(reveal, 420);
+  } else {
+    reveal();
+  }
+}
+
+function rvCaption(item) {
+  const caption = rvStage().querySelector(".rv-caption");
+  if (!caption) return;
+  const isLast = rv.index >= rv.deckOrder.length - 1;
+  const badge = item.isNew
+    ? '<span class="rv-badge rv-badge-new">✦ Nouvelle</span>'
+    : '<span class="rv-badge rv-badge-dupe">Doublon</span>';
+  caption.classList.remove("show", "hint-only");
+  caption.innerHTML = `
+    <div class="rv-cap-name">${escapeHTML(item.dex.name)}</div>
+    <div class="rv-cap-rar"><span class="rv-rar-pill" style="--rc:${rvColor(item)}">${escapeHTML(item.rarity)}</span>${badge}</div>
+    <div class="rv-cap-hint">${isLast ? "Touche pour voir le récapitulatif" : "Glisse la carte ou touche pour la suivante"}</div>`;
+  void caption.offsetWidth;
+  caption.classList.add("show");
+}
+
+// La carte retournée part sur le côté (dir : -1 gauche, 1 droite)
+function rvNextCard(dir, fromDrag) {
+  const card = rvTopCard();
+  if (card) {
+    const move = card.querySelector(".rv-move");
+    const d = dir || -1;
+    card.classList.add("gone");
+    move.style.transition = "transform 0.45s cubic-bezier(0.4, 0, 0.8, 0.5), opacity 0.45s ease";
+    move.style.transform = `translate3d(${d * 120}vw, ${fromDrag ? fromDrag.dy - 60 : -80}px, 0) rotate(${d * 28}deg)`;
+    move.style.opacity = "0";
+    setTimeout(() => card.remove(), 500);
+  }
+  const fx = rvStage().querySelector(".rv-deck-fx");
+  if (fx) fx.className = "rv-deck-fx";
+  rv.index += 1;
+  rv.flipped = false;
+  if (rv.index >= rv.deckOrder.length) {
+    rvTint("");
+    const caption = rvStage().querySelector(".rv-caption");
+    if (caption) caption.classList.remove("show");
+    rvLater(() => rvShowGrid({ deal: false, summary: true }), 300);
+    return;
+  }
+  rvLayoutDeck();
+}
+
+// Glisser la carte retournée au doigt
+function rvDragCard(dx, dy) {
+  const card = rvTopCard();
+  if (!card) return;
+  const move = card.querySelector(".rv-move");
+  move.style.transition = "none";
+  move.style.transform = `translate3d(${dx}px, ${dy * 0.35}px, 0) rotate(${dx / 16}deg)`;
+}
+
+function rvDragCancel() {
+  const card = rvTopCard();
+  if (!card) return;
+  const move = card.querySelector(".rv-move");
+  move.style.transition = "transform 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.3)";
+  move.style.transform = "";
+}
+
+// ============================================================
+// 3. La grille (5 / 10 boosters) et le récapitulatif
+// ============================================================
+function rvGridCols(n) {
+  const wide = window.innerWidth >= 700;
+  if (n <= 6) return 3;
+  if (n <= 12) return 4;
+  if (n <= 30) return wide ? 6 : 5;
+  return wide ? 8 : 6;
+}
+
+function rvShowGrid({ deal, summary }) {
+  if (!rv) return;
+  const stage = rvStage();
+  const list = rv.gridOrder;
+  rv.phase = summary ? "summary" : "grid";
+  rvSetMode("grid");
+  rvTint("");
+
+  const packScene = stage.querySelector(".rv-pack-scene");
+  const packRect = packScene && packScene.querySelector(".rv-pack") ? packScene.querySelector(".rv-pack").getBoundingClientRect() : null;
+  stage.querySelectorAll(".rv-scene").forEach(s => {
+    s.classList.add("leaving");
+    setTimeout(() => s.remove(), 450);
+  });
+
+  const scene = rvEl("div", "rv-scene rv-grid-scene" + (list.length <= 12 ? " few" : ""));
+  const title = summary ? "Ton tirage" : "Tes cartes";
+  scene.innerHTML = `<h2 class="rv-grid-title">${title}</h2>`;
+  const grid = rvEl("div", "rv-grid");
+  grid.style.setProperty("--cols", rvGridCols(list.length));
+  rv.hitsLeft = 0;
+
+  list.forEach((item, i) => {
+    const cell = rvBuildCard(item, "rv-cell");
+    cell.dataset.i = i;
+    if (item.isNew) cell.appendChild(rvEl("span", "rv-new-tag", "Nouveau"));
+    if (summary) cell.classList.add("flipped", "revealed");
+    else if (rvIsHit(item)) { cell.classList.add("is-hit"); rv.hitsLeft += 1; }
+    cell.addEventListener("click", e => { e.stopPropagation(); rvCellTap(cell, item); });
+    grid.appendChild(cell);
+  });
+  scene.appendChild(grid);
+  stage.appendChild(scene);
+  stage.scrollTop = 0;
+
+  const fast = prefersReducedMotion();
+  const cells = Array.from(grid.children);
+
+  if (summary) {
+    rvSetCounter("Récapitulatif");
+    rvSetSkip(false);
+    if (!fast) cells.forEach((c, i) => { c.classList.add("pop-in"); c.style.animationDelay = `${Math.min(i * 45, 900)}ms`; });
+    rvShowSummaryDock();
+    rvLater(() => rvSummaryFx(grid), fast ? 0 : 350);
+    return;
+  }
+
+  // Les cartes sont distribuées depuis le booster
+  rvSetCounter(`${list.length} cartes`);
+  const step = Math.min(28, 900 / list.length);
+  if (deal && packRect) {
+    const cx = packRect.left + packRect.width / 2;
+    const cy = packRect.top + packRect.height / 2;
+    cells.forEach((c, i) => {
+      const r = c.getBoundingClientRect();
+      c.style.setProperty("--fx", `${cx - (r.left + r.width / 2)}px`);
+      c.style.setProperty("--fy", `${cy - (r.top + r.height / 2)}px`);
+      c.style.setProperty("--fr", `${rand(-30, 30)}deg`);
+      c.style.animationDelay = `${i * step}ms`;
+      c.classList.add("deal-in");
+    });
+  }
+  const dealTime = deal ? list.length * step + 500 : 100;
+  rvSetDock(`<div class="rv-dock-line">Les cartes se retournent…</div>`);
+
+  // Retournement en cascade des cartes « normales »
+  const normal = cells.filter(c => !c.classList.contains("is-hit"));
+  const flipStep = fast ? 0 : Math.min(45, 1100 / Math.max(1, normal.length));
+  normal.forEach((c, k) => {
+    rvLater(() => {
+      if (c.classList.contains("revealed")) return;
+      c.classList.add("flipped", "revealed");
+      const item = list[Number(c.dataset.i)];
+      if (!fast && rvTier(item)) rvRevealFxSmall(c, item);
+    }, dealTime + k * flipStep);
+  });
+  rvLater(() => {
+    cells.filter(c => c.classList.contains("is-hit")).forEach(c => c.classList.add("glowing"));
+    rvAfterCascade();
+  }, dealTime + normal.length * flipStep + 250);
+}
+
+function rvAfterCascade() {
+  if (!rv || rv.phase !== "grid") return;
+  if (rv.hitsLeft > 0) {
+    const plural = rv.hitsLeft > 1;
+    rvSetCounter(`✨ ${rv.hitsLeft} à révéler`);
+    rvSetDock(`
+      <div class="rv-dock-line"><b>✨ ${rv.hitsLeft} carte${plural ? "s" : ""} spéciale${plural ? "s" : ""} !</b> Touche celles qui brillent pour les révéler.</div>
+      <div class="rv-dock-btns"><button class="btn-secondary" type="button" data-act="reveal-all">Tout révéler d'un coup</button></div>`);
+  } else {
+    rvToSummary();
+  }
+}
+
+function rvToSummary() {
+  if (!rv) return;
+  rv.phase = "summary";
+  rvSetCounter("Récapitulatif");
+  rvSetSkip(false);
+  rvStage().querySelectorAll(".rv-cell").forEach(c => c.classList.add("flipped", "revealed"));
+  const title = rvStage().querySelector(".rv-grid-title");
+  if (title) title.textContent = "Ton tirage";
+  rvShowSummaryDock();
+}
+
+function rvCellTap(cell, item) {
+  if (!rv || rv.spot) return;
+  if (rv.phase === "grid" && !cell.classList.contains("revealed")) {
+    if (cell.classList.contains("is-hit")) {
+      rvOpenSpot(cell, item, true);
+      return;
+    }
+    cell.classList.add("flipped", "revealed");
+    return;
+  }
+  if (cell.classList.contains("revealed")) rvOpenSpot(cell, item, false);
+}
+
+// Une carte de la grille s'agrandit au centre de l'écran (pour la révéler ou l'admirer)
+function rvOpenSpot(cell, item, toReveal) {
+  const overlay = document.getElementById("revealOverlay");
+  const spot = rvEl("div", "rv-spot");
+  spot.innerHTML = `<div class="rv-spot-fx" aria-hidden="true"><span class="rv-rays"></span><span class="rv-halo"></span></div>`;
+  const card = rvBuildCard(item, "rv-card rv-spot-card is-top");
+  if (!toReveal) card.classList.add("flipped", "no-anim");
+  spot.appendChild(card);
+  const caption = rvEl("div", "rv-caption");
+  spot.appendChild(caption);
+  overlay.appendChild(spot);
+  rv.spot = { el: spot, card, cell, item, toReveal, revealed: !toReveal, busy: false };
+
+  // Animation : la carte part de sa case pour venir au centre
+  const from = cell.getBoundingClientRect();
+  const move = card.querySelector(".rv-move");
+  const to = move.getBoundingClientRect();
+  if (!prefersReducedMotion() && to.width) {
+    const s = from.width / to.width;
+    const dx = from.left + from.width / 2 - (to.left + to.width / 2);
+    const dy = from.top + from.height / 2 - (to.top + to.height / 2);
+    move.style.transition = "none";
+    move.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(${s})`;
+    void move.offsetWidth;
+    move.style.transition = "transform 0.5s cubic-bezier(0.2, 0.9, 0.25, 1.1)";
+    move.style.transform = "";
+  }
+  cell.classList.add("in-spot");
+  requestAnimationFrame(() => spot.classList.add("open"));
+
+  if (toReveal) {
+    caption.innerHTML = `<div class="rv-cap-hint">Touche pour la retourner</div>`;
+    caption.classList.add("show", "hint-only");
+    if (rvTier(item) === "legendary" || rvTier(item) === "mythic") rvTint(rvColor(item));
+  } else {
+    rvSpotCaption(item, caption, false);
+  }
+}
+
+function rvSpotCaption(item, caption, justRevealed) {
+  const badge = item.isNew
+    ? '<span class="rv-badge rv-badge-new">✦ Nouvelle</span>'
+    : '<span class="rv-badge rv-badge-dupe">Doublon</span>';
+  caption.classList.remove("show", "hint-only");
+  caption.innerHTML = `
+    <div class="rv-cap-name">${escapeHTML(item.dex.name)}</div>
+    <div class="rv-cap-rar"><span class="rv-rar-pill" style="--rc:${rvColor(item)}">${escapeHTML(item.rarity)}</span>${badge}</div>
+    <div class="rv-cap-hint">${justRevealed ? "Touche pour continuer" : "Touche pour fermer"}</div>`;
+  void caption.offsetWidth;
+  caption.classList.add("show");
+}
+
+function rvSpotTap() {
+  const s = rv && rv.spot;
+  if (!s || s.busy || Date.now() < rv.lockUntil) return;
+  if (!s.revealed) {
+    const tier = rvTier(s.item);
+    const fast = prefersReducedMotion();
+    const reveal = () => {
+      s.card.classList.remove("charging", "charging-soft");
+      s.card.classList.add("flipped");
+      s.revealed = true;
+      s.busy = false;
+      rv.lockUntil = Date.now() + 400;
+      rvLater(() => rvRevealFx(s.card, s.item, s.el), fast ? 0 : 160);
+      rvSpotCaption(s.item, s.el.querySelector(".rv-caption"), true);
+    };
+    if ((tier === "legendary" || tier === "mythic") && !fast) {
+      s.busy = true;
+      s.card.classList.add("charging");
+      rvVibrate([12, 60, 12, 60, 12]);
+      rvLater(reveal, tier === "mythic" ? 1150 : 950);
+    } else if (!fast) {
+      s.busy = true;
+      s.card.classList.add("charging-soft");
+      rvLater(reveal, 420);
+    } else reveal();
+    return;
+  }
+  rvCloseSpot();
+}
+
+function rvCloseSpot() {
+  const s = rv && rv.spot;
+  if (!s) return;
+  rv.spot = null;
+  rvTint("");
+  const { el, card, cell } = s;
+  const move = card.querySelector(".rv-move");
+  const from = move.getBoundingClientRect();
+  const to = cell.getBoundingClientRect();
+  if (!prefersReducedMotion() && from.width) {
+    const sc = to.width / from.width;
+    const dx = to.left + to.width / 2 - (from.left + from.width / 2);
+    const dy = to.top + to.height / 2 - (from.top + from.height / 2);
+    move.style.transition = "transform 0.42s cubic-bezier(0.5, 0, 0.3, 1)";
+    move.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(${sc})`;
+  }
+  el.classList.remove("open");
+  el.classList.add("closing");
+  setTimeout(() => {
+    el.remove();
+    cell.classList.remove("in-spot");
+  }, 430);
+  if (s.toReveal && !cell.classList.contains("revealed")) {
+    cell.classList.remove("glowing", "is-hit");
+    cell.classList.add("flipped", "revealed", "no-anim");
+    rv.hitsLeft = Math.max(0, rv.hitsLeft - 1);
+    if (rv.phase === "grid") {
+      if (rv.hitsLeft === 0) rvLater(rvToSummary, 450);
+      else rvAfterCascade();
+    }
+  }
+}
+
+function rvShowSummaryDock() {
+  const cards = rv.cards;
+  const newCount = cards.filter(c => c.isNew).length;
+  const shinyCount = cards.filter(c => c.shiny).length;
+  const counts = {};
+  for (const c of cards) counts[c.rarity] = (counts[c.rarity] || 0) + 1;
+  const chips = SUMMARY_ORDER.slice().reverse().filter(r => counts[r])
+    .map(r => `<span class="rv-chip" style="--rc:${REVEAL_COLORS[r]}">${escapeHTML(r)} <b>${counts[r]}</b></span>`).join("");
+
+  let again = "";
+  if (rv.fromPack) {
+    const have = packsAvailable(rv.packId);
+    const n = have >= rv.packs ? rv.packs : have >= 1 ? 1 : 0;
+    if (n > 0) again = `<button class="btn-secondary" type="button" data-act="again" data-n="${n}">Ouvrir encore${n > 1 ? ` ×${n}` : ""}</button>`;
+  }
+  rvSetDock(`
+    <div class="rv-dock-line"><b>${cards.length}</b> cartes • <b class="c-new">${newCount}</b> nouvelle${newCount > 1 ? "s" : ""}${shinyCount ? ` • <b class="c-shiny">${shinyCount}</b> Shiny` : ""}</div>
+    <div class="rv-chips">${chips}</div>
+    <div class="rv-dock-btns">${again}<button class="btn-primary" type="button" data-act="done">Terminer</button></div>`);
+}
+
+// Petite pluie d'étincelles au-dessus des meilleures cartes du récapitulatif
+function rvSummaryFx(grid) {
+  if (prefersReducedMotion()) return;
+  const best = Array.from(grid.children).filter(c => rvIsHit(rv.gridOrder[Number(c.dataset.i)])).slice(0, 6);
+  best.forEach((c, k) => rvLater(() => rvRevealFxSmall(c, rv.gridOrder[Number(c.dataset.i)]), k * 120));
+}
+
+function rvSetDock(html) {
+  const dock = document.getElementById("revealDock");
+  if (!dock) return;
+  dock.innerHTML = html;
+  dock.classList.toggle("show", !!html);
+}
+
+// ============================================================
+// Effets visuels
+// ============================================================
+const RV_PALETTES = {
+  mythic: ["#ffffff", "#ff8fd8", "#ff5f9a", "#c9a0ff", "#8fd8ff", "#fff3b0"],
+  legendary: ["#ffffff", "#ffe28a", "#ffcf4d", "#ff9d3d", "#fff3c4"],
+  epic: ["#ffffff", "#d7b8ff", "#a56cf2", "#7fd3ff"],
+  rare: ["#ffffff", "#9cc4ff", "#4d8ff0"],
+  shiny: ["#ffffff", "#fff3b0", "#ffc8f0", "#b8f0ff", "#d8c8ff"],
+  "": ["#ffffff", "#f2d68f"]
+};
+
+// Grand effet quand une carte se retourne. holder : élément qui reçoit les rayons / halo.
+function rvRevealFx(cardEl, item, holder) {
+  const tier = rvTier(item);
+  const fast = prefersReducedMotion();
+  const fxBox = holder && holder.querySelector(".rv-deck-fx, .rv-spot-fx");
+  if (fxBox) {
+    fxBox.style.setProperty("--rc", rvColor(item));
+    fxBox.className = fxBox.className.split(" ")[0] + (tier ? ` fx-${tier}` : "") + (item.shiny ? " fx-shiny" : "");
+  }
+  const r = cardEl.querySelector(".rv-move").getBoundingClientRect();
+  const cx = r.left + r.width / 2;
+  const cy = r.top + r.height / 2;
+  rvRing(cx, cy, rvColor(item), tier === "legendary" || tier === "mythic" ? 2 : tier ? 1 : 0);
+  if (fast) return;
+
+  const pal = item.shiny && !tier ? RV_PALETTES.shiny : RV_PALETTES[tier];
+  if (tier === "mythic" || tier === "legendary") {
+    rvFlash(rvColor(item));
+    rvShake();
+    rvVibrate(tier === "mythic" ? [30, 50, 90] : [25, 40, 70]);
+    rvFxBurst(cx, cy, { count: tier === "mythic" ? 150 : 110, colors: pal, speed: [4, 15], size: [1.5, 4.5], life: [50, 110], gravity: 0.05, drag: 0.955, shape: "mix" });
+    rvLater(() => rvFxBurst(cx, cy, { count: 50, colors: pal, speed: [1, 6], size: [2, 6], life: [70, 130], gravity: -0.02, drag: 0.97, shape: "star" }), 220);
+    if (tier === "mythic") rvLater(() => rvFxRain(pal, 70), 300);
+  } else if (tier === "epic") {
+    rvFxBurst(cx, cy, { count: 60, colors: pal, speed: [3, 10], size: [1.5, 3.5], life: [40, 80], gravity: 0.06, shape: "mix" });
+  } else if (tier === "rare") {
+    rvFxBurst(cx, cy, { count: 26, colors: pal, speed: [2, 7], size: [1.2, 3], life: [30, 60], gravity: 0.05, shape: "spark" });
+  } else {
+    rvFxBurst(cx, cy, { count: 12, colors: ["#ffffff", rvColor(item)], speed: [1, 4], size: [1, 2.5], life: [25, 45], gravity: 0.03, shape: "dot" });
+  }
+  if (item.shiny) {
+    rvFxBurst(cx, cy, { count: tier ? 30 : 40, colors: RV_PALETTES.shiny, speed: [2, 8], size: [3, 7], life: [55, 95], gravity: 0.015, drag: 0.96, shape: "star" });
+  }
+}
+
+// Petit effet dans la grille (cartes rares qui se retournent)
+function rvRevealFxSmall(cell, item) {
+  const r = cell.getBoundingClientRect();
+  const tier = rvTier(item);
+  const pal = item.shiny && !tier ? RV_PALETTES.shiny : RV_PALETTES[tier];
+  rvFxBurst(r.left + r.width / 2, r.top + r.height / 2, {
+    count: tier === "mythic" || tier === "legendary" ? 30 : tier === "epic" ? 16 : 8,
+    colors: pal, speed: [1, 4], size: [1, 3], life: [25, 50], gravity: 0.04, shape: item.shiny ? "star" : "spark"
+  });
+}
+
+function rvRing(x, y, color, strength) {
+  const overlay = document.getElementById("revealOverlay");
+  const count = strength >= 2 ? 2 : 1;
+  for (let i = 0; i < count; i++) {
+    const ring = rvEl("span", "rv-ring" + (strength ? " strong" : ""));
+    ring.style.left = `${x}px`;
+    ring.style.top = `${y}px`;
+    ring.style.setProperty("--rc", color);
+    ring.style.animationDelay = `${i * 140}ms`;
+    overlay.appendChild(ring);
+    setTimeout(() => ring.remove(), 1300);
+  }
+}
+
+function rvFlash(color) {
+  const overlay = document.getElementById("revealOverlay");
+  const f = rvEl("span", "rv-flash");
+  f.style.setProperty("--rc", color);
+  overlay.appendChild(f);
+  setTimeout(() => f.remove(), 800);
+}
+
+function rvShake() {
+  const stage = rvStage();
+  stage.classList.remove("shake");
+  void stage.offsetWidth;
+  stage.classList.add("shake");
+  setTimeout(() => stage.classList.remove("shake"), 520);
+}
+
+// ---------- Particules (une toile qui couvre l'écran) ----------
+const rvFx = { canvas: null, ctx: null, parts: [], running: false, dpr: 1, last: 0 };
+
+function rvFxResize() {
+  const canvas = document.getElementById("revealCanvas");
+  if (!canvas) return;
+  rvFx.canvas = canvas;
+  rvFx.ctx = canvas.getContext("2d");
+  rvFx.dpr = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = Math.round(window.innerWidth * rvFx.dpr);
+  canvas.height = Math.round(window.innerHeight * rvFx.dpr);
+}
+
+function rvFxBurst(x, y, o) {
+  if (!rvFx.ctx || prefersReducedMotion()) return;
+  const count = Math.min(o.count || 20, 220);
+  const spread = o.spread != null ? o.spread : Math.PI * 2;
+  const base = o.angle != null ? o.angle : 0;
+  for (let i = 0; i < count; i++) {
+    const a = spread >= Math.PI * 2 ? rand(0, Math.PI * 2) : base + rand(-spread / 2, spread / 2);
+    const sp = rand(o.speed[0], o.speed[1]);
+    const life = rand(o.life[0], o.life[1]);
+    let shape = o.shape || "spark";
+    if (shape === "mix") shape = i % 4 === 0 ? "star" : i % 3 === 0 ? "dot" : "spark";
+    rvFx.parts.push({
+      x, y,
+      vx: Math.cos(a) * sp,
+      vy: Math.sin(a) * sp,
+      g: o.gravity != null ? o.gravity : 0.05,
+      drag: o.drag || 0.965,
+      life, max: life,
+      size: rand(o.size[0], o.size[1]),
+      color: o.colors[i % o.colors.length],
+      shape,
+      rot: rand(0, Math.PI),
+      vr: rand(-0.15, 0.15)
+    });
+  }
+  if (rvFx.parts.length > 900) rvFx.parts.splice(0, rvFx.parts.length - 900);
+  if (!rvFx.running) {
+    rvFx.running = true;
+    rvFx.last = performance.now();
+    requestAnimationFrame(rvFxLoop);
+  }
+}
+
+// Pluie d'étoiles depuis le haut (Mythique)
+function rvFxRain(colors, count) {
+  const w = window.innerWidth;
+  for (let i = 0; i < count; i++) {
+    rvFxBurst(rand(0, w), rand(-40, 0), {
+      count: 1, colors: [colors[i % colors.length]], speed: [1, 3], size: [2, 5], life: [90, 150],
+      gravity: 0.04, drag: 0.99, angle: Math.PI / 2, spread: 0.6, shape: i % 2 ? "star" : "dot"
+    });
+  }
+}
+
+function rvDrawStar(ctx, size) {
+  ctx.beginPath();
+  for (let k = 0; k < 8; k++) {
+    const rr = k % 2 === 0 ? size : size * 0.28;
+    const a = (Math.PI / 4) * k;
+    ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+  }
+  ctx.closePath();
+  ctx.fill();
+}
+
+function rvFxLoop(now) {
+  const { ctx, canvas, dpr } = rvFx;
+  if (!ctx) { rvFx.running = false; return; }
+  const dt = Math.min(3, (now - rvFx.last) / 16.67 || 1);
+  rvFx.last = now;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.globalCompositeOperation = "lighter";
+  const parts = rvFx.parts;
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const p = parts[i];
+    const dragF = Math.pow(p.drag, dt);
+    p.vx *= dragF;
+    p.vy = p.vy * dragF + p.g * dt;
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.rot += p.vr * dt;
+    p.life -= dt;
+    if (p.life <= 0) { parts.splice(i, 1); continue; }
+    const t = p.life / p.max;
+    ctx.globalAlpha = Math.min(1, t * 1.6);
+    ctx.fillStyle = p.color;
+    ctx.strokeStyle = p.color;
+    if (p.shape === "spark") {
+      ctx.lineWidth = p.size;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+      ctx.lineTo(p.x - p.vx * 2.4, p.y - p.vy * 2.4);
+      ctx.stroke();
+    } else if (p.shape === "star") {
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      rvDrawStar(ctx, p.size * (0.6 + 0.4 * Math.sin(t * Math.PI)));
+      ctx.restore();
+    } else {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size * (0.5 + t * 0.5), 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.globalAlpha = 1;
+  if (parts.length) requestAnimationFrame(rvFxLoop);
+  else {
+    rvFx.running = false;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+  }
+}
+
+// ============================================================
+// Gestes : appui, glisser, inclinaison
+// ============================================================
+let rvPointer = null;
+
+function rvOnDown(e) {
+  if (!rv || e.button > 0) return;
+  if (e.target.closest(".reveal-hud, .rv-dock")) return;
+  if (rv.phase === "grid" || rv.phase === "summary") {
+    if (!rv.spot) return; // la grille gère ses appuis elle-même (et peut défiler)
+  }
+  rvPointer = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, type: e.pointerType };
+}
+
+function rvOnMove(e) {
+  if (!rv) return;
+  if (rvPointer && e.pointerId === rvPointer.id) {
+    const dx = e.clientX - rvPointer.x;
+    const dy = e.clientY - rvPointer.y;
+    if (!rvPointer.moved && Math.hypot(dx, dy) > 10) rvPointer.moved = true;
+    if (!rvPointer.moved) return;
+    if (rv.phase === "pack") rvTearProgress(dx);
+    else if (rv.phase === "deck" && rv.flipped && !rv.busy && !rv.spot) rvDragCard(dx, dy);
+    return;
+  }
+  if (e.pointerType === "mouse") rvTilt(e);
+}
+
+function rvOnUp(e) {
+  if (!rv || !rvPointer || e.pointerId !== rvPointer.id) return;
+  const p = rvPointer;
+  rvPointer = null;
+  const dx = e.clientX - p.x;
+  const dy = e.clientY - p.y;
+  if (rv.spot) { if (!p.moved) rvSpotTap(); return; }
+  if (rv.phase === "pack") {
+    if (!p.moved) { rvTearPack(); return; }
+    if (rv.tear >= 0.55) rvTearPack();
+    else rvTearCancel();
+    return;
+  }
+  if (rv.phase === "deck") {
+    if (rv.busy) return;
+    if (p.moved && rv.flipped) {
+      if (Math.abs(dx) > 80) { rvNextCard(Math.sign(dx), { dy }); return; }
+      rvDragCancel();
+      return;
+    }
+    if (p.moved) return;
+    if (Date.now() < rv.lockUntil) return;
+    if (!rv.flipped) rvFlipTop();
+    else rvNextCard(-1);
+  }
+}
+
+function rvOnCancel() {
+  if (!rv || !rvPointer) return;
+  rvPointer = null;
+  if (rv.phase === "pack") rvTearCancel();
+  if (rv.phase === "deck") rvDragCancel();
+}
+
+// À la souris, la carte retournée suit le curseur
+function rvTilt(e) {
+  const target = rv.spot ? rv.spot.card : (rv.phase === "deck" && rv.flipped ? rvTopCard() : null);
+  if (!target || prefersReducedMotion()) return;
+  const r = target.querySelector(".rv-move").getBoundingClientRect();
+  const x = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+  const y = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
+  const tilt = target.querySelector(".rv-tilt");
+  tilt.style.setProperty("--ry", `${(x - 0.5) * 20}deg`);
+  tilt.style.setProperty("--rx", `${(0.5 - y) * 20}deg`);
+  tilt.style.setProperty("--mx", `${x * 100}%`);
+  tilt.style.setProperty("--my", `${y * 100}%`);
+}
+
+// ============================================================
+// Fermer / tout révéler
+// ============================================================
+function skipRevealToSummary() {
+  if (!rv) return;
+  if (rv.spot) rvCloseSpot();
+  rvClearTimers();
+  rv.timers = [];
+  rv.busy = false;
+  rvShowGrid({ deal: false, summary: true });
+}
+
+function closeReveal(options = {}) {
+  if (rv) rvClearTimers();
+  rv = null;
+  rvPointer = null;
+  revealActive = false;
+  revealToken++;
+  summaryAnimate = true;
+  const overlay = document.getElementById("revealOverlay");
+  overlay.querySelectorAll(".rv-spot, .rv-ring, .rv-flash").forEach(n => n.remove());
+  rvStage().innerHTML = "";
+  rvSetDock("");
+  rvTint("");
+  rvFx.parts = [];
+  overlay.classList.remove("open");
+  document.body.classList.remove("no-scroll");
+  if (options.silent) return;
+  switchTab("boosters");
+  renderAll();
+  const wrap = document.getElementById("lastPackSummaryWrap");
+  if (wrap && wrap.style.display !== "none") wrap.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+// Ancien nom (bouton ✕)
+function finishRevealToSummary() {
+  closeReveal();
+}
+
+// ============================================================
+// « Dernier tirage » sous le booster
+// ============================================================
+function renderLastPackSummary() {
+  const wrap = document.getElementById("lastPackSummaryWrap");
+  const grid = document.getElementById("lastPackSummaryGrid");
+  const statsLine = document.getElementById("lastPackStatsLine");
+  const badgesBox = document.getElementById("lastPackRarityBadges");
+  const moreBtn = document.getElementById("lastPackMoreBtn");
+  if (!state.lastPack || state.lastPack.length === 0) {
+    wrap.style.display = "none";
+    return;
+  }
+  wrap.style.display = "block";
+
+  const totalCards = state.lastPack.length;
+  const newCount = state.lastPack.filter(c => c.isNew).length;
+  const shinyCount = state.lastPack.filter(c => c.shiny).length;
+  const rarityCounts = {};
+  for (const c of state.lastPack) rarityCounts[c.rarity] = (rarityCounts[c.rarity] || 0) + 1;
+
+  if (statsLine) {
+    statsLine.textContent = `${totalCards} cartes • ${newCount} nouvelle${newCount > 1 ? "s" : ""} • ${shinyCount} Shiny. Touche une carte pour voir ses détails.`;
+  }
+  if (badgesBox) {
+    badgesBox.innerHTML = "";
+    for (const rar of SUMMARY_ORDER.slice().reverse()) {
+      if (!rarityCounts[rar]) continue;
+      const pill = document.createElement("span");
+      pill.className = "pill";
+      pill.textContent = `${rar} : ${rarityCounts[rar]}`;
+      badgesBox.appendChild(pill);
+    }
+  }
+
+  grid.innerHTML = "";
+  const animate = summaryAnimate;
+  summaryAnimate = false;
+  const sorted = state.lastPack.slice().sort((a, b) => summaryRank(b) - summaryRank(a));
+  const LIMIT = 12;
+  const shown = lastPackShowAll ? sorted : sorted.slice(0, LIMIT);
+  shown.forEach((item, i) => {
+    const count = state.collection[rvCardKey(item)] || 1;
+    const el = buildCardElement(item, { ownedCount: count, locked: false });
+    el.style.setProperty("--rc", rvColor(item));
+    if (item.shiny || getRevealTier(item)) el.classList.add("summary-star");
+    if (item.isNew) el.appendChild(rvEl("span", "summary-new", "Nouveau"));
+    if (animate && !prefersReducedMotion() && i < LIMIT) {
+      el.classList.add("summary-in");
+      el.style.animationDelay = `${i * 60}ms`;
+    }
+    grid.appendChild(el);
+  });
+  if (moreBtn) {
+    moreBtn.hidden = sorted.length <= LIMIT;
+    moreBtn.textContent = lastPackShowAll ? "Voir moins" : `Voir les ${sorted.length} cartes`;
+  }
+}
+
+// ============================================================
+// Branchements
+// ============================================================
+(function initReveal() {
+  const overlay = document.getElementById("revealOverlay");
+  overlay.addEventListener("pointerdown", rvOnDown);
+  overlay.addEventListener("pointermove", rvOnMove);
+  overlay.addEventListener("pointerup", rvOnUp);
+  overlay.addEventListener("pointercancel", rvOnCancel);
+  overlay.addEventListener("pointerleave", e => {
+    if (e.pointerType !== "mouse" || !rv) return;
+    overlay.querySelectorAll(".rv-tilt").forEach(t => { t.style.setProperty("--rx", "0deg"); t.style.setProperty("--ry", "0deg"); });
+  });
+
+  document.getElementById("skipToSummaryBtn").addEventListener("click", e => { e.stopPropagation(); skipRevealToSummary(); });
+  document.getElementById("closeRevealBtn").addEventListener("click", e => { e.stopPropagation(); closeReveal(); });
+
+  document.getElementById("revealDock").addEventListener("click", e => {
+    const btn = e.target.closest("button[data-act]");
+    if (!btn || !rv) return;
+    const act = btn.dataset.act;
+    if (act === "done") closeReveal();
+    else if (act === "reveal-all") rvToSummary();
+    else if (act === "again") {
+      const packId = rv.packId;
+      const n = Number(btn.dataset.n) || 1;
+      closeReveal({ silent: true });
+      renderAll();
+      openPacks(packId, n);
+    }
+  });
+
+  document.getElementById("openBoosterBtn").addEventListener("click", () => openPacks("standard", 1));
+  [5, 10].forEach(n => {
+    const b = document.getElementById(`openBooster${n}Btn`);
+    if (b) b.addEventListener("click", () => openPacks("standard", n));
+  });
+  const more = document.getElementById("lastPackMoreBtn");
+  if (more) more.addEventListener("click", () => { lastPackShowAll = !lastPackShowAll; renderLastPackSummary(); });
+
+  window.addEventListener("resize", () => { if (revealActive) rvFxResize(); });
+})();

@@ -162,13 +162,9 @@ function rollPackCards(id) {
   return cards;
 }
 
-function openSpecialPack(id) {
-  if (revealActive) return;
-  if (!isValidPackId(id) || !(state.packs[id] > 0)) return;
-  state.packs[id] -= 1;
-  if (state.packs[id] <= 0) delete state.packs[id];
-  countBoosterOpened();
-  startFullscreenReveal(rollPackCards(id), id);
+// Ouvre 1, 5 ou 10 boosters spéciaux du même genre (voir openPacks dans js/reveal.js)
+function openSpecialPack(id, n = 1) {
+  return openPacks(id, n);
 }
 
 // ---- Affichage : stock (onglet Boosters) ----
@@ -177,6 +173,7 @@ function packSortRank(id) {
 }
 
 function renderPackInventory() {
+  if (typeof renderBoosterHero === "function") renderBoosterHero();
   const wrap = document.getElementById("packInventoryWrap");
   const grid = document.getElementById("packInventoryGrid");
   if (!wrap || !grid) return;
@@ -197,9 +194,13 @@ function renderPackInventory() {
         <strong>${escapeHTML(info.name)}</strong>
         <div class="panel-desc">${escapeHTML(info.desc)} • ×${state.packs[id]}</div>
       </div>
-      <button class="btn-primary" type="button">Ouvrir</button>
+      <div class="mini-pack-open">
+        <button class="btn-primary" type="button" data-n="1">Ouvrir</button>
+        ${state.packs[id] >= 5 ? '<button class="btn-open-multi" type="button" data-n="5">×5</button>' : ""}
+        ${state.packs[id] >= 10 ? '<button class="btn-open-multi" type="button" data-n="10">×10</button>' : ""}
+      </div>
     `;
-    item.querySelector("button").addEventListener("click", () => openSpecialPack(id));
+    item.querySelectorAll("button[data-n]").forEach(b => b.addEventListener("click", () => openSpecialPack(id, Number(b.dataset.n))));
     grid.appendChild(item);
   }
 }

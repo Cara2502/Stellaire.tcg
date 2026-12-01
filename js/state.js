@@ -254,7 +254,7 @@ function sanitizeChestRewards(rewards) {
 
 function sanitizeLastPack(pack) {
   if (!Array.isArray(pack)) return [];
-  return pack.slice(0, 10).map(raw => {
+  return pack.slice(0, 60).map(raw => { // jusqu'à 10 boosters ouverts d'un coup
     const id = clampInt(raw && raw.id, 0, TOTAL_DEX, 0);
     if (id < 1) return null;
     const dex = DEX[id - 1];

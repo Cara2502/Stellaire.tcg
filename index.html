@@ -161,12 +161,7 @@
     <section class="view" id="view-boosters">
       <div class="hero-card pack-hero">
         <div class="pack-stage">
-          <div class="pack-glow"></div>
-          <div class="pack">
-            <div class="pack-shine"></div>
-            <div class="pack-emblem">✦</div>
-            <div class="pack-label">STELLAIRE</div>
-          </div>
+          <div class="showcase showcase-big hero-showcase" data-pack="standard" style="--c1:#8f6cff"><span class="sc-rays" aria-hidden="true"></span><span class="sc-pedestal" aria-hidden="true"></span><span class="sc-fallback">✦</span></div>
         </div>
         <h2 class="hero-title">Booster Standard</h2>
         <p class="hero-sub">6 cartes • 2 boosters gratuits toutes les 2 heures</p>
@@ -175,7 +170,11 @@
           <div class="mini-stat"><strong id="bonusBoostersCount">0</strong><span>Bonus</span></div>
           <div class="mini-stat"><strong id="hourlyBoosterTimer">--:--</strong><span>Prochains</span></div>
         </div>
-        <button class="btn-primary btn-big btn-block" id="openBoosterBtn" type="button">Ouvrir un booster</button>
+        <div class="open-row">
+          <button class="btn-primary btn-big open-main" id="openBoosterBtn" type="button">Ouvrir un booster</button>
+          <button class="btn-open-multi big" id="openBooster5Btn" type="button" aria-label="Ouvrir 5 boosters">×5</button>
+          <button class="btn-open-multi big" id="openBooster10Btn" type="button" aria-label="Ouvrir 10 boosters">×10</button>
+        </div>
         <details class="odds-box">
           <summary>Probabilités par carte</summary>
           <ul id="oddsList"></ul>
@@ -196,6 +195,7 @@
         <p class="block-sub" id="lastPackStatsLine"></p>
         <div class="chips-row" id="lastPackRarityBadges"></div>
         <div class="summary-grid" id="lastPackSummaryGrid"></div>
+        <button class="btn-secondary btn-block last-pack-more" id="lastPackMoreBtn" type="button" hidden>Voir toutes les cartes</button>
       </section>
     </section>
 
@@ -731,14 +731,17 @@
 
   <!-- ===================== RÉVÉLATION DES CARTES ===================== -->
   <div class="reveal-overlay" id="revealOverlay" aria-live="polite">
+    <div class="rv-bg" aria-hidden="true"><span class="rv-nebula"></span><span class="rv-starfield"></span><span class="rv-starfield far"></span></div>
+    <canvas class="rv-canvas" id="revealCanvas" aria-hidden="true"></canvas>
     <div class="reveal-hud">
-      <div class="reveal-counter" id="revealCounter">Carte 1 / 10</div>
+      <div class="reveal-counter" id="revealCounter"></div>
       <div class="reveal-actions">
         <button class="btn-glass" id="skipToSummaryBtn" type="button">Tout révéler ⏭</button>
         <button class="btn-glass icon-only" id="closeRevealBtn" type="button" aria-label="Fermer">✕</button>
       </div>
     </div>
     <div class="reveal-stage-center" id="revealStageCenter"></div>
+    <div class="rv-dock" id="revealDock"></div>
   </div>
 
   <!-- ===================== FENÊTRES (panneaux qui montent du bas) ===================== -->
@@ -849,6 +852,7 @@
   <script src="js/stats.js"></script>
   <script src="js/state.js"></script>
   <script src="js/cards.js"></script>
+  <script src="js/reveal.js"></script>
   <script src="js/minigames.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/ui-kit.js"></script>
