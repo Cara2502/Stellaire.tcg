@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#0b0d26" />
+  <meta name="theme-color" content="#080a1a" />
   <!-- Sécurité : seules les sources nécessaires sont autorisées (en cas de changement de projet Supabase, mettre à jour connect-src) -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://raw.githubusercontent.com; connect-src 'self' https://fswqpmseixnhsncgvkhx.supabase.co wss://fswqpmseixnhsncgvkhx.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://raw.githubusercontent.com; connect-src 'self' https://fswqpmseixnhsncgvkhx.supabase.co wss://fswqpmseixnhsncgvkhx.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
   <title>Stellaire TCG</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
@@ -16,9 +16,8 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Stellaire" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&family=Rajdhani:wght@500;600;700&display=swap" />
+  <!-- Polices hébergées sur le site (fonts/) : rapides, hors ligne et autorisées par la sécurité -->
+  <link rel="preload" href="fonts/outfit-400-800-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="css/style.css" />
   <!-- Statistiques de visites Vercel (activer « Analytics » dans le projet Vercel) -->
   <script defer src="/_vercel/insights/script.js"></script>
@@ -29,16 +28,50 @@
   <!-- Fond étoilé -->
   <div class="space-bg" aria-hidden="true"><div class="stars stars-1"></div><div class="stars stars-2"></div><div class="nebula"></div></div>
 
+  <!-- ===================== MENU LATÉRAL (ordinateur) ===================== -->
+  <aside class="sidebar" aria-label="Menu">
+    <div class="side-brand brand">
+      <span class="brand-logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5c.5 4.9 2.6 8.2 9.5 10.5-6.9 2.3-9 5.6-9.5 10.5-.5-4.9-2.6-8.2-9.5-10.5C9.4 9.7 11.5 6.4 12 1.5z"/></svg></span>
+      <span class="brand-name">STELLAIRE<small>TCG</small></span>
+    </div>
+    <nav class="side-nav">
+      <button class="side-link active" type="button" data-group="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 8.5V20a1 1 0 0 0 1 1H10v-6h4v6h3.5a1 1 0 0 0 1-1V8.5"/></svg><span>Accueil</span></button>
+      <button class="side-link" type="button" data-group="boosters"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12l-1 2 1 2v12l-1 2H7l-1-2V7l1-2z"/><path d="m12 8.5 1.2 2.6 2.8.3-2.1 1.9.6 2.8L12 14.7l-2.5 1.4.6-2.8L8 11.4l2.8-.3z"/></svg><span>Boosters</span><b class="side-count" id="sideBoosterCount" data-n="0"></b></button>
+      <div class="side-subs" data-group="boosters">
+        <button class="nav-sub" type="button" data-tab="boosters">Ouvrir</button>
+        <button class="nav-sub" type="button" data-tab="shop">Boutique</button>
+      </div>
+      <button class="side-link" type="button" data-group="binder"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H20v16H7.5A2.5 2.5 0 0 0 5 20.5z"/><path d="M5 20.5A1.5 1.5 0 0 0 6.5 22H20"/><path d="M9 7h7"/></svg><span>Classeur</span></button>
+      <button class="side-link" type="button" data-group="play"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="20" height="11" rx="5.5"/><path d="M7 10.5v4M5 12.5h4"/><circle cx="15.5" cy="11.5" r="1"/><circle cx="18" cy="14" r="1"/></svg><span>Jouer</span></button>
+      <div class="side-subs" data-group="play">
+        <button class="nav-sub" type="button" data-tab="missions">Missions</button>
+        <button class="nav-sub" type="button" data-tab="minigames">Mini-jeux</button>
+        <button class="nav-sub" type="button" data-tab="battles">Arène</button>
+        <button class="nav-sub" type="button" data-tab="leaderboard">Classement</button>
+      </div>
+      <button class="side-link" type="button" data-group="me"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Profil</span></button>
+      <div class="side-subs" data-group="me">
+        <button class="nav-sub" type="button" data-tab="profile">Mon profil</button>
+        <button class="nav-sub admin-only" type="button" data-tab="admin" style="display:none;">Admin</button>
+      </div>
+    </nav>
+    <div class="side-foot">
+      Développé par <strong>Cara25</strong> et <strong>Ronflex</strong><br />
+      Projet de fan non officiel et gratuit
+    </div>
+  </aside>
+
   <!-- ===================== BARRE DU HAUT ===================== -->
   <header class="appbar">
     <div class="appbar-inner">
       <div class="brand">
-        <span class="brand-logo">✦</span>
-        <span class="brand-name">Stellaire</span>
+        <span class="brand-logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5c.5 4.9 2.6 8.2 9.5 10.5-6.9 2.3-9 5.6-9.5 10.5-.5-4.9-2.6-8.2-9.5-10.5C9.4 9.7 11.5 6.4 12 1.5z"/></svg></span>
+        <span class="brand-name">STELLAIRE<small>TCG</small></span>
       </div>
+      <div class="appbar-title" id="appbarTitle"><span>Accueil</span></div>
       <div class="appbar-right">
-        <div class="currency" title="Pièces"><span class="currency-icon">🪙</span><span id="statCoins">250</span></div>
-        <div class="currency" title="Boosters"><span class="currency-icon">🎴</span><span id="statBoosters">2</span></div>
+        <button class="currency currency-coins" type="button" data-goto="shop" title="Pièces : ouvrir la boutique"><span class="currency-icon" aria-hidden="true"></span><span id="statCoins">250</span></button>
+        <button class="currency currency-packs" type="button" data-goto="boosters" title="Boosters : les ouvrir"><span class="currency-icon" aria-hidden="true"></span><span id="statBoosters">2</span></button>
         <button class="account-btn" id="openAccountModalBtn" type="button" aria-label="Mon compte">
           <span id="headerAvatar"></span><span class="account-name" id="statAccountName">Invité</span>
         </button>
@@ -59,6 +92,7 @@
         <button class="seg-btn" type="button" data-tab="missions">Missions</button>
         <button class="seg-btn" type="button" data-tab="minigames">Mini-jeux</button>
         <button class="seg-btn" type="button" data-tab="battles">Arène</button>
+        <button class="seg-btn" type="button" data-tab="leaderboard">Classement</button>
       </div>
       <div class="seg" data-group="me" hidden>
         <button class="seg-btn" type="button" data-tab="profile">Profil</button>
@@ -79,6 +113,7 @@
         <button class="btn-ghost home-login" id="homeLoginBtn" type="button">Se connecter</button>
       </div>
 
+      <div class="home-col-main">
       <!-- Boosters prêts à ouvrir -->
       <section class="home-hero" id="homeHero">
         <div class="home-hero-art" aria-hidden="true">
@@ -100,6 +135,16 @@
           <button class="home-special" id="homeSpecialBtn" type="button" hidden>✨ <strong>1 booster spécial</strong> en stock</button>
         </div>
       </section>
+
+      <!-- Dernier tirage -->
+      <section class="home-panel" id="homeLastPull" hidden>
+        <div class="home-panel-head">
+          <h3>Dernier tirage</h3>
+          <button class="home-link" id="homeLastPullBtn" type="button">Voir tout ›</button>
+        </div>
+        <div class="home-pulls" id="homeLastPullStrip"></div>
+      </section>
+      </div>
 
       <div class="home-grid">
         <!-- Collection -->
@@ -137,14 +182,6 @@
         </section>
       </div>
 
-      <!-- Dernier tirage -->
-      <section class="home-panel" id="homeLastPull" hidden>
-        <div class="home-panel-head">
-          <h3>Dernier tirage</h3>
-          <button class="home-link" id="homeLastPullBtn" type="button">Voir tout ›</button>
-        </div>
-        <div class="home-pulls" id="homeLastPullStrip"></div>
-      </section>
 
       <!-- Raccourcis -->
       <section class="home-shortcuts" aria-label="Raccourcis">
@@ -181,6 +218,7 @@
         </details>
       </div>
 
+      <div class="boosters-side">
       <section class="block" id="packInventoryWrap">
         <div class="block-head">
           <h3 class="block-title">Boosters spéciaux</h3>
@@ -197,6 +235,7 @@
         <div class="summary-grid" id="lastPackSummaryGrid"></div>
         <button class="btn-secondary btn-block last-pack-more" id="lastPackMoreBtn" type="button" hidden>Voir toutes les cartes</button>
       </section>
+      </div>
     </section>
 
     <!-- ===================== BOUTIQUE ===================== -->
@@ -518,6 +557,7 @@
 
     <!-- ===================== PROFIL ===================== -->
     <section class="view" id="view-profile">
+      <div class="profile-col">
       <div class="profile-hero">
         <button class="avatar-btn" type="button" id="profileAvatarBtn" aria-label="Changer d'icône de profil">
           <span id="profileAvatar"></span>
@@ -560,8 +600,10 @@
         <div class="block-head"><h3 class="block-title">🔒 Sécurité du compte</h3></div>
         <div class="discord-box" id="discordBox"></div>
       </section>
+      </div>
 
-      <section class="block">
+      <div class="profile-col">
+      <section class="block profile-achievements">
         <div class="block-head">
           <h3 class="block-title">🏆 Succès</h3>
           <span class="tag tag-gold" id="achievementsCount">0 / 0</span>
@@ -569,6 +611,7 @@
         <p class="block-sub">Chaque succès donne une récompense et un titre pour ton profil.</p>
         <div class="list-stack" id="achievementsList"></div>
       </section>
+      </div>
     </section>
 
     <!-- ===================== ADMIN (cara25 et ronflex, confirmé par Supabase) ===================== -->
@@ -641,30 +684,11 @@
 
   <!-- ===================== BARRE DE NAVIGATION DU BAS ===================== -->
   <nav class="bottom-nav" aria-label="Navigation principale">
-    <button class="bnav-btn active" type="button" data-group="home">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 8.5V20a1 1 0 0 0 1 1H10v-6h4v6h3.5a1 1 0 0 0 1-1V8.5"/></svg>
-      <span>Accueil</span>
-    </button>
-    <button class="bnav-btn" type="button" data-group="boosters">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="12" height="16" rx="2.5"/><path d="M8 21h9.5a2.5 2.5 0 0 0 2.5-2.5V7"/></svg>
-      <span>Boosters</span>
-    </button>
-    <button class="bnav-btn" type="button" data-group="binder">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H20v16H7.5A2.5 2.5 0 0 0 5 20.5z"/><path d="M5 20.5A1.5 1.5 0 0 0 6.5 22H20"/><path d="M9 7h7"/></svg>
-      <span>Classeur</span>
-    </button>
-    <button class="bnav-btn" type="button" data-group="play">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="20" height="11" rx="5.5"/><path d="M7 10.5v4M5 12.5h4"/><circle cx="15.5" cy="11.5" r="1"/><circle cx="18" cy="14" r="1"/></svg>
-      <span>Jouer</span>
-    </button>
-    <button class="bnav-btn" type="button" data-group="ranking">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8v6a4 4 0 0 1-8 0z"/><path d="M8 5H5a3 3 0 0 0 3 4.5M16 5h3a3 3 0 0 1-3 4.5"/><path d="M12 13v4M8 21h8M9.5 17h5"/></svg>
-      <span>Classement</span>
-    </button>
-    <button class="bnav-btn" type="button" data-group="me">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
-      <span>Profil</span>
-    </button>
+    <button class="bnav-btn active" type="button" data-group="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 8.5V20a1 1 0 0 0 1 1H10v-6h4v6h3.5a1 1 0 0 0 1-1V8.5"/></svg><span>Accueil</span></button>
+    <button class="bnav-btn" type="button" data-group="binder"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H20v16H7.5A2.5 2.5 0 0 0 5 20.5z"/><path d="M5 20.5A1.5 1.5 0 0 0 6.5 22H20"/><path d="M9 7h7"/></svg><span>Classeur</span></button>
+    <button class="bnav-btn bnav-main" type="button" data-group="boosters" aria-label="Boosters"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12l-1 2 1 2v12l-1 2H7l-1-2V7l1-2z"/><path d="m12 8.5 1.2 2.6 2.8.3-2.1 1.9.6 2.8L12 14.7l-2.5 1.4.6-2.8L8 11.4l2.8-.3z"/></svg><span>Boosters</span><b class="bnav-count" id="dockBoosterCount" data-n="0"></b></button>
+    <button class="bnav-btn" type="button" data-group="play"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="20" height="11" rx="5.5"/><path d="M7 10.5v4M5 12.5h4"/><circle cx="15.5" cy="11.5" r="1"/><circle cx="18" cy="14" r="1"/></svg><span>Jouer</span></button>
+    <button class="bnav-btn" type="button" data-group="me"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Profil</span></button>
   </nav>
 
   <!-- ===================== RÉVÉLATION DES CARTES ===================== -->

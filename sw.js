@@ -10,7 +10,7 @@
 //  - Supabase (comptes, classement) et statistiques : jamais mis en copie
 // ============================================================
 
-const SITE_CACHE = "stellaire-site-v1";
+const SITE_CACHE = "stellaire-site-v2";
 const IMAGE_CACHE = "stellaire-images-v1";
 const MAX_IMAGES = 800;
 const NETWORK_TIMEOUT_MS = 4000;
@@ -19,6 +19,8 @@ const NETWORK_TIMEOUT_MS = 4000;
 const SITE_FILES = [
   "/",
   "/css/style.css",
+  "/fonts/outfit-400-800-latin.woff2", "/fonts/orbitron-600-900-latin.woff2",
+  "/fonts/rajdhani-500-latin.woff2", "/fonts/rajdhani-600-latin.woff2", "/fonts/rajdhani-700-latin.woff2",
   "/js/collection.js",
   "/manifest.webmanifest",
   "/favicon.svg",

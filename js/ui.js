@@ -22,6 +22,15 @@ function renderStats() {
   document.getElementById("openBoosterBtn").disabled = totalBoosters() <= 0;
   document.getElementById("buyBoosterBtn").disabled = state.coins < STANDARD_BOOSTER_PRICE || (Number(state.shopBuys) || 0) >= MAX_SHOP_BOOSTERS_PER_DAY;
   document.getElementById("adminTabBtn").style.display = state.adminUnlocked ? "" : "none";
+  document.querySelectorAll(".admin-only").forEach(el => { el.style.display = state.adminUnlocked ? "" : "none"; });
+  // Nombre de boosters à ouvrir sur le bouton central (téléphone) et dans le menu (ordinateur)
+  const packCount = totalBoosters() + Object.values(state.packs || {}).reduce((n, v) => n + (Number(v) || 0), 0);
+  ["dockBoosterCount", "sideBoosterCount"].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = packCount > 99 ? "99+" : packCount;
+    el.dataset.n = packCount;
+  });
   updateSegBars();
   if (!state.adminUnlocked && isTabActive("admin")) switchTab("boosters");
   updateNavDots();
@@ -29,14 +38,22 @@ function renderStats() {
 }
 
 // ---------- Navigation ----------
-// Barre du bas = 6 sections ; certaines ont des sous-onglets (Ouvrir / Boutique…)
+// 5 sections (barre du bas sur téléphone, menu sur le côté sur ordinateur) ;
+// certaines ont des sous-onglets (Ouvrir / Boutique…)
 const NAV_GROUPS = {
   home: ["home"],
   boosters: ["boosters", "shop"],
   binder: ["binder"],
-  play: ["missions", "minigames", "battles"],
-  ranking: ["leaderboard"],
+  play: ["missions", "minigames", "battles", "leaderboard"],
   me: ["profile", "admin"]
+};
+
+// Fil d'Ariane affiché en haut de la page (ordinateur)
+const GROUP_TITLES = { home: "Accueil", boosters: "Boosters", binder: "Classeur", play: "Jouer", me: "Profil" };
+const TAB_TITLES = {
+  home: "", boosters: "Ouvrir", shop: "Boutique", binder: "",
+  missions: "Missions", minigames: "Mini-jeux", battles: "Arène", leaderboard: "Classement",
+  profile: "Mon profil", admin: "Admin"
 };
 const lastTabOfGroup = {};
 
@@ -45,7 +62,13 @@ function updateSegBars(group = groupOfTab(document.querySelector(".view.active")
   document.querySelectorAll(".seg[data-group]").forEach(seg => {
     const visible = Array.from(seg.querySelectorAll(".seg-btn")).filter(b => b.style.display !== "none");
     seg.hidden = seg.dataset.group !== group || visible.length < 2;
+    // La pilule dorée glisse sous l'onglet actif
+    const i = visible.findIndex(b => b.classList.contains("active"));
+    seg.style.setProperty("--n", visible.length || 1);
+    if (i >= 0) { seg.style.setProperty("--i", i); seg.dataset.active = ""; } else delete seg.dataset.active;
   });
+  const wrap = document.querySelector(".seg-wrap");
+  if (wrap) wrap.hidden = !wrap.querySelector(".seg:not([hidden])");
 }
 
 function groupOfTab(tab) {
@@ -62,11 +85,10 @@ function updateNavDots() {
   };
   const groupDots = {};
   for (const [tab, on] of Object.entries(dots)) {
-    const seg = document.querySelector(`.seg-btn[data-tab="${tab}"]`);
-    if (seg) seg.classList.toggle("has-dot", on);
+    document.querySelectorAll(`.seg-btn[data-tab="${tab}"], .nav-sub[data-tab="${tab}"]`).forEach(b => b.classList.toggle("has-dot", on));
     if (on) groupDots[groupOfTab(tab)] = true;
   }
-  document.querySelectorAll(".bnav-btn").forEach(b => b.classList.toggle("has-dot", !!groupDots[b.dataset.group]));
+  document.querySelectorAll(".bnav-btn, .side-link").forEach(b => b.classList.toggle("has-dot", !!groupDots[b.dataset.group]));
 }
 
 function isTabActive(name) {
@@ -90,9 +112,18 @@ function renderAll() {
 function switchTab(tabName) {
   const group = groupOfTab(tabName);
   lastTabOfGroup[group] = tabName;
-  document.querySelectorAll(".bnav-btn").forEach(btn => btn.classList.toggle("active", btn.dataset.group === group));
+  document.querySelectorAll(".bnav-btn, .side-link").forEach(btn => btn.classList.toggle("active", btn.dataset.group === group));
+  document.querySelectorAll(".seg-btn[data-tab], .nav-sub[data-tab]").forEach(btn => btn.classList.toggle("active", btn.dataset.tab === tabName));
+  document.querySelectorAll(".side-subs").forEach(el => {
+    const shown = Array.from(el.children).filter(b => b.style.display !== "none").length;
+    el.classList.toggle("open", el.dataset.group === group && shown > 1);
+  });
   updateSegBars(group);
-  document.querySelectorAll(".seg-btn[data-tab]").forEach(btn => btn.classList.toggle("active", btn.dataset.tab === tabName));
+  const titleEl = document.getElementById("appbarTitle");
+  if (titleEl) {
+    const sub = TAB_TITLES[tabName];
+    titleEl.innerHTML = `<span>${GROUP_TITLES[group] || ""}</span>${sub ? `<b>${sub}</b>` : ""}`;
+  }
   document.querySelectorAll(".view").forEach(v => {
     v.classList.toggle("active", v.id === `view-${tabName}`);
   });
@@ -120,7 +151,7 @@ function switchTab(tabName) {
   } else if (tabName === "admin") {
     renderAdminTab();
   }
-  window.scrollTo(0, 0);
+  window.scrollTo({ top: 0, behavior: "instant" });
 }
 
 function openCardModal(cardObj, ownedCount) {
@@ -197,7 +228,7 @@ function showToast(msg) {
 }
 
 // ---------- Boutons ----------
-document.querySelectorAll(".bnav-btn").forEach(btn => {
+document.querySelectorAll(".bnav-btn, .side-link").forEach(btn => {
   // Revient sur le dernier sous-onglet ouvert de la section
   btn.addEventListener("click", () => {
     let tab = lastTabOfGroup[btn.dataset.group] || NAV_GROUPS[btn.dataset.group][0];
@@ -205,8 +236,12 @@ document.querySelectorAll(".bnav-btn").forEach(btn => {
     switchTab(tab);
   });
 });
-document.querySelectorAll(".seg-btn[data-tab]").forEach(btn => {
+document.querySelectorAll(".seg-btn[data-tab], .nav-sub[data-tab]").forEach(btn => {
   btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+});
+// Pièces et boosters de la barre du haut : raccourcis vers la boutique et l'ouverture
+document.querySelectorAll("[data-goto]").forEach(btn => {
+  btn.addEventListener("click", () => switchTab(btn.dataset.goto));
 });
 
 // Boutons « Ouvrir ×1 / ×5 / ×10 » : voir js/reveal.js
@@ -258,3 +293,23 @@ document.getElementById("cardModal").addEventListener("click", e => {
 
 // Adresse du site affichée en bas de page
 document.getElementById("footerDomain").textContent = window.location.hostname || "stellairetcg.vercel.app";
+
+// ---------- Fluidité : les animations décoratives hors de l'écran sont mises en pause ----------
+// (boosters de la boutique, tuiles des mini-jeux, grande carte de l'accueil…)
+(function pauseOffscreenAnimations() {
+  if (!("IntersectionObserver" in window)) return;
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(e => e.target.classList.toggle("anim-paused", !e.isIntersecting));
+  }, { rootMargin: "120px 0px" });
+  const watched = new Set();
+  const watch = () => {
+    watched.forEach(el => { if (!el.isConnected) { io.unobserve(el); watched.delete(el); } });
+    document.querySelectorAll(".showcase, .mg-tile, .home-hero").forEach(el => {
+      if (!watched.has(el)) { watched.add(el); io.observe(el); }
+    });
+  };
+  watch();
+  // Les cartes et tuiles sont recréées au fil des pages : on surveille les nouvelles
+  new MutationObserver(() => { clearTimeout(watch.t); watch.t = setTimeout(watch, 120); })
+    .observe(document.querySelector("main.container"), { childList: true, subtree: true });
+})();
