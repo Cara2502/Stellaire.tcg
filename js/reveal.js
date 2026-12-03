@@ -224,6 +224,10 @@ function startFullscreenReveal(cards, packId, opts = {}) {
 
   const drawn = cards.map(c => Object.assign({}, c, { isNew: addCardToCollection(c.dex.id, c.shiny) }));
   state.lastPack = drawn;
+  // Historique des tirages (visible par les admins dans la fiche du joueur)
+  const now = Date.now();
+  for (const c of drawn) state.dropLog.push({ k: `${c.dex.id}_${c.shiny ? "S" : "N"}`, t: now, s: packId || "outil" });
+  if (state.dropLog.length > 80) state.dropLog = state.dropLog.slice(-80);
   lastPackShowAll = false;
   saveState();
   renderCounters(); // léger : le gros rendu attend la fin

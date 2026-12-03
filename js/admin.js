@@ -151,9 +151,11 @@ function renderAdminPlayers() {
       </div>
       <div class="player-actions">
         ${isAdmin ? "" : `<button class="btn-secondary btn-small" type="button" data-act="tester">${isTester ? "Retirer testeur" : "🧪 Testeur"}</button>`}
+        <button class="btn-primary btn-small" type="button" data-act="view">👁 Fiche</button>
         <button class="btn-secondary icon-btn" type="button" data-act="pwd" title="Nouveau mot de passe" aria-label="Nouveau mot de passe pour ${escapeHTML(pseudo)}">🔑</button>
       </div>
     `;
+    row.querySelector('[data-act="view"]').addEventListener("click", () => openAdminPlayer(pseudo));
     const testerBtn = row.querySelector('[data-act="tester"]');
     if (testerBtn) {
       testerBtn.addEventListener("click", () => {
@@ -274,3 +276,199 @@ document.getElementById("adminResetBtn").addEventListener("click", async () => {
   switchTab("boosters");
   showToast("Sauvegarde de l'appareil effacée.");
 });
+
+// ============================================================
+// Fiche d'un joueur : inventaire, derniers tirages, alertes,
+// cadeaux / corrections envoyés par la boîte aux lettres.
+// ============================================================
+const ADMIN_RARITY_COLORS = {
+  "Commune": "#b8bfd8", "Peu commune": "#3ccf8e", "Rare": "#4d8ff0", "Ultra Rare": "#b07cff",
+  "Légendaire": "#ffcf4d", "Mythique": "#ff5f9a", "Shiny R": "#5fe0d0", "Shiny SR": "#7fd3ff",
+  "Shiny UR": "#ffd36e", "Shiny Stellaire": "#ff8fd8"
+};
+
+function adminCardChip(key, extra) {
+  const c = cardKeyToCard(key);
+  if (!c) return "";
+  return `<span class="ap-chip" style="--rc:${ADMIN_RARITY_COLORS[c.rarity] || "#ccc"}">
+    <img src="${getSpriteUrl(c.dex.id, c.shiny)}" alt="" loading="lazy" />
+    <b>${escapeHTML(c.dex.name)}${c.shiny ? " ✨" : ""}</b>${extra ? `<em>${extra}</em>` : ""}</span>`;
+}
+
+async function openAdminPlayer(pseudo) {
+  const cred = getActiveCloudCredentials();
+  if (!state.adminUnlocked || !cred) return;
+  const box = document.createElement("div");
+  box.className = "ap";
+  box.innerHTML = '<p class="panel-desc">Chargement de la fiche…</p>';
+  const close = openSheet({ title: `Joueur : ${pseudo}`, content: box });
+  const r = await cloudCall("admin_joueur", { p_key: cred.key, p_hash: cred.hash, p_cible: pseudo.toLowerCase() });
+  if (!r.ok || !r.data || r.data.status !== "ok") {
+    box.innerHTML = `<p class="panel-desc">${r.ok && r.data && r.data.status === "not_found"
+      ? "Compte introuvable."
+      : "Impossible de charger la fiche. La mise à jour 2.7 de la base (fichier supabase/mise-a-jour-2.7-joueurs.sql) est-elle installée ?"}</p>`;
+    return;
+  }
+  renderAdminPlayer(box, r.data, close);
+}
+
+function renderAdminPlayer(box, info, close) {
+  const d = sanitizeState(info.data || {});
+  const keys = Object.keys(d.collection).filter(k => d.collection[k] > 0);
+  const shinies = keys.filter(k => k.endsWith("_S")).length;
+  const copies = keys.reduce((n, k) => n + d.collection[k], 0);
+  const packs = Object.entries(d.packs).filter(([, n]) => n > 0);
+  const strongest = keys.map(k => {
+    const c = cardKeyToCard(k);
+    return c ? { k, p: getCardPower(c, Math.min(MAX_CARD_LEVEL, Math.max(1, d.cardLevels[k] || 1))) } : null;
+  }).filter(Boolean).sort((a, b) => b.p - a.p).slice(0, 12);
+  const drops = (d.dropLog || []).slice().reverse().slice(0, 30);
+  const pending = (info.cadeaux || []).filter(g => !g.recu);
+  const done = (info.cadeaux || []).filter(g => g.recu);
+
+  box.innerHTML = `
+    <div class="ap-head">
+      <div class="ap-badges">
+        ${info.testeur ? '<span class="player-badge tester">🧪 testeur</span>' : ""}
+        ${info.discord ? '<span class="player-badge">Discord</span>' : ""}
+        ${info.bloque ? '<span class="player-badge locked">bloqué 10 min</span>' : ""}
+        <span class="ap-seen">Dernière sauvegarde ${escapeHTML(timeAgo(info.maj))}</span>
+      </div>
+      <div class="ap-stats">
+        <div><strong>${formatNumber(d.coins)}</strong><span>pièces</span></div>
+        <div><strong>${formatNumber(d.boosters)}</strong><span>boosters</span></div>
+        <div><strong>${formatNumber(keys.length)}</strong><span>cartes</span></div>
+        <div><strong>${formatNumber(shinies)}</strong><span>Shinys</span></div>
+        <div><strong>${formatNumber(copies - keys.length)}</strong><span>doublons</span></div>
+        <div><strong>${formatNumber(d.stats.boostersOpened)}</strong><span>ouverts</span></div>
+        <div><strong>${formatNumber(d.stats.battlesWon)}</strong><span>victoires</span></div>
+        <div><strong>${formatNumber(Object.keys(d.cardLevels).length)}</strong><span>améliorées</span></div>
+      </div>
+      ${packs.length ? `<p class="ap-packs">Boosters spéciaux : ${packs.map(([id, n]) => `${escapeHTML(getPackInfo(id).name)} ×${n}`).join(" • ")}</p>` : ""}
+    </div>
+
+    <h4 class="ap-h">🎴 Derniers tirages</h4>
+    <div class="ap-chips">${drops.length
+      ? drops.map(x => adminCardChip(x.k, escapeHTML(timeAgo(new Date(x.t).toISOString())))).join("")
+      : (d.lastPack.length ? d.lastPack.map(c => adminCardChip(`${c.dex.id}_${c.shiny ? "S" : "N"}`)).join("") : '<p class="panel-desc">Aucun tirage enregistré (l\'historique existe depuis cette mise à jour).</p>')}</div>
+
+    <h4 class="ap-h">💪 Cartes les plus fortes</h4>
+    <div class="ap-chips">${strongest.map(x => adminCardChip(x.k, `⚔ ${x.p}${d.cardLevels[x.k] ? ` • niv. ${d.cardLevels[x.k]}` : ""} • ×${d.collection[x.k]}`)).join("") || '<p class="panel-desc">Aucune carte.</p>'}</div>
+
+    ${(info.alertes || []).length ? `<h4 class="ap-h">⚠️ Alertes de sauvegarde</h4>
+      <ul class="ap-list">${info.alertes.map(a => `<li>${escapeHTML(timeAgo(a.quand))} : ${a.cartes_avant} → ${a.cartes_apres} cartes, ${a.shinys_avant} → ${a.shinys_apres} Shinys</li>`).join("")}</ul>` : ""}
+
+    <h4 class="ap-h">🎁 Donner ou retirer</h4>
+    <p class="panel-desc">Mets un nombre négatif pour retirer. Le joueur reçoit le colis à sa prochaine connexion (ou dans les 2 minutes s'il joue).</p>
+    <div class="ap-quick">
+      <button type="button" class="btn-secondary btn-small" data-q='{"coins":500}'>+500 pièces</button>
+      <button type="button" class="btn-secondary btn-small" data-q='{"coins":2000}'>+2 000 pièces</button>
+      <button type="button" class="btn-secondary btn-small" data-q='{"boosters":5}'>+5 boosters</button>
+      <button type="button" class="btn-secondary btn-small" data-q='{"packs":{"shiny":1}}'>+1 Booster Shiny</button>
+      <button type="button" class="btn-secondary btn-small" data-q='{"packs":{"legend":1}}'>+1 Booster Légendaire</button>
+    </div>
+    <div class="ap-form">
+      <label>Pièces <input type="number" class="input-control" id="apCoins" step="50" placeholder="0" /></label>
+      <label>Boosters <input type="number" class="input-control" id="apBoosters" placeholder="0" /></label>
+      <label class="ap-wide">Carte <input type="text" class="input-control" id="apCard" placeholder="Nom ou numéro (ex. Pikachu, 150)" autocomplete="off" /></label>
+      <label>Exemplaires <input type="number" class="input-control" id="apCardQty" value="1" /></label>
+      <label>Niveau (option) <input type="number" class="input-control" id="apCardLvl" min="1" max="10" placeholder="—" /></label>
+      <label class="ap-check"><input type="checkbox" id="apCardShiny" /> Shiny</label>
+      <button type="button" class="btn-secondary btn-small ap-wide" id="apAddCard">+ Ajouter la carte au colis</button>
+      <label class="ap-wide">Message pour le joueur (option) <input type="text" class="input-control" id="apMsg" maxlength="200" placeholder="Ex. : Merci d'avoir signalé le bug !" /></label>
+    </div>
+    <div class="ap-preview" id="apPreview"></div>
+    <button type="button" class="btn-primary btn-block" id="apSend">Envoyer le colis</button>
+
+    ${pending.length ? `<h4 class="ap-h">📬 En attente</h4><ul class="ap-list">${pending.map(g => `<li>${escapeHTML(describeGift(g.contenu))}<small> — ${escapeHTML(timeAgo(g.le))} par ${escapeHTML(g.par)}</small> <button type="button" class="btn-ghost btn-small" data-cancel="${Number(g.id)}">Annuler</button></li>`).join("")}</ul>` : ""}
+    ${done.length ? `<h4 class="ap-h">✅ Déjà reçus</h4><ul class="ap-list">${done.slice(0, 8).map(g => `<li>${escapeHTML(describeGift(g.contenu))}<small> — reçu ${escapeHTML(timeAgo(g.recu))}</small></li>`).join("")}</ul>` : ""}
+
+    <h4 class="ap-h">🔐 Compte</h4>
+    <div class="ap-quick">
+      <button type="button" class="btn-secondary btn-small" id="apPwd">🔑 Nouveau mot de passe</button>
+      ${ADMIN_PSEUDOS.indexOf(String(info.pseudo).toLowerCase()) === -1 ? `<button type="button" class="btn-secondary btn-small" id="apTester">${info.testeur ? "Retirer testeur" : "🧪 Nommer testeur"}</button>` : ""}
+    </div>`;
+
+  // Colis en préparation
+  const parcel = { coins: 0, boosters: 0, packs: {}, cards: {}, levels: {} };
+  const preview = box.querySelector("#apPreview");
+  const refresh = () => {
+    parcel.coins = Math.trunc(Number(box.querySelector("#apCoins").value) || 0);
+    parcel.boosters = Math.trunc(Number(box.querySelector("#apBoosters").value) || 0);
+    const txt = describeGift(parcel);
+    preview.innerHTML = txt === "—" ? '<span class="panel-desc">Colis vide.</span>' : `<strong>Colis :</strong> ${escapeHTML(txt)} <button type="button" class="btn-ghost btn-small" id="apClear">Vider</button>`;
+    const clear = preview.querySelector("#apClear");
+    if (clear) clear.addEventListener("click", () => {
+      parcel.packs = {}; parcel.cards = {}; parcel.levels = {};
+      box.querySelector("#apCoins").value = ""; box.querySelector("#apBoosters").value = "";
+      refresh();
+    });
+  };
+  box.querySelector("#apCoins").addEventListener("input", refresh);
+  box.querySelector("#apBoosters").addEventListener("input", refresh);
+  box.querySelectorAll("[data-q]").forEach(b => b.addEventListener("click", () => {
+    const q = JSON.parse(b.dataset.q);
+    if (q.coins) box.querySelector("#apCoins").value = (Number(box.querySelector("#apCoins").value) || 0) + q.coins;
+    if (q.boosters) box.querySelector("#apBoosters").value = (Number(box.querySelector("#apBoosters").value) || 0) + q.boosters;
+    for (const [id, n] of Object.entries(q.packs || {})) parcel.packs[id] = (parcel.packs[id] || 0) + n;
+    refresh();
+  }));
+  box.querySelector("#apAddCard").addEventListener("click", () => {
+    const dex = findPokemon(box.querySelector("#apCard").value);
+    if (!dex) { showToast("Pokémon introuvable."); return; }
+    const key = `${dex.id}_${box.querySelector("#apCardShiny").checked ? "S" : "N"}`;
+    const qty = Math.trunc(Number(box.querySelector("#apCardQty").value) || 0);
+    const lvl = Math.trunc(Number(box.querySelector("#apCardLvl").value) || 0);
+    if (qty) parcel.cards[key] = (parcel.cards[key] || 0) + qty;
+    if (lvl >= 1 && lvl <= MAX_CARD_LEVEL) parcel.levels[key] = lvl;
+    if (!qty && !lvl) { showToast("Indique un nombre d'exemplaires ou un niveau."); return; }
+    box.querySelector("#apCard").value = "";
+    box.querySelector("#apCardLvl").value = "";
+    refresh();
+  });
+  box.querySelector("#apSend").addEventListener("click", async () => {
+    refresh();
+    const clean = {};
+    if (parcel.coins) clean.coins = parcel.coins;
+    if (parcel.boosters) clean.boosters = parcel.boosters;
+    if (Object.keys(parcel.packs).length) clean.packs = parcel.packs;
+    if (Object.keys(parcel.cards).length) clean.cards = parcel.cards;
+    if (Object.keys(parcel.levels).length) clean.levels = parcel.levels;
+    if (!Object.keys(clean).length) { showToast("Le colis est vide."); return; }
+    if (!(await askConfirm(`Envoyer à ${info.pseudo} : ${describeGift(clean)} ?`, { confirmLabel: "Envoyer" }))) return;
+    const cred = getActiveCloudCredentials();
+    const res = await cloudCall("admin_cadeau_envoyer", {
+      p_key: cred.key, p_hash: cred.hash, p_cible: String(info.pseudo).toLowerCase(),
+      p_contenu: clean, p_message: (box.querySelector("#apMsg").value || "").trim()
+    });
+    if (res.ok && res.data === "ok") {
+      showToast(`🎁 Colis envoyé à ${info.pseudo} !`);
+      close();
+      openAdminPlayer(info.pseudo);
+    } else {
+      showToast("Envoi impossible. Réessaie.");
+    }
+  });
+  box.querySelectorAll("[data-cancel]").forEach(b => b.addEventListener("click", async () => {
+    const cred = getActiveCloudCredentials();
+    const res = await cloudCall("admin_cadeau_annuler", { p_key: cred.key, p_hash: cred.hash, p_id: Number(b.dataset.cancel) });
+    showToast(res.ok && res.data === "ok" ? "Colis annulé." : "Ce colis a déjà été reçu.");
+    close();
+    openAdminPlayer(info.pseudo);
+  }));
+  box.querySelector("#apPwd").addEventListener("click", () => {
+    close();
+    document.getElementById("adminResetPseudo").value = info.pseudo;
+    const pw = document.getElementById("adminResetPassword");
+    pw.focus();
+    pw.scrollIntoView({ behavior: "smooth", block: "center" });
+  });
+  const tester = box.querySelector("#apTester");
+  if (tester) tester.addEventListener("click", async () => {
+    tester.disabled = true;
+    await changeTester(info.testeur ? "admin_testeur_retirer" : "admin_testeur_ajouter", info.pseudo);
+    close();
+    openAdminPlayer(info.pseudo);
+  });
+  refresh();
+}

@@ -9027,3 +9027,238 @@ textarea.input-control {
   .rv-banner-band { animation: none; }
 }
 
+/* ---- Combats : coups critiques ---- */
+.cb-crit-txt {
+  font-family: var(--font-brand);
+  font-weight: 900;
+  letter-spacing: 1px;
+  background: linear-gradient(180deg, #ffffff, #ffe28a 55%, #ff9d4a);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 10px rgba(255, 211, 107, 0.8));
+}
+
+.cb-float.is-crit {
+  font-size: 1.45em;
+  color: #fff3b0;
+  text-shadow: 0 0 14px #ffcf4d, 0 3px 0 #8a4b00;
+}
+
+
+/* ============================================================
+   Admin : fiche d'un joueur
+   ============================================================ */
+.ap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 8px;
+}
+
+.ap-head {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ap-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.ap-seen {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.ap-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.ap-stats div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 4px;
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+}
+
+.ap-stats strong {
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ap-stats span,
+.ap-packs {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.ap-h {
+  margin: 10px 0 0;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.ap-chips {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.ap-chip {
+  --rc: #ccc;
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 78px;
+  padding: 6px 4px;
+  border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--rc) 10%, var(--surface-2));
+  border: 1px solid color-mix(in srgb, var(--rc) 45%, transparent);
+  text-align: center;
+}
+
+.ap-chip img {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+}
+
+.ap-chip b {
+  max-width: 100%;
+  font-size: 10.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ap-chip em {
+  font-style: normal;
+  font-size: 9.5px;
+  color: var(--muted);
+}
+
+.ap-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.ap-list small {
+  color: var(--muted);
+}
+
+.ap-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ap-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.ap-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  min-width: 0;
+}
+
+.ap-form .ap-wide {
+  grid-column: 1 / -1;
+}
+
+.ap-form .ap-check {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+
+.ap-preview {
+  padding: 10px 12px;
+  border-radius: var(--r-md);
+  background: rgba(255, 211, 107, 0.07);
+  border: 1px dashed rgba(255, 211, 107, 0.35);
+  font-size: 13px;
+}
+
+/* ---- Colis reçu (côté joueur) ---- */
+.gift-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.gift-hero {
+  width: 96px;
+  height: 96px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 211, 107, 0.35), transparent 70%);
+}
+
+.gift-icon {
+  font-size: 56px;
+  animation: giftBounce 1.2s cubic-bezier(0.3, 1.6, 0.5, 1) infinite alternate;
+}
+
+@keyframes giftBounce {
+  from { transform: translateY(0) rotate(-6deg); }
+  to { transform: translateY(-8px) rotate(6deg); }
+}
+
+.gift-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 900;
+}
+
+.gift-item {
+  width: 100%;
+  padding: 12px;
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  border: 1px solid var(--line-2);
+  text-align: left;
+}
+
+.gift-msg {
+  margin: 0 0 6px;
+  font-style: italic;
+  color: var(--text);
+}
+
+.gift-msg span {
+  font-style: normal;
+  color: var(--muted);
+}
+
+.gift-item ul {
+  margin: 0;
+  padding-left: 18px;
+  font-weight: 700;
+  color: var(--gold);
+}

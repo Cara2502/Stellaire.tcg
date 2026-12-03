@@ -469,8 +469,12 @@ function doAttack(b, side, mi, ev) {
         if (h) extra += 0.35;
       }
     }
+    // Coup critique : plus fréquent quand l'attaquant est plus rapide (8 % à 25 %)
+    const speedGap = Math.max(0, ai.stats.vit - cbInfo(def).stats.vit);
+    const crit = Math.random() < Math.min(0.25, 0.08 + speedGap / 600);
+    if (crit) extra *= 1.5;
     const { dmg, mult } = computeDamage(b, side, mi, { extra });
-    const ko = hurt(b, os, defIdx, dmg, ev, { mult, heavy: mi === 1, type: mv.type, big: dmg >= cbInfo(def).maxHp * 0.4 });
+    const ko = hurt(b, os, defIdx, dmg, ev, { mult, heavy: mi === 1, type: mv.type, big: dmg >= cbInfo(def).maxHp * 0.4, crit });
     if (ko) results.push([os, defIdx]);
 
     // Effets de la grosse attaque
@@ -1228,10 +1232,15 @@ async function cbPlay(events) {
         if (el) { el.classList.remove("cb-hit"); void el.offsetWidth; el.classList.add("cb-hit"); }
         const color = e.tick === "psn" ? "#b866e8" : e.tick === "brn" ? "#ff7a3d" : e.type ? TYPE_COLORS[e.type] : "#ffffff";
         cbBurst(r.x, r.y, color, e.heavy ? 26 : 14, e.heavy ? 90 : 55);
-        if (e.big || e.heavy) cbShake(e.big);
+        if (e.crit) {
+          cbFlash("#ffffff");
+          cbShake(true);
+          cbBurst(r.x, r.y, "#fff3b0", 34, 120);
+          cbBanner('<b class="cb-crit-txt">COUP CRITIQUE !</b>', null, true);
+        } else if (e.big || e.heavy) cbShake(e.big);
         cbRender(snap);
         let label = `-${e.amount}`;
-        let cls = "is-dmg";
+        let cls = "is-dmg" + (e.crit ? " is-crit" : "");
         if (e.mult > 1.01) { label += '<small>Super efficace !</small>'; cls += " is-super"; }
         else if (e.mult < 0.99) { label += '<small>Peu efficace…</small>'; cls += " is-weak"; }
         if (e.tick) label += `<small>${e.tick === "psn" ? "Poison" : "Brûlure"}</small>`;

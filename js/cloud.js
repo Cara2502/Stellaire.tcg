@@ -116,6 +116,7 @@ async function cloudAfterLogin(key, hash) {
       showToast(`☁️ ${added} carte(s) récupérée(s) depuis ta sauvegarde en ligne !`);
     }
     verifyAdmin();
+    checkGifts(); // cadeaux envoyés par l'équipe pendant l'absence du joueur
   } else if (status === "not_found") {
     // Ancien compte jamais envoyé en ligne : on le crée maintenant
     const reg = await cloudCall("tcg_register", { p_key: key, p_pseudo: state.activeAccount, p_hash: hash, p_data: exportPlayerSnapshot() });

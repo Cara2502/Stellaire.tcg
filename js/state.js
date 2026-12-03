@@ -55,6 +55,7 @@ function createDefaultState() {
     collection: {},                     // { "25_N": 2, "25_S": 1 } = numéro + Normal/Shiny → nombre d'exemplaires
     cardLevels: {},                     // { "25_N": 3 } = niveau des cartes améliorées (1 par défaut)
     lastPack: [],
+    dropLog: [],                        // derniers tirages { k: "25_N", t: horodatage, s: booster } (80 max)
     binderPage: 0,
 
     // Compte
@@ -338,6 +339,11 @@ function sanitizeState(source) {
     }
   }
   s.lastPack = sanitizeLastPack(src.lastPack);
+  s.dropLog = Array.isArray(src.dropLog)
+    ? src.dropLog.filter(d => d && isValidCardKey(d.k) && Number.isFinite(Number(d.t)))
+        .map(d => ({ k: d.k, t: Math.floor(Number(d.t)), s: typeof d.s === "string" ? d.s.slice(0, 30) : "" }))
+        .slice(-80)
+    : [];
   s.binderPage = clampInt(src.binderPage, 0, 10000, 0);
 
   s.activeAccount = typeof src.activeAccount === "string" && src.activeAccount.trim() ? src.activeAccount.trim().slice(0, 24) : null;
