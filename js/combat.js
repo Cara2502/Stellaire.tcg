@@ -683,7 +683,7 @@ function openCombatScreen(battle, onFinish) {
   const opp = cbOpp();
   ov.innerHTML = `
     <div class="cb-screen" data-turn="${cb.current}">
-      <div class="cb-bg" aria-hidden="true"><div class="cb-stars"></div><div class="cb-stars cb-stars-2"></div><div class="cb-floor"></div></div>
+      <div class="cb-bg" aria-hidden="true"><img class="cb-arena" src="img/arene/fond-${opp.id}.png" alt="" onerror="this.remove()" /><div class="cb-stars"></div><div class="cb-stars cb-stars-2"></div><div class="cb-floor"></div></div>
       <header class="cb-top">
         <div class="cb-trainer">
           <span class="cb-trainer-img"><img src="img/arene/${opp.id}.png" alt="" onerror="this.replaceWith('${opp.emoji}')" /></span>

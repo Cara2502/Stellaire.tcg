@@ -24,7 +24,13 @@ const PROFILE_BANNERS = [
   { id: "cerisiers", name: "Cerisiers" }, { id: "ocean", name: "Plage" },
   { id: "recif", name: "Récif" }, { id: "montagnes", name: "Montagnes" },
   { id: "desert", name: "Désert" }, { id: "volcan", name: "Volcan" },
-  { id: "orage", name: "Orage" }, { id: "ville-neon", name: "Ville néon" }
+  { id: "orage", name: "Orage" }, { id: "ville-neon", name: "Ville néon" },
+  { id: "lagon", name: "Lagon" }, { id: "chateau", name: "Château" },
+  { id: "temple", name: "Temple" }, { id: "cosmos", name: "Cosmos" },
+  { id: "neige", name: "Neige" }, { id: "prairie", name: "Prairie" },
+  { id: "lune", name: "Pleine lune" }, { id: "sakura-nuit", name: "Sakura de nuit" },
+  { id: "foret-automne", name: "Forêt d'automne" }, { id: "abysses", name: "Abysses" },
+  { id: "cristaux", name: "Grotte de cristal" }, { id: "coucher", name: "Coucher de soleil" }
 ];
 const DEFAULT_BANNER = "nuit-etoilee";
 

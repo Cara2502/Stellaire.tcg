@@ -1,23 +1,9 @@
 // ============================================================
 // Stellaire TCG — Accueil
 // Premier écran du jeu : un coup d'œil sur tout ce qui compte
-// (boosters prêts, collection, choses à faire aujourd'hui, dernier tirage)
-// et des raccourcis vers chaque partie du jeu.
+// (raccourcis vers chaque partie du jeu, collection, choses à faire aujourd'hui).
 // Ne fait qu'afficher : tous les boutons renvoient vers les vrais onglets.
 // ============================================================
-
-const HOME_RARITY_COLORS = {
-  "Commune": "#c79a6b",
-  "Peu commune": "#3ccf8e",
-  "Rare": "#4d8ff0",
-  "Ultra Rare": "#b07cff",
-  "Légendaire": "#ffcf4d",
-  "Mythique": "#ff5f9a",
-  "Shiny R": "#5fe0d0",
-  "Shiny SR": "#7fd3ff",
-  "Shiny UR": "#ffd36e",
-  "Shiny Stellaire": "#ff8fd8"
-};
 
 // Petites icônes (même style que la barre du bas)
 const HOME_ICONS = {

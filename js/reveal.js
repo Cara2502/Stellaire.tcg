@@ -12,8 +12,6 @@
 let revealActive = false;
 let revealToken = 0;
 let rv = null;            // l'ouverture en cours (null quand l'écran est fermé)
-let summaryAnimate = false;
-let lastPackShowAll = false;
 
 const REVEAL_COLORS = {
   "Commune": "#c79a6b",
@@ -30,10 +28,6 @@ const REVEAL_COLORS = {
 
 // De la plus petite à la plus grosse rareté
 const SUMMARY_ORDER = ["Commune", "Peu commune", "Rare", "Shiny R", "Ultra Rare", "Shiny SR", "Légendaire", "Shiny UR", "Mythique", "Shiny Stellaire"];
-
-function summaryRank(item) {
-  return SUMMARY_ORDER.indexOf(item.rarity) * 10 + (item.isNew ? 1 : 0);
-}
 
 // Palier d'effets : "mythic" > "legendary" > "epic" > "rare" > ""
 function rvTier(item) {
@@ -107,30 +101,46 @@ function rvVibrate(pattern) {
   if (navigator.vibrate) { try { navigator.vibrate(pattern); } catch (e) {} }
 }
 
-// ---------- Préchargement des images (fini les images figées sur iPhone) ----------
-function preloadCardImages(cards) {
+// ---------- Préchargement des images (fini les cartes sans Pokémon) ----------
+// Les images décodées restent gardées en mémoire pendant l'ouverture : le navigateur
+// ne les jette pas avant qu'on les affiche (gros tirages ×5 / ×10).
+let rvImageKeep = [];
+
+function preloadCardImages(cards, onProgress) {
   const seen = new Set();
   const jobs = [];
+  rvImageKeep = [];
+  let loaded = 0;
   for (const c of cards) {
     const src = getSpriteUrl(c.dex.id, c.shiny);
     if (seen.has(src)) continue;
     seen.add(src);
     jobs.push(new Promise(resolve => {
       let done = false;
-      const finish = () => { if (!done) { done = true; resolve(); } };
+      const finish = () => {
+        if (done) return;
+        done = true;
+        loaded += 1;
+        if (onProgress) onProgress(loaded, seen.size);
+        resolve();
+      };
       const img = new Image();
       img.decoding = "async";
+      img.fetchPriority = "high";
       img.onload = () => { if (img.decode) img.decode().then(finish, finish); else finish(); };
       img.onerror = () => {
         const fb = new Image();
         fb.onload = finish;
         fb.onerror = finish;
         fb.src = getFallbackSprite(c.dex.id);
+        rvImageKeep.push(fb);
       };
       img.src = src;
+      rvImageKeep.push(img);
     }));
   }
-  return Promise.race([Promise.all(jobs), new Promise(r => setTimeout(r, 3500))]);
+  // On attend toutes les images (15 s au maximum si le réseau est vraiment lent)
+  return Promise.race([Promise.all(jobs), new Promise(r => setTimeout(r, 15000))]);
 }
 
 function renderCounters() {
@@ -213,22 +223,24 @@ function renderOpenButtons() {
 // La vitrine de l'onglet Ouvrir montre le booster choisi dans « Mes boosters »
 function renderBoosterHero() {
   const id = typeof selectedPackId === "string" ? selectedPackId : "standard";
-  const box = document.querySelector("#view-boosters .hero-showcase");
   const isStd = id === "standard";
   const info = isStd ? null : getPackInfo(id);
-  if (box) {
-    box.style.setProperty("--c1", isStd ? "#8f6cff" : info.colors[0]);
-    if (typeof setShowcase === "function") setShowcase(box, getPackImage(id));
+  const stage = document.getElementById("openStage");
+  if (stage) {
+    stage.style.setProperty("--c1", isStd ? "#8f6cff" : info.colors[0]);
+    stage.style.setProperty("--c2", isStd ? "#2a1a6e" : info.colors[1]);
   }
+  const img = document.getElementById("heroPackImg");
+  if (img && img.getAttribute("src") !== getPackImage(id)) img.src = getPackImage(id);
   const name = document.getElementById("heroPackName");
   const desc = document.getElementById("heroPackDesc");
   const stock = document.getElementById("heroPackStock");
   const std = document.getElementById("heroStandardStats");
   if (name) name.textContent = isStd ? "Booster Standard" : info.name;
-  if (desc) desc.textContent = isStd ? "6 cartes • 2 boosters gratuits toutes les 2 heures" : info.desc;
+  if (desc) desc.textContent = isStd ? "6 cartes • 2 gratuits toutes les 2 heures" : info.desc;
   if (stock) {
     stock.hidden = isStd;
-    if (!isStd) stock.innerHTML = `En stock : <strong>×${packsAvailable(id)}</strong>`;
+    if (!isStd) stock.innerHTML = `<span>📦 En stock : <b>×${packsAvailable(id)}</b></span>`;
   }
   if (std) std.hidden = !isStd;
   renderOpenButtons();
@@ -252,7 +264,6 @@ function startFullscreenReveal(cards, packId, opts = {}) {
   // Une ligne par ouverture (booster + cartes obtenues), pour la fiche admin
   state.openLog.push({ t: now, s: packId || "outil", p: packs, c: drawn.map(c => `${c.dex.id}_${c.shiny ? "S" : "N"}${c.isNew ? "!" : ""}`) });
   if (state.openLog.length > 40) state.openLog = state.openLog.slice(-40);
-  lastPackShowAll = false;
   saveState();
   renderCounters(); // léger : le gros rendu attend la fin
 
@@ -295,7 +306,12 @@ function startFullscreenReveal(cards, packId, opts = {}) {
   rvSetCounter(packs > 1 ? `${packs} boosters • ${drawn.length} cartes` : rvPackName(rv.packId));
 
   rvShowPack();
-  preloadCardImages(drawn).then(() => {
+  preloadCardImages(drawn, (n, total) => {
+    // Si le joueur a déjà ouvert le booster, il voit où en est le chargement
+    if (!rv || rv.token !== token || !rv.wantOpen) return;
+    const hint = rvStage().querySelector(".rv-hint");
+    if (hint) hint.innerHTML = `<strong>Préparation des cartes… ${n} / ${total}</strong>`;
+  }).then(() => {
     if (!rv || rv.token !== token) return;
     rv.ready = true;
     if (rv.wantOpen) rvTearPack();
@@ -1327,12 +1343,12 @@ function skipRevealToSummary() {
 }
 
 function closeReveal(options = {}) {
+  rvImageKeep = [];
   if (rv) rvClearTimers();
   rv = null;
   rvPointer = null;
   revealActive = false;
   revealToken++;
-  summaryAnimate = true;
   const overlay = document.getElementById("revealOverlay");
   overlay.querySelectorAll(".rv-spot, .rv-ring, .rv-flash").forEach(n => n.remove());
   overlay.classList.remove("spotting");
@@ -1345,73 +1361,11 @@ function closeReveal(options = {}) {
   if (options.silent) return;
   switchTab("boosters");
   renderAll();
-  const wrap = document.getElementById("lastPackSummaryWrap");
-  if (wrap && wrap.style.display !== "none") wrap.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 // Ancien nom (bouton ✕)
 function finishRevealToSummary() {
   closeReveal();
-}
-
-// ============================================================
-// « Dernier tirage » sous le booster
-// ============================================================
-function renderLastPackSummary() {
-  const wrap = document.getElementById("lastPackSummaryWrap");
-  const grid = document.getElementById("lastPackSummaryGrid");
-  const statsLine = document.getElementById("lastPackStatsLine");
-  const badgesBox = document.getElementById("lastPackRarityBadges");
-  const moreBtn = document.getElementById("lastPackMoreBtn");
-  if (!wrap || !grid) return; // bloc retiré de l'onglet Ouvrir
-  if (!state.lastPack || state.lastPack.length === 0) {
-    wrap.style.display = "none";
-    return;
-  }
-  wrap.style.display = "block";
-
-  const totalCards = state.lastPack.length;
-  const newCount = state.lastPack.filter(c => c.isNew).length;
-  const shinyCount = state.lastPack.filter(c => c.shiny).length;
-  const rarityCounts = {};
-  for (const c of state.lastPack) rarityCounts[c.rarity] = (rarityCounts[c.rarity] || 0) + 1;
-
-  if (statsLine) {
-    statsLine.textContent = `${totalCards} cartes • ${newCount} nouvelle${newCount > 1 ? "s" : ""} • ${shinyCount} Shiny. Touche une carte pour voir ses détails.`;
-  }
-  if (badgesBox) {
-    badgesBox.innerHTML = "";
-    for (const rar of SUMMARY_ORDER.slice().reverse()) {
-      if (!rarityCounts[rar]) continue;
-      const pill = document.createElement("span");
-      pill.className = "pill";
-      pill.textContent = `${rar} : ${rarityCounts[rar]}`;
-      badgesBox.appendChild(pill);
-    }
-  }
-
-  grid.innerHTML = "";
-  const animate = summaryAnimate;
-  summaryAnimate = false;
-  const sorted = state.lastPack.slice().sort((a, b) => summaryRank(b) - summaryRank(a));
-  const LIMIT = 12;
-  const shown = lastPackShowAll ? sorted : sorted.slice(0, LIMIT);
-  shown.forEach((item, i) => {
-    const count = state.collection[rvCardKey(item)] || 1;
-    const el = buildCardElement(item, { ownedCount: count, locked: false });
-    el.style.setProperty("--rc", rvColor(item));
-    if (item.shiny || getRevealTier(item)) el.classList.add("summary-star");
-    if (item.isNew) el.appendChild(rvEl("span", "summary-new", "Nouveau"));
-    if (animate && !prefersReducedMotion() && i < LIMIT) {
-      el.classList.add("summary-in");
-      el.style.animationDelay = `${i * 60}ms`;
-    }
-    grid.appendChild(el);
-  });
-  if (moreBtn) {
-    moreBtn.hidden = sorted.length <= LIMIT;
-    moreBtn.textContent = lastPackShowAll ? "Voir moins" : `Voir les ${sorted.length} cartes`;
-  }
 }
 
 // ============================================================
@@ -1454,8 +1408,6 @@ function renderLastPackSummary() {
     const b = document.getElementById(`openBooster${n}Btn`);
     if (b) b.addEventListener("click", () => openPacks(pick(), n));
   });
-  const more = document.getElementById("lastPackMoreBtn");
-  if (more) more.addEventListener("click", () => { lastPackShowAll = !lastPackShowAll; renderLastPackSummary(); });
 
   window.addEventListener("resize", () => { if (revealActive) rvFxResize(); });
   // Hors de la grille, la molette ne doit pas faire défiler la scène

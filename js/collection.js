@@ -37,7 +37,8 @@ const collectionPrefs = (() => {
   const def = {
     sort: "id", desc: false,
     upRarities: COLL_RARITIES.slice(), upBudget: 1, upTeamOnly: false,
-    sellRarities: ["Commune", "Peu commune"], sellProtect: true, sellKeepNext: false
+    sellRarities: ["Commune", "Peu commune"], sellProtect: true, sellKeepNext: false,
+    filtersOpen: false, dense: false
   };
   try {
     const raw = JSON.parse(localStorage.getItem(COLLECTION_PREFS_KEY) || "null");
@@ -51,7 +52,9 @@ const collectionPrefs = (() => {
       upTeamOnly: raw.upTeamOnly === true,
       sellRarities: pickList(raw.sellRarities, def.sellRarities),
       sellProtect: raw.sellProtect !== false,
-      sellKeepNext: raw.sellKeepNext === true
+      sellKeepNext: raw.sellKeepNext === true,
+      filtersOpen: raw.filtersOpen === true,
+      dense: raw.dense === true
     };
   } catch (e) {
     return def;
@@ -715,6 +718,37 @@ function bindCardSell(card, cardObj) {
       renderBinder();
     }));
   }
+
+  // Filtres repliables + taille des cartes (2 ou 3 par ligne sur téléphone)
+  const filtersBtn = document.getElementById("binderFiltersBtn");
+  const filtersBox = document.getElementById("binderFilters");
+  const applyFiltersOpen = () => {
+    if (!filtersBtn || !filtersBox) return;
+    filtersBox.hidden = !collectionPrefs.filtersOpen;
+    filtersBtn.setAttribute("aria-expanded", String(collectionPrefs.filtersOpen));
+    filtersBtn.classList.toggle("active", collectionPrefs.filtersOpen);
+  };
+  if (filtersBtn) filtersBtn.addEventListener("click", () => {
+    collectionPrefs.filtersOpen = !collectionPrefs.filtersOpen;
+    saveCollectionPrefs();
+    applyFiltersOpen();
+  });
+  applyFiltersOpen();
+  const densityBtn = document.getElementById("binderDensityBtn");
+  const applyDensity = () => {
+    const grid = document.getElementById("binderGrid");
+    if (grid) grid.classList.toggle("is-dense", collectionPrefs.dense);
+    if (densityBtn) densityBtn.innerHTML = collectionPrefs.dense
+      ? '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg>'
+      : '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="5" height="5" rx="1"/><rect x="9.5" y="3" width="5" height="5" rx="1"/><rect x="16" y="3" width="5" height="5" rx="1"/><rect x="3" y="9.5" width="5" height="5" rx="1"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><rect x="16" y="9.5" width="5" height="5" rx="1"/><rect x="3" y="16" width="5" height="5" rx="1"/><rect x="9.5" y="16" width="5" height="5" rx="1"/><rect x="16" y="16" width="5" height="5" rx="1"/></svg>';
+    if (densityBtn) densityBtn.setAttribute("aria-label", collectionPrefs.dense ? "Cartes plus grandes" : "Cartes plus petites");
+  };
+  if (densityBtn) densityBtn.addEventListener("click", () => {
+    collectionPrefs.dense = !collectionPrefs.dense;
+    saveCollectionPrefs();
+    applyDensity();
+  });
+  applyDensity();
 
   const autoBtn = document.getElementById("autoUpgradeBtn");
   if (autoBtn) autoBtn.addEventListener("click", () => openAtelier("upgrade"));

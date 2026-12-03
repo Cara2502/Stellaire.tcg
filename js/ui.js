@@ -17,8 +17,9 @@ function renderStats() {
   const shopCoinsEl = document.getElementById("shopCoins"); if (shopCoinsEl) shopCoinsEl.textContent = state.coins;
   const timerEl = document.getElementById("hourlyBoosterTimer");
   if (timerEl) timerEl.textContent = getHourlyBoosterTimerText();
-  document.getElementById("binderProgressText").textContent =
-    `${ownedKeys.length} / 2050 cartes découvertes • ${shinyOwned} / 1025 Shinys`;
+  const bar = (label, n, total, cls) => `<div class="bd-bar ${cls}"><span class="bd-bar-k">${label}</span><span class="bd-bar-track"><i style="width:${(n / total * 100).toFixed(1)}%"></i></span><span class="bd-bar-v"><b>${n}</b> / ${total}</span></div>`;
+  document.getElementById("binderProgressText").innerHTML =
+    bar("Cartes", ownedKeys.length, 2050, "is-all") + bar("Shinys", shinyOwned, 1025, "is-shiny");
   if (typeof renderOpenButtons === "function") renderOpenButtons();
   document.getElementById("buyBoosterBtn").disabled = state.coins < STANDARD_BOOSTER_PRICE || (Number(state.shopBuys) || 0) >= MAX_SHOP_BOOSTERS_PER_DAY;
   document.getElementById("adminTabBtn").style.display = state.adminUnlocked ? "" : "none";
@@ -102,7 +103,7 @@ function renderAll() {
   if (isTabActive("binder")) renderBinder();
   if (isTabActive("missions")) renderMissions();
   if (isTabActive("minigames")) renderMinigames();
-  if (isTabActive("boosters")) { renderLastPackSummary(); renderPackInventory(); }
+  if (isTabActive("boosters")) renderPackInventory();
   if (isTabActive("shop")) renderShopPacks();
   if (isTabActive("battles")) renderBattles();
   if (isTabActive("profile")) renderProfile();
@@ -139,7 +140,6 @@ function switchTab(tabName) {
   } else if (tabName === "minigames") {
     renderMinigames();
   } else if (tabName === "boosters") {
-    renderLastPackSummary();
     renderPackInventory();
   } else if (tabName === "shop") {
     renderShopPacks();
@@ -303,7 +303,7 @@ document.getElementById("footerDomain").textContent = window.location.hostname |
   const watched = new Set();
   const watch = () => {
     watched.forEach(el => { if (!el.isConnected) { io.unobserve(el); watched.delete(el); } });
-    document.querySelectorAll(".showcase, .mg-tile, .home-hero").forEach(el => {
+    document.querySelectorAll(".showcase, .mg-tile").forEach(el => {
       if (!watched.has(el)) { watched.add(el); io.observe(el); }
     });
   };

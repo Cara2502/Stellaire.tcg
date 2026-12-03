@@ -111,9 +111,13 @@ profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté
 - Cartes : style **Obsidienne** (verre noir, coins coupés, néon de la couleur de la rareté),
   format 5/7, niveau + stats + description sur la carte.
 - **Tous les styles de cartes gardent les coins coupés** (en haut à gauche et en bas à droite).
-- Style **Full Art** codé : `buildCardElement(carte, { style: "fullart" })` (décor du type dans
-  `img/fullart/<type sans accent>.png`, `shiny.png` pour les Shinys). Visible seulement dans
-  l'aperçu de l'onglet Admin, pour de futures ressorties.
+- Style **Full Art** codé : `buildCardElement(carte, { style: "fullart" })`. Décor choisi par
+  `fullArtBackground()` (cards.js) selon le numéro du Pokémon : `img/fullart/<type>.png` et
+  `<type>-2..4`, `legendaire-1..3`, `mythique-1..3`, `shiny` et `shiny-2..4`. Visible seulement
+  dans Admin → Styles (atelier), pour de futures ressorties.
+- Combats : chaque adversaire a son décor `img/arene/fond-<id>.png` (sinon ciel étoilé).
+- Classeur : filtres repliables et taille des cartes (2 ou 3 par ligne) gardés sur l'appareil
+  (`collectionPrefs.filtersOpen`, `collectionPrefs.dense`).
 - Designs gardés pour de futures **ressorties** de cartes : **Full Art**, **Aquarelle**,
   **Constellation**. Maquettes et CSS dans `_maquettes/designs-cartes/` (dossier hors Git,
   sur l'ordinateur de Ronflex).

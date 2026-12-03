@@ -179,10 +179,21 @@ function fullArtSlug(type) {
   return String(type || "normal").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 }
 
+// Plusieurs décors par catégorie : chaque Pokémon garde toujours le même (choisi par son numéro)
+function fullArtBackground(cardObj) {
+  const id = cardObj.dex.id;
+  const pick = (names) => names[id % names.length];
+  if (cardObj.shiny) return pick(["shiny", "shiny-2", "shiny-3", "shiny-4"]);
+  if (cardObj.rarity === "Mythique") return pick(["mythique-1", "mythique-2", "mythique-3"]);
+  if (cardObj.rarity === "Légendaire") return pick(["legendaire-1", "legendaire-2", "legendaire-3"]);
+  const t = fullArtSlug(cardObj.dex.type1);
+  return pick([t, t + "-2", t + "-3", t + "-4"]);
+}
+
 function buildFullArtInner(cardObj, o) {
   const dex = cardObj.dex;
   const tc = (typeof TYPE_COLORS !== "undefined" && TYPE_COLORS[dex.type1]) || "#9fb3d1";
-  const bg = cardObj.shiny ? "shiny" : fullArtSlug(dex.type1);
+  const bg = fullArtBackground(cardObj);
   const types = [dex.type1, dex.type2].filter(Boolean).map(t => `<b>${escapeHTML(t)}</b>`).join("");
   let panel = '<div class="fa-missing">Manquante</div>';
   if (!o.locked) {
@@ -245,6 +256,14 @@ function renderBinder() {
   }
 
   document.getElementById("pageIndicator").textContent = `Page ${state.binderPage + 1} / ${totalPages}`;
+  // Nombre de filtres actifs sur le bouton « Filtres »
+  const fc = document.getElementById("binderFiltersCount");
+  if (fc) {
+    const n = ["genFilter", "variantFilter", "ownedFilter", "rarityFilter", "typeFilter"]
+      .filter(id => { const el = document.getElementById(id); return el && el.value !== "all"; }).length;
+    fc.textContent = n;
+    fc.hidden = n === 0;
+  }
   renderAtelierBar(filtered.length);
 }
 

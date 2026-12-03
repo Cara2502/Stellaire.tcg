@@ -79,7 +79,7 @@ async function renderAdminTab() {
   }
   const box = document.getElementById("adminStatsBox");
   box.innerHTML = '<p class="panel-desc">Chargement…</p>';
-  renderStylePreview();
+  if (!document.querySelector('#view-admin .adm-pane[data-adm="styles"]').hidden) renderStyleLab();
   const res = await fetchAdminStats();
   if (!res.ok) {
     box.innerHTML = '<p class="panel-desc">Statistiques indisponibles : reconnecte-toi avec ton mot de passe.</p>';
@@ -183,27 +183,88 @@ document.querySelectorAll("#adminPlayerSort [data-sort]").forEach(b => b.addEven
 document.getElementById("refreshStatsBtn").addEventListener("click", renderAdminTab);
 document.getElementById("adminPlayerSearch").addEventListener("input", renderAdminPlayers);
 
-// ---------- Aperçu des styles de cartes (ressorties futures) ----------
-let stylePreviewStyle = "fullart";
+// ---------- Sous-onglets de l'Admin ----------
+function showAdminPane(name) {
+  document.querySelectorAll("#adminTabs [data-adm]").forEach(b => b.classList.toggle("active", b.dataset.adm === name));
+  document.querySelectorAll("#view-admin .adm-pane").forEach(p => { p.hidden = p.dataset.adm !== name; });
+  if (name === "styles") renderStyleLab();
+}
+
+document.querySelectorAll("#adminTabs [data-adm]").forEach(b => b.addEventListener("click", () => showAdminPane(b.dataset.adm)));
+
+// ---------- Atelier des styles (ressorties futures) ----------
+const STYLE_LAB = { id: 25, shiny: false, level: 1, gallery: "fullart" };
+const STYLE_GALLERY_IDS = [1, 4, 7, 25, 38, 94, 130, 143, 150, 197, 249, 282, 384, 448, 658, 778];
+
+function styleLabCard(id, shiny) {
+  const d = DEX.find(x => x.id === id);
+  if (!d) return null;
+  return { dex: d, shiny, rarity: shiny ? getShinyRarity(d) : d.normalRarity, key: `${id}_${shiny ? "S" : "N"}` };
+}
+
+function renderStyleLab() {
+  const box = document.getElementById("styleLabCompare");
+  if (!box) return;
+  const card = styleLabCard(STYLE_LAB.id, STYLE_LAB.shiny);
+  box.innerHTML = "";
+  if (card) {
+    for (const [style, label] of [["", "Obsidienne (actuel)"], ["fullart", "Full Art"]]) {
+      const col = document.createElement("figure");
+      col.className = "style-lab-col";
+      col.appendChild(buildCardElement(card, { ownedCount: 1, level: STYLE_LAB.level, noClick: true, eager: true, style }));
+      const cap = document.createElement("figcaption");
+      cap.textContent = label;
+      col.appendChild(cap);
+      box.appendChild(col);
+    }
+  }
+  renderStylePreview();
+}
 
 function renderStylePreview() {
   const box = document.getElementById("stylePreview");
   if (!box) return;
   box.innerHTML = "";
-  const samples = [[1, false, 1], [38, false, 2], [384, false, 6], [448, true, 3]];
-  for (const [id, shiny, lvl] of samples) {
-    const d = DEX.find(x => x.id === id);
-    if (!d) continue;
-    const card = { dex: d, shiny, rarity: shiny ? getShinyRarity(d) : d.normalRarity, key: `${id}_${shiny ? "S" : "N"}` };
-    box.appendChild(buildCardElement(card, { ownedCount: 1, level: lvl, noClick: true, style: stylePreviewStyle }));
-  }
-  document.querySelectorAll("#stylePreviewTabs [data-style]").forEach(b => b.classList.toggle("active", b.dataset.style === stylePreviewStyle));
+  STYLE_GALLERY_IDS.forEach((id, i) => {
+    const card = styleLabCard(id, i % 5 === 3);
+    if (!card) return;
+    const el = buildCardElement(card, { ownedCount: 1, level: 1 + (i % 6), noClick: true, style: STYLE_LAB.gallery });
+    el.addEventListener("click", () => {
+      STYLE_LAB.id = id;
+      STYLE_LAB.shiny = card.shiny;
+      document.getElementById("styleLabShiny").checked = card.shiny;
+      renderStyleLab();
+      document.querySelector(".style-lab").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    box.appendChild(el);
+  });
+  document.querySelectorAll("#stylePreviewTabs [data-style]").forEach(b => b.classList.toggle("active", b.dataset.style === STYLE_LAB.gallery));
 }
 
 document.querySelectorAll("#stylePreviewTabs [data-style]").forEach(b => b.addEventListener("click", () => {
-  stylePreviewStyle = b.dataset.style;
+  STYLE_LAB.gallery = b.dataset.style;
   renderStylePreview();
 }));
+document.getElementById("styleLabSearch").addEventListener("change", e => {
+  const d = findPokemon(e.target.value);
+  if (!d) { showToast("Pokémon introuvable."); return; }
+  STYLE_LAB.id = d.id;
+  e.target.value = "";
+  renderStyleLab();
+});
+document.getElementById("styleLabRandom").addEventListener("click", () => {
+  STYLE_LAB.id = DEX[Math.floor(Math.random() * DEX.length)].id;
+  renderStyleLab();
+});
+document.getElementById("styleLabShiny").addEventListener("change", e => {
+  STYLE_LAB.shiny = e.target.checked;
+  renderStyleLab();
+});
+document.getElementById("styleLabLevel").addEventListener("input", e => {
+  STYLE_LAB.level = Number(e.target.value) || 1;
+  document.getElementById("styleLabLevelVal").textContent = STYLE_LAB.level;
+  renderStyleLab();
+});
 
 // ---------- Testeurs du site de démo ----------
 // On nomme / retire un testeur directement depuis la liste des joueurs (badge « 🧪 testeur »).
@@ -717,6 +778,7 @@ function renderAdminPlayer(box, info, close, startTab) {
   // ---- Compte ----
   box.querySelector("#apPwd").addEventListener("click", () => {
     close();
+    showAdminPane("players");
     document.getElementById("adminResetPseudo").value = pseudo;
     const pw = document.getElementById("adminResetPassword");
     pw.focus();
