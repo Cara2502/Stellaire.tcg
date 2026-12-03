@@ -775,8 +775,10 @@ function cbRenderSpot(v, side) {
         <div class="cb-sts"></div>
       </div>
       <button type="button" class="cb-mon" data-side="${side}" data-idx="${s.active}" aria-label="${escapeHTML(c.dex.name)}">
-        <span class="cb-plat"></span><span class="cb-aura"></span>${monSprite(m, "cb-sprite")}
+        <span class="cb-plat"></span><span class="cb-aura"></span><span class="cb-card"></span>
       </button>`;
+    // C'est la vraie carte du joueur qui combat (son design, son niveau, ses stats)
+    spot.querySelector(".cb-card").appendChild(buildCardElement(c, { ownedCount: 1, level: m.lvl, eager: true, noClick: true }));
     const mon = spot.querySelector(".cb-mon");
     mon.classList.add("cb-enter");
     setTimeout(() => mon.classList.remove("cb-enter"), 700);

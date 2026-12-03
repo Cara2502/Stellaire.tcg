@@ -9391,3 +9391,51 @@ textarea.input-control {
 @keyframes shinyHue {
   to { filter: hue-rotate(360deg) drop-shadow(0 6px 8px rgba(0, 0, 0, 0.5)); }
 }
+
+/* ============================================================
+   Combats : c'est la carte elle-même qui se bat
+   ============================================================ */
+.cb-mon {
+  width: min(32vw, 156px, 19vh);
+  aspect-ratio: 5 / 7;
+  border-radius: 0;
+}
+
+.cb-spot-foe .cb-mon {
+  width: min(28vw, 138px, 17vh);
+}
+
+.cb-card {
+  position: absolute;
+  inset: 0;
+  display: block;
+  animation: cbCardIdle 3s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.cb-card .tcg-card {
+  cursor: inherit;
+}
+
+.cb-spot-me .cb-card {
+  animation-delay: -1.5s;
+}
+
+@keyframes cbCardIdle {
+  0%, 100% { transform: translateY(0) rotate(-1deg); }
+  50% { transform: translateY(-4%) rotate(1deg); }
+}
+
+/* Le socle lumineux passe sous la carte */
+.cb-mon .cb-plat {
+  left: -12%;
+  right: -12%;
+  bottom: -10%;
+  height: 22%;
+}
+
+.cb-spot.is-par .cb-card {
+  filter: drop-shadow(0 0 6px #ffd93d) saturate(0.6);
+  animation-duration: 0.25s;
+}
+
