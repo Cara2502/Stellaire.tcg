@@ -157,7 +157,7 @@ function renderAccountProfile() {
     ? "🧪 Profil de test : rien n'est envoyé sur ton vrai compte."
     : (cloudState.active ? "☁️ Sauvegarde en ligne active" : "☁️ Sauvegarde en ligne en attente");
   box.innerHTML = `
-    <div class="acc-hero">
+    <div class="acc-hero" style="${getBannerStyle(state.profile && state.profile.banner)}">
       <div class="acc-avatar">${avatarHTML(state.profile && state.profile.avatar, 64)}</div>
       <div class="acc-id">
         <strong>${escapeHTML(state.activeAccount || "")}</strong>

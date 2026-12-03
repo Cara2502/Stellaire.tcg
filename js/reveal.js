@@ -249,6 +249,9 @@ function startFullscreenReveal(cards, packId, opts = {}) {
   const now = Date.now();
   for (const c of drawn) state.dropLog.push({ k: `${c.dex.id}_${c.shiny ? "S" : "N"}`, t: now, s: packId || "outil" });
   if (state.dropLog.length > 80) state.dropLog = state.dropLog.slice(-80);
+  // Une ligne par ouverture (booster + cartes obtenues), pour la fiche admin
+  state.openLog.push({ t: now, s: packId || "outil", p: packs, c: drawn.map(c => `${c.dex.id}_${c.shiny ? "S" : "N"}${c.isNew ? "!" : ""}`) });
+  if (state.openLog.length > 40) state.openLog = state.openLog.slice(-40);
   lastPackShowAll = false;
   saveState();
   renderCounters(); // léger : le gros rendu attend la fin
@@ -1360,6 +1363,7 @@ function renderLastPackSummary() {
   const statsLine = document.getElementById("lastPackStatsLine");
   const badgesBox = document.getElementById("lastPackRarityBadges");
   const moreBtn = document.getElementById("lastPackMoreBtn");
+  if (!wrap || !grid) return; // bloc retiré de l'onglet Ouvrir
   if (!state.lastPack || state.lastPack.length === 0) {
     wrap.style.display = "none";
     return;

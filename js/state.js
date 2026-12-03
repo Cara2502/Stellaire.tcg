@@ -56,6 +56,7 @@ function createDefaultState() {
     cardLevels: {},                     // { "25_N": 3 } = niveau des cartes améliorées (1 par défaut)
     lastPack: [],
     dropLog: [],                        // derniers tirages { k: "25_N", t: horodatage, s: booster } (80 max)
+    openLog: [],                        // dernières ouvertures { t, s: booster, p: nb de boosters, c: ["25_N", "150_S!" (! = nouvelle)] } (40 max)
     binderPage: 0,
 
     // Compte
@@ -103,7 +104,7 @@ function createDefaultState() {
     starRewardsClaimed: [],
 
     // Profil et statistiques
-    profile: { avatar: null, title: null, bio: "", favorites: [], discordLinked: false },
+    profile: { avatar: null, title: null, bio: "", favorites: [], banner: null, discordLinked: false },
     stats: { boostersOpened: 0, coinsSpent: 0, battlesWon: 0, masterWins: 0, starsCaught: 0, bestStarMs: 0 }
   };
 }
@@ -300,6 +301,7 @@ function sanitizeProfile(profile) {
     title: typeof p.title === "string" ? p.title.slice(0, 40) : null,
     bio: typeof p.bio === "string" ? p.bio.slice(0, 120) : "",
     favorites: sanitizeCardKeyList(p.favorites, 3),
+    banner: typeof p.banner === "string" && /^[a-z0-9-]{1,30}$/.test(p.banner) ? p.banner : null,
     discordLinked: p.discordLinked === true
   };
 }
@@ -343,6 +345,16 @@ function sanitizeState(source) {
     ? src.dropLog.filter(d => d && isValidCardKey(d.k) && Number.isFinite(Number(d.t)))
         .map(d => ({ k: d.k, t: Math.floor(Number(d.t)), s: typeof d.s === "string" ? d.s.slice(0, 30) : "" }))
         .slice(-80)
+    : [];
+  s.openLog = Array.isArray(src.openLog)
+    ? src.openLog.filter(o => o && Number.isFinite(Number(o.t)) && Array.isArray(o.c))
+        .map(o => ({
+          t: Math.floor(Number(o.t)),
+          s: typeof o.s === "string" ? o.s.slice(0, 30) : "",
+          p: clampInt(o.p, 1, 100, 1),
+          c: o.c.filter(k => typeof k === "string" && isValidCardKey(k.replace(/!$/, ""))).slice(0, 120)
+        }))
+        .slice(-40)
     : [];
   s.binderPage = clampInt(src.binderPage, 0, 10000, 0);
 

@@ -99,7 +99,7 @@ function getHomeTodayItems() {
   if (typeof countClaimableAchievements === "function") {
     const n = countClaimableAchievements();
     if (n > 0) {
-      items.push({ id: "achievements", icon: "trophy", tab: "profile", title: "Succès débloqués",
+      items.push({ id: "achievements", icon: "trophy", tab: "missions", pane: "ach", title: "Succès débloqués",
         detail: `${homePlural(n, "succès", "succès")} à récupérer`, ready: true });
     }
   }
@@ -127,42 +127,8 @@ function renderHome() {
   const loginBtn = document.getElementById("homeLoginBtn");
   loginBtn.hidden = !!state.activeAccount;
 
-  renderHomeHero();
   renderHomeCollection();
   renderHomeToday();
-  renderHomeLastPull();
-}
-
-function renderHomeHero() {
-  const total = totalBoosters();
-  const hero = document.getElementById("homeHero");
-  hero.classList.toggle("is-empty", total <= 0);
-
-  document.getElementById("homeHeroKicker").textContent = total > 0 ? "Prêt à ouvrir" : "Boosters gratuits";
-  document.getElementById("homeHeroTitle").textContent = total > 0
-    ? `${homePlural(total, "booster")} à ouvrir`
-    : "Plus de booster pour l'instant";
-  document.getElementById("homeFreeCount").textContent = `${state.hourlyFree} / ${HOURLY_BOOSTER_REFILL}`;
-  document.getElementById("homeBonusCount").textContent = state.boosters;
-  updateHomeTimer();
-
-  const openBtn = document.getElementById("homeOpenBtn");
-  const shopBtn = document.getElementById("homeShopBtn");
-  openBtn.hidden = total <= 0;
-  shopBtn.classList.toggle("btn-primary", total <= 0);
-  shopBtn.classList.toggle("btn-big", total <= 0);
-  shopBtn.classList.toggle("btn-secondary", total > 0);
-
-  // Boosters spéciaux en stock (type, région, Shiny, Légendaire)
-  const special = Object.keys(state.packs || {}).reduce((sum, id) => sum + (state.packs[id] > 0 ? state.packs[id] : 0), 0);
-  const specialBtn = document.getElementById("homeSpecialBtn");
-  specialBtn.hidden = special <= 0;
-  specialBtn.querySelector("strong").textContent = homePlural(special, "booster spécial", "boosters spéciaux");
-}
-
-function updateHomeTimer() {
-  const el = document.getElementById("homeTimer");
-  if (el) el.textContent = getHourlyBoosterTimerText();
 }
 
 function renderHomeCollection() {
@@ -178,6 +144,29 @@ function renderHomeCollection() {
     ? `<strong>${s.upgradable}</strong> carte${s.upgradable > 1 ? "s" : ""} prête${s.upgradable > 1 ? "s" : ""} à être améliorée${s.upgradable > 1 ? "s" : ""}`
     : "Aucune carte à améliorer pour l'instant";
   document.getElementById("homeUpgradeBtn").classList.toggle("is-ready", s.upgradable > 0);
+
+  // Les 4 cartes les plus fortes, en vraies cartes
+  const bestBox = document.getElementById("homeBestCards");
+  if (bestBox) {
+    const best = Object.keys(state.collection).filter(k => state.collection[k] > 0)
+      .map(k => { const c = cardKeyToCard(k); return c ? Object.assign(c, { key: k, p: getCardPower(c) }) : null; })
+      .filter(Boolean).sort((a, b) => b.p - a.p).slice(0, 4);
+    bestBox.innerHTML = best.length ? "" : '<p class="panel-desc">Ouvre ton premier booster pour remplir ta collection !</p>';
+    for (const c of best) bestBox.appendChild(buildCardElement(c, { ownedCount: state.collection[c.key] }));
+  }
+
+  // Progression par région (cartes normales)
+  const regBox = document.getElementById("homeRegions");
+  if (regBox && typeof GEN_RANGES !== "undefined") {
+    regBox.innerHTML = GEN_RANGES.map((g, i) => {
+      let owned = 0;
+      for (let id = g.start; id <= g.end; id++) if (state.collection[`${id}_N`] > 0) owned += 1;
+      const total = g.end - g.start + 1;
+      const pct = Math.round((owned / total) * 100);
+      const name = (typeof REGIONS !== "undefined" && REGIONS[i]) ? REGIONS[i].name : `Gén. ${i + 1}`;
+      return `<div class="home-region${pct >= 100 ? " is-done" : ""}"><span>${escapeHTML(name)}</span><span class="home-region-bar"><i style="width:${pct}%"></i></span><b>${owned}/${total}</b></div>`;
+    }).join("");
+  }
 }
 
 function renderHomeToday() {
@@ -198,34 +187,12 @@ function renderHomeToday() {
         ${bar}
       </span>
       ${it.ready ? '<span class="home-task-badge">À récupérer</span>' : `<span class="home-task-go">${homeIcon("chevron")}</span>`}`;
-    row.addEventListener("click", () => switchTab(it.tab));
+    row.addEventListener("click", () => {
+      switchTab(it.tab);
+      if (it.tab === "missions" && typeof showMissionsPane === "function") showMissionsPane(it.pane || (it.id === "quests" ? "week" : "day"));
+    });
     list.appendChild(row);
   }
-}
-
-function renderHomeLastPull() {
-  const wrap = document.getElementById("homeLastPull");
-  const strip = document.getElementById("homeLastPullStrip");
-  const pack = Array.isArray(state.lastPack) ? state.lastPack : [];
-  wrap.hidden = pack.length === 0;
-  if (!pack.length) return;
-  strip.innerHTML = "";
-  const order = typeof summaryRank === "function" ? (a, b) => summaryRank(b) - summaryRank(a) : () => 0;
-  pack.slice().sort(order).forEach(item => {
-    const key = `${item.dex.id}_${item.shiny ? "S" : "N"}`;
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "home-pull" + (item.shiny ? " is-shiny" : "");
-    btn.style.setProperty("--rc", HOME_RARITY_COLORS[item.rarity] || "#c79a6b");
-    btn.title = `${item.dex.name} • ${item.rarity}`;
-    btn.innerHTML = `
-      <span class="home-pull-art"><img src="${getSpriteUrl(item.dex.id, item.shiny)}" alt="" loading="lazy" decoding="async" /></span>
-      <span class="home-pull-name">${escapeHTML(item.dex.name)}</span>
-      <span class="home-pull-rar">${escapeHTML(item.rarity)}</span>
-      ${item.isNew ? '<span class="home-pull-new">Nouveau</span>' : ""}`;
-    btn.addEventListener("click", () => openCardModal(item, state.collection[key] || 1));
-    strip.appendChild(btn);
-  });
 }
 
 // ---------- Boutons ----------
@@ -239,17 +206,8 @@ function homeGoToUpgrades() {
   switchTab("binder");
 }
 
-document.getElementById("homeOpenBtn").addEventListener("click", () => {
-  switchTab("boosters");
-  selectPack("standard");
-  const btn = document.getElementById("openBoosterBtn");
-  if (btn && !btn.disabled) btn.click();
-});
-document.getElementById("homeShopBtn").addEventListener("click", () => switchTab("shop"));
-document.getElementById("homeSpecialBtn").addEventListener("click", () => switchTab("boosters"));
 document.getElementById("homeBinderBtn").addEventListener("click", () => switchTab("binder"));
 document.getElementById("homeUpgradeBtn").addEventListener("click", homeGoToUpgrades);
-document.getElementById("homeLastPullBtn").addEventListener("click", () => switchTab("boosters"));
 document.getElementById("homeLoginBtn").addEventListener("click", () => {
   document.getElementById("openAccountModalBtn").click();
 });
@@ -257,8 +215,3 @@ document.getElementById("homeAvatarBtn").addEventListener("click", () => switchT
 document.querySelectorAll("#view-home [data-home-tab]").forEach(btn => {
   btn.addEventListener("click", () => switchTab(btn.dataset.homeTab));
 });
-
-// Le compte à rebours des boosters gratuits avance chaque seconde (seulement si l'accueil est affiché)
-setInterval(() => {
-  if (isTabActive("home")) updateHomeTimer();
-}, 1000);

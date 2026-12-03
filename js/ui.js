@@ -79,8 +79,7 @@ function groupOfTab(tab) {
 function updateNavDots() {
   ensureWeeklyReset(state);
   const dots = {
-    missions: state.missions.some(isMissionReady) || state.quests.some(isMissionReady),
-    profile: countClaimableAchievements() > 0,
+    missions: state.missions.some(isMissionReady) || state.quests.some(isMissionReady) || countClaimableAchievements() > 0,
     leaderboard: starRewardAvailable()
   };
   const groupDots = {};

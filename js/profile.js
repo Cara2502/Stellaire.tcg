@@ -17,6 +17,45 @@ function avatarHTML(key, size = 28) {
     : `<span class="avatar avatar-empty" style="width:${size}px;height:${size}px">✦</span>`;
 }
 
+// ---------- Bannières de profil (images dans img/bannieres/) ----------
+const PROFILE_BANNERS = [
+  { id: "nuit-etoilee", name: "Nuit étoilée" }, { id: "galaxie", name: "Galaxie" },
+  { id: "aurore", name: "Aurore boréale" }, { id: "foret", name: "Forêt" },
+  { id: "cerisiers", name: "Cerisiers" }, { id: "ocean", name: "Plage" },
+  { id: "recif", name: "Récif" }, { id: "montagnes", name: "Montagnes" },
+  { id: "desert", name: "Désert" }, { id: "volcan", name: "Volcan" },
+  { id: "orage", name: "Orage" }, { id: "ville-neon", name: "Ville néon" }
+];
+const DEFAULT_BANNER = "nuit-etoilee";
+
+function getBannerId(id) {
+  return PROFILE_BANNERS.some(b => b.id === id) ? id : DEFAULT_BANNER;
+}
+
+// Style à poser sur un bloc pour afficher la bannière
+function getBannerStyle(id) {
+  return `background-image:url('img/bannieres/${getBannerId(id)}.png')`;
+}
+
+function openBannerPicker() {
+  const box = document.createElement("div");
+  box.className = "banner-picker";
+  const current = getBannerId(state.profile.banner);
+  box.innerHTML = PROFILE_BANNERS.map(b => `
+    <button type="button" class="banner-opt${b.id === current ? " active" : ""}" data-id="${b.id}">
+      <span class="banner-opt-img" style="${getBannerStyle(b.id)}"></span>
+      <span class="banner-opt-name">${escapeHTML(b.name)}</span>
+    </button>`).join("");
+  const close = openSheet({ title: "Choisis ta bannière", content: box });
+  box.querySelectorAll(".banner-opt").forEach(btn => btn.addEventListener("click", () => {
+    state.profile.banner = btn.dataset.id;
+    saveState();
+    renderProfile();
+    close();
+    showToast("Bannière mise à jour !");
+  }));
+}
+
 function getDisplayTitle() {
   const t = state.profile.title;
   return t && getUnlockedTitles().indexOf(t) !== -1 ? t : DEFAULT_TITLE;
@@ -43,30 +82,41 @@ function renderProfile() {
   if (document.activeElement !== bio) bio.value = p.bio || "";
   document.getElementById("profileBioCount").textContent = `${(p.bio || "").length} / 120`;
 
-  // Pokémon favoris (3 places)
+  // Bannière + bio
+  document.getElementById("profileBanner").setAttribute("style", getBannerStyle(p.banner));
+  const bioView = document.getElementById("profileBioView");
+  bioView.textContent = p.bio || "";
+  bioView.hidden = !p.bio;
+
+  // Vitrine : 3 cartes favorites, affichées en vraies cartes
   const favRow = document.getElementById("favoritesRow");
   favRow.innerHTML = "";
   for (let i = 0; i < 3; i++) {
     const key = p.favorites[i];
     const card = key && state.collection[key] ? cardKeyToCard(key) : null;
-    const slot = document.createElement("button");
-    slot.type = "button";
-    slot.className = "team-slot fav-slot" + (card ? " filled" : "");
+    const slot = document.createElement("div");
+    slot.className = "pr-fav" + (card ? " filled" : "");
     if (card) {
-      slot.setAttribute("data-rarity", card.rarity);
-      slot.innerHTML = `<img src="${getSpriteUrl(card.dex.id, card.shiny)}" alt="" loading="lazy" /><span class="team-slot-name">${escapeHTML(card.dex.name)}${card.shiny ? " ✨" : ""}</span><span class="team-slot-remove" aria-label="Retirer">✕</span>`;
-    } else {
-      slot.innerHTML = '<span class="team-slot-plus">+</span><span class="team-slot-name">Favori</span>';
-    }
-    slot.addEventListener("click", e => {
-      if (card && e.target.classList.contains("team-slot-remove")) {
+      slot.appendChild(buildCardElement(Object.assign(card, { key }), { ownedCount: state.collection[key] || 1, noClick: true }));
+      const rm = document.createElement("button");
+      rm.type = "button";
+      rm.className = "pr-fav-remove";
+      rm.setAttribute("aria-label", "Retirer de la vitrine");
+      rm.textContent = "✕";
+      rm.addEventListener("click", e => {
+        e.stopPropagation();
         p.favorites.splice(i, 1);
         saveState();
         renderProfile();
-        return;
-      }
+      });
+      slot.appendChild(rm);
+    } else {
+      slot.innerHTML = '<span class="pr-fav-plus">+</span><span class="pr-fav-label">Ajouter une carte</span>';
+    }
+    slot.addEventListener("click", () => {
       openCardPicker({
-        title: `Pokémon favori n°${i + 1}`,
+        title: `Carte de vitrine n°${i + 1}`,
+        sortByPower: true,
         exclude: p.favorites.filter((k, idx) => idx !== i),
         onPick: picked => {
           const favs = p.favorites.slice();
@@ -83,21 +133,22 @@ function renderProfile() {
   // Statistiques
   const best = state.stats.bestStarMs;
   const stats = [
-    ["Boosters ouverts", formatNumber(state.stats.boostersOpened)],
-    ["Pokémon différents", `${countUniquePokemon()} / ${TOTAL_DEX}`],
-    ["Shinys", formatNumber(countShinies())],
-    ["Combats gagnés", formatNumber(state.stats.battlesWon)],
-    ["Meilleure étoile", best ? `${best} ms` : "—"],
-    ["Pièces dépensées", formatNumber(state.stats.coinsSpent)]
+    ["📦", "Boosters ouverts", formatNumber(state.stats.boostersOpened)],
+    ["📖", "Pokédex", `${countUniquePokemon()} / ${TOTAL_DEX}`],
+    ["✨", "Shinys", formatNumber(countShinies())],
+    ["🏆", "Succès", `${state.achievementsClaimed.length} / ${ACHIEVEMENTS.length}`],
+    ["⚔️", "Combats gagnés", formatNumber(state.stats.battlesWon)],
+    ["⭐", "Meilleure étoile", best ? `${best} ms` : "—"]
   ];
   document.getElementById("profileStats").innerHTML = stats
-    .map(([label, value]) => `<div class="stat-tile"><strong>${escapeHTML(String(value))}</strong><span>${escapeHTML(label)}</span></div>`)
+    .map(([icon, label, value]) => `<div class="stat-tile pr-stat"><span class="pr-stat-ic">${icon}</span><strong>${escapeHTML(String(value))}</strong><span>${escapeHTML(label)}</span></div>`)
     .join("");
 
   renderDiscordBox();
   renderInstallPanel();
-  renderAchievements();
 }
+
+document.getElementById("profileBannerBtn").addEventListener("click", openBannerPicker);
 
 document.getElementById("profileAvatarBtn").addEventListener("click", () => {
   openCardPicker({
@@ -123,6 +174,9 @@ document.getElementById("profileTitleSelect").addEventListener("change", e => {
 document.getElementById("profileBio").addEventListener("input", e => {
   state.profile.bio = e.target.value.slice(0, 120);
   document.getElementById("profileBioCount").textContent = `${state.profile.bio.length} / 120`;
+  const bioView = document.getElementById("profileBioView");
+  bioView.textContent = state.profile.bio;
+  bioView.hidden = !state.profile.bio;
   saveState();
 });
 

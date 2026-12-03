@@ -122,6 +122,16 @@ function buildCardElement(cardObj, options = {}) {
     }
   };
 
+  // Autres styles de cartes (ressorties spéciales) : voir buildFullArtInner
+  const style = options.style || cardObj.style || "";
+  if (style === "fullart") {
+    card.classList.add("style-fullart");
+    card.innerHTML = buildFullArtInner(cardObj, { locked, level, ownedCount, key });
+    card.querySelector(".fa-art").prepend(img);
+    if (!options.noClick) card.addEventListener("click", () => openCardModal(cardObj, ownedCount));
+    return card;
+  }
+
   // Style « Obsidienne » : verre noir, coins coupés, néon de la rareté
   const typeChips = [dex.type1, dex.type2].filter(Boolean).map(t => `<b>${escapeHTML(t)}</b>`).join("");
   let body;
@@ -159,6 +169,44 @@ function buildCardElement(cardObj, options = {}) {
 
   if (!options.noClick) card.addEventListener("click", () => openCardModal(cardObj, ownedCount));
   return card;
+}
+
+// ---------- Style « Full Art » ----------
+// L'illustration remplit toute la carte (décor du type derrière le Pokémon),
+// les infos sont posées sur un panneau de verre flouté. Coins coupés comme l'Obsidienne.
+// Prévu pour les ressorties de cartes : options.style = "fullart" (ou cardObj.style).
+function fullArtSlug(type) {
+  return String(type || "normal").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+}
+
+function buildFullArtInner(cardObj, o) {
+  const dex = cardObj.dex;
+  const tc = (typeof TYPE_COLORS !== "undefined" && TYPE_COLORS[dex.type1]) || "#9fb3d1";
+  const bg = cardObj.shiny ? "shiny" : fullArtSlug(dex.type1);
+  const types = [dex.type1, dex.type2].filter(Boolean).map(t => `<b>${escapeHTML(t)}</b>`).join("");
+  let panel = '<div class="fa-missing">Manquante</div>';
+  if (!o.locked) {
+    const c = { dex, shiny: cardObj.shiny, rarity: cardObj.rarity, key: o.key };
+    const st = getCardStats(c, o.level);
+    const stat = (k, label) => `<div class="fa-s"><span class="k">${label}</span><span class="bar"><i style="width:${Math.min(100, Math.round(st[k] / 3))}%"></i></span><span class="v">${st[k]}</span></div>`;
+    panel = `
+      <div class="fa-row"><span class="fa-rar">${escapeHTML(cardObj.rarity)}</span><span class="fa-types">${types}</span></div>
+      <div class="fa-stats">${stat("pv", "PV")}${stat("atq", "ATQ")}${stat("def", "DÉF")}${stat("vit", "VIT")}</div>
+      <p class="fa-lore">${escapeHTML(dex.lore)}</p>
+      <footer class="fa-foot"><span>×${o.ownedCount} • ⚔ ${getCardPower(c, o.level)}</span><span>Stellaire TCG</span></footer>`;
+  }
+  return `
+    <div class="fa-frame" style="--tc:${tc}"></div>
+    <div class="fa-inner" style="--tc:${tc}">
+      <img class="fa-bg" src="img/fullart/${bg}.png" alt="" loading="lazy" decoding="async" />
+      <div class="fa-art"></div>
+      <header class="fa-head">
+        <span class="fa-name">${escapeHTML(dex.name)}</span>
+        <span class="fa-pills">${o.locked ? "" : `<i>Niv. ${o.level}</i>`}<i>N° ${String(dex.id).padStart(3, "0")}</i></span>
+      </header>
+      <section class="fa-panel">${panel}</section>
+    </div>
+    <div class="foil-layer" aria-hidden="true"></div>`;
 }
 
 // La révélation des boosters (ouverture, animations, récapitulatif) est dans js/reveal.js
@@ -226,10 +274,11 @@ function buildMissionRow(m, onClaim) {
   const row = document.createElement("div");
   row.className = "list-row mission-row" + (ready ? " is-ready" : "") + (m.claimed ? " is-claimed" : "");
   row.innerHTML = `
+    <span class="ms-ic" aria-hidden="true">${m.claimed ? "✓" : ready ? "🎁" : `${pct}%`}</span>
     <div class="mission-main">
-      <strong><span class="status-dot ${ready ? "ready" : m.claimed ? "claimed" : ""}" aria-hidden="true"></span>${escapeHTML(m.label)}</strong>
+      <strong>${escapeHTML(m.label)}</strong>
       <div class="progress-bar"><span style="width:${pct}%"></span></div>
-      <div class="panel-desc">${Math.min(m.progress, m.target)} / ${m.target} • Récompense : ${describeReward(m)}</div>
+      <div class="panel-desc">${Math.min(m.progress, m.target)} / ${m.target} • ${describeReward(m)}</div>
     </div>
     <button class="${ready ? "btn-primary" : "btn-secondary"}" ${ready ? "" : "disabled"}>${m.claimed ? "Réclamé ✓" : done ? "Récupérer" : "En cours"}</button>
   `;
@@ -260,6 +309,33 @@ function renderMissions() {
     }
   }
   const resetEl = document.getElementById("questsResetText");
-  if (resetEl) resetEl.textContent = `Nouvelles quêtes dans ${getWeekEndText()}`;
+  if (resetEl) resetEl.textContent = `Nouvelles quêtes dans ${getWeekEndText()}.`;
+
+  // Succès (regroupés ici avec les missions)
+  renderAchievements();
+
+  // Compteurs des 3 onglets + point vert quand une récompense attend
+  const count = (list, id) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = `${list.filter(m => m.progress >= m.target).length} / ${list.length}`;
+  };
+  count(state.missions, "msDayCount");
+  count(state.quests, "msWeekCount");
+  const dots = {
+    day: state.missions.some(isMissionReady),
+    week: state.quests.some(isMissionReady),
+    ach: countClaimableAchievements() > 0
+  };
+  document.querySelectorAll("#missionsTabs [data-ms]").forEach(b => {
+    const dot = b.querySelector(".ms-dot");
+    if (dot) dot.hidden = !dots[b.dataset.ms];
+  });
 }
+
+function showMissionsPane(name) {
+  document.querySelectorAll("#missionsTabs [data-ms]").forEach(b => b.classList.toggle("active", b.dataset.ms === name));
+  document.querySelectorAll("#view-missions .ms-pane").forEach(p => { p.hidden = p.dataset.ms !== name; });
+}
+
+document.querySelectorAll("#missionsTabs [data-ms]").forEach(b => b.addEventListener("click", () => showMissionsPane(b.dataset.ms)));
 

@@ -94,11 +94,12 @@ function renderAchievements() {
     const row = document.createElement("div");
     row.className = "list-row mission-row" + (ready ? " is-ready" : "") + (claimed ? " is-claimed" : "");
     row.innerHTML = `
+      <span class="ms-ic ms-ic-ach" aria-hidden="true">${claimed ? "🏆" : ready ? "🎁" : `${pct}%`}</span>
       <div class="mission-main">
-        <strong><span class="status-dot ${ready ? "ready" : claimed ? "claimed" : ""}" aria-hidden="true"></span>🏆 ${escapeHTML(a.name)}</strong>
+        <strong>${escapeHTML(a.name)}</strong>
         <div class="panel-desc">${escapeHTML(a.desc)} • Titre : <em>${escapeHTML(a.title)}</em></div>
         <div class="progress-bar"><span style="width:${pct}%"></span></div>
-        <div class="panel-desc">${formatNumber(progress)}${unit} / ${formatNumber(a.target)}${unit} • Récompense : ${describeReward(a.reward)}</div>
+        <div class="panel-desc">${formatNumber(progress)}${unit} / ${formatNumber(a.target)}${unit} • ${describeReward(a.reward)}</div>
       </div>
       <button class="${ready ? "btn-primary" : "btn-secondary"}" ${ready ? "" : "disabled"}>${claimed ? "Obtenu ✓" : ready ? "Récupérer" : "En cours"}</button>
     `;

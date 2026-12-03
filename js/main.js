@@ -36,6 +36,7 @@ enhanceAllSelects();    // menus déroulants sur mesure (à la place de ceux du 
 cloudState.active = !!getActiveCloudCredentials();
 saveState();
 renderAll();
+switchTab("boosters");  // au lancement, on arrive directement sur l'ouverture des boosters
 renderOddsList();
 applyMaintenance();
 // Sur la démo, l'écran d'accès (testeurs) remplace la fenêtre de bienvenue

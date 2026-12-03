@@ -79,6 +79,7 @@ async function renderAdminTab() {
   }
   const box = document.getElementById("adminStatsBox");
   box.innerHTML = '<p class="panel-desc">Chargement…</p>';
+  renderStylePreview();
   const res = await fetchAdminStats();
   if (!res.ok) {
     box.innerHTML = '<p class="panel-desc">Statistiques indisponibles : reconnecte-toi avec ton mot de passe.</p>';
@@ -117,6 +118,14 @@ async function renderAdminTab() {
   loadTesters();
 }
 
+let adminPlayerSort = "recent";
+
+function adminInitialColor(name) {
+  let h = 0;
+  for (const ch of String(name)) h = (h * 31 + ch.charCodeAt(0)) % 360;
+  return `hsl(${h} 70% 62%)`;
+}
+
 function renderAdminPlayers() {
   const list = document.getElementById("adminPlayersList");
   const q = (document.getElementById("adminPlayerSearch").value || "").trim().toLowerCase();
@@ -124,6 +133,16 @@ function renderAdminPlayers() {
   const nbTesters = adminTesters.length;
   document.getElementById("adminPlayersCount").textContent = `${adminPlayers.length} compte${adminPlayers.length > 1 ? "s" : ""}`
     + (nbTesters ? ` • ${nbTesters} testeur${nbTesters > 1 ? "s" : ""}` : "");
+
+  const sorters = {
+    recent: (a, b) => new Date(b.derniere_activite || 0) - new Date(a.derniere_activite || 0),
+    cartes: (a, b) => (Number(b.cartes) || 0) - (Number(a.cartes) || 0),
+    shinys: (a, b) => (Number(b.shinys) || 0) - (Number(a.shinys) || 0),
+    alertes: (a, b) => (Number(b.alertes) || 0) - (Number(a.alertes) || 0),
+    nom: (a, b) => String(a.pseudo).localeCompare(String(b.pseudo), "fr")
+  };
+  players.sort(sorters[adminPlayerSort] || sorters.recent);
+  document.querySelectorAll("#adminPlayerSort [data-sort]").forEach(b => b.classList.toggle("active", b.dataset.sort === adminPlayerSort));
 
   list.innerHTML = "";
   if (!players.length) {
@@ -133,48 +152,58 @@ function renderAdminPlayers() {
   const testerKeys = new Set(adminTesters.map(t => String(t.pseudo || "").toLowerCase()));
   for (const p of players) {
     const pseudo = String(p.pseudo || "");
-    const isAdmin = ADMIN_PSEUDOS.indexOf(pseudo.toLowerCase()) !== -1;
     const isTester = testerKeys.has(pseudo.toLowerCase());
     const badges = [
       ADMIN_PSEUDOS.indexOf(pseudo.toLowerCase()) !== -1 ? '<span class="player-badge admin">admin</span>' : "",
+      isTester ? '<span class="player-badge tester">🧪 testeur</span>' : "",
       p.discord ? '<span class="player-badge">Discord</span>' : "",
-      p.bloque ? '<span class="player-badge locked">bloqué 10 min</span>' : "",
-      Number(p.alertes) > 0 ? `<span class="player-badge locked" title="Gros gain de cartes d'un coup dans une sauvegarde (30 derniers jours) : à vérifier">⚠️ ${Number(p.alertes)} alerte${Number(p.alertes) > 1 ? "s" : ""}</span>` : "",
-      isTester ? '<span class="player-badge tester">🧪 testeur</span>' : ""
+      p.bloque ? '<span class="player-badge locked">bloqué</span>' : "",
+      Number(p.alertes) > 0 ? `<span class="player-badge locked" title="Gros gain de cartes d'un coup (30 derniers jours) : à vérifier">⚠️ ${Number(p.alertes)}</span>` : ""
     ].join("");
-    const row = document.createElement("div");
-    row.className = "list-row player-row";
+    const row = document.createElement("button");
+    row.type = "button";
+    row.className = "adm-player";
     row.innerHTML = `
-      <div>
-        <strong>${escapeHTML(pseudo)}</strong><span class="player-badges">${badges}</span>
-        <div class="panel-desc">${Number(p.cartes) || 0} cartes • ${Number(p.shinys) || 0} Shinys • actif ${escapeHTML(timeAgo(p.derniere_activite))}</div>
-      </div>
-      <div class="player-actions">
-        ${isAdmin ? "" : `<button class="btn-secondary btn-small" type="button" data-act="tester">${isTester ? "Retirer testeur" : "🧪 Testeur"}</button>`}
-        <button class="btn-primary btn-small" type="button" data-act="view">👁 Fiche</button>
-        <button class="btn-secondary icon-btn" type="button" data-act="pwd" title="Nouveau mot de passe" aria-label="Nouveau mot de passe pour ${escapeHTML(pseudo)}">🔑</button>
-      </div>
-    `;
-    row.querySelector('[data-act="view"]').addEventListener("click", () => openAdminPlayer(pseudo));
-    const testerBtn = row.querySelector('[data-act="tester"]');
-    if (testerBtn) {
-      testerBtn.addEventListener("click", () => {
-        testerBtn.disabled = true;
-        changeTester(isTester ? "admin_testeur_retirer" : "admin_testeur_ajouter", pseudo);
-      });
-    }
-    row.querySelector('[data-act="pwd"]').addEventListener("click", () => {
-      document.getElementById("adminResetPseudo").value = pseudo;
-      const pw = document.getElementById("adminResetPassword");
-      pw.focus();
-      pw.scrollIntoView({ behavior: "smooth", block: "center" });
-    });
+      <span class="adm-player-av" style="--c:${adminInitialColor(pseudo)}">${escapeHTML(pseudo.slice(0, 1).toUpperCase())}</span>
+      <span class="adm-player-main">
+        <span class="adm-player-name"><strong>${escapeHTML(pseudo)}</strong>${badges}</span>
+        <small>🃏 ${formatNumber(Number(p.cartes) || 0)} • ✨ ${formatNumber(Number(p.shinys) || 0)} • ${escapeHTML(timeAgo(p.derniere_activite))}</small>
+      </span>
+      <span class="adm-player-go" aria-hidden="true">›</span>`;
+    row.addEventListener("click", () => openAdminPlayer(pseudo));
     list.appendChild(row);
   }
 }
 
+document.querySelectorAll("#adminPlayerSort [data-sort]").forEach(b => b.addEventListener("click", () => {
+  adminPlayerSort = b.dataset.sort;
+  renderAdminPlayers();
+}));
+
 document.getElementById("refreshStatsBtn").addEventListener("click", renderAdminTab);
 document.getElementById("adminPlayerSearch").addEventListener("input", renderAdminPlayers);
+
+// ---------- Aperçu des styles de cartes (ressorties futures) ----------
+let stylePreviewStyle = "fullart";
+
+function renderStylePreview() {
+  const box = document.getElementById("stylePreview");
+  if (!box) return;
+  box.innerHTML = "";
+  const samples = [[1, false, 1], [38, false, 2], [384, false, 6], [448, true, 3]];
+  for (const [id, shiny, lvl] of samples) {
+    const d = DEX.find(x => x.id === id);
+    if (!d) continue;
+    const card = { dex: d, shiny, rarity: shiny ? getShinyRarity(d) : d.normalRarity, key: `${id}_${shiny ? "S" : "N"}` };
+    box.appendChild(buildCardElement(card, { ownedCount: 1, level: lvl, noClick: true, style: stylePreviewStyle }));
+  }
+  document.querySelectorAll("#stylePreviewTabs [data-style]").forEach(b => b.classList.toggle("active", b.dataset.style === stylePreviewStyle));
+}
+
+document.querySelectorAll("#stylePreviewTabs [data-style]").forEach(b => b.addEventListener("click", () => {
+  stylePreviewStyle = b.dataset.style;
+  renderStylePreview();
+}));
 
 // ---------- Testeurs du site de démo ----------
 // On nomme / retire un testeur directement depuis la liste des joueurs (badge « 🧪 testeur »).
@@ -278,125 +307,355 @@ document.getElementById("adminResetBtn").addEventListener("click", async () => {
 });
 
 // ============================================================
-// Fiche d'un joueur : inventaire, derniers tirages, alertes,
-// cadeaux / corrections envoyés par la boîte aux lettres.
+// Fiche d'un joueur (admins) : onglets Aperçu, Tirages, Collection,
+// Donner, Compte. Les cadeaux / corrections passent par la boîte
+// aux lettres (table cadeaux) et sont appliqués par le jeu du joueur.
 // ============================================================
 const ADMIN_RARITY_COLORS = {
   "Commune": "#b8bfd8", "Peu commune": "#3ccf8e", "Rare": "#4d8ff0", "Ultra Rare": "#b07cff",
   "Légendaire": "#ffcf4d", "Mythique": "#ff5f9a", "Shiny R": "#5fe0d0", "Shiny SR": "#7fd3ff",
   "Shiny UR": "#ffd36e", "Shiny Stellaire": "#ff8fd8"
 };
+// Plus le rang est grand, plus la carte est rare
+const PF_RANK = ["Commune", "Peu commune", "Rare", "Ultra Rare", "Shiny R", "Légendaire", "Shiny SR", "Mythique", "Shiny UR", "Shiny Stellaire"];
+const pfRank = c => Math.max(0, PF_RANK.indexOf(c.rarity)) + (c.shiny ? 0.5 : 0);
 
-function adminCardChip(key, extra) {
-  const c = cardKeyToCard(key);
-  if (!c) return "";
-  return `<span class="ap-chip" style="--rc:${ADMIN_RARITY_COLORS[c.rarity] || "#ccc"}">
-    <img src="${getSpriteUrl(c.dex.id, c.shiny)}" alt="" loading="lazy" />
-    <b>${escapeHTML(c.dex.name)}${c.shiny ? " ✨" : ""}</b>${extra ? `<em>${extra}</em>` : ""}</span>`;
+function pfDate(t) {
+  const d = new Date(t);
+  return d.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" }) + " à " + d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
 }
 
-async function openAdminPlayer(pseudo) {
+function pfPackName(id) {
+  if (!id || id === "standard") return "Booster Standard";
+  if (id === "outil") return "Outil admin / démo";
+  try { return getPackInfo(id).name; } catch (e) { return id; }
+}
+
+// Petite tuile d'une carte (sprite + couleur de rareté)
+function pfTile(key, opts = {}) {
+  const isNew = /!$/.test(key);
+  const k = key.replace(/!$/, "");
+  const c = cardKeyToCard(k);
+  if (!c) return "";
+  const sub = opts.sub != null ? `<em>${opts.sub}</em>` : "";
+  return `<button type="button" class="pf-tile${c.shiny ? " is-shiny" : ""}${pfRank(c) >= 5 ? " is-big" : ""}" data-key="${k}" style="--rc:${ADMIN_RARITY_COLORS[c.rarity] || "#ccc"}" title="${escapeHTML(c.dex.name)} • ${escapeHTML(c.rarity)}">
+    ${isNew ? '<span class="pf-new">NEW</span>' : ""}
+    <img src="${getSpriteUrl(c.dex.id, c.shiny)}" alt="" loading="lazy" decoding="async" />
+    <b>${escapeHTML(c.dex.name)}</b><small>${escapeHTML(c.rarity)}</small>${sub}</button>`;
+}
+
+// Historique : une entrée par ouverture. Les anciennes sauvegardes n'ont que dropLog (carte par carte) :
+// on regroupe alors les cartes tirées au même moment.
+function pfOpenings(d) {
+  if (d.openLog && d.openLog.length) return d.openLog.slice().reverse();
+  const groups = [];
+  for (const x of (d.dropLog || [])) {
+    const g = groups[groups.length - 1];
+    if (g && g.t === x.t && g.s === x.s) g.c.push(x.k);
+    else groups.push({ t: x.t, s: x.s, p: 1, c: [x.k], old: true });
+  }
+  return groups.reverse();
+}
+
+async function openAdminPlayer(pseudo, tab) {
   const cred = getActiveCloudCredentials();
   if (!state.adminUnlocked || !cred) return;
   const box = document.createElement("div");
-  box.className = "ap";
-  box.innerHTML = '<p class="panel-desc">Chargement de la fiche…</p>';
-  const close = openSheet({ title: `Joueur : ${pseudo}`, content: box });
+  box.className = "pf";
+  box.innerHTML = '<p class="panel-desc pf-loading">Chargement de la fiche…</p>';
+  const close = openSheet({ content: box });
   const r = await cloudCall("admin_joueur", { p_key: cred.key, p_hash: cred.hash, p_cible: pseudo.toLowerCase() });
   if (!r.ok || !r.data || r.data.status !== "ok") {
-    box.innerHTML = `<p class="panel-desc">${r.ok && r.data && r.data.status === "not_found"
+    box.innerHTML = `<p class="panel-desc pf-loading">${r.ok && r.data && r.data.status === "not_found"
       ? "Compte introuvable."
-      : "Impossible de charger la fiche. La mise à jour 2.7 de la base (fichier supabase/mise-a-jour-2.7-joueurs.sql) est-elle installée ?"}</p>`;
+      : "Impossible de charger la fiche. Réessaie dans un instant."}</p>`;
     return;
   }
-  renderAdminPlayer(box, r.data, close);
+  renderAdminPlayer(box, r.data, close, tab);
 }
 
-function renderAdminPlayer(box, info, close) {
+function renderAdminPlayer(box, info, close, startTab) {
   const d = sanitizeState(info.data || {});
+  const pseudo = String(info.pseudo || "");
+  const reopen = tab => { close(); openAdminPlayer(pseudo, tab); };
   const keys = Object.keys(d.collection).filter(k => d.collection[k] > 0);
-  const shinies = keys.filter(k => k.endsWith("_S")).length;
-  const copies = keys.reduce((n, k) => n + d.collection[k], 0);
-  const packs = Object.entries(d.packs).filter(([, n]) => n > 0);
-  const strongest = keys.map(k => {
+  const cards = keys.map(k => {
     const c = cardKeyToCard(k);
-    return c ? { k, p: getCardPower(c, Math.min(MAX_CARD_LEVEL, Math.max(1, d.cardLevels[k] || 1))) } : null;
-  }).filter(Boolean).sort((a, b) => b.p - a.p).slice(0, 12);
-  const drops = (d.dropLog || []).slice().reverse().slice(0, 30);
+    if (!c) return null;
+    const lvl = Math.min(MAX_CARD_LEVEL, Math.max(1, d.cardLevels[k] || 1));
+    return Object.assign(c, { key: k, n: d.collection[k], lvl, power: getCardPower(c, lvl) });
+  }).filter(Boolean);
+  const shinies = cards.filter(c => c.shiny).length;
+  const copies = cards.reduce((n, c) => n + c.n, 0);
+  const dex = new Set(cards.map(c => c.dex.id)).size;
+  const packs = Object.entries(d.packs).filter(([, n]) => n > 0);
+  const openings = pfOpenings(d);
   const pending = (info.cadeaux || []).filter(g => !g.recu);
-  const done = (info.cadeaux || []).filter(g => g.recu);
+  const received = (info.cadeaux || []).filter(g => g.recu);
+  const alerts = info.alertes || [];
+  const banner = typeof getBannerStyle === "function" ? getBannerStyle(d.profile.banner) : "";
+  const avatar = d.profile.avatar && cardKeyToCard(d.profile.avatar);
+  const title = d.profile.title && (typeof isKnownTitle !== "function" || isKnownTitle(d.profile.title)) ? d.profile.title : "Dresseur";
+
+  // Chance sur les dernières ouvertures
+  const pulled = openings.flatMap(o => o.c.map(k => cardKeyToCard(k.replace(/!$/, ""))).filter(Boolean));
+  const pulledShiny = pulled.filter(c => c.shiny).length;
+  const pulledBig = pulled.filter(c => pfRank(c) >= 5).length;
+  const best = pulled.slice().sort((a, b) => pfRank(b) - pfRank(a))[0];
+
+  const badges = [
+    ADMIN_PSEUDOS.indexOf(pseudo.toLowerCase()) !== -1 ? '<span class="player-badge admin">admin</span>' : "",
+    info.testeur ? '<span class="player-badge tester">🧪 testeur</span>' : "",
+    info.discord ? '<span class="player-badge">Discord</span>' : "",
+    info.bloque ? '<span class="player-badge locked">bloqué 10 min</span>' : "",
+    alerts.length ? `<span class="player-badge locked">⚠️ ${alerts.length} alerte${alerts.length > 1 ? "s" : ""}</span>` : ""
+  ].join("");
 
   box.innerHTML = `
-    <div class="ap-head">
-      <div class="ap-badges">
-        ${info.testeur ? '<span class="player-badge tester">🧪 testeur</span>' : ""}
-        ${info.discord ? '<span class="player-badge">Discord</span>' : ""}
-        ${info.bloque ? '<span class="player-badge locked">bloqué 10 min</span>' : ""}
-        <span class="ap-seen">Dernière sauvegarde ${escapeHTML(timeAgo(info.maj))}</span>
+    <header class="pf-hero">
+      <div class="pf-banner" style="${banner}"></div>
+      <button type="button" class="pf-close" aria-label="Fermer">✕</button>
+      <div class="pf-id">
+        <span class="pf-avatar">${avatar ? `<img src="${getSpriteUrl(avatar.dex.id, avatar.shiny)}" alt="" />` : escapeHTML(pseudo.slice(0, 1).toUpperCase())}</span>
+        <div class="pf-id-text">
+          <h2>${escapeHTML(pseudo)}</h2>
+          <span class="pf-title">${escapeHTML(title)}</span>
+          <span class="pf-badges">${badges}</span>
+        </div>
       </div>
-      <div class="ap-stats">
-        <div><strong>${formatNumber(d.coins)}</strong><span>pièces</span></div>
-        <div><strong>${formatNumber(d.boosters)}</strong><span>boosters</span></div>
-        <div><strong>${formatNumber(keys.length)}</strong><span>cartes</span></div>
-        <div><strong>${formatNumber(shinies)}</strong><span>Shinys</span></div>
-        <div><strong>${formatNumber(copies - keys.length)}</strong><span>doublons</span></div>
-        <div><strong>${formatNumber(d.stats.boostersOpened)}</strong><span>ouverts</span></div>
-        <div><strong>${formatNumber(d.stats.battlesWon)}</strong><span>victoires</span></div>
+      <p class="pf-seen">Dernière sauvegarde ${escapeHTML(timeAgo(info.maj))}${d.profile.bio ? ` • « ${escapeHTML(d.profile.bio)} »` : ""}</p>
+    </header>
+
+    <nav class="pf-tabs" role="tablist">
+      <button type="button" data-tab="apercu">Aperçu</button>
+      <button type="button" data-tab="tirages">Tirages <i>${openings.length}</i></button>
+      <button type="button" data-tab="collection">Collection</button>
+      <button type="button" data-tab="donner">Donner${pending.length ? ` <i>${pending.length}</i>` : ""}</button>
+      <button type="button" data-tab="compte">Compte</button>
+    </nav>
+
+    <section class="pf-pane" data-pane="apercu">
+      <div class="pf-stats">
+        <div><strong>${formatNumber(d.coins)}</strong><span>🪙 pièces</span></div>
+        <div><strong>${formatNumber(d.boosters + d.hourlyFree)}</strong><span>📦 boosters</span></div>
+        <div><strong>${formatNumber(dex)}<small>/${TOTAL_DEX}</small></strong><span>Pokédex</span></div>
+        <div><strong>${formatNumber(shinies)}</strong><span>✨ Shinys</span></div>
+        <div><strong>${formatNumber(copies - cards.length)}</strong><span>doublons</span></div>
         <div><strong>${formatNumber(Object.keys(d.cardLevels).length)}</strong><span>améliorées</span></div>
+        <div><strong>${formatNumber(d.stats.boostersOpened)}</strong><span>ouverts</span></div>
+        <div><strong>${formatNumber(d.stats.battlesWon)}</strong><span>⚔ victoires</span></div>
       </div>
-      ${packs.length ? `<p class="ap-packs">Boosters spéciaux : ${packs.map(([id, n]) => `${escapeHTML(getPackInfo(id).name)} ×${n}`).join(" • ")}</p>` : ""}
-    </div>
+      ${packs.length ? `<h4 class="pf-h">Boosters spéciaux en stock</h4>
+        <div class="pf-packs">${packs.map(([id, n]) => `<span class="pf-pack"><img src="${getPackImage(id)}" alt="" loading="lazy" /><b>×${n}</b><small>${escapeHTML(pfPackName(id).replace("Booster ", ""))}</small></span>`).join("")}</div>` : ""}
+      ${pulled.length ? `<h4 class="pf-h">Chance (${openings.length} dernières ouvertures)</h4>
+        <div class="pf-luck">
+          <div><strong>${pulled.length}</strong><span>cartes tirées</span></div>
+          <div><strong>${pulledShiny}</strong><span>Shinys (${Math.round((pulledShiny / pulled.length) * 1000) / 10} %)</span></div>
+          <div><strong>${pulledBig}</strong><span>Légendaires et +</span></div>
+          ${best ? `<div class="pf-luck-best" style="--rc:${ADMIN_RARITY_COLORS[best.rarity]}"><img src="${getSpriteUrl(best.dex.id, best.shiny)}" alt="" /><span>Meilleur tirage<br /><b>${escapeHTML(best.dex.name)}${best.shiny ? " ✨" : ""}</b></span></div>` : ""}
+        </div>` : ""}
+      <h4 class="pf-h">Ses cartes les plus fortes</h4>
+      <div class="pf-best" id="pfBest"></div>
+      ${alerts.length ? `<h4 class="pf-h">⚠️ Alertes de sauvegarde</h4>
+        <ul class="pf-list">${alerts.map(a => `<li><b>${escapeHTML(timeAgo(a.quand))}</b> : ${a.cartes_avant} → ${a.cartes_apres} cartes, ${a.shinys_avant} → ${a.shinys_apres} Shinys</li>`).join("")}</ul>` : ""}
+    </section>
 
-    <h4 class="ap-h">🎴 Derniers tirages</h4>
-    <div class="ap-chips">${drops.length
-      ? drops.map(x => adminCardChip(x.k, escapeHTML(timeAgo(new Date(x.t).toISOString())))).join("")
-      : (d.lastPack.length ? d.lastPack.map(c => adminCardChip(`${c.dex.id}_${c.shiny ? "S" : "N"}`)).join("") : '<p class="panel-desc">Aucun tirage enregistré (l\'historique existe depuis cette mise à jour).</p>')}</div>
+    <section class="pf-pane" data-pane="tirages" hidden>
+      <div class="pf-filter" id="pfOpenFilter">
+        <button type="button" data-f="all" class="active">Tout</button>
+        <button type="button" data-f="big">Légendaires et +</button>
+        <button type="button" data-f="shiny">Avec Shiny</button>
+        <button type="button" data-f="new">Avec nouveautés</button>
+      </div>
+      <div class="pf-openings" id="pfOpenings"></div>
+    </section>
 
-    <h4 class="ap-h">💪 Cartes les plus fortes</h4>
-    <div class="ap-chips">${strongest.map(x => adminCardChip(x.k, `⚔ ${x.p}${d.cardLevels[x.k] ? ` • niv. ${d.cardLevels[x.k]}` : ""} • ×${d.collection[x.k]}`)).join("") || '<p class="panel-desc">Aucune carte.</p>'}</div>
+    <section class="pf-pane" data-pane="collection" hidden>
+      <label class="search-field pf-search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="search" id="pfColSearch" placeholder="Nom, numéro, type…" autocomplete="off" />
+      </label>
+      <div class="pf-filter" id="pfColSort">
+        <button type="button" data-s="power" class="active">Puissance</button>
+        <button type="button" data-s="rarity">Rareté</button>
+        <button type="button" data-s="count">Exemplaires</button>
+        <button type="button" data-s="id">N°</button>
+        <button type="button" data-s="shiny">Shinys</button>
+      </div>
+      <p class="pf-hint" id="pfColInfo"></p>
+      <div class="pf-grid" id="pfColGrid"></div>
+    </section>
 
-    ${(info.alertes || []).length ? `<h4 class="ap-h">⚠️ Alertes de sauvegarde</h4>
-      <ul class="ap-list">${info.alertes.map(a => `<li>${escapeHTML(timeAgo(a.quand))} : ${a.cartes_avant} → ${a.cartes_apres} cartes, ${a.shinys_avant} → ${a.shinys_apres} Shinys</li>`).join("")}</ul>` : ""}
+    <section class="pf-pane" data-pane="donner" hidden>
+      <p class="pf-hint">Mets un nombre négatif pour retirer. Le joueur reçoit le colis à sa prochaine connexion (ou dans les 2 minutes s'il joue).</p>
+      <div class="pf-quick">
+        <button type="button" data-q='{"coins":500}'>🪙 +500</button>
+        <button type="button" data-q='{"coins":2000}'>🪙 +2 000</button>
+        <button type="button" data-q='{"coins":-500}'>🪙 −500</button>
+        <button type="button" data-q='{"boosters":5}'>📦 +5</button>
+        <button type="button" data-q='{"boosters":-5}'>📦 −5</button>
+        <button type="button" data-q='{"packs":{"shiny":1}}'><img src="img/boosters/shiny.png" alt="" /> +1 Shiny</button>
+        <button type="button" data-q='{"packs":{"legend":1}}'><img src="img/boosters/legend.png" alt="" /> +1 Légendaire</button>
+      </div>
+      <div class="pf-form">
+        <label>Pièces <input type="number" class="input-control" id="apCoins" step="50" placeholder="0" /></label>
+        <label>Boosters <input type="number" class="input-control" id="apBoosters" placeholder="0" /></label>
+        <label class="pf-wide">Carte <input type="text" class="input-control" id="apCard" placeholder="Nom ou numéro (ex. Pikachu, 150)" autocomplete="off" /></label>
+        <label>Exemplaires <input type="number" class="input-control" id="apCardQty" value="1" /></label>
+        <label>Niveau (option) <input type="number" class="input-control" id="apCardLvl" min="1" max="${MAX_CARD_LEVEL}" placeholder="—" /></label>
+        <label class="pf-check"><input type="checkbox" id="apCardShiny" /> Shiny</label>
+        <button type="button" class="btn-secondary btn-small" id="apAddCard">+ Ajouter la carte</button>
+        <label class="pf-wide">Message pour le joueur (option) <input type="text" class="input-control" id="apMsg" maxlength="200" placeholder="Ex. : Merci d'avoir signalé le bug !" /></label>
+      </div>
+      <div class="pf-parcel" id="apPreview"></div>
+      <button type="button" class="btn-primary btn-block" id="apSend">🎁 Envoyer le colis</button>
+      ${pending.length ? `<h4 class="pf-h">📬 En attente</h4><ul class="pf-list">${pending.map(g => `<li><span>${escapeHTML(describeGift(g.contenu))}<small>${escapeHTML(timeAgo(g.le))} par ${escapeHTML(g.par)}${g.message ? ` • « ${escapeHTML(g.message)} »` : ""}</small></span><button type="button" class="btn-ghost btn-small" data-cancel="${Number(g.id)}">Annuler</button></li>`).join("")}</ul>` : ""}
+      ${received.length ? `<h4 class="pf-h">✅ Déjà reçus</h4><ul class="pf-list">${received.slice(0, 10).map(g => `<li><span>${escapeHTML(describeGift(g.contenu))}<small>reçu ${escapeHTML(timeAgo(g.recu))} • envoyé par ${escapeHTML(g.par)}</small></span></li>`).join("")}</ul>` : ""}
+    </section>
 
-    <h4 class="ap-h">🎁 Donner ou retirer</h4>
-    <p class="panel-desc">Mets un nombre négatif pour retirer. Le joueur reçoit le colis à sa prochaine connexion (ou dans les 2 minutes s'il joue).</p>
-    <div class="ap-quick">
-      <button type="button" class="btn-secondary btn-small" data-q='{"coins":500}'>+500 pièces</button>
-      <button type="button" class="btn-secondary btn-small" data-q='{"coins":2000}'>+2 000 pièces</button>
-      <button type="button" class="btn-secondary btn-small" data-q='{"boosters":5}'>+5 boosters</button>
-      <button type="button" class="btn-secondary btn-small" data-q='{"packs":{"shiny":1}}'>+1 Booster Shiny</button>
-      <button type="button" class="btn-secondary btn-small" data-q='{"packs":{"legend":1}}'>+1 Booster Légendaire</button>
-    </div>
-    <div class="ap-form">
-      <label>Pièces <input type="number" class="input-control" id="apCoins" step="50" placeholder="0" /></label>
-      <label>Boosters <input type="number" class="input-control" id="apBoosters" placeholder="0" /></label>
-      <label class="ap-wide">Carte <input type="text" class="input-control" id="apCard" placeholder="Nom ou numéro (ex. Pikachu, 150)" autocomplete="off" /></label>
-      <label>Exemplaires <input type="number" class="input-control" id="apCardQty" value="1" /></label>
-      <label>Niveau (option) <input type="number" class="input-control" id="apCardLvl" min="1" max="10" placeholder="—" /></label>
-      <label class="ap-check"><input type="checkbox" id="apCardShiny" /> Shiny</label>
-      <button type="button" class="btn-secondary btn-small ap-wide" id="apAddCard">+ Ajouter la carte au colis</button>
-      <label class="ap-wide">Message pour le joueur (option) <input type="text" class="input-control" id="apMsg" maxlength="200" placeholder="Ex. : Merci d'avoir signalé le bug !" /></label>
-    </div>
-    <div class="ap-preview" id="apPreview"></div>
-    <button type="button" class="btn-primary btn-block" id="apSend">Envoyer le colis</button>
+    <section class="pf-pane" data-pane="compte" hidden>
+      <div class="pf-actions">
+        <button type="button" id="apPwd"><span>🔑</span><b>Nouveau mot de passe</b><small>Pour un joueur qui l'a oublié</small></button>
+        ${ADMIN_PSEUDOS.indexOf(pseudo.toLowerCase()) === -1 ? `<button type="button" id="apTester"><span>🧪</span><b>${info.testeur ? "Retirer testeur" : "Nommer testeur"}</b><small>Accès au site de test</small></button>` : ""}
+        <button type="button" id="apCopyName"><span>📋</span><b>Copier le pseudo</b><small>${escapeHTML(pseudo)}</small></button>
+        <button type="button" id="apCopySave"><span>💾</span><b>Copier la sauvegarde</b><small>Texte brut, pour vérifier un bug</small></button>
+        <button type="button" id="apRefresh"><span>↻</span><b>Actualiser la fiche</b><small>Recharge les infos</small></button>
+      </div>
+      <ul class="pf-list pf-facts">
+        <li><span>Compte Discord</span><b>${info.discord ? "lié" : "non lié"}</b></li>
+        <li><span>Pièces dépensées</span><b>${formatNumber(d.stats.coinsSpent)}</b></li>
+        <li><span>Étoiles filantes attrapées</span><b>${formatNumber(d.stats.starsCaught || 0)}</b></li>
+        <li><span>Meilleure étoile</span><b>${d.stats.bestStarMs ? `${d.stats.bestStarMs} ms` : "—"}</b></li>
+        <li><span>Succès obtenus</span><b>${d.achievementsClaimed.length} / ${typeof ACHIEVEMENTS !== "undefined" ? ACHIEVEMENTS.length : "?"}</b></li>
+        <li><span>Maître Stellaire battu</span><b>${formatNumber(d.stats.masterWins || 0)} fois</b></li>
+      </ul>
+    </section>`;
 
-    ${pending.length ? `<h4 class="ap-h">📬 En attente</h4><ul class="ap-list">${pending.map(g => `<li>${escapeHTML(describeGift(g.contenu))}<small> — ${escapeHTML(timeAgo(g.le))} par ${escapeHTML(g.par)}</small> <button type="button" class="btn-ghost btn-small" data-cancel="${Number(g.id)}">Annuler</button></li>`).join("")}</ul>` : ""}
-    ${done.length ? `<h4 class="ap-h">✅ Déjà reçus</h4><ul class="ap-list">${done.slice(0, 8).map(g => `<li>${escapeHTML(describeGift(g.contenu))}<small> — reçu ${escapeHTML(timeAgo(g.recu))}</small></li>`).join("")}</ul>` : ""}
+  // ---- Onglets ----
+  const showTab = name => {
+    box.querySelectorAll(".pf-tabs button").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+    box.querySelectorAll(".pf-pane").forEach(p => { p.hidden = p.dataset.pane !== name; });
+    const content = box.closest(".sheet-content");
+    if (content) content.scrollTop = 0;
+  };
+  box.querySelectorAll(".pf-tabs button").forEach(b => b.addEventListener("click", () => showTab(b.dataset.tab)));
+  box.querySelector(".pf-close").addEventListener("click", close);
 
-    <h4 class="ap-h">🔐 Compte</h4>
-    <div class="ap-quick">
-      <button type="button" class="btn-secondary btn-small" id="apPwd">🔑 Nouveau mot de passe</button>
-      ${ADMIN_PSEUDOS.indexOf(String(info.pseudo).toLowerCase()) === -1 ? `<button type="button" class="btn-secondary btn-small" id="apTester">${info.testeur ? "Retirer testeur" : "🧪 Nommer testeur"}</button>` : ""}
-    </div>`;
+  // ---- Aperçu : vraies cartes ----
+  const bestBox = box.querySelector("#pfBest");
+  const top = cards.slice().sort((a, b) => b.power - a.power).slice(0, 6);
+  if (!top.length) bestBox.innerHTML = '<p class="panel-desc">Aucune carte.</p>';
+  for (const c of top) {
+    const w = document.createElement("div");
+    w.className = "pf-best-card";
+    w.appendChild(buildCardElement(c, { ownedCount: c.n, level: c.lvl, noClick: true }));
+    bestBox.appendChild(w);
+  }
 
-  // Colis en préparation
+  // ---- Tirages ----
+  const renderOpenings = f => {
+    const wrap = box.querySelector("#pfOpenings");
+    const list = openings.filter(o => {
+      if (f === "all") return true;
+      const cs = o.c.map(k => cardKeyToCard(k.replace(/!$/, ""))).filter(Boolean);
+      if (f === "big") return cs.some(c => pfRank(c) >= 5);
+      if (f === "shiny") return cs.some(c => c.shiny);
+      if (f === "new") return o.c.some(k => /!$/.test(k));
+      return true;
+    });
+    if (!list.length) {
+      wrap.innerHTML = `<p class="panel-desc">${openings.length ? "Aucune ouverture ne correspond." : "Aucun tirage enregistré : l'historique se remplit à chaque booster ouvert depuis la dernière mise à jour du site."}</p>`;
+      return;
+    }
+    wrap.innerHTML = list.map(o => {
+      const sorted = o.c.slice().sort((a, b) => {
+        const ca = cardKeyToCard(a.replace(/!$/, "")), cb = cardKeyToCard(b.replace(/!$/, ""));
+        return (cb ? pfRank(cb) : 0) - (ca ? pfRank(ca) : 0);
+      });
+      const cs = sorted.map(k => cardKeyToCard(k.replace(/!$/, ""))).filter(Boolean);
+      const topC = cs[0];
+      const nNew = o.c.filter(k => /!$/.test(k)).length;
+      const nShiny = cs.filter(c => c.shiny).length;
+      const img = o.s === "outil" ? "" : `<img class="pf-open-pack" src="${getPackImage(o.s)}" alt="" loading="lazy" />`;
+      return `<article class="pf-open" style="--rc:${topC ? ADMIN_RARITY_COLORS[topC.rarity] : "#ccc"}">
+        <header>
+          ${img || '<span class="pf-open-pack pf-open-tool">🛠️</span>'}
+          <div class="pf-open-info">
+            <b>${escapeHTML(pfPackName(o.s))}${o.p > 1 ? ` <i>×${o.p}</i>` : ""}</b>
+            <small>${escapeHTML(pfDate(o.t))} • ${escapeHTML(timeAgo(new Date(o.t).toISOString()))}</small>
+            <span class="pf-open-tags">
+              <em>${o.c.length} cartes</em>
+              ${nNew ? `<em class="t-new">${nNew} nouvelle${nNew > 1 ? "s" : ""}</em>` : ""}
+              ${nShiny ? `<em class="t-shiny">✨ ${nShiny} Shiny</em>` : ""}
+              ${topC && pfRank(topC) >= 3 ? `<em style="color:var(--rc)">Top : ${escapeHTML(topC.rarity)}</em>` : ""}
+            </span>
+          </div>
+        </header>
+        <div class="pf-open-cards">${sorted.map(k => pfTile(k)).join("")}</div>
+        ${o.old ? '<p class="pf-hint">Ancien format : les nouveautés ne sont pas connues.</p>' : ""}
+      </article>`;
+    }).join("");
+  };
+  box.querySelectorAll("#pfOpenFilter [data-f]").forEach(b => b.addEventListener("click", () => {
+    box.querySelectorAll("#pfOpenFilter [data-f]").forEach(x => x.classList.toggle("active", x === b));
+    renderOpenings(b.dataset.f);
+  }));
+  renderOpenings("all");
+
+  // ---- Collection ----
+  let colSort = "power";
+  const renderCollection = () => {
+    const q = (box.querySelector("#pfColSearch").value || "").trim().toLowerCase();
+    let list = cards.filter(c => !q || c.dex.name.toLowerCase().includes(q) || String(c.dex.id) === q.replace(/^#/, "")
+      || c.dex.type1.toLowerCase().includes(q) || (c.dex.type2 || "").toLowerCase().includes(q) || c.rarity.toLowerCase().includes(q));
+    if (colSort === "shiny") list = list.filter(c => c.shiny);
+    const sorters = {
+      power: (a, b) => b.power - a.power,
+      rarity: (a, b) => pfRank(b) - pfRank(a) || b.power - a.power,
+      count: (a, b) => b.n - a.n,
+      id: (a, b) => a.dex.id - b.dex.id || (a.shiny ? 1 : -1),
+      shiny: (a, b) => pfRank(b) - pfRank(a)
+    };
+    list.sort(sorters[colSort]);
+    const total = list.length;
+    list = list.slice(0, 150);
+    box.querySelector("#pfColInfo").textContent = total
+      ? `${total} carte${total > 1 ? "s" : ""}${total > 150 ? " • les 150 premières (affine la recherche)" : ""}. Touche une carte pour la donner ou la retirer.`
+      : "Aucune carte ne correspond.";
+    box.querySelector("#pfColGrid").innerHTML = list.map(c => pfTile(c.key, { sub: `×${c.n}${c.lvl > 1 ? ` • niv. ${c.lvl}` : ""}` })).join("");
+  };
+  box.querySelector("#pfColSearch").addEventListener("input", renderCollection);
+  box.querySelectorAll("#pfColSort [data-s]").forEach(b => b.addEventListener("click", () => {
+    colSort = b.dataset.s;
+    box.querySelectorAll("#pfColSort [data-s]").forEach(x => x.classList.toggle("active", x === b));
+    renderCollection();
+  }));
+  renderCollection();
+
+  // Toucher une carte (tirages ou collection) prépare le formulaire « Donner »
+  box.addEventListener("click", e => {
+    const tile = e.target.closest(".pf-tile");
+    if (!tile) return;
+    const c = cardKeyToCard(tile.dataset.key);
+    if (!c) return;
+    box.querySelector("#apCard").value = c.dex.name;
+    box.querySelector("#apCardShiny").checked = !!c.shiny;
+    box.querySelector("#apCardQty").value = "1";
+    showTab("donner");
+    showToast(`${c.dex.name}${c.shiny ? " ✨" : ""} : choisis le nombre (négatif pour retirer) puis « Ajouter la carte ».`);
+  });
+
+  // ---- Donner : colis en préparation ----
   const parcel = { coins: 0, boosters: 0, packs: {}, cards: {}, levels: {} };
   const preview = box.querySelector("#apPreview");
   const refresh = () => {
     parcel.coins = Math.trunc(Number(box.querySelector("#apCoins").value) || 0);
     parcel.boosters = Math.trunc(Number(box.querySelector("#apBoosters").value) || 0);
     const txt = describeGift(parcel);
-    preview.innerHTML = txt === "—" ? '<span class="panel-desc">Colis vide.</span>' : `<strong>Colis :</strong> ${escapeHTML(txt)} <button type="button" class="btn-ghost btn-small" id="apClear">Vider</button>`;
+    preview.classList.toggle("is-empty", txt === "—");
+    preview.innerHTML = txt === "—"
+      ? "📦 Colis vide : ajoute des pièces, des boosters ou des cartes."
+      : `<span><b>Colis pour ${escapeHTML(pseudo)} :</b> ${escapeHTML(txt)}</span><button type="button" class="btn-ghost btn-small" id="apClear">Vider</button>`;
     const clear = preview.querySelector("#apClear");
     if (clear) clear.addEventListener("click", () => {
       parcel.packs = {}; parcel.cards = {}; parcel.levels = {};
@@ -414,14 +673,14 @@ function renderAdminPlayer(box, info, close) {
     refresh();
   }));
   box.querySelector("#apAddCard").addEventListener("click", () => {
-    const dex = findPokemon(box.querySelector("#apCard").value);
-    if (!dex) { showToast("Pokémon introuvable."); return; }
-    const key = `${dex.id}_${box.querySelector("#apCardShiny").checked ? "S" : "N"}`;
+    const found = findPokemon(box.querySelector("#apCard").value);
+    if (!found) { showToast("Pokémon introuvable."); return; }
+    const key = `${found.id}_${box.querySelector("#apCardShiny").checked ? "S" : "N"}`;
     const qty = Math.trunc(Number(box.querySelector("#apCardQty").value) || 0);
     const lvl = Math.trunc(Number(box.querySelector("#apCardLvl").value) || 0);
+    if (!qty && !lvl) { showToast("Indique un nombre d'exemplaires ou un niveau."); return; }
     if (qty) parcel.cards[key] = (parcel.cards[key] || 0) + qty;
     if (lvl >= 1 && lvl <= MAX_CARD_LEVEL) parcel.levels[key] = lvl;
-    if (!qty && !lvl) { showToast("Indique un nombre d'exemplaires ou un niveau."); return; }
     box.querySelector("#apCard").value = "";
     box.querySelector("#apCardLvl").value = "";
     refresh();
@@ -435,16 +694,15 @@ function renderAdminPlayer(box, info, close) {
     if (Object.keys(parcel.cards).length) clean.cards = parcel.cards;
     if (Object.keys(parcel.levels).length) clean.levels = parcel.levels;
     if (!Object.keys(clean).length) { showToast("Le colis est vide."); return; }
-    if (!(await askConfirm(`Envoyer à ${info.pseudo} : ${describeGift(clean)} ?`, { confirmLabel: "Envoyer" }))) return;
+    if (!(await askConfirm(`Envoyer à ${pseudo} : ${describeGift(clean)} ?`, { confirmLabel: "Envoyer" }))) return;
     const cred = getActiveCloudCredentials();
     const res = await cloudCall("admin_cadeau_envoyer", {
-      p_key: cred.key, p_hash: cred.hash, p_cible: String(info.pseudo).toLowerCase(),
+      p_key: cred.key, p_hash: cred.hash, p_cible: pseudo.toLowerCase(),
       p_contenu: clean, p_message: (box.querySelector("#apMsg").value || "").trim()
     });
     if (res.ok && res.data === "ok") {
-      showToast(`🎁 Colis envoyé à ${info.pseudo} !`);
-      close();
-      openAdminPlayer(info.pseudo);
+      showToast(`🎁 Colis envoyé à ${pseudo} !`);
+      reopen("donner");
     } else {
       showToast("Envoi impossible. Réessaie.");
     }
@@ -453,12 +711,13 @@ function renderAdminPlayer(box, info, close) {
     const cred = getActiveCloudCredentials();
     const res = await cloudCall("admin_cadeau_annuler", { p_key: cred.key, p_hash: cred.hash, p_id: Number(b.dataset.cancel) });
     showToast(res.ok && res.data === "ok" ? "Colis annulé." : "Ce colis a déjà été reçu.");
-    close();
-    openAdminPlayer(info.pseudo);
+    reopen("donner");
   }));
+
+  // ---- Compte ----
   box.querySelector("#apPwd").addEventListener("click", () => {
     close();
-    document.getElementById("adminResetPseudo").value = info.pseudo;
+    document.getElementById("adminResetPseudo").value = pseudo;
     const pw = document.getElementById("adminResetPassword");
     pw.focus();
     pw.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -466,9 +725,16 @@ function renderAdminPlayer(box, info, close) {
   const tester = box.querySelector("#apTester");
   if (tester) tester.addEventListener("click", async () => {
     tester.disabled = true;
-    await changeTester(info.testeur ? "admin_testeur_retirer" : "admin_testeur_ajouter", info.pseudo);
-    close();
-    openAdminPlayer(info.pseudo);
+    await changeTester(info.testeur ? "admin_testeur_retirer" : "admin_testeur_ajouter", pseudo);
+    reopen("compte");
   });
+  const copy = async (text, msg) => {
+    try { await navigator.clipboard.writeText(text); showToast(msg); } catch (e) { showToast("Copie impossible sur cet appareil."); }
+  };
+  box.querySelector("#apCopyName").addEventListener("click", () => copy(pseudo, "Pseudo copié."));
+  box.querySelector("#apCopySave").addEventListener("click", () => copy(JSON.stringify(info.data || {}), "Sauvegarde copiée."));
+  box.querySelector("#apRefresh").addEventListener("click", () => reopen("apercu"));
+
   refresh();
+  showTab(startTab || "apercu");
 }

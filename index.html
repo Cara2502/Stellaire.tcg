@@ -88,11 +88,11 @@
         <button class="seg-btn" type="button" data-tab="boosters">Ouvrir</button>
         <button class="seg-btn" type="button" data-tab="shop">Boutique</button>
       </div>
-      <div class="seg" data-group="play" hidden>
-        <button class="seg-btn" type="button" data-tab="missions">Missions</button>
-        <button class="seg-btn" type="button" data-tab="minigames">Mini-jeux</button>
-        <button class="seg-btn" type="button" data-tab="battles">Arène</button>
-        <button class="seg-btn" type="button" data-tab="leaderboard">Classement</button>
+      <div class="seg seg-play" data-group="play" hidden>
+        <button class="seg-btn" type="button" data-tab="missions" style="--pc:#4fe3a8"><img src="img/icones/missions.png" alt="" /><span>Missions</span></button>
+        <button class="seg-btn" type="button" data-tab="minigames" style="--pc:#ff7ad1"><img src="img/icones/minijeux.png" alt="" /><span>Mini-jeux</span></button>
+        <button class="seg-btn" type="button" data-tab="battles" style="--pc:#ff6b5e"><img src="img/icones/arene.png" alt="" /><span>Arène</span></button>
+        <button class="seg-btn" type="button" data-tab="leaderboard" style="--pc:#ffcf4d"><img src="img/icones/classement.png" alt="" /><span>Classement</span></button>
       </div>
       <div class="seg" data-group="me" hidden>
         <button class="seg-btn" type="button" data-tab="profile">Profil</button>
@@ -111,39 +111,6 @@
           <span class="home-title" id="homeTitle">Dresseur</span>
         </div>
         <button class="btn-ghost home-login" id="homeLoginBtn" type="button">Se connecter</button>
-      </div>
-
-      <div class="home-col-main">
-      <!-- Boosters prêts à ouvrir -->
-      <section class="home-hero" id="homeHero">
-        <div class="home-hero-art" aria-hidden="true">
-          <div class="home-hero-rays"></div>
-          <img src="img/boosters/standard.png" alt="" />
-        </div>
-        <div class="home-hero-body">
-          <span class="home-kicker" id="homeHeroKicker">Prêt à ouvrir</span>
-          <h2 class="home-hero-title" id="homeHeroTitle">2 boosters à ouvrir</h2>
-          <div class="home-hero-stats">
-            <span><small>Gratuits</small><strong id="homeFreeCount">2 / 2</strong></span>
-            <span><small>Bonus</small><strong id="homeBonusCount">0</strong></span>
-            <span><small>Recharge</small><strong id="homeTimer">--:--</strong></span>
-          </div>
-          <div class="home-hero-actions">
-            <button class="btn-primary btn-big" id="homeOpenBtn" type="button">Ouvrir un booster</button>
-            <button class="btn-secondary" id="homeShopBtn" type="button">Boutique</button>
-          </div>
-          <button class="home-special" id="homeSpecialBtn" type="button" hidden>✨ <strong>1 booster spécial</strong> en stock</button>
-        </div>
-      </section>
-
-      <!-- Dernier tirage -->
-      <section class="home-panel" id="homeLastPull" hidden>
-        <div class="home-panel-head">
-          <h3>Dernier tirage</h3>
-          <button class="home-link" id="homeLastPullBtn" type="button">Voir tout ›</button>
-        </div>
-        <div class="home-pulls" id="homeLastPullStrip"></div>
-      </section>
       </div>
 
       <div class="home-grid">
@@ -166,6 +133,10 @@
               <li><small>Cartes Shiny</small><strong class="home-shiny" id="homeShinyCount">0</strong></li>
             </ul>
           </div>
+          <h4 class="home-sub">Mes plus belles cartes</h4>
+          <div class="home-best" id="homeBestCards"></div>
+          <h4 class="home-sub">Par région</h4>
+          <div class="home-regions" id="homeRegions"></div>
           <button class="home-upgrade" id="homeUpgradeBtn" type="button">
             <span class="home-task-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/><path d="M5 21h14"/></svg></span>
             <span id="homeUpgradeText"><strong>0</strong> carte prête à être améliorée</span>
@@ -229,15 +200,6 @@
         <div class="pack-grid" id="packInventoryGrid"></div>
       </section>
 
-      <section class="block" id="lastPackSummaryWrap" style="display:none;">
-        <div class="block-head">
-          <h3 class="block-title">Dernier tirage</h3>
-        </div>
-        <p class="block-sub" id="lastPackStatsLine"></p>
-        <div class="chips-row" id="lastPackRarityBadges"></div>
-        <div class="summary-grid" id="lastPackSummaryGrid"></div>
-        <button class="btn-secondary btn-block last-pack-more" id="lastPackMoreBtn" type="button" hidden>Voir toutes les cartes</button>
-      </section>
       </div>
     </section>
 
@@ -460,8 +422,12 @@
 
     <!-- ===================== CLASSEMENT ===================== -->
     <section class="view" id="view-leaderboard">
-      <div class="page-head">
-        <h1 class="page-title">Classement</h1>
+      <div class="play-hero" style="--c1:#ffcf4d;--c2:#c96a1a">
+        <img class="play-hero-ic" src="img/icones/classement.png" alt="" />
+        <div class="play-hero-text">
+          <h1>Classement</h1>
+          <p>Les meilleurs collectionneurs et les réflexes les plus rapides.</p>
+        </div>
       </div>
       <div class="seg seg-inline" role="tablist" aria-label="Type de classement">
         <button class="seg-btn chip-btn active" type="button" id="lbModeCollection">🃏 Collection</button>
@@ -492,23 +458,42 @@
 
     <!-- ===================== MISSIONS ===================== -->
     <section class="view" id="view-missions">
-      <div class="page-head">
-        <h1 class="page-title">Missions du jour</h1>
+      <div class="play-hero" style="--c1:#4fe3a8;--c2:#1f8f73">
+        <img class="play-hero-ic" src="img/icones/missions.png" alt="" />
+        <div class="play-hero-text">
+          <h1>Missions et succès</h1>
+          <p>Des récompenses chaque jour, chaque semaine… et pour toujours.</p>
+        </div>
       </div>
-      <p class="page-sub">Remises à zéro chaque jour. Le point vert = récompense à récupérer.</p>
-      <div class="list-stack" id="missionsList"></div>
 
-      <div class="page-head page-head-sub">
-        <h2 class="page-title small">Quêtes de la semaine</h2>
-        <span class="tag" id="questsResetText">Nouvelles quêtes lundi</span>
+      <div class="ms-tabs" id="missionsTabs">
+        <button type="button" data-ms="day" class="active"><small>Du jour</small><strong id="msDayCount">0 / 0</strong><i class="ms-dot" hidden></i></button>
+        <button type="button" data-ms="week"><small>Semaine</small><strong id="msWeekCount">0 / 0</strong><i class="ms-dot" hidden></i></button>
+        <button type="button" data-ms="ach"><small>Succès</small><strong id="achievementsCount">0 / 0</strong><i class="ms-dot" hidden></i></button>
       </div>
-      <div class="list-stack" id="questsList"></div>
+
+      <div class="ms-pane" data-ms="day">
+        <p class="ms-note">Remises à zéro chaque jour à minuit.</p>
+        <div class="list-stack" id="missionsList"></div>
+      </div>
+      <div class="ms-pane" data-ms="week" hidden>
+        <p class="ms-note" id="questsResetText">Nouvelles quêtes lundi</p>
+        <div class="list-stack" id="questsList"></div>
+      </div>
+      <div class="ms-pane" data-ms="ach" hidden>
+        <p class="ms-note">Chaque succès donne une récompense et un titre pour ton profil.</p>
+        <div class="list-stack" id="achievementsList"></div>
+      </div>
     </section>
 
     <!-- ===================== MINI-JEUX ===================== -->
     <section class="view" id="view-minigames">
-      <div class="page-head">
-        <h1 class="page-title">Mini-jeux</h1>
+      <div class="play-hero" style="--c1:#ff7ad1;--c2:#8f4ad8">
+        <img class="play-hero-ic" src="img/icones/minijeux.png" alt="" />
+        <div class="play-hero-text">
+          <h1>Mini-jeux</h1>
+          <p>Gagne des pièces et des boosters en jouant.</p>
+        </div>
         <button class="mg-sound-btn" type="button" id="mgSoundBtn" aria-label="Couper le son">🔊</button>
       </div>
 
@@ -530,9 +515,13 @@
 
     <!-- ===================== ARÈNE ===================== -->
     <section class="view" id="view-battles">
-      <div class="page-head">
-        <h1 class="page-title">Arène</h1>
-        <span class="tag tag-gold" id="battleStatus">4 / 4 combats</span>
+      <div class="play-hero" style="--c1:#ff6b5e;--c2:#9a2a4a">
+        <img class="play-hero-ic" src="img/icones/arene.png" alt="" />
+        <div class="play-hero-text">
+          <h1>Arène</h1>
+          <p>Affronte les dresseurs avec ton équipe de 6 cartes.</p>
+          <span class="play-hero-chip" id="battleStatus">4 / 4 combats</span>
+        </div>
       </div>
 
       <section class="block">
@@ -561,17 +550,36 @@
     <!-- ===================== PROFIL ===================== -->
     <section class="view" id="view-profile">
       <div class="profile-col">
-      <div class="profile-hero">
-        <button class="avatar-btn" type="button" id="profileAvatarBtn" aria-label="Changer d'icône de profil">
-          <span id="profileAvatar"></span>
-          <span class="avatar-edit">✎</span>
-        </button>
-        <h1 class="profile-name" id="profileName">Invité</h1>
-        <div class="profile-title" id="profileTitleText">Dresseur</div>
+      <div class="pr-hero">
+        <div class="pr-banner" id="profileBanner">
+          <button class="pr-banner-edit" type="button" id="profileBannerBtn">🖼️ Bannière</button>
+        </div>
+        <div class="pr-id">
+          <button class="avatar-btn pr-avatar" type="button" id="profileAvatarBtn" aria-label="Changer d'icône de profil">
+            <span id="profileAvatar"></span>
+            <span class="avatar-edit">✎</span>
+          </button>
+          <div class="pr-id-text">
+            <h1 class="profile-name" id="profileName">Invité</h1>
+            <div class="profile-title" id="profileTitleText">Dresseur</div>
+          </div>
+        </div>
+        <p class="pr-bio" id="profileBioView"></p>
       </div>
+
+      <section class="block pr-showcase">
+        <div class="block-head">
+          <h3 class="block-title">Ma vitrine</h3>
+          <span class="tag">3 cartes favorites</span>
+        </div>
+        <div class="pr-fav-cards" id="favoritesRow"></div>
+      </section>
 
       <div class="stats-grid" id="profileStats"></div>
 
+      </div>
+
+      <div class="profile-col">
       <section class="block">
         <div class="block-head"><h3 class="block-title">Personnaliser</h3></div>
         <div class="profile-fields">
@@ -584,8 +592,6 @@
             <textarea class="input-control" id="profileBio" maxlength="120" rows="2" placeholder="Quelques mots sur toi…"></textarea>
           </label>
         </div>
-        <h4 class="field-label">Pokémon favoris</h4>
-        <div class="team-slots fav-slots" id="favoritesRow"></div>
       </section>
 
       <section class="block install-block" id="installPanel" style="display:none;">
@@ -604,17 +610,6 @@
         <div class="discord-box" id="discordBox"></div>
       </section>
       </div>
-
-      <div class="profile-col">
-      <section class="block profile-achievements">
-        <div class="block-head">
-          <h3 class="block-title">🏆 Succès</h3>
-          <span class="tag tag-gold" id="achievementsCount">0 / 0</span>
-        </div>
-        <p class="block-sub">Chaque succès donne une récompense et un titre pour ton profil.</p>
-        <div class="list-stack" id="achievementsList"></div>
-      </section>
-      </div>
     </section>
 
     <!-- ===================== ADMIN (cara25 et ronflex, confirmé par Supabase) ===================== -->
@@ -630,12 +625,19 @@
           <h3 class="block-title">👥 Joueurs</h3>
           <span class="tag" id="adminPlayersCount">0 compte</span>
         </div>
-        <p class="block-sub">« 🧪 Testeur » donne l'accès au site de test (les admins y ont toujours accès).</p>
+        <p class="block-sub">Touche un joueur pour ouvrir sa fiche : tirages, collection, cadeaux, testeur, mot de passe.</p>
         <label class="search-field">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
           <input type="search" id="adminPlayerSearch" placeholder="Chercher un joueur…" autocomplete="off" />
         </label>
-        <div class="list-stack" id="adminPlayersList"></div>
+        <div class="adm-sort" id="adminPlayerSort">
+          <button type="button" data-sort="recent" class="active">Actifs</button>
+          <button type="button" data-sort="cartes">Cartes</button>
+          <button type="button" data-sort="shinys">Shinys</button>
+          <button type="button" data-sort="alertes">Alertes</button>
+          <button type="button" data-sort="nom">A → Z</button>
+        </div>
+        <div class="adm-players" id="adminPlayersList"></div>
       </section>
 
       <section class="block">
@@ -658,6 +660,19 @@
           <input type="text" class="input-control" id="maintMessageInput" maxlength="140" placeholder="Message pour les joueurs (facultatif)" />
           <button class="btn-primary btn-block" type="button" id="maintToggleBtn">Fermer le site (maintenance)</button>
         </div>
+      </section>
+
+      <section class="block">
+        <div class="block-head">
+          <h3 class="block-title">🎨 Styles de cartes</h3>
+          <span class="tag">Aperçu admin</span>
+        </div>
+        <p class="block-sub">Pour les futures ressorties de cartes. Les joueurs ne voient pas encore ces styles.</p>
+        <div class="pf-filter" id="stylePreviewTabs">
+          <button type="button" data-style="fullart" class="active">Full Art</button>
+          <button type="button" data-style="">Obsidienne (actuel)</button>
+        </div>
+        <div class="style-preview" id="stylePreview"></div>
       </section>
 
       <section class="block">

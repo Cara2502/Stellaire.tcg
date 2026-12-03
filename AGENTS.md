@@ -37,8 +37,9 @@ correspondre à la fonction SQL `est_admin`).
 6. **Secrets** : la clé PixelLab est dans `../.env` (variable `PixellabAPI`), hors du dépôt.
    Ne jamais l'afficher ni la committer. La clé Supabase dans `js/cloud.js` est la clé
    publique « publishable » (normal qu'elle soit visible).
-7. **Pas de tests dans un navigateur** : coder ce qui est demandé, vérifier qu'il n'y a pas
-   d'erreur JS, pousser. Ronflex teste lui-même sur son téléphone.
+7. **Vérifier les visuels soi-même** (navigateur intégré, format téléphone) avant de pousser,
+   sans demander à Ronflex de faire des tests. En local, le service worker (`sw.js`) garde
+   d'anciens fichiers : le désactiver pour prévisualiser.
 8. Messages de commit en français, clairs.
 
 ## Architecture (site statique, sans étape de build)
@@ -67,13 +68,19 @@ profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté
   Pluie d'astres avec vies.
 - `accounts.js` / `cloud.js` : comptes pseudo + mot de passe (empreinte PBKDF2 côté client),
   sauvegarde en ligne via fonctions Supabase `tcg_*`, mode maintenance (`site_config`).
-- `admin.js` : onglet Admin (stats, joueurs, bouton/badge « Testeur », **fiche joueur** avec
-  inventaire, derniers tirages `dropLog`, alertes, envoi de colis, mot de passe oublié,
-  maintenance, outils de test).
+- `admin.js` : onglet Admin (stats, liste des joueurs triable, **fiche joueur** à onglets :
+  Aperçu, Tirages (une ligne par booster ouvert, champ `openLog` de la sauvegarde ; les
+  anciennes sauvegardes n'ont que `dropLog`), Collection, Donner (colis), Compte ; mot de
+  passe oublié, maintenance, aperçu des styles de cartes, outils de test).
 - `demo.js` : uniquement sur le site de test. Écran d'accès (admins + testeurs, RPC `acces_demo`),
   on y joue avec un **profil de test séparé** (jamais envoyé en ligne ni au classement),
   boîte à outils 🧪 (ressources infinies…). La maintenance ne ferme jamais le site de test.
-- `home.js` : écran d'accueil. `collection.js` : classeur (tri, recherche avancée « type:feu »,
+- `home.js` : écran d'accueil (collection seulement : Pokédex, plus belles cartes, régions,
+  « Aujourd'hui »). Au lancement, le jeu ouvre l'onglet **Ouvrir** (boosters), pas l'accueil.
+- Section **Jouer** : onglets illustrés (icônes `img/icones/`), en-têtes `.play-hero`.
+  **Missions, quêtes de la semaine et succès** sont regroupés dans l'onglet Missions.
+- `profile.js` : profil avec **bannière** (`state.profile.banner`, images `img/bannieres/`),
+  vitrine de 3 cartes favorites, stats. `collection.js` : classeur (tri, recherche avancée « type:feu »,
   « atq>100 », « shiny »…, revente des doublons, « Tout améliorer »).
 - `reveal.js` : ouverture des boosters (déchirer au doigt, ×1/×5/×10, paquet ou grille,
   particules, bannière de rareté, jauge). `combat.js` : combats de l'Arène façon jeu de cartes
@@ -86,7 +93,8 @@ profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté
   2.7 = fiche joueur et colis (`admin_joueur`, `admin_cadeau_envoyer`, `admin_cadeau_annuler`,
   `tcg_cadeaux`, table `cadeaux`).
 - `img/` : images générées avec PixelLab (pixel art) : `boosters/` (standard, shiny, legend,
-  `type-<type sans accent>`, `region-<1..9>`), `arene/`, `icones/`.
+  `type-<type sans accent>`, `region-<1..9>`), `arene/`, `icones/`, `bannieres/` (profil),
+  `fullart/` (décors du style Full Art).
 
 ## Pièges connus
 
@@ -102,6 +110,10 @@ profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté
 - Design du site : sombre, « verre » (variables dans `:root` de `style.css`).
 - Cartes : style **Obsidienne** (verre noir, coins coupés, néon de la couleur de la rareté),
   format 5/7, niveau + stats + description sur la carte.
+- **Tous les styles de cartes gardent les coins coupés** (en haut à gauche et en bas à droite).
+- Style **Full Art** codé : `buildCardElement(carte, { style: "fullart" })` (décor du type dans
+  `img/fullart/<type sans accent>.png`, `shiny.png` pour les Shinys). Visible seulement dans
+  l'aperçu de l'onglet Admin, pour de futures ressorties.
 - Designs gardés pour de futures **ressorties** de cartes : **Full Art**, **Aquarelle**,
   **Constellation**. Maquettes et CSS dans `_maquettes/designs-cartes/` (dossier hors Git,
   sur l'ordinateur de Ronflex).
