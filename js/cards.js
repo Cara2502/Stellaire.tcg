@@ -128,6 +128,8 @@ function buildCardElement(cardObj, options = {}) {
     card.classList.add("style-fullart");
     card.innerHTML = buildFullArtInner(cardObj, { locked, level, ownedCount, key });
     card.querySelector(".fa-art").prepend(img);
+    // Couleur du type sur la carte elle-même (le cadre et le panneau en dépendent)
+    card.style.setProperty("--tc", card.querySelector(".fa-inner").style.getPropertyValue("--tc"));
     if (!options.noClick) card.addEventListener("click", () => openCardModal(cardObj, ownedCount));
     return card;
   }
