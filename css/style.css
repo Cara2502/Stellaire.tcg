@@ -3138,7 +3138,41 @@ textarea.input-control {
 }
 
 .tcg-card.is-shiny .ob-frame {
-  background: linear-gradient(160deg, #ff8fd8, #7fd3ff 30%, rgba(255, 255, 255, 0.14) 50%, #fff1a8 75%, #c9a0ff);
+  /* Shiny : épais cadre doré qui brille */
+  background: linear-gradient(135deg, #fff3b0, #d9a02a 22%, #fff6d0 40%, #b8801a 58%, #ffe28a 76%, #a8701a 92%, #fff3b0);
+  background-size: 220% 220%;
+  animation: shinyGold 5s linear infinite;
+}
+
+.tcg-card.is-shiny .ob-inner {
+  inset: max(3px, 2.4cqw);
+}
+
+.tcg-card.is-shiny {
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 8px rgba(255, 211, 107, 0.55));
+}
+
+/* Petit sceau « SHINY » posé sur le cadre doré, en haut */
+.tcg-card.is-shiny::before {
+  content: "✦ SHINY";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  translate: -50% -35%;
+  padding: 0.6cqw 2.4cqw;
+  font-family: "Orbitron", "Rajdhani", system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 2.8cqw;
+  letter-spacing: 0.5cqw;
+  color: #3a2604;
+  background: linear-gradient(135deg, #fff3b0, #ffcf4d);
+  clip-path: polygon(8% 0, 92% 0, 100% 50%, 92% 100%, 8% 100%, 0 50%);
+  z-index: 3;
+  pointer-events: none;
+}
+
+@keyframes shinyGold {
+  to { background-position: 220% 220%; }
 }
 
 .ob-inner {
@@ -8628,3 +8662,368 @@ textarea.input-control {
 .anim-paused::after {
   animation-play-state: paused !important;
 }
+
+/* ============================================================
+   Bouton du compte + fiche « Mon compte »
+   ============================================================ */
+.account-btn.is-guest {
+  padding-right: 14px;
+  color: #1a1030;
+  background: var(--gold-grad);
+  border-color: transparent;
+  font-weight: 800;
+}
+
+.account-btn.is-guest #headerAvatar {
+  display: none;
+}
+
+.account-btn.is-guest .account-name {
+  padding-left: 12px;
+}
+
+.acc-profile {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.acc-hero {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  border-radius: var(--r-lg);
+  background:
+    radial-gradient(120% 120% at 0% 0%, rgba(143, 124, 255, 0.25), transparent 60%),
+    var(--surface-2);
+  border: 1px solid var(--line-2);
+}
+
+.acc-avatar .avatar {
+  box-shadow: 0 0 0 2px var(--violet), 0 0 18px rgba(143, 124, 255, 0.5);
+}
+
+.acc-id {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.acc-id strong {
+  font-family: var(--font-brand);
+  font-size: 18px;
+  letter-spacing: 0.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.acc-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--gold);
+}
+
+.acc-admin {
+  margin-left: 4px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: #1a1030;
+  background: var(--gold-grad);
+}
+
+.acc-cloud {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.acc-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.acc-stats div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 10px 4px;
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+}
+
+.acc-stats strong {
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+
+.acc-stats span {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.acc-best {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: var(--r-md);
+  background: rgba(255, 211, 107, 0.08);
+  border: 1px solid rgba(255, 211, 107, 0.25);
+  font-size: 13px;
+}
+
+.acc-best span {
+  color: var(--muted);
+}
+
+.acc-best strong {
+  flex: 1;
+  min-width: 0;
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.acc-best em {
+  font-style: normal;
+  font-weight: 800;
+  color: var(--gold);
+}
+
+.acc-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.acc-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.acc-logout {
+  color: var(--red);
+}
+
+/* ============================================================
+   Ouverture : rayons derrière le booster, bannière de rareté, jauge
+   ============================================================ */
+.rv-pack-scene {
+  perspective: 1000px;
+}
+
+.rv-pack {
+  transition: rotate 0.25s ease-out;
+}
+
+/* Rayons de lumière qui tournent derrière le booster */
+.rv-pack-rays {
+  --ray: rgba(242, 214, 143, 0.22);
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  z-index: 1;
+  width: min(760px, 170vw);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  pointer-events: none;
+  background: repeating-conic-gradient(from 0deg, var(--ray) 0 6deg, transparent 6deg 18deg);
+  -webkit-mask-image: radial-gradient(circle, #000 0%, rgba(0, 0, 0, 0.55) 28%, transparent 62%);
+  mask-image: radial-gradient(circle, #000 0%, rgba(0, 0, 0, 0.55) 28%, transparent 62%);
+  animation: rvRaysSpin 30s linear infinite, rvFadeIn 1s ease both;
+}
+
+.rv-pack-rays.aura-shiny { --ray: rgba(190, 225, 255, 0.3); }
+.rv-pack-rays.aura-epic { --ray: rgba(190, 140, 255, 0.3); }
+.rv-pack-rays.aura-legendary { --ray: rgba(255, 207, 77, 0.38); animation-duration: 16s, 1s; }
+.rv-pack-rays.aura-mythic { --ray: rgba(255, 110, 190, 0.42); animation-duration: 12s, 1s; }
+
+@keyframes rvRaysSpin {
+  to { rotate: 360deg; }
+}
+
+.rv-pack-scene.pack-drop .rv-pack-rays {
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+
+/* ---- Bannière « LÉGENDAIRE » / « ✦ SHINY ✦ » ---- */
+.rv-banner {
+  --rc: #ffcf4d;
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(16% + var(--safe-t));
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.rv-banner-band {
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  top: 50%;
+  height: 64px;
+  translate: 0 -62%;
+  rotate: -4deg;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--rc) 28%, transparent) 20%, color-mix(in srgb, var(--rc) 42%, transparent) 50%, color-mix(in srgb, var(--rc) 28%, transparent) 80%, transparent);
+  border-top: 1px solid color-mix(in srgb, var(--rc) 60%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--rc) 60%, transparent);
+  animation: rvBandIn 0.5s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+.rv-banner-text {
+  position: relative;
+  display: flex;
+  align-items: center;
+  rotate: -4deg;
+  font-family: var(--font-brand);
+  font-weight: 900;
+  font-size: clamp(26px, 8.5vw, 54px);
+  letter-spacing: 0.06em;
+  color: #fff;
+  text-shadow: 0 0 18px var(--rc), 0 0 42px var(--rc), 0 4px 0 color-mix(in srgb, var(--rc) 50%, #000);
+}
+
+.rv-banner-text span {
+  display: inline-block;
+  animation: rvLetterIn 0.55s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  animation-delay: calc(var(--i) * 45ms + 120ms);
+}
+
+.rv-banner.t-rare .rv-banner-text { font-size: clamp(22px, 6.5vw, 40px); }
+
+.rv-banner.t-legendary .rv-banner-text span,
+.rv-banner.t-mythic .rv-banner-text span {
+  background: linear-gradient(180deg, #ffffff, color-mix(in srgb, var(--rc) 55%, #fff) 55%, var(--rc));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.rv-banner.t-shiny .rv-banner-text span {
+  background: linear-gradient(90deg, #fff3b0, #ffffff, #bfe6ff, #ffc8f0, #fff3b0);
+  background-size: 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: rvLetterIn 0.55s cubic-bezier(0.2, 1.4, 0.4, 1) both, holoSlide 3s linear infinite;
+  animation-delay: calc(var(--i) * 45ms + 120ms), 0s;
+}
+
+.rv-banner-star {
+  margin: 0 0.25em;
+  font-style: normal;
+  font-size: 0.7em;
+  color: #fff3b0;
+  animation: rvStarSpin 1.6s linear infinite;
+}
+
+.rv-banner-new {
+  position: relative;
+  margin-top: 6px;
+  padding: 4px 14px;
+  border-radius: 999px;
+  font-weight: 900;
+  font-size: 13px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: #1a1030;
+  background: var(--gold-grad);
+  box-shadow: 0 0 20px rgba(255, 211, 107, 0.6);
+  animation: rvStamp 0.45s cubic-bezier(0.2, 1.5, 0.4, 1) 0.55s both;
+}
+
+.rv-banner.out {
+  animation: rvBannerOut 0.45s ease forwards;
+}
+
+@keyframes rvBandIn {
+  from { opacity: 0; transform: scaleX(0.2); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes rvLetterIn {
+  from { opacity: 0; transform: translateY(40px) scale(0.4) rotate(-12deg); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes rvStamp {
+  from { opacity: 0; transform: scale(2.2) rotate(-8deg); }
+  to { opacity: 1; transform: rotate(-3deg); }
+}
+
+@keyframes rvStarSpin {
+  to { rotate: 360deg; }
+}
+
+@keyframes rvBannerOut {
+  to { opacity: 0; transform: translateY(-24px) scale(1.06); }
+}
+
+/* ---- Jauge de rareté (une pierre par carte du booster) ---- */
+.rv-trail {
+  position: absolute;
+  left: 50%;
+  bottom: calc(18px + var(--safe-b));
+  z-index: 20;
+  display: flex;
+  gap: 8px;
+  translate: -50% 0;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  pointer-events: none;
+}
+
+.rv-trail i {
+  --rc: #fff;
+  width: 12px;
+  height: 12px;
+  rotate: 45deg;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.12);
+  transition: background 0.3s ease, box-shadow 0.3s ease;
+}
+
+.rv-trail i.on {
+  background: var(--rc);
+  box-shadow: 0 0 10px var(--rc);
+  animation: rvGemPop 0.45s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+.rv-trail i.t-legendary,
+.rv-trail i.t-mythic {
+  box-shadow: 0 0 14px var(--rc), 0 0 28px var(--rc);
+}
+
+.rv-trail i.t-shiny {
+  background: linear-gradient(135deg, #fff3b0, #ffcf4d);
+}
+
+@keyframes rvGemPop {
+  from { transform: scale(2.2); }
+  to { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rv-pack-rays,
+  .rv-banner-text span,
+  .rv-banner-band { animation: none; }
+}
+

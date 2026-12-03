@@ -710,9 +710,11 @@
   <div class="modal-backdrop" id="accountModal">
     <div class="modal-box">
       <div class="modal-head">
-        <strong>Mon compte</strong>
+        <strong id="accountModalTitle">Mon compte</strong>
         <button class="close-btn" id="closeAccountModalBtn" type="button" aria-label="Fermer">✕</button>
       </div>
+      <div class="acc-profile" id="accountProfileView" hidden></div>
+      <div id="accountLoginView">
       <p class="panel-desc" id="accountStatusText"></p>
       <p class="cloud-status" id="cloudStatusText"></p>
       <div class="form-stack">
@@ -725,6 +727,7 @@
         <strong>Mot de passe oublié ?</strong>
         <p class="panel-desc">Si tu as lié Discord dans ton profil, tu peux en choisir un nouveau. Sinon, demande à Cara25 ou Ronflex.</p>
         <button class="btn-discord btn-block" id="discordRecoverBtn" type="button">Récupérer avec Discord</button>
+      </div>
       </div>
     </div>
   </div>

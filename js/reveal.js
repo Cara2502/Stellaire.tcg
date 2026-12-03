@@ -316,6 +316,7 @@ function rvShowPack() {
     ? '<div class="rv-pack-ghost g2" aria-hidden="true"></div><div class="rv-pack-ghost g1" aria-hidden="true"></div>'
     : "";
   scene.innerHTML = `
+    <div class="rv-pack-rays${aura ? ` aura-${aura}` : ""}" aria-hidden="true"></div>
     <div class="rv-pack-halo${aura ? ` aura-${aura}` : ""}" aria-hidden="true"></div>
     <div class="rv-pack${aura ? ` aura-${aura}` : ""}${rv.multi ? " is-multi" : ""}" role="button" aria-label="Ouvrir le booster">
       ${ghosts}
@@ -484,7 +485,42 @@ function rvBuildDeck(scene) {
   const caption = rvEl("div", "rv-caption");
   scene.appendChild(deck);
   scene.appendChild(caption);
+  // Jauge : une pierre par carte, qui prend la couleur de la rareté une fois révélée
+  const trail = rvEl("div", "rv-trail");
+  trail.setAttribute("aria-hidden", "true");
+  trail.innerHTML = rv.deckOrder.map(() => "<i></i>").join("");
+  scene.appendChild(trail);
   rvLayoutDeck();
+}
+
+function rvTrailMark(i, item) {
+  const gem = rvStage().querySelector(`.rv-trail i:nth-child(${i + 1})`);
+  if (!gem) return;
+  const tier = rvTier(item);
+  gem.style.setProperty("--rc", rvColor(item));
+  gem.className = "on" + (tier ? ` t-${tier}` : "") + (item.shiny ? " t-shiny" : "");
+}
+
+// Grande bannière animée pour les grosses cartes : RARE ! / LÉGENDAIRE ! / ✦ SHINY ✦
+function rvBanner(item) {
+  if (!rv) return;
+  const tier = rvTier(item);
+  if (!tier && !item.shiny) return;
+  const labels = { mythic: "MYTHIQUE", legendary: "LÉGENDAIRE", epic: "ULTRA RARE", rare: "RARE" };
+  const main = item.shiny ? (tier === "mythic" || tier === "legendary" ? `SHINY ${labels[tier]}` : "SHINY") : labels[tier];
+  const overlay = document.getElementById("revealOverlay");
+  overlay.querySelectorAll(".rv-banner").forEach(b => b.remove());
+  const b = rvEl("div", `rv-banner${tier ? ` t-${tier}` : ""}${item.shiny ? " t-shiny" : ""}`);
+  b.style.setProperty("--rc", rvColor(item));
+  const letters = Array.from(main).map((ch, i) => `<span style="--i:${i}">${ch === " " ? "&nbsp;" : escapeHTML(ch)}</span>`).join("");
+  b.innerHTML = `
+    <div class="rv-banner-band"></div>
+    <div class="rv-banner-text">${item.shiny ? '<em class="rv-banner-star">✦</em>' : ""}${letters}${item.shiny ? '<em class="rv-banner-star">✦</em>' : ""}</div>
+    ${item.isNew ? '<div class="rv-banner-new">Nouvelle carte !</div>' : ""}`;
+  overlay.appendChild(b);
+  const life = tier === "mythic" ? 2600 : tier === "legendary" ? 2300 : 1700;
+  setTimeout(() => b.classList.add("out"), life);
+  setTimeout(() => b.remove(), life + 500);
 }
 
 function rvDeckCards() {
@@ -532,6 +568,8 @@ function rvFlipTop() {
     card.classList.remove("charging", "charging-soft");
     card.classList.add("flipped");
     rvLater(() => rvRevealFx(card, item, rvStage().querySelector(".rv-deck")), fast ? 0 : 160);
+    rvLater(() => rvBanner(item), fast ? 0 : 220);
+    rvTrailMark(rv.index, item);
     rvCaption(item);
     rv.busy = false;
     rv.lockUntil = Date.now() + 380; // évite de passer la carte par un double appui
@@ -857,6 +895,7 @@ function rvSpotTap() {
       s.busy = false;
       rv.lockUntil = Date.now() + 400;
       rvLater(() => rvRevealFx(s.card, s.item, s.el), fast ? 0 : 160);
+      rvLater(() => rvBanner(s.item), fast ? 0 : 220);
       rvSpotCaption(s.item, s.el.querySelector(".rv-caption"), true);
     };
     if ((tier === "legendary" || tier === "mythic") && !fast) {
@@ -1184,6 +1223,20 @@ function rvOnMove(e) {
   if (e.pointerType === "mouse") rvTilt(e);
 }
 
+// Le booster s'incline vers le doigt / la souris pendant qu'il attend d'être ouvert
+function rvPackTilt(e) {
+  if (!rv || rv.phase !== "pack" || prefersReducedMotion()) return;
+  const pack = rvPackEl();
+  if (!pack) return;
+  const r = pack.getBoundingClientRect();
+  const x = Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / (r.width * 1.5)));
+  const y = Math.max(-1, Math.min(1, (e.clientY - (r.top + r.height / 2)) / (r.height * 1.5)));
+  // « rotate » à part : ne gêne pas les animations du booster (qui utilisent « transform »)
+  const angle = Math.min(18, Math.hypot(x, y) * 18);
+  pack.style.rotate = angle > 0.5 ? `${-y} ${x} 0 ${angle.toFixed(1)}deg` : "";
+  pack.style.setProperty("--pmx", `${50 + x * 40}%`);
+}
+
 function rvOnUp(e) {
   if (!rv || !rvPointer || e.pointerId !== rvPointer.id) return;
   const p = rvPointer;
@@ -1339,6 +1392,7 @@ function renderLastPackSummary() {
   const overlay = document.getElementById("revealOverlay");
   overlay.addEventListener("pointerdown", rvOnDown);
   overlay.addEventListener("pointermove", rvOnMove);
+  overlay.addEventListener("pointermove", rvPackTilt);
   overlay.addEventListener("pointerup", rvOnUp);
   overlay.addEventListener("pointercancel", rvOnCancel);
   overlay.addEventListener("pointerleave", e => {

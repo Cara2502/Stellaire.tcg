@@ -119,8 +119,10 @@ function loadProfileIntoState(profile, displayPseudo) {
 // ---------- Affichage ----------
 function renderAccountBadge() {
   setCloudStatus();
-  document.getElementById("statAccountName").textContent =
-    state.testProfile ? "🧪 Testeur" : (state.activeAccount || "Invité");
+  const nameEl = document.getElementById("statAccountName");
+  nameEl.textContent = state.activeAccount || "Se connecter";
+  document.getElementById("openAccountModalBtn").classList.toggle("is-guest", !state.activeAccount);
+  document.getElementById("openAccountModalBtn").setAttribute("aria-label", state.activeAccount ? `Mon compte (${state.activeAccount})` : "Se connecter");
   document.getElementById("accountStatusText").innerHTML = DEMO_MODE
     ? (state.activeAccount
       ? `Connecté au site de test en tant que <strong style="color:var(--accent-cyan)">${escapeHTML(state.activeAccount)}</strong>. Tu joues avec un <strong>profil de test</strong> : ta vraie progression n'est jamais touchée.`
@@ -134,12 +136,74 @@ function closeAccountModal() {
   document.getElementById("accountModal").classList.remove("open");
 }
 
+// Connecté : une fiche joueur (et plus le formulaire de connexion)
+function renderAccountProfile() {
+  const box = document.getElementById("accountProfileView");
+  const keys = Object.keys(state.collection).filter(k => state.collection[k] > 0);
+  const shinies = keys.filter(k => k.endsWith("_S")).length;
+  let best = null;
+  let bestPower = 0;
+  let upgraded = 0;
+  for (const k of keys) {
+    const c = cardKeyToCard(k);
+    if (!c) continue;
+    const p = getCardPower(c);
+    if (p > bestPower) { bestPower = p; best = c; }
+    if (getCardLevel(k) > 1) upgraded += 1;
+  }
+  const title = getDisplayTitle();
+  const isAdmin = !!state.adminUnlocked;
+  const cloud = DEMO_MODE
+    ? "🧪 Profil de test : rien n'est envoyé sur ton vrai compte."
+    : (cloudState.active ? "☁️ Sauvegarde en ligne active" : "☁️ Sauvegarde en ligne en attente");
+  box.innerHTML = `
+    <div class="acc-hero">
+      <div class="acc-avatar">${avatarHTML(state.profile && state.profile.avatar, 64)}</div>
+      <div class="acc-id">
+        <strong>${escapeHTML(state.activeAccount || "")}</strong>
+        <span class="acc-title">${escapeHTML(title)}${isAdmin ? ' <b class="acc-admin">ADMIN</b>' : ""}</span>
+        <span class="acc-cloud">${escapeHTML(cloud)}</span>
+      </div>
+    </div>
+    <div class="acc-stats">
+      <div><strong>${formatNumber(keys.length)}</strong><span>cartes</span></div>
+      <div><strong>${formatNumber(shinies)}</strong><span>Shinys</span></div>
+      <div><strong>${formatNumber(upgraded)}</strong><span>améliorées</span></div>
+      <div><strong>${formatNumber(state.coins)}</strong><span>pièces</span></div>
+    </div>
+    ${best ? `<div class="acc-best"><span>Ta carte la plus forte</span><strong>${escapeHTML(best.dex.name)}${best.shiny ? " ✨" : ""}</strong><em>⚔ ${bestPower}</em></div>` : ""}
+    <div class="acc-actions">
+      <button class="btn-primary btn-block" type="button" data-acc="profile">Voir mon profil</button>
+      <div class="acc-row">
+        <button class="btn-secondary" type="button" data-acc="binder">Mon classeur</button>
+        <button class="btn-secondary" type="button" data-acc="avatar">Changer d'icône</button>
+      </div>
+      ${isAdmin ? '<button class="btn-secondary btn-block acc-admin-btn" type="button" data-acc="admin">🛡️ Espace admin</button>' : ""}
+      <button class="btn-ghost btn-block acc-logout" type="button" data-acc="logout">Se déconnecter</button>
+    </div>`;
+  box.querySelectorAll("[data-acc]").forEach(b => b.addEventListener("click", () => {
+    const what = b.dataset.acc;
+    closeAccountModal();
+    if (what === "logout") { document.getElementById("logoutAccountBtn").click(); return; }
+    if (what === "avatar") { switchTab("profile"); setTimeout(() => { const a = document.getElementById("profileAvatarBtn"); if (a) a.click(); }, 120); return; }
+    switchTab(what);
+  }));
+}
+
 document.getElementById("openAccountModalBtn").addEventListener("click", () => {
   renderAccountBadge();
-  document.getElementById("accountPseudoInput").value = state.activeAccount || "";
-  document.getElementById("accountPasswordInput").value = "";
+  const logged = !!state.activeAccount;
+  document.getElementById("accountModalTitle").textContent = logged ? "Mon compte" : "Connexion";
+  document.getElementById("accountProfileView").hidden = !logged;
+  document.getElementById("accountLoginView").hidden = logged;
+  if (logged) {
+    renderAccountProfile();
+  } else {
+    document.getElementById("accountPseudoInput").value = "";
+    document.getElementById("accountPasswordInput").value = "";
+  }
   document.getElementById("accountModal").classList.add("open");
-  setTimeout(() => document.getElementById("accountPseudoInput").focus(), 60);
+  if (!logged) setTimeout(() => document.getElementById("accountPseudoInput").focus(), 60);
 });
 
 document.getElementById("closeAccountModalBtn").addEventListener("click", closeAccountModal);
