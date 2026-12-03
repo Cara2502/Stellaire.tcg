@@ -8677,32 +8677,27 @@ textarea.input-control {
 
 /* ============================================================
    Style de carte « Full Art » (ressorties spéciales)
-   L'illustration remplit toute la carte (décor + Pokémon), les infos
-   sont sur un panneau de verre flouté. Coins coupés en haut à gauche
-   et en bas à droite, comme toutes les cartes Stellaire.
-   --tc : couleur du type • --pc : couleur du panneau (type, or pour
-   les Légendaires / Mythiques, couleur de rareté pour les Shinys)
+   L'illustration remplit toute la carte : décor baigné dans la couleur du type,
+   grand Pokémon (rendus Pokémon HOME), infos sur un panneau de verre teinté.
+   Coins coupés en haut à gauche et en bas à droite, comme toutes les cartes.
+   --tc : couleur du type • --pc : couleur du cadre et du panneau
+   (type ; or pour Légendaire / Mythique ; couleur de rareté pour les Shinys)
    ============================================================ */
 .tcg-card.style-fullart {
   --cut: 7cqw;
   --pc: var(--tc);
+  --pc-light: color-mix(in srgb, var(--pc) 55%, #fff);
   font-family: "Outfit", "Inter", system-ui, sans-serif;
-  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 12px color-mix(in srgb, var(--pc) 45%, transparent));
+  filter: drop-shadow(0 0 2.2cqw color-mix(in srgb, var(--pc) 70%, transparent)) drop-shadow(0 3cqw 4cqw rgba(0, 0, 0, 0.55));
 }
 
 .style-fullart[data-rarity="Légendaire"],
-.style-fullart[data-rarity="Mythique"] {
-  --pc: #ffcf4d;
-}
-
-.style-fullart.is-shiny {
-  --pc: var(--rc);
-}
+.style-fullart[data-rarity="Mythique"] { --pc: #ffcf4d; }
+.style-fullart[data-rarity="Mythique"] { --pc: #ff8fc8; }
+.style-fullart.is-shiny { --pc: var(--rc); }
 
 /* Pas de sceau « SHINY » : la rareté est écrite sur le panneau */
-.style-fullart.is-shiny::before {
-  display: none;
-}
+.style-fullart.is-shiny::before { display: none; }
 
 .fa-frame,
 .fa-inner,
@@ -8711,45 +8706,45 @@ textarea.input-control {
   clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
 }
 
-/* Fin liseré lumineux de la couleur de la carte */
+/* Liseré lumineux tout autour */
 .fa-frame {
   inset: 0;
-  background: linear-gradient(160deg,
-    color-mix(in srgb, var(--pc) 55%, #fff) 0%,
-    var(--pc) 22%,
-    color-mix(in srgb, var(--pc) 60%, #000) 50%,
-    var(--pc) 78%,
-    color-mix(in srgb, var(--pc) 55%, #fff) 100%);
+  background: linear-gradient(165deg, var(--pc-light) 0%, var(--pc) 30%, color-mix(in srgb, var(--pc) 70%, #000) 60%, var(--pc) 85%, var(--pc-light) 100%);
+}
+
+.style-fullart[data-rarity="Légendaire"] .fa-frame,
+.style-fullart[data-rarity="Mythique"] .fa-frame {
+  background: linear-gradient(170deg, #fff2b0 0%, var(--pc) 25%, color-mix(in srgb, var(--tc) 80%, #000) 70%, var(--pc) 100%);
 }
 
 .style-fullart.is-shiny .fa-frame {
-  background: conic-gradient(from 210deg, #ff8fd8, #ffd36e, #6ff0b8, #7fd3ff, #b07cff, #ff8fd8);
-  animation: faHolo 7s linear infinite;
+  background: conic-gradient(from 200deg, #ff8fd8, #ffd36e, #8dffb0, #7fd3ff, #b98cff, #ff8fd8);
+  animation: faHolo 6s linear infinite;
 }
 
-@keyframes faHolo {
-  to { filter: hue-rotate(360deg); }
-}
+@keyframes faHolo { to { filter: hue-rotate(360deg); } }
 
 .fa-inner {
-  --cut: 6.2cqw;
-  inset: max(2px, 1.1cqw);
+  --cut: 6.1cqw;
+  inset: 0.9cqw;
   overflow: hidden;
-  background: #0b0d16;
-  box-shadow: inset 0 0 0 max(1px, 0.35cqw) rgba(255, 255, 255, 0.18);
+  background: color-mix(in srgb, var(--tc) 45%, #0b0d16);
 }
 
-/* Décor : un peu adouci pour que le Pokémon ressorte (profondeur de champ) */
-.fa-bg {
+/* Décor : adouci comme une peinture (le pixel art devient un fond flou et lumineux) */
+.fa-inner .fa-bg {
   position: absolute;
-  inset: -2%;
-  width: 104%;
-  height: 104%;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
   object-fit: cover;
-  filter: saturate(1.25) contrast(1.05) blur(0.35px);
+  image-rendering: auto;
+  transform: scale(1.08);
+  filter: blur(0.5cqw) saturate(1.6) contrast(1.12) brightness(0.88);
 }
 
-/* Lumière et ombres posées sur le décor */
+/* Le décor baigne dans la couleur du type, bords assombris dans la même teinte */
 .fa-inner::before {
   content: "";
   position: absolute;
@@ -8757,70 +8752,94 @@ textarea.input-control {
   z-index: 1;
   pointer-events: none;
   background:
-    radial-gradient(60% 38% at 50% 40%, color-mix(in srgb, var(--tc) 38%, transparent), transparent 70%),
-    linear-gradient(180deg, rgba(0, 0, 0, 0.5) 0%, transparent 18%, transparent 52%, rgba(0, 0, 0, 0.35) 100%);
+    radial-gradient(55% 35% at 50% 40%, color-mix(in srgb, var(--tc) 45%, transparent), transparent 80%),
+    radial-gradient(120% 95% at 50% 38%, transparent 40%, color-mix(in srgb, var(--tc) 55%, #04050a) 100%),
+    linear-gradient(180deg, transparent 50%, color-mix(in srgb, var(--tc) 40%, rgba(4, 5, 10, 0.7)) 100%);
   mix-blend-mode: normal;
 }
 
-/* Étincelles (Shiny, Légendaire, Mythique) */
-.style-fullart.is-shiny .fa-inner::after,
-.style-fullart[data-rarity="Légendaire"] .fa-inner::after,
-.style-fullart[data-rarity="Mythique"] .fa-inner::after {
+.fa-inner::after {
   content: "";
   position: absolute;
   inset: 0;
-  z-index: 3;
+  z-index: 1;
   pointer-events: none;
-  background:
-    radial-gradient(circle at 14% 22%, #fff 0 0.5cqw, transparent 1.4cqw),
-    radial-gradient(circle at 82% 16%, #fff 0 0.6cqw, transparent 1.6cqw),
-    radial-gradient(circle at 74% 44%, #fff 0 0.4cqw, transparent 1.2cqw),
-    radial-gradient(circle at 22% 52%, #fff 0 0.45cqw, transparent 1.3cqw),
-    radial-gradient(circle at 90% 60%, #fff 0 0.35cqw, transparent 1.1cqw),
-    radial-gradient(circle at 8% 38%, #fff 0 0.3cqw, transparent 1cqw);
-  filter: drop-shadow(0 0 1.2cqw var(--pc));
-  animation: faTwinkle 2.8s ease-in-out infinite;
+  background: var(--tc);
+  mix-blend-mode: soft-light;
+  opacity: 0.55;
 }
 
-@keyframes faTwinkle {
-  0%, 100% { opacity: 0.35; }
-  50% { opacity: 1; }
-}
-
-/* Le Pokémon : grand, posé dans le décor, avec ombre au sol et contour lumineux */
+/* Le Pokémon : grand, au premier plan, avec un contour de lumière */
 .fa-art {
   position: absolute;
-  left: 9%;
-  right: 9%;
-  top: 13%;
-  height: 50%;
+  left: 4%;
+  right: 4%;
+  top: 10%;
+  height: 52%;
   z-index: 2;
   display: grid;
   place-items: center;
 }
 
-.fa-art::after {
+.fa-art::before {
   content: "";
   position: absolute;
-  left: 22%;
-  right: 22%;
-  bottom: 1%;
-  height: 7%;
+  left: 18%;
+  right: 18%;
+  bottom: 4%;
+  height: 9%;
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.55), transparent);
-  z-index: -1;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.5), transparent);
 }
 
 .fa-art img {
+  position: relative;
   width: 100%;
   height: 100%;
+  max-width: none;
   object-fit: contain;
   filter:
-    drop-shadow(0 0 0.5cqw rgba(255, 255, 255, 0.55))
-    drop-shadow(0 0 3cqw color-mix(in srgb, var(--tc) 60%, transparent))
-    drop-shadow(0 2.5cqw 2.5cqw rgba(0, 0, 0, 0.45));
+    drop-shadow(0 0 0.4cqw rgba(255, 255, 255, 0.7))
+    drop-shadow(0 0 3.5cqw color-mix(in srgb, var(--tc) 75%, transparent))
+    drop-shadow(0 2cqw 2cqw rgba(0, 0, 0, 0.4));
+  animation: faFloat 5s ease-in-out infinite;
 }
 
+@keyframes faFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-1.2cqw); }
+}
+
+/* Étincelles en étoile (Shiny : arc-en-ciel • Légendaire / Mythique : dorées) */
+.fa-spark {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  display: none;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 280' fill='white'%3E%3Cpath transform='translate(30 40) scale(1.3)' d='M0-10C1-3 3-1 10 0C3 1 1 3 0 10C-1 3-3 1-10 0C-3-1-1-3 0-10Z'/%3E%3Cpath transform='translate(165 28) scale(0.9)' d='M0-10C1-3 3-1 10 0C3 1 1 3 0 10C-1 3-3 1-10 0C-3-1-1-3 0-10Z'/%3E%3Cpath transform='translate(150 95) scale(1.6)' d='M0-10C1-3 3-1 10 0C3 1 1 3 0 10C-1 3-3 1-10 0C-3-1-1-3 0-10Z'/%3E%3Cpath transform='translate(22 120) scale(0.8)' d='M0-10C1-3 3-1 10 0C3 1 1 3 0 10C-1 3-3 1-10 0C-3-1-1-3 0-10Z'/%3E%3Cpath transform='translate(178 150) scale(1.1)' d='M0-10C1-3 3-1 10 0C3 1 1 3 0 10C-1 3-3 1-10 0C-3-1-1-3 0-10Z'/%3E%3Cpath transform='translate(60 80) scale(0.6)' d='M0-10C1-3 3-1 10 0C3 1 1 3 0 10C-1 3-3 1-10 0C-3-1-1-3 0-10Z'/%3E%3Cpath transform='translate(120 55) scale(0.7)' d='M0-10C1-3 3-1 10 0C3 1 1 3 0 10C-1 3-3 1-10 0C-3-1-1-3 0-10Z'/%3E%3Cpath transform='translate(40 175) scale(1.0)' d='M0-10C1-3 3-1 10 0C3 1 1 3 0 10C-1 3-3 1-10 0C-3-1-1-3 0-10Z'/%3E%3Cpath transform='translate(185 200) scale(0.7)' d='M0-10C1-3 3-1 10 0C3 1 1 3 0 10C-1 3-3 1-10 0C-3-1-1-3 0-10Z'/%3E%3Cpath transform='translate(95 20) scale(0.5)' d='M0-10C1-3 3-1 10 0C3 1 1 3 0 10C-1 3-3 1-10 0C-3-1-1-3 0-10Z'/%3E%3Cpath transform='translate(12 70) scale(0.5)' d='M0-10C1-3 3-1 10 0C3 1 1 3 0 10C-1 3-3 1-10 0C-3-1-1-3 0-10Z'/%3E%3Cpath transform='translate(130 130) scale(0.55)' d='M0-10C1-3 3-1 10 0C3 1 1 3 0 10C-1 3-3 1-10 0C-3-1-1-3 0-10Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 280' fill='white'%3E%3Cpath transform='translate(30 40) scale(1.3)' d='M0-10C1-3 3-1 10 0C3 1 1 3 0 10C-1 3-3 1-10 0C-3-1-1-3 0-10Z'/%3E%3Cpath transform='translate(165 28) scale(0.9)' d='M0-10C1-3 3-1 10 0C3 1 1 3 0 10C-1 3-3 1-10 0C-3-1-1-3 0-10Z'/%3E%3Cpath transform='translate(150 95) scale(1.6)' d='M0-10C1-3 3-1 10 0C3 1 1 3 0 10C-1 3-3 1-10 0C-3-1-1-3 0-10Z'/%3E%3Cpath transform='translate(22 120) scale(0.8)' d='M0-10C1-3 3-1 10 0C3 1 1 3 0 10C-1 3-3 1-10 0C-3-1-1-3 0-10Z'/%3E%3Cpath transform='translate(178 150) scale(1.1)' d='M0-10C1-3 3-1 10 0C3 1 1 3 0 10C-1 3-3 1-10 0C-3-1-1-3 0-10Z'/%3E%3Cpath transform='translate(60 80) scale(0.6)' d='M0-10C1-3 3-1 10 0C3 1 1 3 0 10C-1 3-3 1-10 0C-3-1-1-3 0-10Z'/%3E%3Cpath transform='translate(120 55) scale(0.7)' d='M0-10C1-3 3-1 10 0C3 1 1 3 0 10C-1 3-3 1-10 0C-3-1-1-3 0-10Z'/%3E%3Cpath transform='translate(40 175) scale(1.0)' d='M0-10C1-3 3-1 10 0C3 1 1 3 0 10C-1 3-3 1-10 0C-3-1-1-3 0-10Z'/%3E%3Cpath transform='translate(185 200) scale(0.7)' d='M0-10C1-3 3-1 10 0C3 1 1 3 0 10C-1 3-3 1-10 0C-3-1-1-3 0-10Z'/%3E%3Cpath transform='translate(95 20) scale(0.5)' d='M0-10C1-3 3-1 10 0C3 1 1 3 0 10C-1 3-3 1-10 0C-3-1-1-3 0-10Z'/%3E%3Cpath transform='translate(12 70) scale(0.5)' d='M0-10C1-3 3-1 10 0C3 1 1 3 0 10C-1 3-3 1-10 0C-3-1-1-3 0-10Z'/%3E%3Cpath transform='translate(130 130) scale(0.55)' d='M0-10C1-3 3-1 10 0C3 1 1 3 0 10C-1 3-3 1-10 0C-3-1-1-3 0-10Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  background: conic-gradient(from 0deg, #ff8fd8, #ffd36e, #8dffb0, #7fd3ff, #b98cff, #ff8fd8);
+  animation: faTwinkle 2.6s ease-in-out infinite, faHolo 8s linear infinite;
+}
+
+.style-fullart.is-shiny .fa-spark,
+.style-fullart[data-rarity="Légendaire"] .fa-spark,
+.style-fullart[data-rarity="Mythique"] .fa-spark { display: block; }
+
+.style-fullart[data-rarity="Légendaire"] .fa-spark,
+.style-fullart[data-rarity="Mythique"] .fa-spark {
+  background: linear-gradient(160deg, #fff8d6, var(--pc));
+  animation: faTwinkle 3.2s ease-in-out infinite;
+  opacity: 0.8;
+}
+
+@keyframes faTwinkle {
+  0%, 100% { opacity: 0.45; transform: scale(0.97); }
+  50% { opacity: 1; transform: scale(1.03); }
+}
+
+/* En-tête : nom à gauche, niveau et numéro à droite */
 .fa-head {
   position: absolute;
   top: 0;
@@ -8830,28 +8849,24 @@ textarea.input-control {
   display: flex;
   align-items: center;
   gap: 2cqw;
-  padding: 5.4cqw 4.4cqw 0 7.2cqw;
+  padding: 5.2cqw 4.6cqw 0 6.8cqw;
 }
 
 .fa-name {
   flex: 1;
   min-width: 0;
   font-weight: 800;
-  font-size: 7.6cqw;
+  font-size: 8.8cqw;
   line-height: 1;
-  letter-spacing: -0.1cqw;
+  letter-spacing: -0.15cqw;
   color: #fff;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  text-shadow: 0 0.4cqw 0 rgba(0, 0, 0, 0.35), 0 0.6cqw 2.4cqw rgba(0, 0, 0, 0.75);
+  text-shadow: 0 0.35cqw 0.6cqw rgba(0, 0, 0, 0.55), 0 0 3cqw color-mix(in srgb, var(--tc) 60%, rgba(0, 0, 0, 0.6));
 }
 
-.fa-pills {
-  display: flex;
-  gap: 1.3cqw;
-  flex-shrink: 0;
-}
+.fa-pills { display: flex; gap: 1.2cqw; flex-shrink: 0; }
 
 .fa-pills i {
   font-style: normal;
@@ -8859,99 +8874,78 @@ textarea.input-control {
   font-size: 3.3cqw;
   line-height: 1;
   color: #fff;
-  padding: 1.4cqw 2.3cqw;
+  padding: 1.5cqw 2.4cqw;
   border-radius: 99px;
-  background: rgba(8, 10, 20, 0.5);
-  border: max(1px, 0.25cqw) solid rgba(255, 255, 255, 0.2);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  background: rgba(10, 10, 18, 0.55);
   white-space: nowrap;
 }
 
-/* Panneau de verre flouté */
+/* Panneau de verre teinté de la couleur de la carte */
 .fa-panel {
   position: absolute;
-  left: 3.6cqw;
-  right: 3.6cqw;
-  bottom: 3.6cqw;
+  left: 4.2cqw;
+  right: 4.2cqw;
+  bottom: 4.2cqw;
   z-index: 4;
   display: flex;
   flex-direction: column;
-  gap: 2.1cqw;
-  padding: 3.6cqw 4cqw 3cqw;
-  border-radius: 4cqw;
+  gap: 1.8cqw;
+  padding: 3.2cqw 4cqw 2.6cqw;
+  border-radius: 4.5cqw;
   background:
-    linear-gradient(180deg, color-mix(in srgb, var(--pc) 20%, rgba(14, 16, 30, 0.42)), color-mix(in srgb, var(--pc) 10%, rgba(10, 12, 22, 0.72)));
-  border: max(1px, 0.4cqw) solid color-mix(in srgb, var(--pc) 75%, #fff);
+    linear-gradient(180deg, color-mix(in srgb, var(--pc) 30%, rgba(20, 22, 34, 0.35)), color-mix(in srgb, var(--pc) 22%, rgba(12, 13, 24, 0.68)));
+  border: max(1px, 0.5cqw) solid color-mix(in srgb, var(--pc) 85%, #fff);
   box-shadow:
-    0 0 3cqw color-mix(in srgb, var(--pc) 35%, transparent),
-    inset 0 max(1px, 0.3cqw) 0 rgba(255, 255, 255, 0.18),
-    0 2cqw 5cqw rgba(0, 0, 0, 0.45);
-  backdrop-filter: blur(10px) saturate(1.4);
-  -webkit-backdrop-filter: blur(10px) saturate(1.4);
+    0 0 2.5cqw color-mix(in srgb, var(--pc) 45%, transparent),
+    inset 0 0 3cqw color-mix(in srgb, var(--pc) 18%, transparent),
+    inset 0 max(1px, 0.3cqw) 0 rgba(255, 255, 255, 0.25);
+  backdrop-filter: blur(9px) saturate(1.5);
+  -webkit-backdrop-filter: blur(9px) saturate(1.5);
 }
 
-.fa-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 2cqw;
-}
+.fa-row { display: flex; align-items: center; justify-content: space-between; gap: 2cqw; }
 
 .fa-rar {
   font-weight: 800;
-  font-size: 4.4cqw;
-  letter-spacing: 0.3cqw;
+  font-size: 5cqw;
+  letter-spacing: 0.15cqw;
   text-transform: uppercase;
-  color: color-mix(in srgb, var(--pc) 80%, #fff);
   white-space: nowrap;
-  text-shadow: 0 0 2.4cqw color-mix(in srgb, var(--pc) 60%, transparent);
+  color: var(--pc-light);
+  text-shadow: 0 0 2.5cqw color-mix(in srgb, var(--pc) 70%, transparent);
 }
 
-.style-fullart[data-rarity="Commune"] .fa-rar { color: #f0dc78; }
+.style-fullart[data-rarity="Commune"] .fa-rar { color: #f6e27c; }
 
-.fa-types {
-  display: flex;
-  gap: 1.3cqw;
-  min-width: 0;
-}
+.fa-types { display: flex; gap: 1.2cqw; min-width: 0; }
 
 .fa-types b {
   font-weight: 600;
-  font-size: 3.2cqw;
+  font-size: 3.3cqw;
   line-height: 1;
   color: #fff;
-  padding: 1.3cqw 2.5cqw;
+  padding: 1.4cqw 2.6cqw;
   border-radius: 99px;
-  background: rgba(255, 255, 255, 0.16);
-  border: max(1px, 0.2cqw) solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.18);
   white-space: nowrap;
 }
 
-.fa-stats {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1.8cqw 4.4cqw;
-}
+.fa-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 1.9cqw 5cqw; }
 
 .fa-s {
   display: grid;
-  grid-template-columns: 8cqw 1fr 7.5cqw;
+  grid-template-columns: 7.5cqw 1fr 7.5cqw;
   align-items: center;
   gap: 2cqw;
   line-height: 1;
 }
 
-.fa-s .k {
-  font-size: 3.2cqw;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.72);
-}
+.fa-s .k { font-size: 3.4cqw; font-weight: 600; color: rgba(255, 255, 255, 0.8); }
 
 .fa-s .bar {
-  height: 1.2cqw;
+  height: 1.3cqw;
   border-radius: 99px;
-  background: rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.16);
   overflow: hidden;
 }
 
@@ -8959,13 +8953,13 @@ textarea.input-control {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, #fff 0%, color-mix(in srgb, var(--pc) 70%, #fff) 60%, var(--pc));
-  box-shadow: 0 0 1.5cqw color-mix(in srgb, var(--pc) 60%, transparent);
+  background: linear-gradient(90deg, #fff 0%, var(--pc-light) 45%, var(--pc));
+  box-shadow: 0 0 1.4cqw color-mix(in srgb, var(--pc) 70%, transparent);
 }
 
 .fa-s .v {
   font-weight: 800;
-  font-size: 4.2cqw;
+  font-size: 4.4cqw;
   text-align: right;
   color: #fff;
   font-variant-numeric: tabular-nums;
@@ -8973,22 +8967,22 @@ textarea.input-control {
 
 .fa-lore {
   margin: 0;
-  font-size: 3.45cqw;
+  font-size: 3.5cqw;
   line-height: 1.32;
-  color: rgba(255, 255, 255, 0.9);
+  color: rgba(255, 255, 255, 0.93);
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  line-clamp: 3;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   overflow: hidden;
 }
 
 .fa-foot {
   display: flex;
   justify-content: space-between;
-  font-size: 3cqw;
+  font-size: 3.1cqw;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.6);
+  color: rgba(255, 255, 255, 0.62);
 }
 
 .fa-foot span:first-child { color: #fff; font-weight: 800; }
@@ -9001,33 +8995,35 @@ textarea.input-control {
   color: rgba(255, 255, 255, 0.6);
 }
 
-/* Reflet holographique qui balaie la carte (toutes les Full Art) */
+/* Reflet qui balaie la carte */
 .style-fullart .foil-layer {
   inset: 0;
   z-index: 5;
   opacity: 1;
-  background: linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, 0.16) 48%, color-mix(in srgb, var(--pc) 25%, transparent) 52%, transparent 62%);
+  background: linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, 0.18) 48%, color-mix(in srgb, var(--pc) 28%, transparent) 52%, transparent 62%);
   background-size: 260% 100%;
   mix-blend-mode: screen;
   animation: obShine 6s ease-in-out infinite;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .fa-art img, .fa-spark, .style-fullart .fa-frame, .style-fullart .foil-layer { animation: none; }
+}
+
 @container (max-width: 215px) {
-  .fa-name { font-size: 8.4cqw; }
+  .fa-name { font-size: 9.4cqw; }
   .fa-pills i:first-child { display: none; }
   .fa-stats { grid-template-columns: repeat(4, 1fr); gap: 1.5cqw; }
   .fa-s { grid-template-columns: 1fr; justify-items: center; gap: 1.2cqw; }
   .fa-s .bar { display: none; }
   .fa-s .k { font-size: 4cqw; }
-  .fa-s .v { font-size: 5.2cqw; }
+  .fa-s .v { font-size: 5.4cqw; }
   .fa-lore { font-size: 4.2cqw; -webkit-line-clamp: 2; line-clamp: 2; }
-  .fa-foot span:last-child { display: none; }
   .fa-foot { font-size: 4cqw; }
 }
 
 @container (max-width: 140px) {
-  .fa-lore, .fa-types, .fa-stats { display: none; }
-  .fa-pills { display: none; }
+  .fa-lore, .fa-types, .fa-stats, .fa-pills { display: none; }
 }
 
 /* ============================================================

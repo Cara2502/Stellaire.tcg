@@ -340,6 +340,11 @@ function getSpriteUrl(id, isShiny) {
   return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`;
 }
 
+// Rendus Pokémon HOME (style Full Art) : existent pour les 1025 Pokémon, normaux et Shinys
+function getHomeSpriteUrl(id, isShiny) {
+  return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/home/${isShiny ? "shiny/" : ""}${id}.png`;
+}
+
 function getFallbackSprite(id) {
   return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png`;
 }

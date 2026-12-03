@@ -127,6 +127,13 @@ function buildCardElement(cardObj, options = {}) {
   if (style === "fullart") {
     card.classList.add("style-fullart");
     card.innerHTML = buildFullArtInner(cardObj, { locked, level, ownedCount, key });
+    // Autre illustration que l'Obsidienne : les rendus Pokémon HOME (les 1025, Shinys compris)
+    img.src = getHomeSpriteUrl(dex.id, cardObj.shiny);
+    img.onerror = function () {
+      if (this.dataset.fb) return;
+      this.dataset.fb = "1";
+      this.src = getSpriteUrl(dex.id, cardObj.shiny);
+    };
     card.querySelector(".fa-art").prepend(img);
     // Couleur du type sur la carte elle-même (le cadre et le panneau en dépendent)
     card.style.setProperty("--tc", card.querySelector(".fa-inner").style.getPropertyValue("--tc"));
@@ -206,13 +213,14 @@ function buildFullArtInner(cardObj, o) {
       <div class="fa-row"><span class="fa-rar">${escapeHTML(cardObj.rarity)}</span><span class="fa-types">${types}</span></div>
       <div class="fa-stats">${stat("pv", "PV")}${stat("atq", "ATQ")}${stat("def", "DÉF")}${stat("vit", "VIT")}</div>
       <p class="fa-lore">${escapeHTML(dex.lore)}</p>
-      <footer class="fa-foot"><span>×${o.ownedCount} • ⚔ ${getCardPower(c, o.level)}</span><span>Stellaire TCG</span></footer>`;
+      <footer class="fa-foot"><span>× ${o.ownedCount}</span><span>Stellaire TCG</span></footer>`;
   }
   return `
     <div class="fa-frame" style="--tc:${tc}"></div>
     <div class="fa-inner" style="--tc:${tc}">
       <img class="fa-bg" src="img/fullart/${bg}.png" alt="" loading="lazy" decoding="async" />
       <div class="fa-art"></div>
+      <div class="fa-spark" aria-hidden="true"></div>
       <header class="fa-head">
         <span class="fa-name">${escapeHTML(dex.name)}</span>
         <span class="fa-pills">${o.locked ? "" : `<i>Niv. ${o.level}</i>`}<i>N° ${String(dex.id).padStart(3, "0")}</i></span>

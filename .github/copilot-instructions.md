@@ -111,7 +111,8 @@ profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté
 - Cartes : style **Obsidienne** (verre noir, coins coupés, néon de la couleur de la rareté),
   format 5/7, niveau + stats + description sur la carte.
 - **Tous les styles de cartes gardent les coins coupés** (en haut à gauche et en bas à droite).
-- Style **Full Art** codé : `buildCardElement(carte, { style: "fullart" })`. Décor choisi par
+- Style **Full Art** codé : `buildCardElement(carte, { style: "fullart" })`. Illustrations = rendus
+  **Pokémon HOME** (`getHomeSpriteUrl`, pokedex.js : les 1025, Shinys compris). Décor choisi par
   `fullArtBackground()` (cards.js) selon le numéro du Pokémon : `img/fullart/<type>.png` et
   `<type>-2..4`, `legendaire-1..3`, `mythique-1..3`, `shiny` et `shiny-2..4`. Visible seulement
   dans Admin → Styles (atelier), pour de futures ressorties.
