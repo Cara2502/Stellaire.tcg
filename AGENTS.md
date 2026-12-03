@@ -1,0 +1,118 @@
+# Stellaire TCG — contexte du projet pour l'assistant IA (Antigravity, Copilot, etc.)
+
+> Même contenu que `.github/copilot-instructions.md` : si tu modifies l'un, modifie l'autre.
+
+Lis ce fichier en entier avant de toucher au code. Réponds en **français**, simplement :
+la personne qui te parle (Ronflex) n'est pas développeur et suit souvent depuis son téléphone.
+
+## Le projet
+
+Site fan de collection de cartes Pokémon (boosters, classeur, missions, mini-jeux, Arène,
+classement), créé par **Cara25** (dépôt `Cara2502/Stellaire.tcg`, public). Ronflex l'aide.
+Admins du jeu : `cara25` et `ronflex` (liste `ADMIN_PSEUDOS` dans `js/admin.js`, doit
+correspondre à la fonction SQL `est_admin`).
+
+- **Site officiel** : https://stellairetcg.vercel.app → branche `main`
+- **Site de test** : https://stellairetcg-git-demo-nouveautes-cara2502.vercel.app → branche `demo/nouveautes`
+- Hébergement **Vercel** (déploiement automatique à chaque push), base **Supabase**
+  (projet `fswqpmseixnhsncgvkhx`).
+
+## Règles à respecter absolument
+
+1. **Ne modifie rien sans qu'on te le demande.**
+2. **Il n'existe que 2 branches** : `main` (officiel) et `demo/nouveautes` (test). N'en crée pas d'autres.
+3. **Toute modification se fait d'abord sur `demo/nouveautes`.** On ne pousse sur `main` que
+   quand Ronflex le dit explicitement pour ce changement.
+4. **Les nouveaux mini-jeux restent sur le site de test** : `main` garde les ANCIENS mini-jeux.
+   Pour mettre `main` à jour (procédure utilisée jusqu'ici) :
+   - `main` est un ancêtre de `demo/nouveautes` → `git checkout main && git merge --ff-only demo/nouveautes`
+   - puis remettre les anciens mini-jeux depuis le commit `4a0e78e` : le fichier `js/minigames.js`,
+     la section `<section id="view-minigames">` de `index.html`, le bloc CSS « Mini-jeux »
+     (entre les titres « Mini-jeux » et « Arène et équipes » de `css/style.css`) et les
+     constantes `SEQ_LENGTHS … RAIN_SIZE_PX` de `js/config.js` ; commit, push `main`
+   - puis sur la démo : `git checkout demo/nouveautes && git merge -s ours main` (garde les
+     nouveaux mini-jeux de la démo), push.
+5. **Base de données** : ne jamais demander ni utiliser la clé `service_role`. Expliquer tout
+   changement SQL avant de le lancer. Confirmer avant toute suppression définitive.
+6. **Secrets** : la clé PixelLab est dans `../.env` (variable `PixellabAPI`), hors du dépôt.
+   Ne jamais l'afficher ni la committer. La clé Supabase dans `js/cloud.js` est la clé
+   publique « publishable » (normal qu'elle soit visible).
+7. **Pas de tests dans un navigateur** : coder ce qui est demandé, vérifier qu'il n'y a pas
+   d'erreur JS, pousser. Ronflex teste lui-même sur son téléphone.
+8. Messages de commit en français, clairs.
+
+## Architecture (site statique, sans étape de build)
+
+`index.html` + `css/style.css` + scripts classiques `js/*.js` chargés **dans l'ordre** (portée
+globale partagée, pas de modules) : config, pokemon-data, pokedex, stats, state, cards,
+minigames, ui, ui-kit, admin, accounts, cloud, leaderboard, packs, battles, achievements,
+profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté dans
+`index.html` ET dans la liste `SITE_FILES` de `sw.js`.
+
+- `config.js` : taux de rareté, `DEMO_MODE` (vrai en local ou sur une adresse `-git-…vercel.app`),
+  boosters gratuits (2 toutes les 2 h), `MAX_SHOP_BOOSTERS_PER_DAY = 3`, `BOOSTER_SIZE = 6`,
+  `STANDARD_BOOSTER_PRICE = 150`, constantes des mini-jeux.
+- `pokedex.js` : les 1025 Pokémon, raretés, descriptions (`buildLore`, ~880 textes différents).
+- `stats.js` : stats des cartes (PV/ATQ/DÉF/VIT selon rareté + types), niveaux 1→10 (+12 %/niveau),
+  amélioration avec doublons + pièces (`upgradeCard`), `getCardPower`, `cardKeyToCard`.
+- `state.js` : état du joueur, remises à zéro (2 h / jour / semaine), `sanitizeState` (TOUTE
+  sauvegarde passe par là : chaque nouveau champ doit y être ajouté), `let state` à la fin.
+- `cards.js` : `buildCardElement` (cartes **Obsidienne**), ouverture des boosters (booster qui se
+  déchire, retournement 3D, étoiles Shiny, explosion Légendaire), classeur, missions.
+- `packs.js` : boosters de type / région / Shiny (1 500, 1/semaine) / Légendaire (4 000, 1/semaine),
+  boutique (vitrines `setShowcase`, bandes de choix), atelier, limite 3 achats/jour.
+- `battles.js` : Arène, 4 dresseurs (niveaux 1/3/5/8), 1 essai par dresseur et par jour,
+  duels au tour par tour selon les stats.
+- `minigames.js` : (démo) Étoile Filante avec leurres, Coffre en bonneteau, Séquence à 4 astres,
+  Pluie d'astres avec vies.
+- `accounts.js` / `cloud.js` : comptes pseudo + mot de passe (empreinte PBKDF2 côté client),
+  sauvegarde en ligne via fonctions Supabase `tcg_*`, mode maintenance (`site_config`).
+- `admin.js` : onglet Admin (stats, joueurs, bouton/badge « Testeur », **fiche joueur** avec
+  inventaire, derniers tirages `dropLog`, alertes, envoi de colis, mot de passe oublié,
+  maintenance, outils de test).
+- `demo.js` : uniquement sur le site de test. Écran d'accès (admins + testeurs, RPC `acces_demo`),
+  on y joue avec un **profil de test séparé** (jamais envoyé en ligne ni au classement),
+  boîte à outils 🧪 (ressources infinies…). La maintenance ne ferme jamais le site de test.
+- `home.js` : écran d'accueil. `collection.js` : classeur (tri, recherche avancée « type:feu »,
+  « atq>100 », « shiny »…, revente des doublons, « Tout améliorer »).
+- `reveal.js` : ouverture des boosters (déchirer au doigt, ×1/×5/×10, paquet ou grille,
+  particules, bannière de rareté, jauge). `combat.js` : combats de l'Arène façon jeu de cartes
+  (Pokémon actif + banc, Astres = énergie, objets, IA, coups critiques).
+- `gifts.js` : boîte aux lettres de colis envoyés par les admins (pièces, boosters, cartes,
+  niveaux, en plus ou en moins), appliqués par le jeu du joueur (`tcg_cadeaux`).
+- `ui-kit.js` : menus et confirmations sur mesure. `pwa.js` + `sw.js` : appli installable.
+- `supabase/*.sql` : historique des mises à jour de la base (fonctions SECURITY DEFINER + RLS).
+  2.6 = sécurité (classement recompté par le serveur, journal des sauvegardes suspectes),
+  2.7 = fiche joueur et colis (`admin_joueur`, `admin_cadeau_envoyer`, `admin_cadeau_annuler`,
+  `tcg_cadeaux`, table `cadeaux`).
+- `img/` : images générées avec PixelLab (pixel art) : `boosters/` (standard, shiny, legend,
+  `type-<type sans accent>`, `region-<1..9>`), `arene/`, `icones/`.
+
+## Pièges connus
+
+- Dans les cartes, les tailles internes sont en `cqw` (la carte `.tcg-card` est un conteneur).
+  **N'utilise jamais `cqw` sur `.tcg-card` elle-même** (il viserait l'écran → énorme cadre).
+- Les noms de classes CSS sont globaux : vérifier qu'un nom n'existe pas déjà
+  (ex. `.picker-item` appartient au sélecteur du profil, la boutique utilise `.pack-picker`).
+- Une `url()` mise dans une variable CSS depuis le JS doit être une adresse complète.
+- Après un changement, l'appli installée peut garder l'ancienne version : recharger 1-2 fois.
+
+## Décisions de design
+
+- Design du site : sombre, « verre » (variables dans `:root` de `style.css`).
+- Cartes : style **Obsidienne** (verre noir, coins coupés, néon de la couleur de la rareté),
+  format 5/7, niveau + stats + description sur la carte.
+- Designs gardés pour de futures **ressorties** de cartes : **Full Art**, **Aquarelle**,
+  **Constellation**. Maquettes et CSS dans `_maquettes/designs-cartes/` (dossier hors Git,
+  sur l'ordinateur de Ronflex).
+
+## État actuel (3 décembre 2026)
+
+- Le site de test (`demo/nouveautes`) a beaucoup d'avance sur l'officiel : accueil, classeur,
+  ouverture des boosters, combats, mini-jeux, interface, fiche joueur admin.
+- Attention : le 1er décembre, une autre session a réécrit l'historique de `demo/nouveautes`
+  (repartie de `main`). Ne jamais réécrire l'historique d'une branche partagée sans prévenir.
+- Le site officiel a été mis en **maintenance** par un admin le 30/11.
+- Pistes en attente : mise à jour 2.7 de la base à installer, nouveautés à valider avant de les
+  mettre sur l'officiel, remise à zéro de fin de bêta avec récompenses pour les bêta-testeurs,
+  ressorties de cartes avec les designs gardés.
