@@ -241,6 +241,7 @@ function homeGoToUpgrades() {
 
 document.getElementById("homeOpenBtn").addEventListener("click", () => {
   switchTab("boosters");
+  selectPack("standard");
   const btn = document.getElementById("openBoosterBtn");
   if (btn && !btn.disabled) btn.click();
 });

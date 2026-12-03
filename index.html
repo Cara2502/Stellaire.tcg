@@ -200,9 +200,10 @@
         <div class="pack-stage">
           <div class="showcase showcase-big hero-showcase" data-pack="standard" style="--c1:#8f6cff"><span class="sc-rays" aria-hidden="true"></span><span class="sc-pedestal" aria-hidden="true"></span><span class="sc-fallback">✦</span></div>
         </div>
-        <h2 class="hero-title">Booster Standard</h2>
-        <p class="hero-sub">6 cartes • 2 boosters gratuits toutes les 2 heures</p>
-        <div class="mini-stats">
+        <h2 class="hero-title" id="heroPackName">Booster Standard</h2>
+        <p class="hero-sub" id="heroPackDesc">6 cartes • 2 boosters gratuits toutes les 2 heures</p>
+        <div class="hero-stock" id="heroPackStock" hidden></div>
+        <div class="mini-stats" id="heroStandardStats">
           <div class="mini-stat"><strong><span id="freeBoostersCount">2</span><small>/2</small></strong><span>Gratuits</span></div>
           <div class="mini-stat"><strong id="bonusBoostersCount">0</strong><span>Bonus</span></div>
           <div class="mini-stat"><strong id="hourlyBoosterTimer">--:--</strong><span>Prochains</span></div>
@@ -221,9 +222,11 @@
       <div class="boosters-side">
       <section class="block" id="packInventoryWrap">
         <div class="block-head">
-          <h3 class="block-title">Boosters spéciaux</h3>
+          <h3 class="block-title">Mes boosters</h3>
+          <span class="tag" id="packInventoryCount">0</span>
         </div>
-        <div class="mini-pack-list" id="packInventoryGrid"></div>
+        <p class="block-sub">Touche un booster pour le mettre en vitrine et l'ouvrir.</p>
+        <div class="pack-grid" id="packInventoryGrid"></div>
       </section>
 
       <section class="block" id="lastPackSummaryWrap" style="display:none;">

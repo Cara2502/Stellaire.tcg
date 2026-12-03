@@ -19,7 +19,7 @@ function renderStats() {
   if (timerEl) timerEl.textContent = getHourlyBoosterTimerText();
   document.getElementById("binderProgressText").textContent =
     `${ownedKeys.length} / 2050 cartes découvertes • ${shinyOwned} / 1025 Shinys`;
-  document.getElementById("openBoosterBtn").disabled = totalBoosters() <= 0;
+  if (typeof renderOpenButtons === "function") renderOpenButtons();
   document.getElementById("buyBoosterBtn").disabled = state.coins < STANDARD_BOOSTER_PRICE || (Number(state.shopBuys) || 0) >= MAX_SHOP_BOOSTERS_PER_DAY;
   document.getElementById("adminTabBtn").style.display = state.adminUnlocked ? "" : "none";
   document.querySelectorAll(".admin-only").forEach(el => { el.style.display = state.adminUnlocked ? "" : "none"; });

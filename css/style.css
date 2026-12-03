@@ -9262,3 +9262,132 @@ textarea.input-control {
   font-weight: 700;
   color: var(--gold);
 }
+
+/* ============================================================
+   Onglet Ouvrir : grille « Mes boosters »
+   ============================================================ */
+.hero-stock {
+  margin: -6px 0 14px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.hero-stock strong {
+  font-size: 18px;
+  color: var(--gold);
+}
+
+.pack-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 10px;
+}
+
+.pack-tile {
+  --c1: #8f6cff;
+  --c2: #1b1440;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 6px 10px;
+  border-radius: var(--r-md);
+  border: 1px solid color-mix(in srgb, var(--c1) 30%, transparent);
+  background:
+    radial-gradient(80% 60% at 50% 35%, color-mix(in srgb, var(--c1) 28%, transparent), transparent 75%),
+    var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  transition: transform 0.2s var(--ease-spring), border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.pack-tile:hover {
+  transform: translateY(-3px);
+}
+
+.pack-tile:active {
+  transform: scale(0.96);
+}
+
+.pack-tile.is-on {
+  border-color: color-mix(in srgb, var(--c1) 85%, #fff);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--c1) 55%, transparent), 0 10px 26px color-mix(in srgb, var(--c1) 30%, transparent);
+}
+
+.pack-tile-art {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  aspect-ratio: 2 / 3;
+  font-size: 30px;
+}
+
+.pack-tile-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 8px color-mix(in srgb, var(--c1) 50%, transparent));
+  transition: transform 0.25s var(--ease-spring);
+}
+
+.pack-tile.is-on .pack-tile-art img,
+.pack-tile:hover .pack-tile-art img {
+  transform: translateY(-3px) rotate(-3deg) scale(1.05);
+}
+
+.pack-tile-count {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  min-width: 28px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-family: var(--font-brand);
+  font-size: 12px;
+  font-weight: 900;
+  color: #1a1030;
+  background: var(--gold-grad);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+}
+
+.pack-tile-name {
+  max-width: 100%;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pack-tile.is-empty {
+  opacity: 0.55;
+}
+
+.pack-tile.is-empty .pack-tile-count {
+  color: var(--muted);
+  background: var(--surface-3);
+}
+
+.pack-tile.is-legend {
+  border-color: rgba(255, 207, 77, 0.55);
+}
+
+.pack-tile.is-shiny .pack-tile-art img {
+  animation: shinyHue 6s linear infinite;
+}
+
+.pack-grid-hint {
+  grid-column: 1 / -1;
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+@keyframes shinyHue {
+  to { filter: hue-rotate(360deg) drop-shadow(0 6px 8px rgba(0, 0, 0, 0.5)); }
+}

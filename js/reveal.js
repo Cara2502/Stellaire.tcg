@@ -192,11 +192,15 @@ function openPacks(packId, n) {
   return true;
 }
 
-// Boutons « Ouvrir ×1 / ×5 / ×10 » de l'onglet Boosters
+// Boutons « Ouvrir ×1 / ×5 / ×10 » : pour le booster mis en vitrine
 function renderOpenButtons() {
-  const have = totalBoosters();
+  const id = typeof selectedPackId === "string" ? selectedPackId : "standard";
+  const have = packsAvailable(id);
   const main = document.getElementById("openBoosterBtn");
-  if (main) main.disabled = have <= 0;
+  if (main) {
+    main.disabled = have <= 0;
+    main.textContent = have > 0 ? "Ouvrir un booster" : (id === "standard" ? "Plus de booster" : "Plus de ce booster");
+  }
   [5, 10].forEach(n => {
     const b = document.getElementById(`openBooster${n}Btn`);
     if (b) {
@@ -206,10 +210,27 @@ function renderOpenButtons() {
   });
 }
 
-// Le booster de l'onglet Boosters = la même image que le Booster Standard de la boutique
+// La vitrine de l'onglet Ouvrir montre le booster choisi dans « Mes boosters »
 function renderBoosterHero() {
+  const id = typeof selectedPackId === "string" ? selectedPackId : "standard";
   const box = document.querySelector("#view-boosters .hero-showcase");
-  if (box && typeof setShowcase === "function") setShowcase(box, getPackImage("standard"));
+  const isStd = id === "standard";
+  const info = isStd ? null : getPackInfo(id);
+  if (box) {
+    box.style.setProperty("--c1", isStd ? "#8f6cff" : info.colors[0]);
+    if (typeof setShowcase === "function") setShowcase(box, getPackImage(id));
+  }
+  const name = document.getElementById("heroPackName");
+  const desc = document.getElementById("heroPackDesc");
+  const stock = document.getElementById("heroPackStock");
+  const std = document.getElementById("heroStandardStats");
+  if (name) name.textContent = isStd ? "Booster Standard" : info.name;
+  if (desc) desc.textContent = isStd ? "6 cartes • 2 boosters gratuits toutes les 2 heures" : info.desc;
+  if (stock) {
+    stock.hidden = isStd;
+    if (!isStd) stock.innerHTML = `En stock : <strong>×${packsAvailable(id)}</strong>`;
+  }
+  if (std) std.hidden = !isStd;
   renderOpenButtons();
 }
 
@@ -1422,10 +1443,12 @@ function renderLastPackSummary() {
     }
   });
 
-  document.getElementById("openBoosterBtn").addEventListener("click", () => openPacks("standard", 1));
+  // Ouvre le booster mis en vitrine dans « Mes boosters »
+  const pick = () => (typeof selectedPackId === "string" ? selectedPackId : "standard");
+  document.getElementById("openBoosterBtn").addEventListener("click", () => openPacks(pick(), 1));
   [5, 10].forEach(n => {
     const b = document.getElementById(`openBooster${n}Btn`);
-    if (b) b.addEventListener("click", () => openPacks("standard", n));
+    if (b) b.addEventListener("click", () => openPacks(pick(), n));
   });
   const more = document.getElementById("lastPackMoreBtn");
   if (more) more.addEventListener("click", () => { lastPackShowAll = !lastPackShowAll; renderLastPackSummary(); });

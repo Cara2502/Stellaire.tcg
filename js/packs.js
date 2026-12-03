@@ -172,36 +172,53 @@ function packSortRank(id) {
   return id === "legend" ? 0 : id === "shiny" ? 1 : 2;
 }
 
+// Booster mis en vitrine dans l'onglet Ouvrir ("standard" ou un booster spécial)
+var selectedPackId = "standard"; // « var » : lisible sans erreur même par les fichiers chargés avant celui-ci
+
+function selectPack(id) {
+  selectedPackId = id;
+  renderPackInventory();
+  const hero = document.querySelector("#view-boosters .pack-hero");
+  if (hero && window.innerWidth < 1024) hero.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+// Grille « Mes boosters » : le Standard (toujours là) + chaque booster spécial possédé
 function renderPackInventory() {
-  if (typeof renderBoosterHero === "function") renderBoosterHero();
-  const wrap = document.getElementById("packInventoryWrap");
   const grid = document.getElementById("packInventoryGrid");
-  if (!wrap || !grid) return;
-  const ids = Object.keys(state.packs).filter(id => state.packs[id] > 0)
+  const owned = Object.keys(state.packs).filter(id => state.packs[id] > 0)
     .sort((a, b) => packSortRank(a) - packSortRank(b) || a.localeCompare(b));
+  if (selectedPackId !== "standard" && !owned.includes(selectedPackId)) selectedPackId = "standard";
+  if (typeof renderBoosterHero === "function") renderBoosterHero();
+  if (!grid) return;
+
+  const total = totalBoosters() + owned.reduce((n, id) => n + state.packs[id], 0);
+  const countEl = document.getElementById("packInventoryCount");
+  if (countEl) countEl.textContent = `${total} booster${total > 1 ? "s" : ""}`;
+
+  const tiles = [{ id: "standard", n: totalBoosters(), name: "Standard" }]
+    .concat(owned.map(id => ({ id, n: state.packs[id], name: getPackInfo(id).name.replace(/^Booster /, "") })));
   grid.innerHTML = "";
-  if (!ids.length) {
-    grid.innerHTML = '<p class="panel-desc">Aucun booster spécial pour l\'instant. Tu peux en acheter dans la <strong>Boutique</strong> ou en gagner dans l\'<strong>Arène</strong> et les <strong>quêtes</strong>.</p>';
-    return;
+  for (const t of tiles) {
+    const info = t.id === "standard" ? { colors: ["#8f6cff", "#1b1440"], emoji: "✦" } : getPackInfo(t.id);
+    const tile = document.createElement("button");
+    tile.type = "button";
+    tile.className = "pack-tile" + (t.id === selectedPackId ? " is-on" : "") + (t.n <= 0 ? " is-empty" : "")
+      + (t.id === "legend" ? " is-legend" : t.id === "shiny" ? " is-shiny" : "");
+    tile.style.setProperty("--c1", info.colors[0]);
+    tile.style.setProperty("--c2", info.colors[1]);
+    tile.innerHTML = `
+      <span class="pack-tile-art"><img src="${getPackImage(t.id)}" alt="" loading="lazy" onerror="this.replaceWith('${info.emoji}')" /></span>
+      <span class="pack-tile-count">×${t.n}</span>
+      <span class="pack-tile-name">${escapeHTML(t.name)}</span>`;
+    tile.setAttribute("aria-label", `${t.id === "standard" ? "Booster Standard" : getPackInfo(t.id).name} : ${t.n}`);
+    tile.addEventListener("click", () => selectPack(t.id));
+    grid.appendChild(tile);
   }
-  for (const id of ids) {
-    const info = getPackInfo(id);
-    const item = document.createElement("div");
-    item.className = "mini-pack";
-    item.innerHTML = `
-      <div class="mini-pack-visual has-art" style="${packVisualStyle(info)}"><img src="${getPackImage(id)}" alt="" loading="lazy" onerror="this.parentNode.classList.remove('has-art');this.replaceWith(Object.assign(document.createElement('span'),{textContent:'${info.emoji}'}))" /></div>
-      <div class="mini-pack-body">
-        <strong>${escapeHTML(info.name)}</strong>
-        <div class="panel-desc">${escapeHTML(info.desc)} • ×${state.packs[id]}</div>
-      </div>
-      <div class="mini-pack-open">
-        <button class="btn-primary" type="button" data-n="1">Ouvrir</button>
-        ${state.packs[id] >= 5 ? '<button class="btn-open-multi" type="button" data-n="5">×5</button>' : ""}
-        ${state.packs[id] >= 10 ? '<button class="btn-open-multi" type="button" data-n="10">×10</button>' : ""}
-      </div>
-    `;
-    item.querySelectorAll("button[data-n]").forEach(b => b.addEventListener("click", () => openSpecialPack(id, Number(b.dataset.n))));
-    grid.appendChild(item);
+  if (!owned.length) {
+    const hint = document.createElement("p");
+    hint.className = "pack-grid-hint";
+    hint.innerHTML = "Tes boosters de type, de région, Shiny et Légendaires apparaîtront ici. Achète-les dans la <strong>Boutique</strong> ou gagne-les dans l'<strong>Arène</strong> et les <strong>quêtes</strong>.";
+    grid.appendChild(hint);
   }
 }
 
