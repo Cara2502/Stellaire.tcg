@@ -11827,3 +11827,74 @@ button.sc-row:active {
   width: min(240px, 70vw);
   margin: 0 auto;
 }
+
+/* ===== Combats : Ciel du jour, Entraînement, Jauge Stellaire, bilan ===== */
+.arena-sky {
+  display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--r-md);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--tc) 22%, transparent), rgba(255, 255, 255, 0.03));
+  border: 1px solid color-mix(in srgb, var(--tc) 50%, transparent);
+}
+.arena-sky-ic { font-size: 30px; line-height: 1; flex-shrink: 0; filter: drop-shadow(0 0 10px color-mix(in srgb, var(--tc) 70%, transparent)); }
+.arena-sky small { display: block; font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.arena-sky strong { display: block; font-size: 16px; color: var(--tc); }
+.arena-sky div span { display: block; font-size: 12.5px; color: var(--muted); line-height: 1.35; }
+.arena-sky b { color: var(--text); }
+.arena-training { background: linear-gradient(135deg, rgba(79, 216, 255, 0.08), rgba(255, 255, 255, 0.03)); border-style: dashed; }
+.arena-training .btn-secondary { width: 100%; }
+.arena-card.is-done { opacity: 0.62; }
+.arena-card[style*="--tc"] { border-color: color-mix(in srgb, var(--tc) 45%, transparent); }
+.arena-new {
+  display: inline-block; vertical-align: 2px; margin-left: 4px; padding: 1px 7px; border-radius: 999px;
+  font-size: 10px; font-weight: 700; color: #1a1030; background: var(--gold);
+}
+
+.cb2 .cb-sky {
+  display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; color: #fff;
+  background: color-mix(in srgb, var(--tc) 30%, rgba(0, 0, 0, 0.4)); border: 1px solid color-mix(in srgb, var(--tc) 60%, transparent);
+}
+.cb-gauges { display: flex; justify-content: space-between; gap: 40px; margin-top: -2px; padding: 0 2px 0 18px; }
+.cb-gauges .cb-gauge.is-foe { margin-right: 16px; }
+.cb-gauge {
+  position: relative; flex: 1; max-width: 46%; height: 8px; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1); overflow: visible;
+}
+.cb-gauge i {
+  position: absolute; inset: 0 auto 0 0; width: 0; border-radius: inherit;
+  background: linear-gradient(90deg, #8f7cff, #ffd166); transition: width 0.45s ease;
+}
+.cb-gauge b { position: absolute; top: 50%; left: -18px; transform: translateY(-50%); font-size: 12px; filter: grayscale(1) opacity(0.5); }
+.cb-gauge.is-foe { transform: scaleX(-1); }
+.cb-gauge.is-foe b { transform: translateY(-50%) scaleX(-1); }
+.cb-gauge.is-full i { background: linear-gradient(90deg, #ffd166, #fff3b0, #ffd166); box-shadow: 0 0 10px #ffd166; animation: cbGaugeGlow 1.2s ease-in-out infinite; }
+.cb-gauge.is-full b { filter: none; }
+@keyframes cbGaugeGlow { 50% { box-shadow: 0 0 18px #ffd166; } }
+.cb-gauge.cb-pop { animation: cbPop 0.5s ease; }
+@keyframes cbPop { 40% { transform: scale(1.15); } }
+.cb-gauge.is-foe.cb-pop { animation: none; }
+
+.cb-moves .cb-ult {
+  grid-column: 1 / -1;
+  background: linear-gradient(135deg, rgba(255, 209, 102, 0.3), color-mix(in srgb, var(--tc) 35%, rgba(0, 0, 0, 0.3)));
+  border-color: #ffd166;
+}
+.cb-moves .cb-ult.is-ready { animation: cbGaugeGlow 1.2s ease-in-out infinite; box-shadow: 0 0 12px rgba(255, 209, 102, 0.6); }
+
+.cb-intro-sky {
+  margin: 6px 0 2px; padding: 6px 10px; border-radius: 12px; font-size: 13px; text-align: center;
+  background: color-mix(in srgb, var(--tc) 18%, transparent); border: 1px solid color-mix(in srgb, var(--tc) 45%, transparent);
+}
+
+.cb-end-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: 100%; }
+.cb-end-stats div { display: flex; flex-direction: column; align-items: center; padding: 8px 4px; border-radius: 12px; background: rgba(255, 255, 255, 0.06); }
+.cb-end-stats b { font-size: 16px; }
+.cb-end-stats span { font-size: 10.5px; color: var(--muted); text-align: center; line-height: 1.2; }
+.cb-mvp {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 12px; border-radius: 14px; text-align: left;
+  background: color-mix(in srgb, var(--tc) 16%, rgba(255, 255, 255, 0.04)); border: 1px solid color-mix(in srgb, var(--tc) 40%, transparent);
+}
+.cb-mvp img { width: 48px; height: 48px; object-fit: contain; }
+.cb-mvp small { display: block; font-size: 11px; color: var(--gold); }
+.cb-mvp strong { display: block; font-size: 15px; }
+.cb-mvp span { font-size: 12px; color: var(--muted); }
+.cb-reward .cb-perfect { color: #7fe7ff; font-weight: 700; }
+.cb-intro .cb-vs-trainer { display: grid; place-items: center; font-size: 42px; line-height: 1; }

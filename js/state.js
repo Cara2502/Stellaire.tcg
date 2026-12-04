@@ -8,7 +8,7 @@
 // ---------- Limites et définitions ----------
 const MAX_TEAMS = 3;
 const TEAM_SIZE = 6;
-const MAX_BATTLES_PER_DAY = 4; // combats d'Arène par jour : 1 essai par dresseur (4 dresseurs)
+const MAX_BATTLES_PER_DAY = 6; // combats d'Arène par jour : 1 essai par dresseur (6 dresseurs)
 
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const HOUR_RE = /^\d{4}-\d{2}-\d{2}-\d{2}$/;

@@ -90,7 +90,26 @@ const STATUS_LABELS = {
 };
 
 // Plus le dresseur est fort, plus il joue bien
-const AI_SMART = { novice: 0.35, ranger: 0.6, champion: 0.85, master: 1 };
+const AI_SMART = { novice: 0.35, ranger: 0.6, specialist: 0.75, champion: 0.85, rival: 0.9, master: 1, training: 0.6 };
+
+// Jauge Stellaire : elle se remplit quand ton Pokémon frappe ou encaisse.
+// Pleine (100), elle débloque la FRAPPE STELLAIRE : gratuite (0 Astre), très puissante, jamais « peu efficace ».
+const ULT_MAX = 100;
+const ULT_MOVE_INDEX = 2;
+function ultMove(info) {
+  return { name: "Frappe Stellaire", type: info.card.dex.type1, cost: 0, power: 1.45, fx: "ult", text: "Gratuite et jamais « peu efficace ». Vide la Jauge Stellaire.", ult: true };
+}
+// Attaque n° mi d'un Pokémon (0 = petite, 1 = grosse, 2 = Frappe Stellaire)
+function cbMove(info, mi) {
+  return mi === ULT_MOVE_INDEX ? ultMove(info) : info.moves[mi];
+}
+function addCharge(b, side, n, ev) {
+  const s = b[side];
+  if (!Number.isFinite(s.charge)) s.charge = 0;
+  const before = s.charge;
+  s.charge = Math.min(ULT_MAX, s.charge + Math.max(0, Math.round(n)));
+  if (before < ULT_MAX && s.charge >= ULT_MAX && ev) emit(b, ev, { t: "ultready", side });
+}
 
 const BIG_RARITIES = new Set(["Ultra Rare", "Légendaire", "Mythique", "Shiny SR", "Shiny UR", "Shiny Stellaire"]);
 
@@ -159,10 +178,11 @@ function battleOwnerTag() {
   return `${state.activeAccount || "invite"}|${state.testProfile ? "test" : "vrai"}`;
 }
 
-function createBattle(oppIndex, myCards, oppCards) {
-  const opp = ARENA_OPPONENTS[oppIndex];
+function createBattle(opp, myCards, oppCards) {
   return {
     v: 1,
+    sky: typeof getArenaSky === "function" ? getArenaSky().type : null,
+    stat: { me: { dmg: 0, ko: 0, best: {} }, foe: { dmg: 0, ko: 0, best: {} } },
     owner: battleOwnerTag(),
     day: getTodayKey(),
     opp: opp.id,
@@ -171,8 +191,8 @@ function createBattle(oppIndex, myCards, oppCards) {
     first: "me",
     half: 0,                  // nombre de demi-tours joués
     flags: { astre: false, retreat: false, boost: false },
-    me: { mons: myCards.map(c => makeFighter(c.key, getCardLevel(c.key))), active: -1, eclats: 0, hand: [] },
-    foe: { mons: oppCards.map(c => makeFighter(c.key, c.level || 1)), active: -1, eclats: 0, hand: [] },
+    me: { mons: myCards.map(c => makeFighter(c.key, getCardLevel(c.key))), active: -1, eclats: 0, hand: [], charge: 0 },
+    foe: { mons: oppCards.map(c => makeFighter(c.key, c.level || 1)), active: -1, eclats: 0, hand: [], charge: 0 },
     choose: null,             // { next: "startTurn" | "play" } quand tu dois remplacer ton Pokémon K.O.
     winner: null,
     rewarded: false
@@ -194,12 +214,14 @@ function computeDamage(b, side, mi, opts = {}) {
   const def = cbActive(b, cbOther(side));
   const ai = cbInfo(atk);
   const di = cbInfo(def);
-  const mv = ai.moves[mi];
+  const mv = cbMove(ai, mi);
   const A = ai.stats.atq;
   const D = mv.fx === "pierce" ? di.stats.def * 0.5 : di.stats.def;
   const f = Math.max(0.45, Math.min(1.9, Math.pow((A + 30) / (D + 30), 0.6)));
-  const mult = moveTypeMult(mv.type, di.card.dex);
+  let mult = moveTypeMult(mv.type, di.card.dex);
+  if (mv.ult) mult = Math.max(1, mult);
   let dmg = mv.power * A * f * mult;
+  if (b.sky && mv.type === b.sky) dmg *= SKY_BONUS;
   if (b.flags.boost && b.current === side) dmg *= 1.3;
   if (atk.st.chill) dmg *= 0.6;
   if (def.st.shield) dmg *= 0.6;
@@ -212,9 +234,11 @@ function computeDamage(b, side, mi, opts = {}) {
 function canAttack(b, side, mi) {
   if (b.phase !== "play" || b.current !== side) return { ok: false, why: "" };
   const m = cbActive(b, side);
-  const mv = cbInfo(m).moves[mi];
+  const mv = cbMove(cbInfo(m), mi);
+  if (!mv) return { ok: false, why: "" };
   if (b.half === 1) return { ok: false, why: "Celui qui commence ne peut pas attaquer au tout premier tour." };
   if (m.st.par) return { ok: false, why: "Ton Pokémon est paralysé ce tour-ci." };
+  if (mv.ult) return (b[side].charge || 0) >= ULT_MAX ? { ok: true } : { ok: false, why: "La Jauge Stellaire n'est pas pleine." };
   if (m.astres < mv.cost) return { ok: false, why: `Il faut ${mv.cost} Astre${mv.cost > 1 ? "s" : ""} sur ton Pokémon.` };
   return { ok: true };
 }
@@ -241,8 +265,23 @@ function canUseItem(b, side, item, target) {
 // Inflige des dégâts ; renvoie true si le Pokémon est K.O.
 function hurt(b, side, idx, amount, ev, extra) {
   const m = b[side].mons[idx];
+  const real = Math.min(m.hp, amount);
   m.hp = Math.max(0, m.hp - amount);
   emit(b, ev, Object.assign({ t: "damage", side, idx, amount, hp: m.hp }, extra || {}));
+  const x = extra || {};
+  if (!x.tick && !x.self) {
+    // Statistiques de fin de combat (dégâts et meilleur Pokémon de l'attaquant)
+    const os = cbOther(side);
+    if (b.stat && b.stat[os]) {
+      b.stat[os].dmg += real;
+      const k = String(b[os].active);
+      b.stat[os].best[k] = (b.stat[os].best[k] || 0) + real;
+    }
+    // Jauge Stellaire : celui qui encaisse charge plus que celui qui frappe
+    const pct = real / cbInfo(m).maxHp;
+    if (!x.ult) addCharge(b, os, pct * 30, ev);
+    addCharge(b, side, pct * 40, ev);
+  }
   return m.hp <= 0;
 }
 
@@ -272,6 +311,8 @@ function knockOut(b, side, idx, ev) {
   emit(b, ev, { t: "ko", side, idx });
   const o = cbOther(side);
   b[o].eclats += 1;
+  if (b.stat && b.stat[o]) b.stat[o].ko += 1;
+  addCharge(b, side, 15, ev); // perdre un Pokémon donne un coup de pouce
   emit(b, ev, { t: "eclat", side: o, n: b[o].eclats });
   if (b[o].eclats >= ECLATS_TO_WIN || cbAlive(b, side) === 0) {
     endBattle(b, o, ev);
@@ -433,7 +474,8 @@ function doAttack(b, side, mi, ev) {
   const atk = b[side].mons[atkIdx];
   const def = b[os].mons[defIdx];
   const ai = cbInfo(atk);
-  const mv = ai.moves[mi];
+  const mv = cbMove(ai, mi);
+  if (mv.ult) b[side].charge = 0;
   emit(b, ev, { t: "attack", side, idx: atkIdx, move: mi });
 
   const results = []; // K.O. à traiter
@@ -474,7 +516,7 @@ function doAttack(b, side, mi, ev) {
     const crit = Math.random() < Math.min(0.25, 0.08 + speedGap / 600);
     if (crit) extra *= 1.5;
     const { dmg, mult } = computeDamage(b, side, mi, { extra });
-    const ko = hurt(b, os, defIdx, dmg, ev, { mult, heavy: mi === 1, type: mv.type, big: dmg >= cbInfo(def).maxHp * 0.4, crit });
+    const ko = hurt(b, os, defIdx, dmg, ev, { mult, heavy: mi >= 1, ult: !!mv.ult, type: mv.type, big: dmg >= cbInfo(def).maxHp * 0.4, crit, sky: !!(b.sky && mv.type === b.sky) });
     if (ko) results.push([os, defIdx]);
 
     // Effets de la grosse attaque
@@ -602,6 +644,12 @@ function aiNextAction(b) {
   }
 
   // 4. Attaque (avec Poudre d'étoile si ça permet un K.O.)
+  if (canAttack(b, "foe", ULT_MOVE_INDEX).ok) {
+    const ult = computeDamage(b, "foe", ULT_MOVE_INDEX).dmg;
+    const normal = Math.max(0, ...[0, 1].filter(mi => canAttack(b, "foe", mi).ok).map(mi => computeDamage(b, "foe", mi).dmg));
+    // Le dresseur garde sa Frappe pour un K.O. ou quand elle fait bien plus mal
+    if ((ult >= target.hp && normal < target.hp) || ult >= normal * 1.4 || !roll()) return { type: "attack", move: ULT_MOVE_INDEX };
+  }
   const options = [0, 1].filter(mi => canAttack(b, "foe", mi).ok).map(mi => ({ mi, dmg: computeDamage(b, "foe", mi).dmg }));
   if (options.length) {
     options.sort((x, y) => Math.min(y.dmg, target.hp) - Math.min(x.dmg, target.hp) || y.mi - x.mi);
@@ -627,14 +675,19 @@ function loadBattleProgress() {
   let b = null;
   try { b = JSON.parse(localStorage.getItem(BATTLE_SAVE_KEY) || "null"); } catch (e) { return null; }
   if (!b || b.v !== 1 || b.owner !== battleOwnerTag() || b.day !== getTodayKey()) return null;
-  if (!ARENA_OPPONENTS.some(o => o.id === b.opp) || b.rewarded) return null;
+  if (!findOpponent(b.opp) || b.rewarded) return null;
   if (!["setup", "coin", "play", "choose", "over"].includes(b.phase)) return null;
   const okSide = s => s && Array.isArray(s.mons) && s.mons.length >= 1 && s.mons.length <= TEAM_SIZE
     && s.mons.every(m => m && isValidCardKey(m.key) && cardKeyToCard(m.key) && Number.isInteger(m.lvl) && m.lvl >= 1 && m.lvl <= MAX_CARD_LEVEL
       && Number.isFinite(m.hp) && Number.isFinite(m.astres) && m.st && typeof m.st === "object")
     && Array.isArray(s.hand) && s.hand.every(k => ITEM_DEFS[k]) && Number.isInteger(s.active) && s.active >= -1 && s.active < s.mons.length;
   if (!okSide(b.me) || !okSide(b.foe)) return null;
-  for (const s of [b.me, b.foe]) for (const m of s.mons) m.hp = Math.max(0, Math.min(getFighterInfo(m.key, m.lvl).maxHp, m.hp));
+  for (const s of [b.me, b.foe]) {
+    for (const m of s.mons) m.hp = Math.max(0, Math.min(getFighterInfo(m.key, m.lvl).maxHp, m.hp));
+    s.charge = Number.isFinite(s.charge) ? Math.max(0, Math.min(ULT_MAX, s.charge)) : 0;
+  }
+  if (b.sky && !ARENA_SKIES[b.sky]) b.sky = null;
+  if (!b.stat || !b.stat.me || !b.stat.foe) b.stat = { me: { dmg: 0, ko: 0, best: {} }, foe: { dmg: 0, ko: 0, best: {} } };
   return b;
 }
 
@@ -651,7 +704,8 @@ try { cbSpeed = localStorage.getItem("stellaire_tcg_combat_speed") === "2" ? 2 :
 const cbReduced = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const cbWait = ms => new Promise(r => setTimeout(r, ms / cbSpeed / (cbReduced() ? 2 : 1)));
 const cbEl = sel => document.querySelector(`#combatOverlay ${sel}`);
-const cbOpp = () => ARENA_OPPONENTS.find(o => o.id === cb.opp);
+const cbOpp = () => findOpponent(cb.opp);
+const cbOppName = () => (cbOpp().typed && cb.sky ? `Spécialiste ${cb.sky}` : cbOpp().name);
 
 function monSprite(m, cls) {
   const c = cbInfo(m).card;
@@ -683,7 +737,7 @@ function openCombatScreen(battle, onFinish) {
   const opp = cbOpp();
   ov.innerHTML = `
     <div class="cb-screen cb2" data-turn="${cb.current}">
-      <div class="cb-bg" aria-hidden="true"><img class="cb-arena" src="img/arene/fond-${opp.id}.webp" alt="" onerror="this.remove()" /><div class="cb-floor"></div></div>
+      <div class="cb-bg" aria-hidden="true"><img class="cb-arena" src="img/arene/fond-${opp.bg || opp.id}.webp" alt="" onerror="this.remove()" /><div class="cb-floor"></div></div>
       <header class="cb-top">
         <button type="button" class="cb-icon-btn" data-act="quit" aria-label="Abandonner">✕</button>
         <div class="cb-turn"></div>
@@ -691,9 +745,13 @@ function openCombatScreen(battle, onFinish) {
       </header>
       <div class="cb-score">
         <span class="cb-score-side"><small>Toi</small><span class="cb-eclats" data-side="me"></span></span>
-        <span class="cb-score-mid">3 K.O. pour gagner</span>
-        <span class="cb-score-side is-foe"><span class="cb-eclats" data-side="foe"></span><small>${escapeHTML(opp.name)}</small></span>
+        <span class="cb-score-mid">${cb.sky ? `<span class="cb-sky" style="--tc:${TYPE_COLORS[cb.sky] || "#ffd166"}">${typeEmoji(cb.sky)} ${escapeHTML(cb.sky)} +20 %</span>` : "3 K.O. pour gagner"}</span>
+        <span class="cb-score-side is-foe"><span class="cb-eclats" data-side="foe"></span><small>${escapeHTML(cbOppName())}</small></span>
         <span class="cb-foe-hand" hidden></span>
+      </div>
+      <div class="cb-gauges">
+        <span class="cb-gauge" data-side="me" title="Jauge Stellaire"><i></i><b>🌟</b></span>
+        <span class="cb-gauge is-foe" data-side="foe" title="Jauge Stellaire adverse"><i></i><b>🌟</b></span>
       </div>
       <div class="cb-bench" data-side="foe"></div>
       <div class="cb-field">
@@ -742,6 +800,13 @@ function cbRender(v) {
     let html = "";
     for (let i = 0; i < ECLATS_TO_WIN; i++) html += `<i class="${i < v[side].eclats ? "on" : ""}">✦</i>`;
     ec.innerHTML = html;
+  }
+  for (const side of ["me", "foe"]) {
+    const g = cbEl(`.cb-gauge[data-side="${side}"]`);
+    if (!g) continue;
+    const c = Math.max(0, Math.min(ULT_MAX, v[side].charge || 0));
+    g.querySelector("i").style.width = `${c}%`;
+    g.classList.toggle("is-full", c >= ULT_MAX);
   }
   const n = v.foe.hand.length;
   cbEl(".cb-foe-hand").textContent = `🎒 ${n} objet${n > 1 ? "s" : ""}`;
@@ -857,6 +922,17 @@ function cbRenderControls(v) {
       <span class="cb-move-foot"><span class="cb-move-cost" aria-label="Coût : ${mv.cost} Astre${mv.cost > 1 ? "s" : ""}">${pips}</span>${effTxt}<b class="cb-move-dmg">${dmgTxt}</b></span>
     </button>`;
   }).join("");
+  const charge = me.charge || 0;
+  let ultBtn = "";
+  if (charge >= ULT_MAX) {
+    const chk = canAttack(cb, "me", ULT_MOVE_INDEX);
+    const umv = ultMove(inf);
+    const est = foe && !foe.ko ? computeDamage(cb, "me", ULT_MOVE_INDEX).dmg : "—";
+    ultBtn = `<button type="button" class="cb-move cb-ult${chk.ok && myTurn ? " is-ready" : ""}" data-act="attack" data-move="${ULT_MOVE_INDEX}" style="--tc:${TYPE_COLORS[umv.type] || "#ffd166"}" ${myTurn && chk.ok ? "" : "disabled"}>
+      <strong>🌟 ${escapeHTML(umv.name)}</strong>
+      <span class="cb-move-foot"><span class="cb-move-state ok">Gratuite</span><b class="cb-move-dmg">${est}</b></span>
+    </button>`;
+  }
   const canAstre = myTurn && !cb.flags.astre;
   const canRet = myTurn && canRetreat(cb, "me");
   const hand = me.hand.map((k, i) => {
@@ -866,7 +942,7 @@ function cbRenderControls(v) {
   }).join("");
   const retCost = inf.retreat ? `${inf.retreat} ✦` : "gratuite";
   box.innerHTML = `
-    <div class="cb-moves">${moves}</div>
+    <div class="cb-moves">${moves}${ultBtn}</div>
     <div class="cb-actions">
       <button type="button" class="cb-act cb-act-astre${cbMode && cbMode.kind === "astre" ? " is-sel" : ""}${canAstre ? " is-todo" : ""}" data-act="astre" ${canAstre ? "" : "disabled"}>${cb.flags.astre ? "Astre posé ✓" : "✦ Poser l'Astre"}</button>
       <button type="button" class="cb-act${cbMode && cbMode.kind === "retreat" ? " is-sel" : ""}" data-act="retreat" ${canRet ? "" : "disabled"}>Retraite</button>
@@ -896,7 +972,7 @@ function cbUpdateHint() {
     else if (canHit) txt = "Choisis ton attaque.";
     else txt = "Pas assez d'Astres : touche « Passer ».";
   } else if (cb.phase === "play" && cb.current === "foe") {
-    txt = `${cbOpp().name} joue…`;
+    txt = `${cbOppName()} joue…`;
   }
   h.textContent = txt;
   h.classList.toggle("is-mode", !!cbMode);
@@ -929,6 +1005,7 @@ function onCombatClick(e) {
   if (act === "quit") return cbAskQuit();
   if (act === "rules") return cbShowRules();
   if (act === "close") return cbClose(btn);
+  if (act === "again") { closeCombatScreen(); renderAll(); return startBattle("training"); }
   if (act === "starter") return cbPickStarter(Number(btn.dataset.idx));
   if (act === "replace") return cbPickReplacement(Number(btn.dataset.idx));
   if (act === "sheet-close") { cbEl(".cb-layer").innerHTML = ""; return; }
@@ -1186,7 +1263,7 @@ async function cbPlay(events) {
       case "turn": {
         cbRender(snap);
         const opp = cbOpp();
-        cbBanner(side === "me" ? "À toi de jouer !" : `Tour de ${escapeHTML(opp.name)}`, side, true);
+        cbBanner(side === "me" ? "À toi de jouer !" : `Tour de ${escapeHTML(cbOppName())}`, side, true);
         await cbWait(1000);
         break;
       }
@@ -1236,22 +1313,29 @@ async function cbPlay(events) {
       case "attack": {
         const m = snap[side].mons[e.idx];
         const inf = cbInfo(m);
-        const mv = inf.moves[e.move];
+        const mv = cbMove(inf, e.move);
         const color = TYPE_COLORS[mv.type] || "#fff";
-        cbBanner(`${escapeHTML(inf.card.dex.name)} utilise <b style="color:${color}">${escapeHTML(mv.name)}</b> !`, side);
+        if (mv.ult) {
+          cbFlash("#ffd166");
+          cbBanner(`🌟 <b style="color:#ffd166">FRAPPE STELLAIRE</b> de ${escapeHTML(inf.card.dex.name)} !`, side, true);
+          const r0 = cbSpotRect(side, e.idx, snap);
+          cbBurst(r0.x, r0.y, "#ffd166", 36, 110);
+          cbRender(snap);
+          await cbWait(700);
+        } else cbBanner(`${escapeHTML(inf.card.dex.name)} utilise <b style="color:${color}">${escapeHTML(mv.name)}</b> !`, side);
         const mon = cbEl(`.cb-spot[data-side="${side}"] .cb-mon`);
         if (mon) {
           mon.classList.remove("cb-lunge", "cb-charge");
           void mon.offsetWidth;
-          mon.classList.add(e.move === 1 ? "cb-charge" : "cb-lunge");
+          mon.classList.add(e.move >= 1 ? "cb-charge" : "cb-lunge");
           setTimeout(() => mon.classList.remove("cb-lunge", "cb-charge"), 900 / cbSpeed);
         }
-        await cbWait(e.move === 1 ? 520 : 260);
-        if (e.move === 1) cbFlash(color);
+        await cbWait(e.move >= 1 ? 520 : 260);
+        if (e.move >= 1) cbFlash(color);
         const from = cbSpotRect(side, e.idx, snap);
         const os = cbOther(side);
         const to = cbSpotRect(os, snap[os].active, snap);
-        await cbProjectile(from, to, color, e.move === 1);
+        await cbProjectile(from, to, color, e.move >= 1);
         break;
       }
       case "damage": {
@@ -1273,6 +1357,7 @@ async function cbPlay(events) {
         if (e.mult > 1.01) { label += '<small>Super efficace !</small>'; cls += " is-super"; }
         else if (e.mult < 0.99) { label += '<small>Peu efficace…</small>'; cls += " is-weak"; }
         if (e.tick) label += `<small>${e.tick === "psn" ? "Poison" : "Brûlure"}</small>`;
+        else if (e.sky && !e.splash) label += "<small>Ciel du jour</small>";
         if (e.self) label += "<small>Confusion</small>";
         cbFloatText(side, e.idx, snap, label, cls);
         await cbWait(e.splash ? 250 : 650);
@@ -1338,8 +1423,16 @@ async function cbPlay(events) {
         cbRender(snap);
         const m = snap[side].mons[e.idx];
         const name = escapeHTML(cbInfo(m).card.dex.name);
-        cbBanner(side === "me" ? `En avant, ${name} !` : `${escapeHTML(cbOpp().name)} envoie ${name} !`, side);
+        cbBanner(side === "me" ? `En avant, ${name} !` : `${escapeHTML(cbOppName())} envoie ${name} !`, side);
         await cbWait(700);
+        break;
+      }
+      case "ultready": {
+        cbRender(snap);
+        const g = cbEl(`.cb-gauge[data-side="${side}"]`);
+        if (g) { g.classList.remove("cb-pop"); void g.offsetWidth; g.classList.add("cb-pop"); }
+        cbBanner(side === "me" ? "🌟 Jauge Stellaire pleine : Frappe Stellaire prête !" : "🌟 La Jauge Stellaire adverse est pleine !", side);
+        await cbWait(side === "me" ? 800 : 500);
         break;
       }
       case "over":
@@ -1388,6 +1481,14 @@ function cbShowRules() {
       <p>La <b>petite</b> coûte 1 Astre. La <b>grosse</b> coûte 2 ou 3 Astres et a un effet en plus (écrit sur le bouton). Le chiffre à droite = les dégâts prévus.</p>
       <p><b class="up">Super efficace</b> : le type de l'attaque est fort contre la cible (plus de dégâts). <b class="down">Peu efficace</b> : l'inverse.</p>
     </section>
+    <section>
+      <h4>🌟 Jauge Stellaire</h4>
+      <p>Elle se remplit quand ton Pokémon frappe et surtout quand il encaisse des coups. Pleine, elle débloque la <b>Frappe Stellaire</b> : gratuite (0 Astre), très puissante et jamais « peu efficace ». Garde-la pour finir un Pokémon ou retourner un combat !</p>
+    </section>
+    <section>
+      <h4>☀️ Ciel du jour</h4>
+      <p>Chaque jour, un type est à l'honneur : ses attaques font <b>+20 %</b> de dégâts, pour toi comme pour les dresseurs. Il est affiché en haut du combat.</p>
+    </section>
     <section><h4>Objets</h4><ul class="cb-rule-list">${items}</ul></section>
     <section><h4>Effets</h4><ul class="cb-rule-list">${sts}</ul></section>
     <section><p>💡 Touche un Pokémon (terrain ou banc) pour voir sa fiche complète. Les cartes améliorées (niveau) sont plus fortes en combat.</p></section>
@@ -1420,9 +1521,10 @@ function cbShowIntro() {
   layer.innerHTML = `
     <div class="cb-panel cb-intro">
       <div class="cb-vs">
-        <span class="cb-vs-trainer"><img src="img/arene/${opp.id}.webp" alt="" onerror="this.replaceWith('${opp.emoji}')" /></span>
-        <div><small>Défi de l'Arène</small><strong>${escapeHTML(opp.name)}</strong><span>Récompense : ${escapeHTML(opp.rewardText)}</span></div>
+        <span class="cb-vs-trainer">${opp.noImg ? opp.emoji : `<img src="img/arene/${opp.id}.webp" alt="" onerror="this.replaceWith('${opp.emoji}')" />`}</span>
+        <div><small>${opp.training ? "Combat d'entraînement" : "Défi de l'Arène"}</small><strong>${escapeHTML(cbOppName())}</strong><span>Récompense : ${escapeHTML(opp.rewardText)}</span></div>
       </div>
+      ${cb.sky ? `<div class="cb-intro-sky" style="--tc:${TYPE_COLORS[cb.sky] || "#ffd166"}">${typeEmoji(cb.sky)} <b>${escapeHTML(ARENA_SKIES[cb.sky])}</b> : attaques ${escapeHTML(cb.sky)} +20 %</div>` : ""}
       <div class="cb-foe-preview">${foePreview}</div>
       <h3>Choisis ton Pokémon de départ</h3>
       <p class="cb-rules">Pose 1 <b>Astre ✦</b> par tour pour charger tes attaques, utilise tes <b>objets</b>, et mets <b>3 Pokémon K.O.</b> pour gagner.</p>
@@ -1485,7 +1587,8 @@ function cbShowMonSheet(side, idx) {
 async function cbAskQuit() {
   if (!cb) return;
   if (cb.phase === "over") return;
-  const ok = await askConfirm("Abandonner le combat ? Il comptera comme une défaite (ton essai du jour est utilisé).", { confirmLabel: "Abandonner", danger: true });
+  const msg = cbOpp().training ? "Arrêter l'entraînement ?" : "Abandonner le combat ? Il comptera comme une défaite (ton essai du jour est utilisé).";
+  const ok = await askConfirm(msg, { confirmLabel: cbOpp().training ? "Arrêter" : "Abandonner", danger: true });
   if (!ok || !cb || cb.phase === "over") return;
   cbMode = null;
   const ev = [];
@@ -1507,18 +1610,39 @@ function cbShowEnd() {
   }
   const res = cb.rewardResult || {};
   const opp = cbOpp();
-  if (win) {
-    rewardHTML = `<div class="cb-reward"><span>Récompense</span><strong>${escapeHTML(opp.rewardText)}</strong>${res.bonusCard ? `<em>Carte gagnée : ${escapeHTML(res.bonusCard.dex.name)} ✨ (${escapeHTML(res.bonusCard.rarity)})</em>` : ""}</div>`;
+  if (win && !opp.training) {
+    rewardHTML = `<div class="cb-reward"><span>Récompense</span><strong>${escapeHTML(opp.rewardText)}</strong>${res.perfect ? `<em class="cb-perfect">💎 Victoire parfaite : +${PERFECT_BONUS} pièces</em>` : ""}${res.bonusCard ? `<em>Carte gagnée : ${escapeHTML(res.bonusCard.dex.name)} ✨ (${escapeHTML(res.bonusCard.rarity)})</em>` : ""}</div>`;
   }
+  // Bilan : dégâts, K.O. et meilleur Pokémon de chaque camp
+  const st = cb.stat || { me: { dmg: 0, ko: 0, best: {} }, foe: { dmg: 0, ko: 0, best: {} } };
+  const mvpOf = side => {
+    let bi = -1, bv = 0;
+    for (const [k, v] of Object.entries(st[side].best || {})) if (v > bv) { bv = v; bi = Number(k); }
+    const m = cb[side].mons[bi];
+    return m ? { m, v: bv } : null;
+  };
+  const mvp = mvpOf("me");
+  const statsHTML = `
+    <div class="cb-end-stats">
+      <div><b>${formatNumber(st.me.dmg)}</b><span>dégâts infligés</span></div>
+      <div><b>${formatNumber(st.foe.dmg)}</b><span>dégâts reçus</span></div>
+      <div><b>${cb.me.mons.filter(m => !m.ko).length} / ${cb.me.mons.length}</b><span>Pokémon debout</span></div>
+    </div>
+    ${mvp ? `<div class="cb-mvp" style="--tc:${cbInfo(mvp.m).color}">${monSprite(mvp.m)}<div><small>⭐ Meilleur Pokémon</small><strong>${escapeHTML(cbInfo(mvp.m).card.dex.name)}</strong><span>${formatNumber(mvp.v)} dégâts</span></div></div>` : ""}`;
   const reason = cb.winnerReason;
+  const loseTxt = reason === "quit" ? (opp.training ? "Entraînement arrêté." : "Tu as abandonné le combat.")
+    : opp.training ? "Pas grave, c'était pour s'entraîner : change ton équipe et recommence !"
+    : "Améliore tes cartes et joue avec les types pour prendre ta revanche demain !";
   const layer = cbEl(".cb-layer");
   layer.innerHTML = `
     <div class="cb-panel cb-end ${win ? "is-win" : "is-lose"}">
       <div class="cb-end-rays" aria-hidden="true"></div>
       <div class="cb-end-title">${win ? "Victoire !" : "Défaite"}</div>
       <div class="cb-end-score"><span>${cb.me.eclats}</span> ✦ <span>${cb.foe.eclats}</span></div>
-      <p>${win ? `Tu as battu ${escapeHTML(opp.name)} !` : reason === "quit" ? "Tu as abandonné le combat." : "Améliore tes cartes et joue avec les types pour prendre ta revanche demain !"}</p>
+      <p>${win ? `Tu as battu ${escapeHTML(cbOppName())} !` : loseTxt}</p>
       ${rewardHTML}
+      ${statsHTML}
+      ${opp.training ? '<button type="button" class="btn-secondary btn-block" data-act="again">🎯 Rejouer</button>' : ""}
       <button type="button" class="btn-primary btn-block" data-act="close">Continuer</button>
     </div>`;
   if (win && !cbReduced()) {
