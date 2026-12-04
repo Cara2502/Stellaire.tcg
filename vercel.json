@@ -1,5 +1,6 @@
 {
   "buildCommand": "node outils/versionner.mjs",
+  "outputDirectory": "public",
   "headers": [
     {
       "source": "/(.*)",

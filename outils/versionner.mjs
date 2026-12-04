@@ -7,11 +7,24 @@
 // change : les téléphones gardent donc les fichiers en mémoire (aucune
 // requête au serveur) jusqu'à la prochaine vraie modification.
 //
-// Rien à faire à la main : le dépôt GitHub garde les liens sans « ?v= ».
-// Test en local : node outils/versionner.mjs (puis git checkout index.html sw.js)
+// Le site prêt à publier est copié dans « public/ » (c'est ce dossier que
+// Vercel met en ligne). Les fichiers de travail (outils, supabase, notes .md…)
+// ne sont donc plus publiés. Rien à faire à la main : le dépôt GitHub garde
+// les liens sans « ?v= ».
+// Test en local : node outils/versionner.mjs (crée public/, ignoré par git)
 // ============================================================
 import { createHash } from "node:crypto";
-import { readFileSync, writeFileSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync, existsSync, readdirSync, rmSync, mkdirSync, cpSync } from "node:fs";
+
+// 1) Copie du site dans public/ (tout sauf les fichiers de travail)
+const PAS_PUBLIE = new Set([".git", ".github", ".gitignore", ".vercel", "outils", "supabase", "public", "node_modules", "vercel.json"]);
+rmSync("public", { recursive: true, force: true });
+mkdirSync("public");
+for (const nom of readdirSync(".")) {
+  if (PAS_PUBLIE.has(nom) || nom.endsWith(".md")) continue;
+  cpSync(nom, "public/" + nom, { recursive: true });
+}
+process.chdir("public");
 
 const empreinte = chemin => createHash("sha1").update(readFileSync(chemin)).digest("hex").slice(0, 10);
 let total = 0;
@@ -24,12 +37,12 @@ const versionner = (texte, avant) => texte.replace(
     return `${debut}${chemin}?v=${empreinte(chemin)}`;
   });
 
-// index.html : src="js/…" et href="css/…"
+// 2) index.html : src="js/…" et href="css/…"
 let html = readFileSync("index.html", "utf8");
 html = versionner(html, '(?:src|href)="');
 writeFileSync("index.html", html);
 
-// sw.js : liste des fichiers copiés à l'installation ("/js/…")
+// 3) sw.js : liste des fichiers copiés à l'installation ("/js/…")
 let sw = readFileSync("sw.js", "utf8");
 sw = versionner(sw, '"/');
 // Le service worker change dès qu'un fichier change : la mise à jour arrive tout de suite
