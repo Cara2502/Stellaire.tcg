@@ -5,11 +5,15 @@
 // mise à jour du site arrive tout de suite. La copie gardée sur le
 // téléphone ne sert que si le réseau ne répond pas (métro, avion…).
 //
-//  - Fichiers du site (page, style, code) : réseau d'abord, copie si hors ligne
+//  - Page d'accueil et fichiers sans version : réseau d'abord, copie si hors ligne
+//  - Code et style avec « ?v=… » (ajouté par outils/versionner.mjs à chaque mise
+//    en ligne) : copie d'abord. Le « ?v= » change dès que le fichier change, donc
+//    la copie est toujours la bonne et le téléphone ne redemande rien au serveur.
 //  - Images des Pokémon : copie d'abord (elles ne changent jamais)
 //  - Supabase (comptes, classement) et statistiques : jamais mis en copie
 // ============================================================
 
+const BUILD = "dev"; // remplacé à chaque mise en ligne (outils/versionner.mjs)
 const SITE_CACHE = "stellaire-site-v4";
 const IMAGE_CACHE = "stellaire-images-v1";
 const MAX_IMAGES = 1500;
@@ -37,8 +41,12 @@ const SITE_FILES = [
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
     const cache = await caches.open(SITE_CACHE);
-    // Un fichier absent ne bloque pas les autres
-    await Promise.allSettled(SITE_FILES.map(url => cache.add(new Request(url, { cache: "reload" }))));
+    // Un fichier absent ne bloque pas les autres. Ce qui est déjà copié (même
+    // version) n'est pas retéléchargé : seule la page d'accueil est relue.
+    await Promise.allSettled(SITE_FILES.map(async url => {
+      if (url !== "/" && await cache.match(url)) return;
+      await cache.add(new Request(url, { cache: "reload" }));
+    }));
     await self.skipWaiting();
   })());
 });
@@ -48,6 +56,13 @@ self.addEventListener("activate", event => {
     const keep = [SITE_CACHE, IMAGE_CACHE];
     for (const name of await caches.keys()) {
       if (keep.indexOf(name) === -1) await caches.delete(name);
+    }
+    // Anciennes versions du code et du style (plus dans la liste) : supprimées
+    const site = await caches.open(SITE_CACHE);
+    const current = new Set(SITE_FILES.map(u => new URL(u, self.location.origin).href));
+    for (const req of await site.keys()) {
+      const u = new URL(req.url);
+      if (u.origin === self.location.origin && /^\/(js|css)\//.test(u.pathname) && !current.has(u.href)) await site.delete(req);
     }
     await self.clients.claim();
   })());
@@ -84,6 +99,16 @@ async function networkFirst(request) {
   }
 }
 
+// Code et style versionnés (« ?v=… ») : la copie est forcément à jour
+async function versionedFirst(request) {
+  const cache = await caches.open(SITE_CACHE);
+  const cached = await cache.match(request);
+  if (cached) return cached;
+  const response = await fetch(request);
+  if (response && response.ok) cache.put(request, response.clone()).catch(() => {});
+  return response;
+}
+
 // Copie d'abord (images qui ne changent jamais)
 async function cacheFirst(request) {
   const cache = await caches.open(IMAGE_CACHE);
@@ -116,6 +141,8 @@ self.addEventListener("fetch", event => {
   const url = new URL(request.url);
   if (isPokemonImage(url)) {
     event.respondWith(cacheFirst(request));
+  } else if (url.origin === self.location.origin && url.searchParams.has("v")) {
+    event.respondWith(versionedFirst(request));
   } else if (isSiteFile(url)) {
     event.respondWith(networkFirst(request));
   }

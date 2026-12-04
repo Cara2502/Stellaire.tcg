@@ -40,12 +40,15 @@ async function submitStarTime(ms) {
   const cred = getActiveCloudCredentials();
   if (DEMO_MODE || !cred || state.testProfile) return;
   const r = await cloudCall("etoile_soumettre", { p_key: cred.key, p_hash: cred.hash, p_ms: ms, p_avatar: state.profile.avatar || null });
-  if (r.ok && r.data === "ok") fetchStarBoard();
+  if (r.ok && r.data === "ok") fetchStarBoard(true);
 }
 
-async function fetchStarBoard() {
+let starBoardFetchedAt = 0;
+async function fetchStarBoard(force) {
   const client = getSupabaseClient();
   if (!client) return;
+  if (!force && Date.now() - starBoardFetchedAt < 45000) { renderStarBoard(); return; } // encore frais
+  starBoardFetchedAt = Date.now();
   try {
     const { data, error } = await client
       .from(STAR_TABLE)

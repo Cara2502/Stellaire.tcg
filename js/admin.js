@@ -555,8 +555,8 @@ function renderAdminPlayer(box, info, close, startTab) {
         <button type="button" data-q='{"coins":-500}'>🪙 −500</button>
         <button type="button" data-q='{"boosters":5}'>📦 +5</button>
         <button type="button" data-q='{"boosters":-5}'>📦 −5</button>
-        <button type="button" data-q='{"packs":{"shiny":1}}'><img src="img/boosters/shiny.png" alt="" /> +1 Shiny</button>
-        <button type="button" data-q='{"packs":{"legend":1}}'><img src="img/boosters/legend.png" alt="" /> +1 Légendaire</button>
+        <button type="button" data-q='{"packs":{"shiny":1}}'><img src="img/boosters/shiny.webp" alt="" /> +1 Shiny</button>
+        <button type="button" data-q='{"packs":{"legend":1}}'><img src="img/boosters/legend.webp" alt="" /> +1 Légendaire</button>
       </div>
       <div class="pf-form">
         <label>Pièces <input type="number" class="input-control" id="apCoins" step="50" placeholder="0" /></label>

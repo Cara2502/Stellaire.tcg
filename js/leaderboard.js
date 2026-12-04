@@ -38,10 +38,13 @@ async function syncScoreToSupabase() {
   if (r.ok && r.data === "ok") lastScoreSent = signature;
 }
 
-async function fetchAndRenderCloudLeaderboard() {
+let leaderboardFetchedAt = 0;
+async function fetchAndRenderCloudLeaderboard(force) {
   const client = getSupabaseClient();
   if (!client || leaderboardLoading) return;
+  if (!force && Date.now() - leaderboardFetchedAt < 45000) return; // classement encore frais
   leaderboardLoading = true;
+  leaderboardFetchedAt = Date.now();
   try {
     const { data, error } = await client
       .from("classement")

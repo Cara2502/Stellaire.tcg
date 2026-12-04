@@ -22,8 +22,8 @@
   <link rel="prefetch" href="img/dos-carte.webp" as="image" />
   <!-- Statistiques de visites Vercel (activer « Analytics » dans le projet Vercel) -->
   <script defer src="/_vercel/insights/script.js"></script>
-  <!-- Version figée + empreinte : si le fichier du CDN était modifié, le navigateur refuserait de l'exécuter -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.min.js" integrity="sha384-UagCvVPT5XXA0Hx+nJYUAGBFseHT9zBgpJMSebsAxl9lciTwbT+39j5VfRjdP5Tp" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <!-- Images des Pokémon et Supabase viennent de ce serveur : connexion ouverte en avance -->
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
 </head>
 <body>
   <!-- Fond étoilé -->
@@ -171,7 +171,7 @@
         <div class="open-stage-top">
           <div class="open-stage-art" aria-hidden="true">
             <span class="open-stage-rays"></span>
-            <img id="heroPackImg" src="img/boosters/standard.png" alt="" />
+            <img id="heroPackImg" src="img/boosters/standard.webp" alt="" />
           </div>
           <div class="open-stage-body">
             <span class="open-stage-kicker">Prêt à ouvrir</span>
@@ -867,6 +867,9 @@
   <div class="toast" id="toast"></div>
 
   <!-- Code du jeu (l'ordre compte : chaque fichier utilise les précédents) -->
+  <!-- Supabase en bas de page : l'écran s'affiche sans l'attendre.
+       Version figée + empreinte : si le fichier du CDN était modifié, le navigateur refuserait de l'exécuter -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.min.js" integrity="sha384-UagCvVPT5XXA0Hx+nJYUAGBFseHT9zBgpJMSebsAxl9lciTwbT+39j5VfRjdP5Tp" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script src="js/config.js"></script>
   <script src="js/pokemon-data.js"></script>
   <script src="js/pokedex.js"></script>

@@ -40,12 +40,6 @@ function rvTier(item) {
   }
 }
 
-// Ancien nom, encore utilisé ailleurs : seulement les très grosses cartes
-function getRevealTier(item) {
-  const t = rvTier(item);
-  return t === "mythic" || t === "legendary" ? t : "";
-}
-
 // Une « grosse » carte : on la laisse cachée dans la grille pour que le joueur la révèle
 function rvIsHit(item) {
   return item.shiny || SUMMARY_ORDER.indexOf(item.rarity) >= SUMMARY_ORDER.indexOf("Ultra Rare");
@@ -1512,11 +1506,6 @@ function closeReveal(options = {}) {
   if (options.silent) return;
   switchTab("boosters");
   renderAll();
-}
-
-// Ancien nom (bouton ✕)
-function finishRevealToSummary() {
-  closeReveal();
 }
 
 // ============================================================

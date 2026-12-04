@@ -53,16 +53,12 @@ function getPackInfo(id) {
 
 // Image du booster (générée, dans img/boosters/) : standard, shiny, legend, type-…, region-…
 function getPackImage(id) {
-  if (!id || id === "standard") return "img/boosters/standard.png";
-  if (id === "shiny" || id === "legend") return `img/boosters/${id}.png`;
+  if (!id || id === "standard") return "img/boosters/standard.webp";
+  if (id === "shiny" || id === "legend") return `img/boosters/${id}.webp`;
   const [kind, value] = String(id).split(":");
-  if (kind === "region") return `img/boosters/region-${value}.png`;
+  if (kind === "region") return `img/boosters/region-${value}.webp`;
   const slug = String(value).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-  return `img/boosters/type-${slug}.png`;
-}
-
-function packVisualStyle(info) {
-  return `background: radial-gradient(circle at 25% 25%, rgba(255,255,255,0.55), transparent 55%), linear-gradient(135deg, ${info.colors[0]}, ${info.colors[1]});`;
+  return `img/boosters/type-${slug}.webp`;
 }
 
 function addPacks(id, n) {
@@ -160,11 +156,6 @@ function rollPackCards(id) {
   const cards = [];
   for (let i = 0; i < BOOSTER_SIZE; i++) cards.push(rollPoolCard(pool));
   return cards;
-}
-
-// Ouvre 1, 5 ou 10 boosters spéciaux du même genre (voir openPacks dans js/reveal.js)
-function openSpecialPack(id, n = 1) {
-  return openPacks(id, n);
 }
 
 // ---- Affichage : stock (onglet Boosters) ----

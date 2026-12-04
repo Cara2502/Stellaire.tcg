@@ -35,8 +35,6 @@ const TYPE_STAT_BIAS = {
 };
 
 const STAT_KEYS = ["pv", "atq", "def", "vit"];
-const STAT_LABELS = { pv: "PV", atq: "Attaque", def: "Défense", vit: "Vitesse" };
-
 const baseStatsCache = new Map();
 
 // Stats au niveau 1 (toujours les mêmes pour un Pokémon donné)

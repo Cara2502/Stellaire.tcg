@@ -432,7 +432,7 @@ function showResult(game, result, gains) {
       </div>
       <div class="mg-gains">
         <span class="mg-gain coins ${gains.coins ? "" : "zero"}">+<b data-count="${gains.coins}">0</b> pièces</span>
-        ${gains.boosters ? `<span class="mg-gain booster"><img src="img/boosters/standard.png" alt="" /> +${gains.boosters} booster <em>Défi Or</em></span>` : ""}
+        ${gains.boosters ? `<span class="mg-gain booster"><img src="img/boosters/standard.webp" alt="" /> +${gains.boosters} booster <em>Défi Or</em></span>` : ""}
       </div>
       ${gains.recordText ? `<div class="mg-record ${gains.record ? "new" : ""}">${gains.record ? "🏆 " : ""}${escapeHTML(gains.recordText)}</div>` : ""}
       <div class="mg-result-actions">
@@ -1188,8 +1188,8 @@ function rollChestReward() {
 }
 
 function chestRewardVisual(r) {
-  if (r.type === "shiny") return `<img src="img/boosters/shiny.png" alt="" />`;
-  if (r.type === "booster") return `<img src="img/boosters/standard.png" alt="" />${r.amount > 1 ? `<b>×${r.amount}</b>` : ""}`;
+  if (r.type === "shiny") return `<img src="img/boosters/shiny.webp" alt="" />`;
+  if (r.type === "booster") return `<img src="img/boosters/standard.webp" alt="" />${r.amount > 1 ? `<b>×${r.amount}</b>` : ""}`;
   return `<span class="mg-coin">🪙</span>`;
 }
 

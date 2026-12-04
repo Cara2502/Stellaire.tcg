@@ -123,8 +123,13 @@ function showGiftsReceived(received) {
   box.querySelector("[data-close]").addEventListener("click", close);
 }
 
-// Vérifie de temps en temps (toutes les 2 minutes) et au retour sur la page
-setInterval(checkGifts, 120000);
-document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible") checkGifts();
-});
+// Vérifie de temps en temps (toutes les 5 minutes, page affichée) et au retour
+// sur la page (au plus une fois par minute) : moins de lectures Supabase
+let lastGiftCheck = 0;
+function checkGiftsSoon() {
+  if (document.hidden || Date.now() - lastGiftCheck < 60000) return;
+  lastGiftCheck = Date.now();
+  checkGifts();
+}
+setInterval(checkGiftsSoon, 300000);
+document.addEventListener("visibilitychange", checkGiftsSoon);

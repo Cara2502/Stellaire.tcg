@@ -251,7 +251,7 @@ function renderArena() {
     card.className = "arena-card";
     card.innerHTML = `
       <div class="arena-head">
-        <span class="arena-emoji"><img src="img/arene/${opp.id}.png" alt="" loading="lazy" onerror="this.replaceWith('${opp.emoji}')" /></span>
+        <span class="arena-emoji"><img src="img/arene/${opp.id}.webp" alt="" loading="lazy" onerror="this.replaceWith('${opp.emoji}')" /></span>
         <div>
           <strong>${escapeHTML(opp.name)}</strong>
           <div class="panel-desc">Pokémon niveau ${opp.level} • Puissance ${getTeamPower(oppCards, false)} • Récompense : ${escapeHTML(opp.rewardText)}</div>

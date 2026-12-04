@@ -683,7 +683,7 @@ function openCombatScreen(battle, onFinish) {
   const opp = cbOpp();
   ov.innerHTML = `
     <div class="cb-screen cb2" data-turn="${cb.current}">
-      <div class="cb-bg" aria-hidden="true"><img class="cb-arena" src="img/arene/fond-${opp.id}.png" alt="" onerror="this.remove()" /><div class="cb-floor"></div></div>
+      <div class="cb-bg" aria-hidden="true"><img class="cb-arena" src="img/arene/fond-${opp.id}.webp" alt="" onerror="this.remove()" /><div class="cb-floor"></div></div>
       <header class="cb-top">
         <button type="button" class="cb-icon-btn" data-act="quit" aria-label="Abandonner">✕</button>
         <div class="cb-turn"></div>
@@ -1420,7 +1420,7 @@ function cbShowIntro() {
   layer.innerHTML = `
     <div class="cb-panel cb-intro">
       <div class="cb-vs">
-        <span class="cb-vs-trainer"><img src="img/arene/${opp.id}.png" alt="" onerror="this.replaceWith('${opp.emoji}')" /></span>
+        <span class="cb-vs-trainer"><img src="img/arene/${opp.id}.webp" alt="" onerror="this.replaceWith('${opp.emoji}')" /></span>
         <div><small>Défi de l'Arène</small><strong>${escapeHTML(opp.name)}</strong><span>Récompense : ${escapeHTML(opp.rewardText)}</span></div>
       </div>
       <div class="cb-foe-preview">${foePreview}</div>

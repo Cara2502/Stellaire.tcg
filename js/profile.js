@@ -4,11 +4,6 @@
 // Contient aussi la fenêtre « choisir une carte » utilisée partout.
 // ============================================================
 
-function getAvatarUrl(key) {
-  const card = key ? cardKeyToCard(key) : null;
-  return card ? getSpriteUrl(card.dex.id, card.shiny) : null;
-}
-
 // Couleurs de fond d'un avatar : celles du type du Pokémon
 const AVATAR_TYPE_COLORS = {
   "Normal": "#b9b29a", "Feu": "#ff7a3d", "Eau": "#4ea8ff", "Plante": "#52d67a",
@@ -62,7 +57,7 @@ function getBannerId(id) {
 
 // Style à poser sur un bloc pour afficher la bannière
 function getBannerStyle(id) {
-  return `background-image:url('img/bannieres/${getBannerId(id)}.png')`;
+  return `background-image:url('img/bannieres/${getBannerId(id)}.webp')`;
 }
 
 function openBannerPicker() {

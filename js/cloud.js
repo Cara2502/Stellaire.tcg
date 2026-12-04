@@ -40,7 +40,7 @@ async function cloudCall(fn, args) {
 const CLOUD_ITER = 120000;
 // pulled : la sauvegarde en ligne a été relue sur cet appareil. Tant que ce n'est pas fait,
 // on n'envoie rien, sinon un vieil appareil écraserait les cartes gagnées ailleurs.
-const cloudState = { available: null, active: false, pulled: false, lastPush: 0, busy: false, retry: null };
+const cloudState = { available: null, active: false, pulled: false, lastPush: 0, lastSig: "", busy: false, retry: null };
 
 // Empreinte envoyée à Supabase : calculée à partir du pseudo et du mot de passe,
 // le mot de passe lui-même ne quitte jamais l'appareil
@@ -65,11 +65,16 @@ function setCloudStatus() {
 }
 
 // Envoie la sauvegarde (au plus une fois toutes les 8 secondes)
-async function cloudPushSave() {
+// now = true : envoi immédiat (le joueur quitte la page)
+async function cloudPushSave(now) {
   const cred = getActiveCloudCredentials();
   if (DEMO_MODE || !cred || cloudState.busy || state.testProfile) return; // la démo n'écrit jamais dans la vraie base
   if (!cloudState.pulled) return; // on relit d'abord la sauvegarde en ligne (voir cloudAfterLogin)
-  const wait = 8000 - (Date.now() - cloudState.lastPush);
+  const snap = exportPlayerSnapshot();
+  const sig = JSON.stringify(snap);
+  if (sig === cloudState.lastSig) return; // rien n'a changé depuis le dernier envoi
+  const wait = now ? 0 : 12000 - (Date.now() - cloudState.lastPush);
+  clearTimeout(cloudState.retry);
   if (wait > 0) {
     clearTimeout(cloudState.retry);
     cloudState.retry = setTimeout(cloudPushSave, wait);
@@ -77,12 +82,12 @@ async function cloudPushSave() {
   }
   cloudState.busy = true;
   try {
-    const snap = exportPlayerSnapshot();
     let r = await cloudCall("tcg_save", { p_key: cred.key, p_hash: cred.hash, p_data: snap });
     if (r.ok && r.data === "not_found") {
       r = await cloudCall("tcg_register", { p_key: cred.key, p_pseudo: state.activeAccount, p_hash: cred.hash, p_data: snap });
     }
     cloudState.lastPush = Date.now();
+    if (r.ok && r.data === "ok") cloudState.lastSig = sig;
     // Le serveur recompte le classement depuis la sauvegarde en ligne :
     // on envoie donc le score seulement une fois la sauvegarde enregistrée.
     if (r.ok && r.data === "ok") syncScoreToSupabase();
@@ -147,6 +152,7 @@ async function cloudAfterLogin(key, hash) {
     cloudState.active = true;
     const added = mergeCloudSave(sanitizeState(r.data.data));
     cloudState.pulled = true;
+    cloudState.lastSig = "";
     saveState();
     renderAll();
     if (added > 0) showToast(`☁️ ${added} carte(s) récupérée(s) depuis ta sauvegarde en ligne !`);
@@ -188,9 +194,13 @@ function applyMaintenance() {
   document.getElementById("maintToggleBtn").textContent = maintenance.on ? "Rouvrir le site" : "Fermer le site (maintenance)";
 }
 
-async function pollMaintenance() {
+let lastMaintenancePoll = 0;
+async function pollMaintenance(onReturn) {
   const client = getSupabaseClient();
   if (!client) return;
+  // Au retour sur la page : pas plus d'une lecture par minute
+  if (onReturn && Date.now() - lastMaintenancePoll < 60000) return;
+  lastMaintenancePoll = Date.now();
   try {
     const { data, error } = await client.from("site_config").select("value").eq("key", "maintenance").maybeSingle();
     if (error || !data) return;

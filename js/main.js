@@ -60,7 +60,7 @@ verifyAdmin();          // affiche l'onglet Admin si Supabase confirme le compte
 // ---------- Minuteries ----------
 // Vérifiée chaque seconde + au retour sur la page (l'iPhone met les minuteries en pause)
 function tick() {
-  if (revealActive) return;
+  if (revealActive || document.hidden) return;
   const today = state.missionDay;
   if (ensureAllResets(state)) {
     saveState();
@@ -75,15 +75,17 @@ function tick() {
 
 function syncBeforeLeaving() {
   clearTimeout(accountSyncTimer);
-  try { syncActiveAccountSave(); } catch (e) {}
+  try { syncActiveAccountSave(); cloudPushSave(true); } catch (e) {}
 }
 
 setInterval(tick, 1000);
-setInterval(pollMaintenance, 20000);
+// Maintenance : relue toutes les 3 minutes, seulement quand la page est affichée
+// (version gratuite de Supabase : on évite les lectures inutiles)
+setInterval(() => { if (!document.hidden) pollMaintenance(); }, 180000);
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") {
     tick();
-    pollMaintenance();
+    pollMaintenance(true);
   } else {
     syncBeforeLeaving();
   }
