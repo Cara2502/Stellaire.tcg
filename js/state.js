@@ -105,7 +105,7 @@ function createDefaultState() {
     starRewardsClaimed: [],
 
     // Profil et statistiques
-    profile: { avatar: null, title: null, bio: "", favorites: [], banner: null, discordLinked: false },
+    profile: { avatar: null, title: null, bio: "", favorites: [], banner: null, avatarBg: null, discordLinked: false },
     stats: { boostersOpened: 0, coinsSpent: 0, battlesWon: 0, masterWins: 0, starsCaught: 0, bestStarMs: 0 }
   };
 }
@@ -303,6 +303,7 @@ function sanitizeProfile(profile) {
     bio: typeof p.bio === "string" ? p.bio.slice(0, 120) : "",
     favorites: sanitizeCardKeyList(p.favorites, 3),
     banner: typeof p.banner === "string" && /^[a-z0-9-]{1,30}$/.test(p.banner) ? p.banner : null,
+    avatarBg: typeof p.avatarBg === "string" && /^#[0-9a-f]{6}$/i.test(p.avatarBg) ? p.avatarBg.toLowerCase() : null,
     discordLinked: p.discordLinked === true
   };
 }

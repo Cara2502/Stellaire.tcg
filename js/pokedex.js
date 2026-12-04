@@ -345,6 +345,11 @@ function getHomeSpriteUrl(id, isShiny) {
   return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/home/${isShiny ? "shiny/" : ""}${id}.png`;
 }
 
+// Petite image (96 px, quelques Ko) : pour les longues listes où il faut charger vite
+function getSmallSprite(id, isShiny) {
+  return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${isShiny ? "shiny/" : ""}${id}.png`;
+}
+
 function getFallbackSprite(id) {
   return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png`;
 }

@@ -528,9 +528,8 @@ function rvDeckReady(scene) {
 // (la meilleure en dernier). On les fait ensuite défiler une par une.
 function rvDeckFaceUp() {
   if (!rv || rv.phase !== "deck") return;
-  rvDeckCards().forEach(c => {
-    if (Number(c.dataset.i) !== rv.index) c.classList.add("flipped", "no-anim");
-  });
+  rv.faceUp = true;
+  rvLayoutDeck();
   rvFlipTop();
 }
 
@@ -572,55 +571,50 @@ function rvPlaceAside(card, item, i, dir) {
 // que le booster glisse vers le bas ; puis le paquet vient au premier plan.
 function rvExtractDeck(scene, pack) {
   const deck = scene.querySelector(".rv-deck");
-  if (!deck) { rvDeckReady(scene); return; }
+  if (!deck || !deck.animate) { scene.classList.add("pack-drop"); rvDeckReady(scene); return; }
   const token = rv.token;
   const pr = pack.getBoundingClientRect();
   const sr = scene.getBoundingClientRect();
   const W = deck.offsetWidth, H = deck.offsetHeight;
   const fx = sr.left + deck.offsetLeft, fy = sr.top + deck.offsetTop; // centre final du paquet
-  const s = Math.min(1, (pr.width * 0.84) / W);
+  const s = Math.min(1, (pr.width * 0.8) / W);
   const sh = s * H;
   const slit0 = pr.top + pr.height * 0.13;
-  const total = sh + 16;
+  const total = sh + 20;
   const packDrop = total * 0.4, deckRise = total * 0.6;
-  const cx = pr.left + pr.width / 2;
-  const y0 = slit0 + 10 + sh / 2;
-  const dur = 720, t0 = performance.now();
-  const ease = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+  const tx = (pr.left + pr.width / 2 - fx).toFixed(1);
+  const y0 = slit0 + 14 + sh / 2 - fy;
+  const RISE = 720, POP = 580;
+  // Tout est joué par la carte graphique (aucun calcul image par image) : fluide même
+  // si le téléphone est occupé. Le paquet reste derrière le booster tant qu'il sort.
+  deck.style.transition = "none";
+  deck.style.opacity = "1";
   deck.classList.add("extracting");
-  const frame = now => {
-    if (!rv || rv.token !== token) return;
-    const t = Math.min(1, (now - t0) / dur), e = ease(t);
-    const py = packDrop * e;
-    const cy = y0 - deckRise * e;
-    pack.style.translate = `0 ${py.toFixed(1)}px`;
-    deck.style.opacity = "1";
-    deck.style.transform = `translate(${(cx - fx).toFixed(1)}px, ${(cy - fy).toFixed(1)}px) scale(${s.toFixed(4)})`;
-    const below = cy + sh / 2 - (slit0 + py);
-    deck.style.clipPath = below > 0 ? `inset(-40% -40% ${(below / s).toFixed(1)}px -40%)` : "none";
-    if (t < 1) requestAnimationFrame(frame);
-    else rvDeckPop(scene, deck);
-  };
-  requestAnimationFrame(frame);
-}
-
-function rvDeckPop(scene, deck) {
-  deck.style.clipPath = "";
-  deck.classList.remove("extracting");
-  scene.classList.add("pack-drop", "deck-pop");
-  deck.style.transform = ""; // retour à la place finale (transition CSS « deck-ready »)
   scene.classList.add("deck-ready");
-  rvVibrate(10);
-  const r = deck.getBoundingClientRect();
-  rvFxBurst(r.left + r.width / 2, r.top + r.height / 2, {
-    count: 26, colors: ["#ffffff", "#fff3c4", "#f2d68f"], speed: [2, 6], size: [1, 3], life: [25, 50], gravity: 0.02, shape: "mix"
-  });
+  pack.animate(
+    [{ translate: "0 0", easing: "cubic-bezier(0.65, 0, 0.35, 1)" }, { translate: `0 ${packDrop.toFixed(1)}px` }],
+    { duration: RISE, fill: "forwards" }
+  );
+  const anim = deck.animate([
+    { transform: `translate(${tx}px, ${y0.toFixed(1)}px) scale(${s.toFixed(4)})`, easing: "cubic-bezier(0.65, 0, 0.35, 1)" },
+    { transform: `translate(${tx}px, ${(y0 - deckRise).toFixed(1)}px) scale(${s.toFixed(4)})`, offset: RISE / (RISE + POP), easing: "cubic-bezier(0.25, 0.85, 0.3, 1.06)" },
+    { transform: "translate(0px, 0px) scale(1)" }
+  ], { duration: RISE + POP, fill: "forwards" });
   rvLater(() => {
+    scene.classList.add("pack-drop", "deck-pop");
+    rvVibrate(10);
+  }, RISE);
+  anim.onfinish = () => {
+    if (!rv || rv.token !== token) return;
+    anim.cancel();
+    deck.style.transform = "";
+    deck.style.transition = "";
+    deck.classList.remove("extracting");
     rv.phase = "deck";
     rvSetMode("deck");
     rvLayoutDeck();
-    rvLater(rvDeckFaceUp, 160);
-  }, 380);
+    rvLater(rvDeckFaceUp, 60);
+  };
 }
 
 // ============================================================
@@ -720,6 +714,8 @@ function rvLayoutDeck() {
     card.style.zIndex = String(100 - d);
     card.classList.toggle("is-top", d === 0);
     card.classList.toggle("is-deep", d > 3);
+    // Paquet face visible : on retourne seulement les cartes visibles sous celle du dessus
+    if (rv.faceUp && d > 0 && d <= 3) card.classList.add("flipped", "no-anim");
   }
   if (rv.phase === "deck") {
     rvSetCounter(`Carte ${rv.index + 1} / ${rv.deckOrder.length}`);

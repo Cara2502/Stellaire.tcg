@@ -177,9 +177,10 @@ var selectedPackId = "standard"; // « var » : lisible sans erreur même par le
 
 function selectPack(id) {
   selectedPackId = id;
+  // La page reste là où on est (on ne remonte plus vers la vitrine)
+  const y = window.scrollY;
   renderPackInventory();
-  const hero = document.querySelector("#view-boosters .pack-hero");
-  if (hero && window.innerWidth < 1024) hero.scrollIntoView({ behavior: "smooth", block: "start" });
+  if (window.scrollY !== y) window.scrollTo(0, y);
 }
 
 // Grille « Mes boosters » : le Standard (toujours là) + chaque booster spécial possédé

@@ -28,12 +28,13 @@ function avatarTier(card) {
 
 // Icône ronde (en-tête, profil, classement) : le Pokémon en buste sur un fond
 // aux couleurs de son type, avec un contour selon sa rareté
-function avatarHTML(key, size = 28) {
+// bg : couleur de fond choisie par le joueur (sinon les couleurs du type)
+function avatarHTML(key, size = 28, bg = null) {
   const card = key ? cardKeyToCard(key) : null;
   const ring = Math.max(1.5, Math.round(size * 0.055 * 10) / 10);
   if (!card) return `<span class="avatar avatar-empty" style="width:${size}px;height:${size}px;font-size:${Math.round(size * 0.42)}px">✦</span>`;
-  const t1 = AVATAR_TYPE_COLORS[card.dex.type1] || "#8f7cff";
-  const t2 = AVATAR_TYPE_COLORS[card.dex.type2] || t1;
+  const t1 = bg || AVATAR_TYPE_COLORS[card.dex.type1] || "#8f7cff";
+  const t2 = bg || AVATAR_TYPE_COLORS[card.dex.type2] || t1;
   const tier = avatarTier(card);
   return `<span class="avatar avatar-pk${tier ? " tier-" + tier : ""}${card.shiny ? " is-shiny" : ""}" style="width:${size}px;height:${size}px;--t1:${t1};--t2:${t2};--rw:${ring}px"><img src="${getSpriteUrl(card.dex.id, card.shiny)}" alt="" loading="lazy" decoding="async" /></span>`;
 }
@@ -90,12 +91,12 @@ function getDisplayTitle() {
 
 function renderHeaderAvatar() {
   const el = document.getElementById("headerAvatar");
-  if (el) el.innerHTML = avatarHTML(state.profile.avatar, 30);
+  if (el) el.innerHTML = avatarHTML(state.profile.avatar, 30, state.profile.avatarBg);
 }
 
 function renderProfile() {
   const p = state.profile;
-  document.getElementById("profileAvatar").innerHTML = avatarHTML(p.avatar, 88);
+  document.getElementById("profileAvatar").innerHTML = avatarHTML(p.avatar, 88, p.avatarBg);
   document.getElementById("profileName").textContent =
     state.testProfile ? "Testeur (démo)" : (state.activeAccount || "Invité");
   document.getElementById("profileTitleText").textContent = getDisplayTitle();
@@ -180,11 +181,18 @@ document.getElementById("profileBannerBtn").addEventListener("click", openBanner
 document.getElementById("profileAvatarBtn").addEventListener("click", () => {
   openCardPicker({
     title: "Choisis ton icône de profil",
+    extra: renderAvatarBgPicker,
     onPick: key => {
       state.profile.avatar = key;
       saveState();
-      renderProfile();
-      renderHeaderAvatar();
+      // On attend que la grande image soit là (3 s max) : pas d'icône vide
+      const card = cardKeyToCard(key);
+      const show = () => { renderProfile(); renderHeaderAvatar(); };
+      if (!card) { show(); return; }
+      const img = new Image();
+      const t = setTimeout(show, 3000);
+      img.onload = img.onerror = () => { clearTimeout(t); show(); };
+      img.src = getSpriteUrl(card.dex.id, card.shiny);
       showToast("Icône de profil mise à jour !");
     }
   });
@@ -212,8 +220,47 @@ document.getElementById("profileBio").addEventListener("input", e => {
 // ============================================================
 let pickerOptions = null;
 
+// Couleur de fond de l'icône : « Auto » (type du Pokémon), une couleur prête ou au choix
+const AVATAR_BG_COLORS = ["#8f7cff", "#4ea8ff", "#3fd0c9", "#52d67a", "#ffd93d", "#ff9d3d", "#ff5f6d", "#ff6fb0", "#c9a0ff", "#a9c0d6", "#2a2f4a", "#f6e7c1"];
+
+function renderAvatarBgPicker(box) {
+  const cur = state.profile.avatarBg;
+  box.innerHTML = `
+    <div class="avbg">
+      <span class="avbg-label">Couleur du fond</span>
+      <div class="avbg-row">
+        <button type="button" class="avbg-sw avbg-auto${cur ? "" : " on"}" data-bg="" title="Couleur du type">Auto</button>
+        ${AVATAR_BG_COLORS.map(c => `<button type="button" class="avbg-sw${cur === c ? " on" : ""}" data-bg="${c}" style="--c:${c}" aria-label="Couleur ${c}"></button>`).join("")}
+        <label class="avbg-sw avbg-custom${cur && AVATAR_BG_COLORS.indexOf(cur) === -1 ? " on" : ""}" style="--c:${cur || "#8f7cff"}" title="Autre couleur">
+          <input type="color" value="${cur || "#8f7cff"}" aria-label="Choisir une autre couleur" />
+        </label>
+      </div>
+    </div>`;
+  const apply = bg => {
+    state.profile.avatarBg = bg || null;
+    saveState();
+    renderProfile();
+    renderHeaderAvatar();
+    renderAvatarBgPicker(box);
+  };
+  box.querySelectorAll("button.avbg-sw").forEach(b => b.addEventListener("click", () => apply(b.dataset.bg)));
+  const input = box.querySelector("input[type=color]");
+  input.addEventListener("input", () => {
+    box.querySelector(".avbg-custom").style.setProperty("--c", input.value);
+    state.profile.avatarBg = input.value.toLowerCase();
+    renderProfile();
+    renderHeaderAvatar();
+  });
+  input.addEventListener("change", () => apply(input.value.toLowerCase()));
+}
+
 function openCardPicker(options) {
   pickerOptions = options;
+  const extra = document.getElementById("pickerExtra");
+  if (extra) {
+    extra.innerHTML = "";
+    if (options.extra) options.extra(extra);
+  }
   document.getElementById("pickerTitle").textContent = options.title || "Choisis une carte";
   document.getElementById("pickerSearch").value = "";
   document.getElementById("pickerModal").classList.add("open");
@@ -265,7 +312,8 @@ function renderPickerGrid() {
     b.className = "picker-item";
     b.setAttribute("data-rarity", c.rarity);
     const power = pickerOptions.sortByPower ? `<span class="picker-power">⚔ ${getCardPower(c)}</span>` : "";
-    b.innerHTML = `<img src="${getSpriteUrl(c.dex.id, c.shiny)}" alt="" loading="lazy" /><span class="picker-name">${escapeHTML(c.dex.name)}${c.shiny ? " ✨" : ""}</span><span class="picker-rarity">${escapeHTML(c.rarity)}</span>${power}`;
+    // Petites images (quelques Ko) : la liste s'affiche tout de suite
+    b.innerHTML = `<img src="${getSmallSprite(c.dex.id, c.shiny)}" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${getSpriteUrl(c.dex.id, c.shiny)}'" /><span class="picker-name">${escapeHTML(c.dex.name)}${c.shiny ? " ✨" : ""}</span><span class="picker-rarity">${escapeHTML(c.rarity)}</span>${power}`;
     b.addEventListener("click", () => {
       const cb = pickerOptions && pickerOptions.onPick;
       closeCardPicker();
