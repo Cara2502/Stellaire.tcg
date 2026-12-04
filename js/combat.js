@@ -770,12 +770,14 @@ function openCombatScreen(battle, onFinish) {
   ov.classList.add("open");
   document.body.classList.add("no-scroll");
   ov.onclick = onCombatClick;
+  CBFX.mount(cbEl(".cb-fx"));
   cbRender(cb);
   cbAfter(true);
 }
 
 function closeCombatScreen() {
   const ov = document.getElementById("combatOverlay");
+  CBFX.clear();
   ov.classList.remove("open");
   ov.innerHTML = "";
   document.body.classList.remove("no-scroll");
@@ -1148,21 +1150,7 @@ function cbFx(html, x, y, cls, life) {
 }
 
 function cbBurst(x, y, color, count, spread) {
-  const fx = cbEl(".cb-fx");
-  if (!fx || cbReduced()) return;
-  for (let i = 0; i < count; i++) {
-    const p = document.createElement("i");
-    p.className = "cb-particle";
-    const ang = Math.random() * Math.PI * 2;
-    const dist = spread * (0.4 + Math.random() * 0.8);
-    const size = 4 + Math.random() * 7;
-    p.style.cssText = `left:${x}px;top:${y}px;width:${size}px;height:${size}px;background:${color};box-shadow:0 0 10px ${color}`;
-    fx.appendChild(p);
-    p.animate([
-      { transform: "translate(-50%,-50%) scale(1)", opacity: 1 },
-      { transform: `translate(calc(-50% + ${Math.cos(ang) * dist}px), calc(-50% + ${Math.sin(ang) * dist}px)) scale(0.2)`, opacity: 0 }
-    ], { duration: (600 + Math.random() * 400) / cbSpeed, easing: "cubic-bezier(.2,.7,.3,1)" }).onfinish = () => p.remove();
-  }
+  CBFX.burst(x, y, color, count, spread);
 }
 
 function cbFloatText(side, idx, snap, text, cls) {
@@ -1197,38 +1185,34 @@ function cbFlash(color) {
   setTimeout(() => f.remove(), 600 / cbSpeed);
 }
 
+// Étoile dorée qui vole (Astre posé, Éclat gagné)
+// Ambiance de l'élément : le terrain se teinte un instant (feu, nuit, orage…)
+function cbMood(type, ms) {
+  const f = cbEl(".cb-field");
+  if (!f) return;
+  const col = type === "ult" ? "#ffd166" : TYPE_COLORS[type] || "#ffffff";
+  const dark = type === "ult" || type === "Spectre" || type === "Ténèbres" || type === "Psy" || type === "Dragon";
+  f.style.setProperty("--mood", col);
+  f.classList.remove("cb-mood", "cb-mood-dark");
+  void f.offsetWidth;
+  f.classList.add("cb-mood");
+  if (dark) f.classList.add("cb-mood-dark");
+  clearTimeout(cbMood.t);
+  cbMood.t = setTimeout(() => f.classList.remove("cb-mood", "cb-mood-dark"), ms / cbSpeed);
+}
+
+// Petit « zoom » de l'image sur un coup critique
+function cbZoom() {
+  const f = cbEl(".cb-field");
+  if (!f || cbReduced()) return;
+  f.classList.remove("cb-zoom");
+  void f.offsetWidth;
+  f.classList.add("cb-zoom");
+  setTimeout(() => f.classList.remove("cb-zoom"), 420 / cbSpeed);
+}
+
 async function cbProjectile(from, to, color, heavy) {
-  const fx = cbEl(".cb-fx");
-  if (!fx) return;
-  const orb = document.createElement("div");
-  orb.className = "cb-orb" + (heavy ? " is-heavy" : "");
-  orb.style.setProperty("--tc", color);
-  orb.style.left = `${from.x}px`;
-  orb.style.top = `${from.y}px`;
-  fx.appendChild(orb);
-  const dur = (heavy ? 520 : 380) / cbSpeed;
-  const dx = to.x - from.x;
-  const dy = to.y - from.y;
-  const midY = Math.min(from.y, to.y) - 40;
-  orb.animate([
-    { transform: "translate(-50%,-50%) scale(0.4)", opacity: 0.6 },
-    { transform: `translate(calc(-50% + ${dx * 0.5}px), calc(-50% + ${midY - from.y}px)) scale(1.1)`, opacity: 1, offset: 0.5 },
-    { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(${heavy ? 1.6 : 1})`, opacity: 1 }
-  ], { duration: dur, easing: "cubic-bezier(.45,0,.55,1)" });
-  // Traînée d'étincelles
-  if (!cbReduced()) {
-    const steps = heavy ? 10 : 5;
-    for (let i = 1; i <= steps; i++) {
-      setTimeout(() => {
-        const t = i / steps;
-        const x = from.x + dx * t;
-        const y = from.y + (midY - from.y) * 4 * t * (1 - t) + dy * t * t + (from.y - from.y);
-        cbBurst(x, y, color, heavy ? 3 : 2, 18);
-      }, (dur * i) / steps);
-    }
-  }
-  await cbWait(heavy ? 520 : 380);
-  orb.remove();
+  await CBFX.star(from, to, color, heavy);
 }
 
 async function cbCoinAnim(heads, why) {
@@ -1315,27 +1299,36 @@ async function cbPlay(events) {
         const inf = cbInfo(m);
         const mv = cbMove(inf, e.move);
         const color = TYPE_COLORS[mv.type] || "#fff";
-        if (mv.ult) {
-          cbFlash("#ffd166");
-          cbBanner(`🌟 <b style="color:#ffd166">FRAPPE STELLAIRE</b> de ${escapeHTML(inf.card.dex.name)} !`, side, true);
-          const r0 = cbSpotRect(side, e.idx, snap);
-          cbBurst(r0.x, r0.y, "#ffd166", 36, 110);
-          cbRender(snap);
-          await cbWait(700);
-        } else cbBanner(`${escapeHTML(inf.card.dex.name)} utilise <b style="color:${color}">${escapeHTML(mv.name)}</b> !`, side);
-        const mon = cbEl(`.cb-spot[data-side="${side}"] .cb-mon`);
-        if (mon) {
-          mon.classList.remove("cb-lunge", "cb-charge");
-          void mon.offsetWidth;
-          mon.classList.add(e.move >= 1 ? "cb-charge" : "cb-lunge");
-          setTimeout(() => mon.classList.remove("cb-lunge", "cb-charge"), 900 / cbSpeed);
-        }
-        await cbWait(e.move >= 1 ? 520 : 260);
-        if (e.move >= 1) cbFlash(color);
-        const from = cbSpotRect(side, e.idx, snap);
         const os = cbOther(side);
+        const from = cbSpotRect(side, e.idx, snap);
         const to = cbSpotRect(os, snap[os].active, snap);
-        await cbProjectile(from, to, color, e.move >= 1);
+        const mon = cbEl(`.cb-spot[data-side="${side}"] .cb-mon`);
+        if (mon) mon.style.setProperty("--tc", color);
+        if (mv.ult) {
+          // Frappe Stellaire : écran assombri, l'énergie converge, puis un rayon géant
+          cbBanner(`🌟 <b style="color:#ffd166">FRAPPE STELLAIRE</b> de ${escapeHTML(inf.card.dex.name)} !`, side, true);
+          cbMood("ult", 1900);
+          if (mon) { mon.classList.remove("cb-lunge", "cb-charge", "cb-ultcharge"); void mon.offsetWidth; mon.classList.add("cb-ultcharge"); }
+          cbRender(snap);
+          await CBFX.ultimate(mv.type, from, to);
+          if (mon) mon.classList.remove("cb-ultcharge");
+          cbFlash("#ffd166");
+          cbShake(true);
+          break;
+        }
+        cbBanner(`${escapeHTML(inf.card.dex.name)} utilise <b style="color:${color}">${escapeHTML(mv.name)}</b> !`, side);
+        const heavy = e.move >= 1;
+        if (heavy) {
+          // Grosse attaque : l'énergie de l'élément se concentre d'abord sur le Pokémon
+          cbMood(mv.type, 1300);
+          if (mon) { mon.classList.remove("cb-lunge", "cb-charge"); void mon.offsetWidth; mon.classList.add("cb-charge"); setTimeout(() => mon.classList.remove("cb-charge"), 900 / cbSpeed); }
+          await CBFX.charge(mv.type, from, 460);
+          cbFlash(color);
+        } else {
+          if (mon) { mon.classList.remove("cb-lunge", "cb-charge"); void mon.offsetWidth; mon.classList.add("cb-lunge"); setTimeout(() => mon.classList.remove("cb-lunge"), 500 / cbSpeed); }
+          await cbWait(120);
+        }
+        await CBFX.attack(mv.type, cbSpotRect(side, e.idx, snap), to, heavy);
         break;
       }
       case "damage": {
@@ -1344,13 +1337,19 @@ async function cbPlay(events) {
         const el = isActive ? cbEl(`.cb-spot[data-side="${side}"] .cb-mon`) : cbEl(`.cb-bslot[data-side="${side}"][data-idx="${e.idx}"]`);
         if (el) { el.classList.remove("cb-hit"); void el.offsetWidth; el.classList.add("cb-hit"); }
         const color = e.tick === "psn" ? "#b866e8" : e.tick === "brn" ? "#ff7a3d" : e.type ? TYPE_COLORS[e.type] : "#ffffff";
-        cbBurst(r.x, r.y, color, e.heavy ? 26 : 14, e.heavy ? 90 : 55);
+        if (el) el.style.setProperty("--hc", color);
+        if (e.tick) CBFX.status(e.tick, r.x, r.y);
+        else if (e.splash) CBFX.impact(e.type || "Sol", r.x, r.y, 0.6);
+        else if (e.self) CBFX.status("conf", r.x, r.y);
+        else CBFX.impact(e.type || "Normal", r.x, r.y, e.ult ? 2.2 : e.crit ? 2 : e.heavy ? 1.5 : 1);
         if (e.crit) {
           cbFlash("#ffffff");
           cbShake(true);
-          cbBurst(r.x, r.y, "#fff3b0", 34, 120);
+          cbZoom();
           cbBanner('<b class="cb-crit-txt">COUP CRITIQUE !</b>', null, true);
         } else if (e.big || e.heavy) cbShake(e.big);
+        if (e.type === "Psy" && el && !e.splash) { el.classList.remove("cb-psywave"); void el.offsetWidth; el.classList.add("cb-psywave"); }
+        if (e.type === "Glace" && el && !e.splash) { el.classList.remove("cb-frozen"); void el.offsetWidth; el.classList.add("cb-frozen"); }
         cbRender(snap);
         let label = `-${e.amount}`;
         let cls = "is-dmg" + (e.crit ? " is-crit" : "");
@@ -1366,7 +1365,7 @@ async function cbPlay(events) {
       case "heal": {
         cbRender(snap);
         const r = cbSpotRect(side, e.idx, snap);
-        cbBurst(r.x, r.y, "#36e0a0", 12, 50);
+        CBFX.heal(r.x, r.y);
         cbFloatText(side, e.idx, snap, `+${e.amount}`, "is-heal");
         await cbWait(550);
         break;
@@ -1374,6 +1373,8 @@ async function cbPlay(events) {
       case "status": {
         cbRender(snap);
         const st = e.status === "cure" ? { icon: "💠", label: "Soigné" } : STATUS_LABELS[e.status];
+        const rs = cbSpotRect(side, e.idx, snap);
+        CBFX.status(e.status, rs.x, rs.y);
         cbFloatText(side, e.idx, snap, `${st.icon} ${st.label}`, `is-status st-${e.status}`);
         await cbWait(600);
         break;
@@ -1394,8 +1395,8 @@ async function cbPlay(events) {
         const el = isActive ? cbEl(`.cb-spot[data-side="${side}"] .cb-mon`) : cbEl(`.cb-bslot[data-side="${side}"][data-idx="${e.idx}"]`);
         const r = cbSpotRect(side, e.idx, snap);
         if (el) el.classList.add("cb-ko");
-        cbBurst(r.x, r.y, "#ffffff", 30, 120);
-        cbBurst(r.x, r.y, cbInfo(snap[side].mons[e.idx]).color, 24, 90);
+        CBFX.ko(r.x, r.y, cbInfo(snap[side].mons[e.idx]).color);
+        cbFlash("#ffffff");
         cbShake(true);
         cbBanner(`${escapeHTML(cbInfo(snap[side].mons[e.idx]).card.dex.name)} est K.O. !`, side, true);
         await cbWait(1000);
