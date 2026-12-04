@@ -534,41 +534,38 @@ function rvDeckFaceUp() {
   rvFlipTop();
 }
 
-// La carte vue va se poser à sa place dans la rangée du bas
+// La carte vue va se poser à sa place dans la rangée du bas (une seule animation
+// fluide, jouée par la carte graphique ; elle passe au-dessus des autres animations)
 function rvPlaceAside(card, item, i, dir) {
   const slot = rvStage().querySelector(`.rv-trail i:nth-child(${i + 1})`);
   const move = card.querySelector(".rv-move");
-  card.classList.add("gone");
-  if (!slot || prefersReducedMotion()) {
-    if (slot) rvFillSlot(slot, item);
+  card.classList.add("gone", "flying");
+  const done = () => {
+    if (slot) slot.classList.add("filled");
     card.remove();
-    return;
-  }
+  };
+  if (!slot || !move.animate || prefersReducedMotion()) { done(); return; }
   const r = card.getBoundingClientRect();
   const b = slot.getBoundingClientRect();
   const dx = b.left + b.width / 2 - (r.left + r.width / 2);
   const dy = b.top + b.height / 2 - (r.top + r.height / 2);
   const sc = b.width / r.width;
+  const d = dir || -1;
+  const start = move.style.transform || "translate3d(0, 0, 0) scale(1) rotate(0deg)";
+  const dragged = !!move.style.transform;
+  move.style.transition = "none";
   card.style.zIndex = "300";
-  const lift = `translate3d(${(dir || -1) * 18}px, -26px, 0) scale(1.04) rotate(${(dir || -1) * 4}deg)`;
-  // 1) on soulève légèrement la carte, 2) elle file se poser dans sa case
-  move.style.transition = "transform 0.16s ease-out";
-  move.style.transform = lift;
-  setTimeout(() => {
-    move.style.transition = "transform 0.5s cubic-bezier(0.35, 0.75, 0.25, 1), opacity 0.2s ease 0.4s";
-    move.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(${sc.toFixed(4)}) rotate(0deg)`;
-  }, 150);
-  setTimeout(() => {
-    rvFillSlot(slot, item);
-    card.remove();
-  }, 640);
-}
-
-function rvFillSlot(slot, item) {
-  if (!slot || slot.querySelector(".tcg-card")) return;
-  const mini = buildCardElement(item, { noClick: true, eager: true });
-  slot.classList.add("filled");
-  slot.appendChild(mini);
+  const frames = dragged
+    ? [{ transform: start }]
+    : [
+        { transform: start, easing: "cubic-bezier(0.3, 0, 0.5, 1)" },
+        { transform: `translate3d(${d * 16}px, -24px, 0) scale(1.03) rotate(${d * 3}deg)`, offset: 0.2 }
+      ];
+  frames[frames.length - 1].easing = "cubic-bezier(0.45, 0, 0.15, 1)";
+  frames.push({ transform: `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(${sc.toFixed(4)}) rotate(0deg)` });
+  const anim = move.animate(frames, { duration: dragged ? 420 : 560, fill: "forwards" });
+  anim.onfinish = done;
+  anim.oncancel = done;
 }
 
 // Les cartes sortent PAR l'ouverture (rien ne dépasse derrière le booster) pendant
@@ -668,6 +665,10 @@ function rvBuildDeck(scene) {
   trail.setAttribute("aria-hidden", "true");
   trail.style.setProperty("--n", rv.deckOrder.length);
   trail.innerHTML = rv.deckOrder.map(() => "<i></i>").join("");
+  // Petites cartes préparées à l'avance (cachées) : rien à construire pendant l'animation
+  rv.deckOrder.forEach((item, i) => {
+    trail.children[i].appendChild(buildCardElement(item, { noClick: true, eager: true }));
+  });
   scene.appendChild(trail);
   rvLayoutDeck();
 }

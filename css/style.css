@@ -11382,7 +11382,30 @@ main.container {
   position: absolute;
   inset: 0;
   filter: none;
-  animation: rvSlotIn 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.3);
+  opacity: 0;
+  transition: none;
+}
+
+.rv-trail i.filled .tcg-card {
+  opacity: 1;
+  animation: rvSlotIn 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.3);
+}
+
+/* La carte du dessus est déjà sur son propre calque : son envol ne coûte presque rien */
+.rv-card.is-top .rv-move,
+.rv-card.flying .rv-move {
+  will-change: transform;
+}
+
+/* Pendant l'envol, on coupe ce qui se redessine à chaque image (reflets animés, lueur) */
+.rv-card.flying .rv-glare,
+.rv-card.flying .foil-layer,
+.rv-card.flying .ob-frame {
+  animation: none !important;
+}
+
+.rv-card.flying .rv-move::before {
+  display: none;
 }
 
 .rv-trail i .tcg-card .foil-layer { animation: none; }
