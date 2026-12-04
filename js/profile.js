@@ -187,7 +187,10 @@ document.getElementById("profileAvatarBtn").addEventListener("click", () => {
       saveState();
       // On attend que la grande image soit là (3 s max) : pas d'icône vide
       const card = cardKeyToCard(key);
-      const show = () => { renderProfile(); renderHeaderAvatar(); };
+      const show = () => {
+        document.getElementById("profileAvatar").innerHTML = avatarHTML(key, 88, state.profile.avatarBg);
+        renderHeaderAvatar();
+      };
       if (!card) { show(); return; }
       const img = new Image();
       const t = setTimeout(show, 3000);
@@ -220,6 +223,19 @@ document.getElementById("profileBio").addEventListener("input", e => {
 // ============================================================
 let pickerOptions = null;
 
+// Mes icônes affichées (en-tête, profil, compte) : on change juste leurs couleurs
+function paintMyAvatarBg() {
+  const card = state.profile.avatar ? cardKeyToCard(state.profile.avatar) : null;
+  if (!card) return;
+  const bg = state.profile.avatarBg;
+  const t1 = bg || AVATAR_TYPE_COLORS[card.dex.type1] || "#8f7cff";
+  const t2 = bg || AVATAR_TYPE_COLORS[card.dex.type2] || t1;
+  document.querySelectorAll("#headerAvatar .avatar-pk, #profileAvatar .avatar-pk, .acc-avatar .avatar-pk").forEach(el => {
+    el.style.setProperty("--t1", t1);
+    el.style.setProperty("--t2", t2);
+  });
+}
+
 // Couleur de fond de l'icône : « Auto » (type du Pokémon), une couleur prête ou au choix
 const AVATAR_BG_COLORS = ["#8f7cff", "#4ea8ff", "#3fd0c9", "#52d67a", "#ffd93d", "#ff9d3d", "#ff5f6d", "#ff6fb0", "#c9a0ff", "#a9c0d6", "#2a2f4a", "#f6e7c1"];
 
@@ -236,20 +252,25 @@ function renderAvatarBgPicker(box) {
         </label>
       </div>
     </div>`;
+  const mark = bg => {
+    box.querySelectorAll(".avbg-sw").forEach(el => {
+      const v = el.dataset.bg;
+      el.classList.toggle("on", el.classList.contains("avbg-custom") ? !!bg && AVATAR_BG_COLORS.indexOf(bg) === -1 : (v || "") === (bg || ""));
+    });
+  };
   const apply = bg => {
     state.profile.avatarBg = bg || null;
     saveState();
-    renderProfile();
-    renderHeaderAvatar();
-    renderAvatarBgPicker(box);
+    paintMyAvatarBg();
+    mark(bg);
   };
   box.querySelectorAll("button.avbg-sw").forEach(b => b.addEventListener("click", () => apply(b.dataset.bg)));
   const input = box.querySelector("input[type=color]");
+  // Pendant qu'on fait glisser la couleur : on ne change que la teinte (rien n'est reconstruit)
   input.addEventListener("input", () => {
     box.querySelector(".avbg-custom").style.setProperty("--c", input.value);
     state.profile.avatarBg = input.value.toLowerCase();
-    renderProfile();
-    renderHeaderAvatar();
+    paintMyAvatarBg();
   });
   input.addEventListener("change", () => apply(input.value.toLowerCase()));
 }
@@ -280,6 +301,11 @@ function renderPickerGrid() {
   const info = document.getElementById("pickerInfo");
   const q = (document.getElementById("pickerSearch").value || "").trim().toLowerCase();
   const exclude = new Set(pickerOptions.exclude || []);
+
+  // Même liste qu'à la dernière ouverture : on garde les cases (et leurs images) telles quelles
+  const sig = [q, [...exclude].join(","), !!pickerOptions.sortByPower, Object.keys(state.collection).length].join("|");
+  if (!pickerOptions.sortByPower && grid.dataset.sig === sig && grid.childElementCount) return;
+  grid.dataset.sig = sig;
 
   let cards = Object.keys(state.collection)
     .filter(k => state.collection[k] > 0 && !exclude.has(k))

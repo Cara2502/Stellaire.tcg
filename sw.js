@@ -10,9 +10,9 @@
 //  - Supabase (comptes, classement) et statistiques : jamais mis en copie
 // ============================================================
 
-const SITE_CACHE = "stellaire-site-v3";
+const SITE_CACHE = "stellaire-site-v4";
 const IMAGE_CACHE = "stellaire-images-v1";
-const MAX_IMAGES = 800;
+const MAX_IMAGES = 1500;
 const NETWORK_TIMEOUT_MS = 4000;
 
 // Copiés dès l'installation pour que le jeu s'ouvre même hors ligne
@@ -54,6 +54,7 @@ self.addEventListener("activate", event => {
 });
 
 function isPokemonImage(url) {
+  if (url.hostname === "cdn.jsdelivr.net") return url.pathname.indexOf("/gh/PokeAPI/sprites@") === 0;
   return url.hostname === "raw.githubusercontent.com" && url.pathname.indexOf("/PokeAPI/sprites/") === 0;
 }
 
@@ -97,8 +98,8 @@ async function cacheFirst(request) {
     return fetch(request);
   }
   if (response && response.ok) {
-    await cache.put(request.url, response.clone());
-    trimImageCache(cache);
+    // Copie en arrière-plan : l'image s'affiche sans attendre l'enregistrement
+    cache.put(request.url, response.clone()).then(() => trimImageCache(cache), () => {});
   }
   return response;
 }

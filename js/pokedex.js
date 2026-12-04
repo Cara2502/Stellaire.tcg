@@ -333,11 +333,15 @@ function getCardValue(rarity, isShiny) {
   return baseMap[rarity] || (isShiny ? 120 : 15);
 }
 
+// Images des Pokémon : servies par jsDelivr (copie rapide du dépôt PokeAPI/sprites,
+// gardée 7 jours par le téléphone ; GitHub direct ne la gardait que 5 minutes)
+const POKE_SPRITES = "https://cdn.jsdelivr.net/gh/PokeAPI/sprites@master/sprites/pokemon/";
+
 function getSpriteUrl(id, isShiny) {
   if (isShiny) {
-    return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/${id}.png`;
+    return `${POKE_SPRITES}other/official-artwork/shiny/${id}.png`;
   }
-  return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`;
+  return `${POKE_SPRITES}other/official-artwork/${id}.png`;
 }
 
 // Rendus Pokémon HOME (style Full Art) : existent pour les 1025 Pokémon, normaux et Shinys
@@ -347,9 +351,9 @@ function getHomeSpriteUrl(id, isShiny) {
 
 // Petite image (96 px, quelques Ko) : pour les longues listes où il faut charger vite
 function getSmallSprite(id, isShiny) {
-  return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${isShiny ? "shiny/" : ""}${id}.png`;
+  return `${POKE_SPRITES}${isShiny ? "shiny/" : ""}${id}.png`;
 }
 
 function getFallbackSprite(id) {
-  return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png`;
+  return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png`; // autre serveur, en secours
 }
