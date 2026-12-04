@@ -517,8 +517,8 @@ function renderAdminPlayer(box, info, close, startTab) {
         </div>` : ""}
       <h4 class="pf-h">Ses cartes les plus fortes</h4>
       <div class="pf-best" id="pfBest"></div>
-      ${alerts.length ? `<h4 class="pf-h">⚠️ Alertes de sauvegarde</h4>
-        <ul class="pf-list">${alerts.map(a => `<li><b>${escapeHTML(timeAgo(a.quand))}</b> : ${a.cartes_avant} → ${a.cartes_apres} cartes, ${a.shinys_avant} → ${a.shinys_apres} Shinys</li>`).join("")}</ul>` : ""}
+      ${alerts.length ? `<h4 class="pf-h">⚠️ Alertes de sauvegarde${alerts.length > 1 ? ` <button type="button" class="btn-ghost btn-small pf-h-btn" data-alert-all>Tout effacer</button>` : ""}</h4>
+        <ul class="pf-list">${alerts.map(a => `<li><span><b>${escapeHTML(timeAgo(a.quand))}</b> : ${a.cartes_avant} → ${a.cartes_apres} cartes, ${a.shinys_avant} → ${a.shinys_apres} Shinys</span><button type="button" class="btn-ghost btn-small" data-alert="${escapeHTML(String(a.quand))}" aria-label="Effacer cette alerte">Vu ✓</button></li>`).join("")}</ul>` : ""}
     </section>
 
     <section class="pf-pane" data-pane="tirages" hidden>
@@ -769,6 +769,21 @@ function renderAdminPlayer(box, info, close, startTab) {
       showToast("Envoi impossible. Réessaie.");
     }
   });
+  // ---- Alertes déjà vues : effacées (une par une, ou toutes) ----
+  const clearAlerts = async (b, quand) => {
+    const cred = getActiveCloudCredentials();
+    if (!cred) return;
+    b.disabled = true;
+    const res = await cloudCall("admin_alertes_effacer", { p_key: cred.key, p_hash: cred.hash, p_cible: pseudo, p_quand: quand });
+    if (res.ok && res.data === "ok") { showToast(quand ? "Alerte effacée." : "Alertes effacées."); reopen("apercu"); }
+    else { b.disabled = false; showToast("Impossible d'effacer : reconnecte-toi avec ton compte admin."); }
+  };
+  box.querySelectorAll("[data-alert]").forEach(b => b.addEventListener("click", () => clearAlerts(b, b.dataset.alert)));
+  const allAlerts = box.querySelector("[data-alert-all]");
+  if (allAlerts) allAlerts.addEventListener("click", async () => {
+    if (await askConfirm(`Effacer les ${alerts.length} alertes de ${pseudo} ?`, { confirmLabel: "Tout effacer" })) clearAlerts(allAlerts, null);
+  });
+
   box.querySelectorAll("[data-cancel]").forEach(b => b.addEventListener("click", async () => {
     const cred = getActiveCloudCredentials();
     const res = await cloudCall("admin_cadeau_annuler", { p_key: cred.key, p_hash: cred.hash, p_id: Number(b.dataset.cancel) });

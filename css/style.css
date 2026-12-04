@@ -6148,7 +6148,7 @@ textarea.input-control {
   z-index: 2;
   left: 50%;
   bottom: 87%;
-  width: 150%;
+  width: 96%; /* jamais plus large que le booster */
   height: 120vh;
   translate: -50% 0;
   transform-origin: bottom center;
@@ -6156,8 +6156,8 @@ textarea.input-control {
   opacity: 0;
   pointer-events: none;
   background: linear-gradient(to top, #fff, var(--aura) 12%, transparent 70%);
-  -webkit-mask-image: radial-gradient(60% 100% at 50% 100%, #000 30%, transparent 75%);
-  mask-image: radial-gradient(60% 100% at 50% 100%, #000 30%, transparent 75%);
+  -webkit-mask-image: radial-gradient(50% 100% at 50% 100%, #000 40%, transparent 100%);
+  mask-image: radial-gradient(50% 100% at 50% 100%, #000 40%, transparent 100%);
 }
 
 .rv-pack.tearing {
@@ -9716,6 +9716,18 @@ main.container {
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--faint);
+}
+
+.pf-h:has(.pf-h-btn) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.pf-h-btn {
+  text-transform: none;
+  letter-spacing: 0;
 }
 
 .pf-hint {

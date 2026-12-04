@@ -766,7 +766,7 @@ function rvFlipTop() {
     rvTrailMark(rv.index, item);
     rvCaption(item);
     rv.busy = false;
-    rv.lockUntil = Date.now() + 380; // évite de passer la carte par un double appui
+    rv.lockUntil = Date.now() + 150; // évite seulement un double appui accidentel
   };
   if ((tier === "legendary" || tier === "mythic") && !fast) {
     rv.busy = true;
@@ -777,7 +777,7 @@ function rvFlipTop() {
   } else if ((tier === "epic" || item.shiny) && !fast) {
     rv.busy = true;
     card.classList.add("charging-soft");
-    rvLater(reveal, 420);
+    rvLater(reveal, 300);
   } else {
     reveal();
   }
@@ -816,7 +816,7 @@ function rvNextCard(dir) {
     return;
   }
   rvLayoutDeck();
-  rvLater(rvFlipTop, 140);
+  rvLater(rvFlipTop, 40); // carte suivante retournée presque tout de suite
 }
 
 // Glisser la carte retournée au doigt
@@ -1095,7 +1095,7 @@ function rvSpotTap() {
     } else if (!fast) {
       s.busy = true;
       s.card.classList.add("charging-soft");
-      rvLater(reveal, 420);
+      rvLater(reveal, 300);
     } else reveal();
     return;
   }
