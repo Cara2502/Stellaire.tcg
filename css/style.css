@@ -3958,22 +3958,28 @@ textarea.input-control {
 
 @keyframes mgHalo { 50% { transform: scale(1.08); opacity: 0.8; } }
 
+.mg-quiz-sil,
 .mg-quiz-img {
+  grid-area: 1 / 1;
   position: relative;
   width: auto;
   height: 100%;
   max-height: 34vh;
   max-width: 80%;
   object-fit: contain;
-  filter: brightness(0) drop-shadow(0 0 2px rgba(160, 220, 255, 0.95)) drop-shadow(0 0 14px rgba(79, 216, 255, 0.6));
   opacity: 0;
-  transform: scale(0.9);
-  transition: filter 0.45s ease, opacity 0.25s ease, transform 0.25s ease;
   pointer-events: none;
   -webkit-user-drag: none;
 }
-.mg-quiz-img.show { opacity: 1; transform: none; }
-.mg-quiz-stage.revealed .mg-quiz-img { filter: brightness(1) drop-shadow(0 6px 20px rgba(0, 0, 0, 0.5)); animation: mgPop 0.4s ease; }
+.mg-quiz-sil {
+  filter: drop-shadow(0 0 2px rgba(160, 220, 255, 0.95)) drop-shadow(0 0 14px rgba(79, 216, 255, 0.6));
+  transform: scale(0.9);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+.mg-quiz-sil.show { opacity: 1; transform: none; }
+.mg-quiz-stage.revealed .mg-quiz-sil { opacity: 0; transition: opacity 0.3s ease; }
+.mg-quiz-img { filter: drop-shadow(0 6px 20px rgba(0, 0, 0, 0.5)); }
+.mg-quiz-stage.revealed .mg-quiz-img.show { opacity: 1; animation: mgPop 0.4s ease; }
 .mg-quiz-name {
   position: absolute;
   bottom: 0;
@@ -11123,3 +11129,190 @@ main.container {
 /* Admin : action dangereuse (remise à zéro d'un joueur) */
 .pf-actions button.pf-danger { border-color: rgba(255, 92, 122, 0.45); background: rgba(255, 92, 122, 0.1); }
 .pf-actions button.pf-danger b { color: #ff9db0; }
+
+/* ============================================================
+   Photos de profil : le Pokémon en buste, fond de la couleur de son type,
+   contour selon la rareté (doré, irisé pour les Shinys…)
+   ============================================================ */
+.avatar-pk {
+  position: relative;
+  isolation: isolate;
+  border: 0;
+  background:
+    radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--t1) 55%, #fff 20%) 0%, transparent 55%),
+    radial-gradient(circle at 50% 120%, color-mix(in srgb, var(--t2) 70%, #000 10%) 0%, transparent 70%),
+    linear-gradient(160deg, color-mix(in srgb, var(--t1) 70%, #10122e), color-mix(in srgb, var(--t2) 45%, #070818));
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+.avatar-pk img {
+  position: relative;
+  z-index: 1;
+  object-fit: cover;
+  transform: scale(1.32) translateY(9%);
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.35));
+}
+/* Reflet de verre */
+.avatar-pk::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: 50%;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.28), transparent 38%);
+  pointer-events: none;
+}
+/* Contour */
+.avatar-pk::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: 50%;
+  padding: var(--rw, 2px);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.2));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  pointer-events: none;
+}
+.avatar-pk.tier-epic::after { background: linear-gradient(160deg, #e3d4ff, #8f7cff 55%, #c8b8ff); }
+.avatar-pk.tier-legend::after { background: linear-gradient(160deg, #fff3b0, #e0a52a 45%, #fff0b8 70%, #b8801a); }
+.avatar-pk.tier-mythic::after { background: conic-gradient(from 200deg, #ffd166, #ff7ac8, #b08cff, #7ad7ff, #ffd166); }
+.avatar-pk.is-shiny::after { background: conic-gradient(from 120deg, #fff3b0, #ffb3e6, #b8d8ff, #b8ffd9, #fff3b0); }
+.avatar-pk.is-shiny.tier-legend::after,
+.avatar-pk.is-shiny.tier-mythic::after { background: conic-gradient(from 120deg, #ffe28a, #ff8fd8, #9fc2ff, #ffe28a); }
+.avatar-pk.tier-legend,
+.avatar-pk.tier-mythic { box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35), 0 0 14px color-mix(in srgb, var(--t1) 45%, transparent); }
+
+.avatar-empty {
+  background: radial-gradient(circle at 50% 30%, #2b2a5e, #0b0c24 75%);
+  border: 1.5px solid rgba(255, 209, 102, 0.45);
+}
+
+/* Grand avatar du profil : le contour est dessiné par l'avatar lui-même */
+.avatar-btn .avatar-pk {
+  border: 0;
+  box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.06), 0 14px 34px rgba(0, 0, 0, 0.45), 0 0 26px color-mix(in srgb, var(--t1) 40%, transparent);
+}
+
+/* ===== Dos de carte illustré (img/dos-carte.webp) ===== */
+.rv-back {
+  background: linear-gradient(160deg, #f2d68f, #8a6a2e 35%, #d9b46a 60%, #7a5a22);
+}
+.rv-back-art {
+  inset: 1.2cqw;
+  clip-path: polygon(5.8% 0, 100% 0, 100% 95.8%, 94.2% 100%, 0 100%, 0 4.2%);
+  background: #0b0c24 url("../img/dos-carte.webp") center / cover no-repeat;
+}
+
+/* ===== Ouverture du booster v3 : vraie déchirure + cartes qui sortent par l'ouverture ===== */
+@property --tear {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+.rv-pack {
+  --hinge: right;
+  --tear-grad: to right;
+}
+
+/* Haut et bas = la même image découpée selon le bord déchiré */
+.rv-pack-top,
+.rv-pack-body {
+  top: 0;
+  bottom: 0;
+  height: auto;
+  border-radius: 6px;
+}
+
+.rv-pack-top {
+  clip-path: var(--clip-top, polygon(0 0, 100% 0, 100% 13%, 0 13%));
+  box-shadow: none;
+  /* La bande se décolle à partir du côté déjà déchiré, l'autre bout sert de charnière */
+  transform-origin: var(--hinge) 13%;
+  transform: translateY(calc(var(--tear) * -6px)) rotate(calc(var(--tear) * var(--tear-dir) * 9deg));
+}
+
+.rv-pack-body {
+  clip-path: var(--clip-body, polygon(0 13%, 100% 13%, 100% 100%, 0 100%));
+}
+
+.rv-pack.has-art .rv-pack-top,
+.rv-pack.has-art .rv-pack-body {
+  background-size: 100% 100%;
+  background-position: center;
+}
+
+.rv-pack.has-art .rv-pack-shine {
+  -webkit-mask: var(--pack-img) center / 100% 100% no-repeat;
+  mask: var(--pack-img) center / 100% 100% no-repeat;
+}
+
+/* Bord de déchirure lumineux, révélé au fil du doigt */
+.rv-pack-tear,
+.rv-pack.opening .rv-pack-tear {
+  inset: 0;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: auto;
+  margin: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  transform: none;
+  opacity: 1;
+  transition: none;
+  filter: drop-shadow(0 -2px 3px rgba(255, 255, 255, 0.85)) drop-shadow(0 -6px 10px var(--aura));
+  -webkit-mask-image: linear-gradient(var(--tear-grad), #000 calc(var(--tear) * 106% - 6%), transparent calc(var(--tear) * 106%));
+  mask-image: linear-gradient(var(--tear-grad), #000 calc(var(--tear) * 106% - 6%), transparent calc(var(--tear) * 106%));
+}
+
+.rv-pack-tear i {
+  position: absolute;
+  inset: 0;
+  clip-path: var(--clip-lip, polygon(0 12.5%, 100% 12.5%, 100% 13.8%, 0 13.8%));
+  background: linear-gradient(90deg, rgba(255, 252, 240, 0.85), rgba(255, 240, 205, 0.95) 50%, rgba(255, 252, 240, 0.85));
+}
+
+.rv-pack.torn .rv-pack-tear {
+  transition: opacity 0.4s ease 0.15s;
+  opacity: 0;
+}
+
+/* Au toucher simple, la déchirure court d'un bout à l'autre */
+.rv-pack.opening {
+  transition: --tear 0.42s cubic-bezier(0.5, 0, 0.6, 1), rotate 0.25s ease-out;
+}
+
+.rv-pack.opening.from-swipe {
+  transition: --tear 0.12s ease-out, rotate 0.25s ease-out;
+}
+
+/* La bande arrachée part en tournoyant */
+.rv-pack.torn .rv-pack-top {
+  transition: transform 0.75s cubic-bezier(0.2, 0.7, 0.3, 1), opacity 0.5s ease 0.25s;
+  transform: translate(calc(var(--tear-dir) * 80px), -160px) rotate(calc(var(--tear-dir) * 32deg));
+  opacity: 0;
+}
+
+/* Pendant la sortie, la position est pilotée en JS (translate/clip-path) */
+.rv-deck.extracting {
+  transition: none;
+  will-change: transform, clip-path;
+}
+
+/* Le booster vidé s'éloigne vers le bas et s'efface */
+.rv-pack-scene.pack-drop .rv-pack {
+  animation: none;
+  transition: transform 0.7s cubic-bezier(0.45, 0, 0.75, 0.2), opacity 0.45s ease 0.1s, rotate 0.25s ease-out;
+  transform: translateY(32vh) scale(0.82) rotate(-5deg);
+  opacity: 0;
+}
+
+/* Le paquet vient au premier plan, au centre */
+.rv-pack-scene.deck-pop .rv-deck {
+  z-index: 4;
+  transition: transform 0.6s cubic-bezier(0.2, 0.9, 0.25, 1.12);
+}

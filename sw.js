@@ -10,7 +10,7 @@
 //  - Supabase (comptes, classement) et statistiques : jamais mis en copie
 // ============================================================
 
-const SITE_CACHE = "stellaire-site-v2";
+const SITE_CACHE = "stellaire-site-v3";
 const IMAGE_CACHE = "stellaire-images-v1";
 const MAX_IMAGES = 800;
 const NETWORK_TIMEOUT_MS = 4000;
@@ -25,6 +25,7 @@ const SITE_FILES = [
   "/manifest.webmanifest",
   "/favicon.svg",
   "/icons/icon-192.png",
+  "/img/dos-carte.webp",
   "/js/config.js", "/js/pokemon-data.js", "/js/pokedex.js", "/js/stats.js", "/js/state.js", "/js/cards.js", "/js/reveal.js",
   "/js/minigames.js", "/js/ui.js", "/js/ui-kit.js", "/js/admin.js", "/js/accounts.js", "/js/cloud.js", "/js/gifts.js",
   "/js/leaderboard.js", "/js/packs.js", "/js/battles.js", "/js/combat.js", "/js/achievements.js", "/js/profile.js",

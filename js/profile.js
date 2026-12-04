@@ -9,12 +9,33 @@ function getAvatarUrl(key) {
   return card ? getSpriteUrl(card.dex.id, card.shiny) : null;
 }
 
-// Petite icône ronde (en-tête, classement)
+// Couleurs de fond d'un avatar : celles du type du Pokémon
+const AVATAR_TYPE_COLORS = {
+  "Normal": "#b9b29a", "Feu": "#ff7a3d", "Eau": "#4ea8ff", "Plante": "#52d67a",
+  "Électrik": "#ffd93d", "Glace": "#8ce8ff", "Combat": "#e0573b", "Poison": "#b866e8",
+  "Sol": "#e0b25c", "Vol": "#9db4ff", "Psy": "#ff6fb0", "Insecte": "#a8d13c",
+  "Roche": "#c4a76a", "Spectre": "#8a72d8", "Dragon": "#7a6bff", "Ténèbres": "#8a7363",
+  "Acier": "#a9c0d6", "Fée": "#ff9ee0"
+};
+
+function avatarTier(card) {
+  const r = card.rarity;
+  if (r === "Mythique" || r === "Shiny Stellaire") return "mythic";
+  if (r === "Légendaire" || r === "Shiny UR") return "legend";
+  if (r === "Ultra Rare" || r === "Shiny SR") return "epic";
+  return "";
+}
+
+// Icône ronde (en-tête, profil, classement) : le Pokémon en buste sur un fond
+// aux couleurs de son type, avec un contour selon sa rareté
 function avatarHTML(key, size = 28) {
-  const url = getAvatarUrl(key);
-  return url
-    ? `<span class="avatar" style="width:${size}px;height:${size}px"><img src="${url}" alt="" loading="lazy" /></span>`
-    : `<span class="avatar avatar-empty" style="width:${size}px;height:${size}px">✦</span>`;
+  const card = key ? cardKeyToCard(key) : null;
+  const ring = Math.max(1.5, Math.round(size * 0.055 * 10) / 10);
+  if (!card) return `<span class="avatar avatar-empty" style="width:${size}px;height:${size}px;font-size:${Math.round(size * 0.42)}px">✦</span>`;
+  const t1 = AVATAR_TYPE_COLORS[card.dex.type1] || "#8f7cff";
+  const t2 = AVATAR_TYPE_COLORS[card.dex.type2] || t1;
+  const tier = avatarTier(card);
+  return `<span class="avatar avatar-pk${tier ? " tier-" + tier : ""}${card.shiny ? " is-shiny" : ""}" style="width:${size}px;height:${size}px;--t1:${t1};--t2:${t2};--rw:${ring}px"><img src="${getSpriteUrl(card.dex.id, card.shiny)}" alt="" loading="lazy" decoding="async" /></span>`;
 }
 
 // ---------- Bannières de profil (images dans img/bannieres/) ----------

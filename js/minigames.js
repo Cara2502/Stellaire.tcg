@@ -1024,7 +1024,8 @@ function startQuizGame(body, done) {
       <div class="mg-quiz-steps">${Array.from({ length: QUIZ_QUESTIONS }, () => "<i></i>").join("")}</div>
       <div class="mg-quiz-stage">
         <div class="mg-quiz-halo" aria-hidden="true"></div>
-        <img class="mg-quiz-img" alt="Silhouette mystère" />
+        <canvas class="mg-quiz-sil" aria-label="Silhouette mystère"></canvas>
+        <img class="mg-quiz-img" alt="" />
         <div class="mg-quiz-name"></div>
         <div class="mg-quiz-loading">Chargement…</div>
       </div>
@@ -1033,6 +1034,20 @@ function startQuizGame(body, done) {
     </div>`;
   const stage = body.querySelector(".mg-quiz-stage");
   const imgEl = body.querySelector(".mg-quiz-img");
+  const silEl = body.querySelector(".mg-quiz-sil");
+  // La silhouette est dessinée en noir dans un canvas : la vraie image n'est
+  // mise dans la page qu'au moment de la réponse, donc impossible de l'apercevoir.
+  const drawSilhouette = img => {
+    const w = img.naturalWidth || 96, h = img.naturalHeight || 96;
+    silEl.width = w; silEl.height = h;
+    const ctx = silEl.getContext("2d");
+    ctx.clearRect(0, 0, w, h);
+    ctx.globalCompositeOperation = "source-over";
+    ctx.drawImage(img, 0, 0, w, h);
+    ctx.globalCompositeOperation = "source-in";
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, w, h);
+  };
   const nameEl = body.querySelector(".mg-quiz-name");
   const loading = body.querySelector(".mg-quiz-loading");
   const timerBar = body.querySelector(".mg-quiz-timer i");
@@ -1067,11 +1082,14 @@ function startQuizGame(body, done) {
     timerBar.style.transform = "scaleX(1)";
     loading.classList.add("show");
     imgEl.classList.remove("show");
+    imgEl.removeAttribute("src");
+    silEl.classList.remove("show");
 
     const id = quizPickId(used);
     used.add(id);
+    let loaded;
     try {
-      await loadImage(getSpriteUrl(id, false));
+      loaded = await loadImage(getSpriteUrl(id, false));
     } catch (e) {
       loadFails += 1;
       if (loadFails >= 4) {
@@ -1087,9 +1105,9 @@ function startQuizGame(body, done) {
       return;
     }
     if (over) return;
-    imgEl.src = getSpriteUrl(id, false);
+    drawSilhouette(loaded);
     loading.classList.remove("show");
-    imgEl.classList.add("show");
+    silEl.classList.add("show");
 
     // 4 choix : la bonne réponse + 3 autres noms différents
     const choices = new Set([id]);
@@ -1127,6 +1145,8 @@ function startQuizGame(body, done) {
       if (Number(b.dataset.id) === id) b.classList.add("right");
     });
     if (btn && !ok) btn.classList.add("wrong");
+    imgEl.src = getSpriteUrl(id, false);
+    imgEl.classList.add("show");
     stage.classList.add("revealed", ok ? "right" : "wrong");
     nameEl.textContent = quizName(id);
     steps[q].classList.add(ok ? "ok" : "ko");
