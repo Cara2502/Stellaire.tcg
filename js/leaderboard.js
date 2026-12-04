@@ -107,6 +107,7 @@ function renderLeaderboard() {
     const medal = idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : `#${idx + 1}`;
     const row = document.createElement("div");
     row.className = "list-row" + (entry.isYou ? " is-you" : "");
+    if (!entry.isYou) { row.dataset.pseudo = entry.name; if (entry.avatar) row.dataset.avatar = entry.avatar; }
     row.innerHTML = `
       <div class="lb-player">
         ${avatarHTML(entry.avatar, 38)}
@@ -210,7 +211,7 @@ function renderDexBoard() {
   list.innerHTML = entries.map((e, idx) => {
     const medal = idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : `#${idx + 1}`;
     const pct = Math.round((e.n / total) * 100);
-    return `<div class="list-row${e.isYou ? " is-you" : ""}">
+    return `<div class="list-row${e.isYou ? " is-you" : ""}"${e.isYou ? "" : ` data-pseudo="${escapeHTML(e.name)}"${e.avatar ? ` data-avatar="${e.avatar}"` : ""}`}>
       <div class="lb-player">
         ${avatarHTML(e.avatar, 38)}
         <div>

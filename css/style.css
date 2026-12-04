@@ -11453,3 +11453,377 @@ main.container {
   background: linear-gradient(90deg, #6fe3ff, #f2c94c);
 }
 
+
+/* ============================================================
+   Amis et échanges
+   ============================================================ */
+.sc-hero-ic {
+  display: grid;
+  place-items: center;
+  font-size: 46px;
+  line-height: 1;
+}
+
+.list-row[data-pseudo] {
+  cursor: pointer;
+}
+
+.sc-loading {
+  padding: 24px 4px;
+  text-align: center;
+}
+
+.sc-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+}
+
+.sc-empty-ic {
+  font-size: 44px;
+}
+
+.sc-add-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.sc-add-row .input-control {
+  flex: 1;
+  min-width: 0;
+}
+
+.sc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sc-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+button.sc-row {
+  cursor: pointer;
+}
+
+button.sc-row:active {
+  transform: scale(0.985);
+}
+
+.sc-row-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sc-row-text strong {
+  font-size: 15px;
+}
+
+.sc-row-text small {
+  font-size: 12.5px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.sc-seen {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--faint) !important;
+}
+
+.sc-online {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #36e0a0;
+  box-shadow: 0 0 8px #36e0a0;
+}
+
+.sc-chev {
+  font-size: 22px;
+  color: var(--faint);
+}
+
+.sc-hist .tag {
+  flex: none;
+}
+
+/* Échanges */
+.sc-trades {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sc-trade {
+  padding: 12px;
+  border: 1px solid rgba(111, 211, 255, 0.3);
+  border-radius: 16px;
+  background: linear-gradient(160deg, rgba(111, 211, 255, 0.08), rgba(122, 92, 255, 0.08));
+}
+
+.sc-trade-head {
+  font-size: 14px;
+}
+
+.sc-trade-msg {
+  margin: 6px 0 0;
+  font-size: 13px;
+  font-style: italic;
+  color: var(--muted);
+}
+
+.sc-trade-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0;
+}
+
+.sc-trade-cards > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.sc-trade-cards small {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--faint);
+  text-align: center;
+}
+
+.sc-trade-arrow {
+  font-size: 22px;
+  color: #6fd3ff;
+}
+
+.sc-trade-warn {
+  margin: 0 0 8px;
+  font-size: 12.5px;
+  color: #ffb37a;
+}
+
+.sc-trade-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.sc-trade-wait {
+  margin-right: auto;
+  font-size: 13px;
+  color: var(--faint);
+}
+
+/* Tuiles de cartes (petites images) */
+.sc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 8px;
+  max-height: 52vh;
+  overflow-y: auto;
+  padding: 2px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.sc-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 6px 4px 8px;
+  border: 1.5px solid color-mix(in srgb, var(--rc) 55%, transparent);
+  border-radius: 12px;
+  background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--rc) 22%, transparent), rgba(255, 255, 255, 0.03) 70%);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.sc-tile[disabled] {
+  cursor: default;
+  opacity: 1;
+}
+
+.sc-tile.is-shiny {
+  background: radial-gradient(circle at 50% 35%, rgba(255, 143, 216, 0.25), rgba(127, 211, 255, 0.08) 70%);
+}
+
+.sc-tile[data-mark] {
+  border-color: #f2c94c;
+  box-shadow: 0 0 0 1px #f2c94c, 0 0 12px rgba(242, 201, 76, 0.35);
+}
+
+.sc-tile img {
+  width: 64px;
+  height: 64px;
+  image-rendering: pixelated;
+  transform: scale(1.2);
+}
+
+.sc-name {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sc-rar {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--rc);
+}
+
+.sc-count {
+  position: absolute;
+  top: 4px;
+  right: 5px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.sc-search {
+  margin-bottom: 10px;
+}
+
+.sc-grid-more {
+  text-align: center;
+}
+
+.sc-mark-legend {
+  color: #f2c94c;
+  font-weight: 700;
+}
+
+/* Fenêtres (ami, classeur, échange) */
+.sc-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 6px;
+}
+
+.sc-sheet-title {
+  margin: 0;
+  font-size: 19px;
+}
+
+.sc-friend-hero {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.sc-friend-hero h3 {
+  margin: 0;
+  font-size: 21px;
+}
+
+.sc-friend-title {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  color: #f2c94c;
+}
+
+.sc-friend-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.sc-friend-stats div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.sc-friend-stats strong {
+  font-size: 20px;
+}
+
+.sc-friend-stats span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.sc-danger {
+  color: #ff8a8a;
+}
+
+.sc-step-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.sc-step-title b {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-right: 6px;
+  border-radius: 50%;
+  font-size: 12px;
+  color: #1a1206;
+  background: #f2c94c;
+}
+
+.sc-step-title small {
+  font-weight: 500;
+  color: var(--faint);
+}
+
+.sc-back {
+  align-self: flex-start;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: #6fd3ff;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.sc-trade-cards.big .tcg-card,
+.sc-big .tcg-card {
+  width: 100%;
+  max-width: 220px;
+  margin: 0 auto;
+}
+
+.sc-received .sc-big {
+  width: min(240px, 70vw);
+  margin: 0 auto;
+}

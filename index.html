@@ -53,6 +53,7 @@
       <button class="side-link" type="button" data-group="me"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Profil</span></button>
       <div class="side-subs" data-group="me">
         <button class="nav-sub" type="button" data-tab="profile">Mon profil</button>
+        <button class="nav-sub" type="button" data-tab="friends">Amis</button>
         <button class="nav-sub admin-only" type="button" data-tab="admin" style="display:none;">Admin</button>
       </div>
     </nav>
@@ -97,6 +98,7 @@
       </div>
       <div class="seg" data-group="me" hidden>
         <button class="seg-btn" type="button" data-tab="profile">Profil</button>
+        <button class="seg-btn" type="button" data-tab="friends">👥 Amis</button>
         <button class="seg-btn" type="button" data-tab="admin" id="adminTabBtn" style="display:none;">🛠️ Admin</button>
       </div>
     </div>
@@ -633,6 +635,18 @@
     </section>
 
     <!-- ===================== ADMIN (cara25 et ronflex, confirmé par Supabase) ===================== -->
+    <!-- ===================== AMIS ===================== -->
+    <section class="view" id="view-friends">
+      <div class="play-hero" style="--c1:#6fd3ff;--c2:#7a5cff">
+        <span class="play-hero-ic sc-hero-ic" aria-hidden="true">👥</span>
+        <div class="play-hero-text">
+          <h1>Amis</h1>
+          <p>Ajoute tes amis, regarde leur classeur et échangez vos doublons.</p>
+        </div>
+      </div>
+      <div id="friendsRoot"></div>
+    </section>
+
     <section class="view" id="view-admin">
       <div class="play-hero adm-hero" style="--c1:#ffcf4d;--c2:#8f7cff">
         <span class="adm-hero-ic" aria-hidden="true">🛠️</span>
@@ -902,6 +916,7 @@
   <script src="js/achievements.js"></script>
   <script src="js/profile.js"></script>
   <script src="js/etoile.js"></script>
+  <script src="js/social.js"></script>
   <script src="js/discord.js"></script>
   <script src="js/demo.js"></script>
   <script src="js/home.js"></script>

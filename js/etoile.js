@@ -137,6 +137,7 @@ function renderStarBoard() {
     const avatar = typeof row.avatar === "string" && isValidCardKey(row.avatar) ? row.avatar : null;
     const el = document.createElement("div");
     el.className = "list-row" + (isYou ? " is-you" : "");
+    if (!isYou) { el.dataset.pseudo = String(row.pseudo || ""); if (avatar) el.dataset.avatar = avatar; }
     el.innerHTML = `
       <div class="lb-player">
         ${avatarHTML(avatar, 38)}

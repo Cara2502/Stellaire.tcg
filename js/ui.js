@@ -46,7 +46,7 @@ const NAV_GROUPS = {
   boosters: ["boosters", "shop"],
   binder: ["binder"],
   play: ["missions", "minigames", "battles", "leaderboard"],
-  me: ["profile", "admin"]
+  me: ["profile", "friends", "admin"]
 };
 
 // Fil d'Ariane affiché en haut de la page (ordinateur)
@@ -54,7 +54,7 @@ const GROUP_TITLES = { home: "Accueil", boosters: "Boosters", binder: "Classeur"
 const TAB_TITLES = {
   home: "", boosters: "Ouvrir", shop: "Boutique", binder: "",
   missions: "Missions", minigames: "Mini-jeux", battles: "Arène", leaderboard: "Classement",
-  profile: "Mon profil", admin: "Admin"
+  profile: "Mon profil", friends: "Amis", admin: "Admin"
 };
 const lastTabOfGroup = {};
 
@@ -81,10 +81,12 @@ function updateNavDots() {
   ensureWeeklyReset(state);
   const dots = {
     missions: state.missions.some(isMissionReady) || state.quests.some(isMissionReady) || countClaimableAchievements() > 0,
-    leaderboard: starRewardAvailable()
+    leaderboard: starRewardAvailable(),
+    friends: typeof socialPendingCount === "function" && socialPendingCount() > 0
   };
   // Nombre de récompenses à récupérer (affiché dans la pastille rouge du menu)
-  const counts = { missions: countReadyRewards(), leaderboard: dots.leaderboard ? 1 : 0 };
+  const counts = { missions: countReadyRewards(), leaderboard: dots.leaderboard ? 1 : 0,
+    friends: typeof socialPendingCount === "function" ? socialPendingCount() : 0 };
   const groupDots = {};
   for (const [tab, on] of Object.entries(dots)) {
     document.querySelectorAll(`.seg-btn[data-tab="${tab}"], .nav-sub[data-tab="${tab}"]`).forEach(b => b.classList.toggle("has-dot", on));
@@ -119,6 +121,7 @@ function renderAll() {
   if (isTabActive("shop")) renderShopPacks();
   if (isTabActive("battles")) renderBattles();
   if (isTabActive("profile")) renderProfile();
+  if (isTabActive("friends") && typeof renderFriends === "function") renderFriends();
 }
 
 function switchTab(tabName) {
@@ -145,6 +148,9 @@ function switchTab(tabName) {
     renderLeaderboard();
     fetchAndRenderCloudLeaderboard();
     setLeaderboardMode(leaderboardMode);
+  } else if (tabName === "friends") {
+    renderFriends();
+    fetchSocial();
   } else if (tabName === "binder") {
     renderBinder();
   } else if (tabName === "missions") {
