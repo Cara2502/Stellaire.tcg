@@ -521,6 +521,54 @@ function rvDeckReady(scene) {
   rv.phase = "deck";
   rvSetMode("deck");
   rvLayoutDeck();
+  rvDeckFaceUp();
+}
+
+// Le paquet se retourne d'un coup : toutes les cartes sont face visible, dans l'ordre
+// (la meilleure en dernier). On les fait ensuite défiler une par une.
+function rvDeckFaceUp() {
+  if (!rv || rv.phase !== "deck") return;
+  rvDeckCards().forEach(c => {
+    if (Number(c.dataset.i) !== rv.index) c.classList.add("flipped", "no-anim");
+  });
+  rvFlipTop();
+}
+
+// La carte vue va se poser à sa place dans la rangée du bas
+function rvPlaceAside(card, item, i, dir) {
+  const slot = rvStage().querySelector(`.rv-trail i:nth-child(${i + 1})`);
+  const move = card.querySelector(".rv-move");
+  card.classList.add("gone");
+  if (!slot || prefersReducedMotion()) {
+    if (slot) rvFillSlot(slot, item);
+    card.remove();
+    return;
+  }
+  const r = card.getBoundingClientRect();
+  const b = slot.getBoundingClientRect();
+  const dx = b.left + b.width / 2 - (r.left + r.width / 2);
+  const dy = b.top + b.height / 2 - (r.top + r.height / 2);
+  const sc = b.width / r.width;
+  card.style.zIndex = "300";
+  const lift = `translate3d(${(dir || -1) * 18}px, -26px, 0) scale(1.04) rotate(${(dir || -1) * 4}deg)`;
+  // 1) on soulève légèrement la carte, 2) elle file se poser dans sa case
+  move.style.transition = "transform 0.16s ease-out";
+  move.style.transform = lift;
+  setTimeout(() => {
+    move.style.transition = "transform 0.5s cubic-bezier(0.35, 0.75, 0.25, 1), opacity 0.2s ease 0.4s";
+    move.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(${sc.toFixed(4)}) rotate(0deg)`;
+  }, 150);
+  setTimeout(() => {
+    rvFillSlot(slot, item);
+    card.remove();
+  }, 640);
+}
+
+function rvFillSlot(slot, item) {
+  if (!slot || slot.querySelector(".tcg-card")) return;
+  const mini = buildCardElement(item, { noClick: true, eager: true });
+  slot.classList.add("filled");
+  slot.appendChild(mini);
 }
 
 // Les cartes sortent PAR l'ouverture (rien ne dépasse derrière le booster) pendant
@@ -574,6 +622,7 @@ function rvDeckPop(scene, deck) {
     rv.phase = "deck";
     rvSetMode("deck");
     rvLayoutDeck();
+    rvLater(rvDeckFaceUp, 160);
   }, 380);
 }
 
@@ -617,6 +666,7 @@ function rvBuildDeck(scene) {
   // Jauge : une pierre par carte, qui prend la couleur de la rareté une fois révélée
   const trail = rvEl("div", "rv-trail");
   trail.setAttribute("aria-hidden", "true");
+  trail.style.setProperty("--n", rv.deckOrder.length);
   trail.innerHTML = rv.deckOrder.map(() => "<i></i>").join("");
   scene.appendChild(trail);
   rvLayoutDeck();
@@ -673,11 +723,7 @@ function rvLayoutDeck() {
   if (rv.phase === "deck") {
     rvSetCounter(`Carte ${rv.index + 1} / ${rv.deckOrder.length}`);
     const caption = rvStage().querySelector(".rv-caption");
-    if (caption) {
-      caption.classList.remove("show");
-      caption.innerHTML = `<div class="rv-cap-hint">${rv.index === 0 ? "Touche la carte pour la retourner" : "Touche pour retourner"}</div>`;
-      requestAnimationFrame(() => caption.classList.add("show", "hint-only"));
-    }
+    if (caption) caption.classList.remove("show", "hint-only");
     const top = rvTopCard();
     const item = rv.deckOrder[rv.index];
     // Indice avant de la retourner : le dos d'une grosse carte brille déjà
@@ -757,23 +803,15 @@ function rvCaption(item) {
   caption.innerHTML = `
     <div class="rv-cap-name">${escapeHTML(item.dex.name)}</div>
     <div class="rv-cap-rar"><span class="rv-rar-pill" style="--rc:${rvColor(item)}">${escapeHTML(item.rarity)}</span>${badge}</div>
-    <div class="rv-cap-hint">${isLast ? "Touche pour voir le récapitulatif" : "Glisse la carte ou touche pour la suivante"}</div>`;
+    <div class="rv-cap-hint">${isLast ? "Touche pour voir le récapitulatif" : "Touche pour la carte suivante"}</div>`;
   void caption.offsetWidth;
   caption.classList.add("show");
 }
 
-// La carte retournée part sur le côté (dir : -1 gauche, 1 droite)
-function rvNextCard(dir, fromDrag) {
+// La carte vue part se poser dans la rangée du bas, la suivante apparaît
+function rvNextCard(dir) {
   const card = rvTopCard();
-  if (card) {
-    const move = card.querySelector(".rv-move");
-    const d = dir || -1;
-    card.classList.add("gone");
-    move.style.transition = "transform 0.45s cubic-bezier(0.4, 0, 0.8, 0.5), opacity 0.45s ease";
-    move.style.transform = `translate3d(${d * 120}vw, ${fromDrag ? fromDrag.dy - 60 : -80}px, 0) rotate(${d * 28}deg)`;
-    move.style.opacity = "0";
-    setTimeout(() => card.remove(), 500);
-  }
+  if (card) rvPlaceAside(card, rv.deckOrder[rv.index], rv.index, dir);
   const fx = rvStage().querySelector(".rv-deck-fx");
   if (fx) fx.className = "rv-deck-fx";
   rv.index += 1;
@@ -782,10 +820,12 @@ function rvNextCard(dir, fromDrag) {
     rvTint("");
     const caption = rvStage().querySelector(".rv-caption");
     if (caption) caption.classList.remove("show");
-    rvLater(() => rvShowGrid({ deal: false, summary: true }), 300);
+    rv.busy = true;
+    rvLater(() => { rv.busy = false; rvShowGrid({ deal: false, summary: true }); }, 1100);
     return;
   }
   rvLayoutDeck();
+  rvLater(rvFlipTop, 140);
 }
 
 // Glisser la carte retournée au doigt

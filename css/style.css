@@ -11331,3 +11331,63 @@ main.container {
     opacity: 0.4;
   }
 }
+
+/* ===== Paquet face visible : les cartes vues se posent dans la rangée du bas ===== */
+.rv-deck {
+  --cw: min(262px, 68vw, calc((100svh - 340px) * 0.714));
+  top: calc((100% - 190px - var(--safe-b, 0px)) / 2);
+}
+
+.rv-caption {
+  bottom: calc(96px + var(--safe-b, 0px));
+  min-height: 84px;
+}
+
+.rv-trail {
+  --n: 6;
+  bottom: calc(12px + var(--safe-b, 0px));
+  z-index: 3;
+  gap: 6px;
+  padding: 7px 8px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.3);
+}
+
+.rv-trail i {
+  --sw: min(44px, calc((100vw - 56px) / var(--n) - 6px));
+  position: relative;
+  width: var(--sw);
+  height: auto;
+  aspect-ratio: 5 / 7;
+  rotate: none;
+  border-radius: 0;
+  clip-path: polygon(14% 0, 100% 0, 100% 90%, 86% 100%, 0 100%, 0 10%);
+  background: rgba(255, 255, 255, 0.07);
+  box-shadow: none;
+  animation: none;
+}
+
+.rv-trail i.on {
+  background: color-mix(in srgb, var(--rc) 22%, rgba(255, 255, 255, 0.06));
+  box-shadow: none;
+  animation: none;
+}
+
+.rv-trail i.filled {
+  clip-path: none;
+  background: none;
+}
+
+.rv-trail i .tcg-card {
+  position: absolute;
+  inset: 0;
+  filter: none;
+  animation: rvSlotIn 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.3);
+}
+
+.rv-trail i .tcg-card .foil-layer { animation: none; }
+
+@keyframes rvSlotIn {
+  from { transform: scale(1.12); }
+  to { transform: none; }
+}
