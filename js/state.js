@@ -47,6 +47,7 @@ function createDefaultState() {
     hourlyFree: HOURLY_BOOSTER_REFILL,  // boosters gratuits, remis à 2 toutes les 2 heures
     boosterHour: getCurrentHourKey(),
     coins: 150,
+    resetAt: 0,                         // date de la dernière remise à zéro par l'équipe
     packs: {},                          // boosters spéciaux : { "type:Feu": 2, "region:1": 1, "shiny": 1 }
     shinyPackWeek: null,                // semaine du dernier Booster Shiny acheté
     legendPackWeek: null,               // semaine du dernier Booster Légendaire acheté
@@ -357,6 +358,7 @@ function sanitizeState(source) {
         .slice(-40)
     : [];
   s.binderPage = clampInt(src.binderPage, 0, 10000, 0);
+  s.resetAt = Number.isFinite(Number(src.resetAt)) && Number(src.resetAt) > 0 ? Math.floor(Number(src.resetAt)) : 0;
 
   s.activeAccount = typeof src.activeAccount === "string" && src.activeAccount.trim() ? src.activeAccount.trim().slice(0, 24) : null;
   s.testProfile = src.testProfile === true;

@@ -682,19 +682,19 @@ function openCombatScreen(battle, onFinish) {
   const ov = document.getElementById("combatOverlay");
   const opp = cbOpp();
   ov.innerHTML = `
-    <div class="cb-screen" data-turn="${cb.current}">
-      <div class="cb-bg" aria-hidden="true"><img class="cb-arena" src="img/arene/fond-${opp.id}.png" alt="" onerror="this.remove()" /><div class="cb-stars"></div><div class="cb-stars cb-stars-2"></div><div class="cb-floor"></div></div>
+    <div class="cb-screen cb2" data-turn="${cb.current}">
+      <div class="cb-bg" aria-hidden="true"><img class="cb-arena" src="img/arene/fond-${opp.id}.png" alt="" onerror="this.remove()" /><div class="cb-floor"></div></div>
       <header class="cb-top">
-        <div class="cb-trainer">
-          <span class="cb-trainer-img"><img src="img/arene/${opp.id}.png" alt="" onerror="this.replaceWith('${opp.emoji}')" /></span>
-          <div class="cb-trainer-txt"><strong>${escapeHTML(opp.name)}</strong><span class="cb-foe-hand"></span></div>
-        </div>
-        <div class="cb-eclats" data-side="foe"></div>
-        <div class="cb-top-btns">
-          <button type="button" class="cb-icon-btn" data-act="speed" aria-label="Vitesse des animations"></button>
-          <button type="button" class="cb-icon-btn" data-act="quit" aria-label="Abandonner">✕</button>
-        </div>
+        <button type="button" class="cb-icon-btn" data-act="quit" aria-label="Abandonner">✕</button>
+        <div class="cb-turn"></div>
+        <button type="button" class="cb-icon-btn" data-act="rules" aria-label="Comment jouer">?</button>
       </header>
+      <div class="cb-score">
+        <span class="cb-score-side"><small>Toi</small><span class="cb-eclats" data-side="me"></span></span>
+        <span class="cb-score-mid">3 K.O. pour gagner</span>
+        <span class="cb-score-side is-foe"><span class="cb-eclats" data-side="foe"></span><small>${escapeHTML(opp.name)}</small></span>
+        <span class="cb-foe-hand" hidden></span>
+      </div>
       <div class="cb-bench" data-side="foe"></div>
       <div class="cb-field">
         <div class="cb-spot cb-spot-foe" data-side="foe"></div>
@@ -703,17 +703,15 @@ function openCombatScreen(battle, onFinish) {
         <div class="cb-fx" aria-hidden="true"></div>
       </div>
       <div class="cb-bench" data-side="me"></div>
-      <div class="cb-me-bar">
-        <div class="cb-eclats" data-side="me"></div>
-        <div class="cb-hint"></div>
+      <div class="cb-dock">
+        <div class="cb-hint" aria-live="polite"></div>
+        <div class="cb-controls"></div>
       </div>
-      <div class="cb-controls"></div>
       <div class="cb-layer"></div>
     </div>`;
   ov.classList.add("open");
   document.body.classList.add("no-scroll");
   ov.onclick = onCombatClick;
-  cbRenderSpeed();
   cbRender(cb);
   cbAfter(true);
 }
@@ -746,7 +744,16 @@ function cbRender(v) {
     ec.innerHTML = html;
   }
   const n = v.foe.hand.length;
-  cbEl(".cb-foe-hand").textContent = `${n} objet${n > 1 ? "s" : ""} en main`;
+  cbEl(".cb-foe-hand").textContent = `🎒 ${n} objet${n > 1 ? "s" : ""}`;
+  const turn = cbEl(".cb-turn");
+  if (turn) {
+    const round = Math.max(1, Math.ceil((v.half || 1) / 2));
+    const mine = v.current === "me";
+    turn.className = `cb-turn ${mine ? "is-me" : "is-foe"}`;
+    turn.innerHTML = cb.phase === "play" || cb.phase === "choose"
+      ? `<b>${mine ? "À toi de jouer" : "Tour adverse"}</b><small>Tour ${round}</small>`
+      : "";
+  }
   cbRenderControls(v);
 }
 
@@ -768,13 +775,15 @@ function cbRenderSpot(v, side) {
     const c = inf.card;
     spot.innerHTML = `
       <div class="cb-hud">
-        <div class="cb-hud-top"><strong>${escapeHTML(c.dex.name)}${c.shiny ? " ✨" : ""}</strong><span class="cb-lv">N.${m.lvl}</span></div>
-        <div class="cb-types">${[c.dex.type1, c.dex.type2].filter(Boolean).map(t => `<b style="--tc:${TYPE_COLORS[t]}">${escapeHTML(t)}</b>`).join("")}</div>
-        <div class="cb-hpbar"><i></i><em></em></div>
-        <div class="cb-hud-row"><span class="cb-hp"></span><span class="cb-pips"></span></div>
+        <div class="cb-hud-top">
+          <strong>${escapeHTML(c.dex.name)}${c.shiny ? " ✨" : ""}</strong>
+          <span class="cb-lv">Nv ${m.lvl}</span>
+        </div>
+        <div class="cb-hpbar"><i></i></div>
+        <div class="cb-hud-row"><span class="cb-hp"></span><span class="cb-pips" title="Astres posés"></span></div>
         <div class="cb-sts"></div>
       </div>
-      <button type="button" class="cb-mon" data-side="${side}" data-idx="${s.active}" aria-label="${escapeHTML(c.dex.name)}">
+      <button type="button" class="cb-mon" data-side="${side}" data-idx="${s.active}" aria-label="Voir la fiche de ${escapeHTML(c.dex.name)}">
         <span class="cb-plat"></span><span class="cb-aura"></span><span class="cb-card"></span>
       </button>`;
     // C'est la vraie carte du joueur qui combat (son design, son niveau, ses stats)
@@ -786,7 +795,7 @@ function cbRenderSpot(v, side) {
   const bar = spot.querySelector(".cb-hpbar i");
   bar.style.width = `${Math.max(0, pct * 100)}%`;
   bar.className = hpClass(pct);
-  spot.querySelector(".cb-hp").innerHTML = `<b>${m.hp}</b> / ${inf.maxHp} PV`;
+  spot.querySelector(".cb-hp").innerHTML = `<b>${m.hp}</b><span>/ ${inf.maxHp} PV</span>`;
   spot.querySelector(".cb-pips").innerHTML = astrePips(m);
   spot.querySelector(".cb-sts").innerHTML = statusBadges(m);
   spot.classList.toggle("is-par", !!m.st.par);
@@ -815,27 +824,37 @@ function cbRenderControls(v) {
   const myTurn = cb.phase === "play" && cb.current === "me" && v === cb && !cbBusy;
   const me = cb.me;
   const m = me.mons[me.active];
+  const scr = cbEl(".cb-screen");
+  if (scr) scr.classList.toggle("is-my-turn", myTurn);
   if (!m || m.ko || cb.phase === "setup") {
     box.innerHTML = "";
+    cbUpdateHint();
     return;
   }
   const inf = cbInfo(m);
   const foe = cb.foe.mons[cb.foe.active];
   const moves = inf.moves.map((mv, mi) => {
     const chk = canAttack(cb, "me", mi);
-    let dmgTxt = "";
+    let dmgTxt = "—";
     let eff = "";
     if (foe && !foe.ko) {
       const est = computeDamage(cb, "me", mi);
       dmgTxt = String(est.dmg);
-      if (est.mult > 1.01) eff = '<span class="cb-eff up">Super efficace</span>';
-      else if (est.mult < 0.99) eff = '<span class="cb-eff down">Peu efficace</span>';
+      if (est.mult > 1.01) eff = '<em class="cb-eff up">Super efficace</em>';
+      else if (est.mult < 0.99) eff = '<em class="cb-eff down">Peu efficace</em>';
     }
     const pips = Array.from({ length: mv.cost }, (_, i) => `<i class="${i < m.astres ? "on" : ""}"></i>`).join("");
-    return `<button type="button" class="cb-move${mi === 1 ? " is-heavy" : ""}" data-act="attack" data-move="${mi}" style="--tc:${TYPE_COLORS[mv.type] || "#ccc"}" ${myTurn && chk.ok ? "" : "disabled"} title="${escapeHTML(chk.why || "")}">
-      <span class="cb-move-cost">${pips}</span>
-      <span class="cb-move-main"><strong>${escapeHTML(mv.name)}</strong><small>${escapeHTML(mv.type)}${mv.text ? " • " + escapeHTML(mv.text) : ""}</small></span>
-      <span class="cb-move-dmg">${dmgTxt}${eff}</span>
+    const missing = Math.max(0, mv.cost - m.astres);
+    let state = "";
+    if (cb.current === "me" && cb.phase === "play") {
+      if (chk.ok) state = '<span class="cb-move-state ok">Prête !</span>';
+      else if (missing > 0) state = `<span class="cb-move-state">Manque ${missing} ✦</span>`;
+      else if (chk.why) state = `<span class="cb-move-state">${cb.half === 1 ? "Pas au 1er tour" : "Bloquée"}</span>`;
+    }
+    const effTxt = eff ? (eff.includes("up") ? '<em class="cb-eff up">Super efficace</em>' : '<em class="cb-eff down">Peu efficace</em>') : "";
+    return `<button type="button" class="cb-move${chk.ok && myTurn ? " is-ready" : ""}" data-act="attack" data-move="${mi}" style="--tc:${TYPE_COLORS[mv.type] || "#ccc"}" ${myTurn && chk.ok ? "" : "disabled"}>
+      <strong>${escapeHTML(mv.name)}</strong>
+      <span class="cb-move-foot"><span class="cb-move-cost" aria-label="Coût : ${mv.cost} Astre${mv.cost > 1 ? "s" : ""}">${pips}</span>${effTxt}<b class="cb-move-dmg">${dmgTxt}</b></span>
     </button>`;
   }).join("");
   const canAstre = myTurn && !cb.flags.astre;
@@ -843,35 +862,41 @@ function cbRenderControls(v) {
   const hand = me.hand.map((k, i) => {
     const it = ITEM_DEFS[k];
     const sel = cbMode && cbMode.kind === "item" && cbMode.hand === i;
-    return `<button type="button" class="cb-item${sel ? " is-sel" : ""}" data-act="item" data-hand="${i}" ${myTurn ? "" : "disabled"}>
-      <span class="cb-item-ic">${it.icon}</span><span class="cb-item-name">${escapeHTML(it.name)}</span></button>`;
+    return `<button type="button" class="cb-item${sel ? " is-sel" : ""}" data-act="item" data-hand="${i}" ${myTurn ? "" : "disabled"} aria-label="${escapeHTML(it.name)}">${it.icon}</button>`;
   }).join("");
+  const retCost = inf.retreat ? `${inf.retreat} ✦` : "gratuite";
   box.innerHTML = `
     <div class="cb-moves">${moves}</div>
     <div class="cb-actions">
-      <button type="button" class="cb-act cb-act-astre${cbMode && cbMode.kind === "astre" ? " is-sel" : ""}" data-act="astre" ${canAstre ? "" : "disabled"}>
-        <span class="cb-astre-ic">✦</span> ${cb.flags.astre ? "Astre posé" : "Poser l'Astre"}</button>
-      <button type="button" class="cb-act${cbMode && cbMode.kind === "retreat" ? " is-sel" : ""}" data-act="retreat" ${canRet ? "" : "disabled"}>↩ Retraite <small>${inf.retreat ? "✦".repeat(inf.retreat) : "gratuite"}</small></button>
-      <button type="button" class="cb-act cb-act-end" data-act="end" ${myTurn ? "" : "disabled"}>Fin du tour ▸</button>
+      <button type="button" class="cb-act cb-act-astre${cbMode && cbMode.kind === "astre" ? " is-sel" : ""}${canAstre ? " is-todo" : ""}" data-act="astre" ${canAstre ? "" : "disabled"}>${cb.flags.astre ? "Astre posé ✓" : "✦ Poser l'Astre"}</button>
+      <button type="button" class="cb-act${cbMode && cbMode.kind === "retreat" ? " is-sel" : ""}" data-act="retreat" ${canRet ? "" : "disabled"}>Retraite</button>
+      <button type="button" class="cb-act cb-act-end" data-act="end" ${myTurn ? "" : "disabled"}>Passer</button>
     </div>
-    <div class="cb-hand">${hand || '<span class="cb-hand-empty">Aucun objet en main : tu en pioches 1 par tour.</span>'}</div>`;
+    ${hand ? `<div class="cb-hand">${hand}</div>` : ""}`;
   cbUpdateHint();
   cbMarkTargets();
 }
+
 
 function cbUpdateHint() {
   const h = cbEl(".cb-hint");
   if (!h) return;
   let txt = "";
   if (cb.phase === "play" && cb.current === "me" && !cbBusy) {
-    if (cbMode && cbMode.kind === "astre") txt = "Touche le Pokémon qui reçoit l'Astre (actif ou banc).";
-    else if (cbMode && cbMode.kind === "retreat") txt = "Touche le Pokémon du banc qui prend la place.";
+    const m = cbActive(cb, "me");
+    const canHit = m && [0, 1].some(i => canAttack(cb, "me", i).ok);
+    if (cbMode && cbMode.kind === "astre") txt = "Touche le Pokémon qui reçoit l'Astre.";
+    else if (cbMode && cbMode.kind === "retreat") txt = "Touche le Pokémon du banc qui le remplace.";
     else if (cbMode && cbMode.kind === "item") {
       const it = ITEM_DEFS[cb.me.hand[cbMode.hand]];
-      txt = it ? `${it.name} : ${it.text} ${it.target === "bench" ? "Touche un Pokémon du banc." : "Touche un de tes Pokémon."}` : "";
-    } else if (cb.half === 1) txt = "Premier tour : pose un Astre, prépare-toi… (pas d'attaque au tout premier tour).";
-    else if (!cb.flags.astre) txt = "Pose ton Astre, utilise tes objets, puis attaque !";
-    else txt = "Touche un Pokémon pour voir sa fiche.";
+      txt = it ? `${it.icon} ${it.name} : ${it.text} Touche ${it.target === "bench" ? "un Pokémon du banc" : "un de tes Pokémon"}.` : "";
+    } else if (cb.half === 1 && !cb.flags.astre) txt = "Pose ton Astre ✦ sur un Pokémon. (Pas d'attaque au 1er tour.)";
+    else if (cb.half === 1) txt = "Pas d'attaque au 1er tour : touche « Passer ».";
+    else if (!cb.flags.astre) txt = canHit ? "Pose ton Astre ✦, puis attaque." : "Pose ton Astre ✦ pour charger une attaque.";
+    else if (canHit) txt = "Choisis ton attaque.";
+    else txt = "Pas assez d'Astres : touche « Passer ».";
+  } else if (cb.phase === "play" && cb.current === "foe") {
+    txt = `${cbOpp().name} joue…`;
   }
   h.textContent = txt;
   h.classList.toggle("is-mode", !!cbMode);
@@ -898,9 +923,11 @@ function onCombatClick(e) {
     cbSpeed = cbSpeed === 2 ? 1 : 2;
     try { localStorage.setItem("stellaire_tcg_combat_speed", String(cbSpeed)); } catch (err) {}
     cbRenderSpeed();
+    btn.textContent = `Animations : ${cbSpeed === 2 ? "rapides ⏩" : "normales ▶"}`;
     return;
   }
   if (act === "quit") return cbAskQuit();
+  if (act === "rules") return cbShowRules();
   if (act === "close") return cbClose(btn);
   if (act === "starter") return cbPickStarter(Number(btn.dataset.idx));
   if (act === "replace") return cbPickReplacement(Number(btn.dataset.idx));
@@ -1324,6 +1351,58 @@ async function cbPlay(events) {
   }
 }
 
+
+// ---------- « Comment jouer » ----------
+const CB_RULES_SEEN = "stellaire_tcg_combat_regles_vues";
+
+function cbShowRules() {
+  const layer = cbEl(".cb-layer");
+  if (!layer) return;
+  try { localStorage.setItem(CB_RULES_SEEN, "1"); } catch (e) {}
+  const items = Object.values(ITEM_DEFS).map(it => `<li><span>${it.icon}</span><div><b>${escapeHTML(it.name)}</b><p>${escapeHTML(it.text)}</p></div></li>`).join("");
+  const sts = [
+    ["☠", "Poison", "perd 10 % de ses PV à chaque tour"],
+    ["🔥", "Brûlure", "perd des PV pendant 3 tours"],
+    ["⚡", "Paralysie", "ne peut ni attaquer ni battre en retraite au prochain tour"],
+    ["💫", "Confusion", "pile ou face à chaque attaque (face : il se blesse)"],
+    ["❄", "Givre", "sa prochaine attaque fait 40 % de dégâts en moins"],
+    ["🛡", "Protégé", "subit 40 % de dégâts en moins"],
+    ["💨", "Esquive", "évite la prochaine attaque"]
+  ].map(([i, n, t]) => `<li><span>${i}</span><div><b>${n}</b><p>${t}</p></div></li>`).join("");
+  const prev = layer.innerHTML;
+  const wrap = document.createElement("div");
+  wrap.className = "cb-panel cb-rules-sheet";
+  wrap.innerHTML = `
+    <h3>Comment jouer</h3>
+    <section class="cb-rule-goal"><b>🏆 But :</b> mets <b>3 Pokémon adverses K.O.</b> Chaque K.O. te donne 1 Éclat ✦ (en haut de l'écran).</section>
+    <section>
+      <h4>Ton tour, en 3 étapes</h4>
+      <ol class="cb-rule-steps">
+        <li><b>Pose ton Astre ✦</b> (1 par tour) sur ton Pokémon du terrain ou du banc. Les Astres restent posés.</li>
+        <li><b>Objets et retraite</b> (facultatif) : tu pioches 1 objet par tour. La retraite échange ton Pokémon avec un du banc (elle coûte parfois des Astres).</li>
+        <li><b>Attaque</b> : il faut assez d'Astres sur ton Pokémon. Attaquer termine ton tour. Pas envie ? Touche « Passer ».</li>
+      </ol>
+    </section>
+    <section>
+      <h4>Les 2 attaques</h4>
+      <p>La <b>petite</b> coûte 1 Astre. La <b>grosse</b> coûte 2 ou 3 Astres et a un effet en plus (écrit sur le bouton). Le chiffre à droite = les dégâts prévus.</p>
+      <p><b class="up">Super efficace</b> : le type de l'attaque est fort contre la cible (plus de dégâts). <b class="down">Peu efficace</b> : l'inverse.</p>
+    </section>
+    <section><h4>Objets</h4><ul class="cb-rule-list">${items}</ul></section>
+    <section><h4>Effets</h4><ul class="cb-rule-list">${sts}</ul></section>
+    <section><p>💡 Touche un Pokémon (terrain ou banc) pour voir sa fiche complète. Les cartes améliorées (niveau) sont plus fortes en combat.</p></section>
+    <section><h4>Fiche des attaques</h4><p>Touche ton Pokémon pour voir l'effet de ses attaques et ses statistiques.</p></section>
+    <button type="button" class="btn-secondary btn-block" data-act="speed">Animations : ${cbSpeed === 2 ? "rapides ⏩" : "normales ▶"}</button>
+    <button type="button" class="btn-primary btn-block" data-act="rules-close">J'ai compris</button>`;
+  wrap.dataset.prev = "1";
+  layer.innerHTML = "";
+  layer.appendChild(wrap);
+  wrap.querySelector('[data-act="rules-close"]').addEventListener("click", e => {
+    e.stopPropagation();
+    layer.innerHTML = prev;
+  });
+}
+
 // ---------- Écrans : intro, choix, fin, fiche ----------
 function cbShowIntro() {
   const opp = cbOpp();
@@ -1347,8 +1426,13 @@ function cbShowIntro() {
       <div class="cb-foe-preview">${foePreview}</div>
       <h3>Choisis ton Pokémon de départ</h3>
       <p class="cb-rules">Pose 1 <b>Astre ✦</b> par tour pour charger tes attaques, utilise tes <b>objets</b>, et mets <b>3 Pokémon K.O.</b> pour gagner.</p>
+      <button type="button" class="cb-rules-btn" data-act="rules">📖 Comment jouer ?</button>
       <div class="cb-pick-grid">${mons}</div>
     </div>`;
+  // Première fois : on explique les règles avant de choisir
+  let seen = false;
+  try { seen = localStorage.getItem(CB_RULES_SEEN) === "1"; } catch (e) {}
+  if (!seen) cbShowRules();
 }
 
 function cbPickStarter(idx) {

@@ -374,6 +374,7 @@ document.getElementById("logoutAccountBtn").addEventListener("click", () => {
   state.hourlyFree = keepFree;
   state.boosterHour = keepHour;
   cloudState.active = false;
+  cloudState.pulled = false;
   saveState();
   renderAll();
   showToast("Déconnecté (mode Invité).");

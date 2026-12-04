@@ -1378,6 +1378,13 @@ function finishRevealToSummary() {
   overlay.addEventListener("pointermove", rvPackTilt);
   overlay.addEventListener("pointerup", rvOnUp);
   overlay.addEventListener("pointercancel", rvOnCancel);
+  // iPhone : sans ça, le moindre mouvement du doigt pendant un appui fait glisser la page
+  // derrière et tout l'écran « saute ». Seules la grille et le récapitulatif défilent.
+  overlay.addEventListener("touchmove", e => {
+    if (!rv) return;
+    if ((rv.phase === "grid" || rv.phase === "summary") && !rv.spot) return;
+    if (e.cancelable) e.preventDefault();
+  }, { passive: false });
   overlay.addEventListener("pointerleave", e => {
     if (e.pointerType !== "mouse" || !rv) return;
     overlay.querySelectorAll(".rv-tilt").forEach(t => { t.style.setProperty("--rx", "0deg"); t.style.setProperty("--ry", "0deg"); });

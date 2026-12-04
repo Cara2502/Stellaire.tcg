@@ -581,6 +581,7 @@ function renderAdminPlayer(box, info, close, startTab) {
         <button type="button" id="apCopyName"><span>📋</span><b>Copier le pseudo</b><small>${escapeHTML(pseudo)}</small></button>
         <button type="button" id="apCopySave"><span>💾</span><b>Copier la sauvegarde</b><small>Texte brut, pour vérifier un bug</small></button>
         <button type="button" id="apRefresh"><span>↻</span><b>Actualiser la fiche</b><small>Recharge les infos</small></button>
+        <button type="button" id="apReset" class="pf-danger"><span>🗑️</span><b>Remettre à zéro</b><small>Cartes, boosters, pièces… comme un nouveau joueur</small></button>
       </div>
       <ul class="pf-list pf-facts">
         <li><span>Compte Discord</span><b>${info.discord ? "lié" : "non lié"}</b></li>
@@ -796,6 +797,21 @@ function renderAdminPlayer(box, info, close, startTab) {
   box.querySelector("#apCopyName").addEventListener("click", () => copy(pseudo, "Pseudo copié."));
   box.querySelector("#apCopySave").addEventListener("click", () => copy(JSON.stringify(info.data || {}), "Sauvegarde copiée."));
   box.querySelector("#apRefresh").addEventListener("click", () => reopen("apercu"));
+  // Remise à zéro : toute la progression repart de zéro ; le compte, le mot de passe
+  // et le lien Discord restent. Ses autres appareils ne peuvent pas remettre les anciennes cartes.
+  box.querySelector("#apReset").addEventListener("click", async () => {
+    const cred = getActiveCloudCredentials();
+    if (!cred) return;
+    const ok = await askConfirm(`Remettre ${pseudo} à zéro ? Toutes ses cartes, boosters, pièces, missions et statistiques seront effacés, comme s'il commençait le jeu. Son compte, son mot de passe et son lien Discord restent. Impossible d'annuler.`, { confirmLabel: "Tout remettre à zéro", danger: true });
+    if (!ok) return;
+    const r = await cloudCall("admin_remise_a_zero", { p_key: cred.key, p_hash: cred.hash, p_cible: pseudo.toLowerCase() });
+    if (!r.ok || r.data !== "ok") {
+      showToast(r.ok && r.data === "not_found" ? "Compte introuvable." : "Échec de la remise à zéro. Réessaie.");
+      return;
+    }
+    showToast(`${pseudo} repart de zéro.`);
+    reopen("apercu");
+  });
 
   refresh();
   showTab(startTab || "apercu");

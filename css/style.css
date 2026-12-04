@@ -144,6 +144,14 @@ body {
 
 body.no-scroll {
   overflow: hidden;
+  overscroll-behavior: none;
+}
+
+/* Fenêtre plein écran ouverte : la page derrière ne bouge plus du tout
+   (sur iPhone, un appui faisait glisser la page et tout l'écran sautait) */
+html:has(body.no-scroll) {
+  overflow: hidden;
+  overscroll-behavior: none;
 }
 
 button {
@@ -3355,6 +3363,18 @@ textarea.input-control {
   font-weight: 900;
 }
 
+/* Reflet des Légendaires / Mythiques / grands Shinys : posé (fixe) dans les listes */
+.tcg-card:not(.style-fullart) .foil-layer {
+  animation: none;
+  background-position: 55% 0;
+}
+
+#modalCardPreview .tcg-card:not(.style-fullart) .foil-layer,
+.rv-card .rv-front .tcg-card:not(.style-fullart) .foil-layer,
+.rv-spot-card .tcg-card:not(.style-fullart) .foil-layer {
+  animation: obShine 4.5s ease-in-out infinite;
+}
+
 /* Flèche « amélioration possible » sur les cartes du classeur */
 .upgrade-flag {
   position: absolute;
@@ -6523,11 +6543,12 @@ textarea.input-control {
 
 /* ---------- Le paquet (1 booster) ---------- */
 .rv-deck {
-  --cw: min(270px, 70vw, calc((100dvh - 300px) * 0.714));
+  --cw: min(270px, 70vw, calc((100svh - 300px) * 0.714));
   position: absolute;
   z-index: 2;
   left: 50%;
-  top: 46%;
+  /* Centrée entre la barre du haut et la légende du bas (nom, rareté, jauge) */
+  top: calc((100% - 150px - var(--safe-b, 0px)) / 2);
   width: var(--cw);
   aspect-ratio: 5 / 7;
   translate: -50% -50%;
@@ -6792,7 +6813,7 @@ textarea.input-control {
   z-index: 4;
   left: 16px;
   right: 16px;
-  bottom: calc(18px + var(--safe-b, 0px));
+  bottom: calc(62px + var(--safe-b, 0px)); /* au-dessus de la jauge */
   min-height: 96px;
   display: flex;
   flex-direction: column;
@@ -7134,7 +7155,7 @@ textarea.input-control {
 
 .rv-spot-card {
   position: relative;
-  width: min(270px, 70vw, calc((100dvh - 300px) * 0.714));
+  width: min(270px, 70vw, calc((100svh - 300px) * 0.714));
   aspect-ratio: 5 / 7;
   margin-top: -40px;
 }
@@ -10896,3 +10917,209 @@ main.container {
 
 /* Profil : de l'air entre la vitrine et les statistiques */
 .pr-showcase { margin-bottom: 16px; }
+
+/* ============================================================
+   Fluidité (téléphones)
+   Chaque carte a une ombre « drop-shadow » : tout ce qui bouge DEDANS oblige
+   le téléphone à redessiner la carte entière (et son ombre) à chaque image.
+   Dans les listes (classeur, profil, admin…), on garde donc les cartes immobiles :
+   les effets animés restent sur la carte en grand et à l'ouverture des boosters.
+   ============================================================ */
+.tcg-card.is-shiny .ob-frame {
+  animation: none;
+  background-position: 30% 30%;
+}
+
+#modalCardPreview .tcg-card.is-shiny .ob-frame,
+.rv-card .rv-front .tcg-card.is-shiny .ob-frame,
+.rv-spot-card .tcg-card.is-shiny .ob-frame {
+  animation: shinyGold 5s linear infinite;
+}
+
+/* Flèche « amélioration possible » : brille sans bouger (plus de pulsation dans la carte) */
+.tcg-card .upgrade-flag {
+  animation: none;
+}
+
+/* Une carte ne fait pas recalculer la mise en page du reste de la page */
+.tcg-card {
+  contain: layout style;
+}
+
+/* Barres en verre : flou plus léger, beaucoup moins coûteux pendant le défilement */
+.appbar,
+.bottom-nav {
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+/* ============================================================
+   Combats — interface sobre
+   Peu d'éléments, pas de cadres inutiles : les cartes, les PV,
+   une phrase d'aide et les boutons. Le détail est dans « ? ».
+   ============================================================ */
+.cb2 {
+  --cb-pad: 14px;
+  gap: 4px;
+  padding: calc(var(--safe-t) + 8px) var(--cb-pad) 0;
+}
+.cb2 .cb-bg { background: #07081a; }
+.cb2 .cb-floor { display: none; }
+.cb2 .cb-bg:has(.cb-arena)::after { background: linear-gradient(180deg, rgba(5, 6, 18, 0.82), rgba(5, 6, 18, 0.55) 40%, rgba(5, 6, 18, 0.9) 85%); }
+
+.cb2 .cb-top { display: grid; grid-template-columns: 36px 1fr 36px; align-items: center; min-height: 36px; }
+.cb2 .cb-icon-btn {
+  min-width: 36px; width: 36px; height: 36px; padding: 0;
+  border-radius: 50%; border: 0;
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 15px; font-weight: 700;
+}
+.cb2 .cb-turn { display: flex; flex-direction: column; align-items: center; line-height: 1.15; }
+.cb2 .cb-turn b { font-size: 16px; font-weight: 800; }
+.cb2 .cb-turn small { font-size: 11.5px; color: rgba(255, 255, 255, 0.5); }
+.cb2[data-turn="me"] .cb-turn b { color: #fff; }
+.cb2[data-turn="foe"] .cb-turn b { color: rgba(255, 255, 255, 0.6); }
+
+.cb2 .cb-score { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; color: rgba(255, 255, 255, 0.5); }
+.cb2 .cb-score-side { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.cb2 .cb-score-side small { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 110px; }
+.cb2 .cb-score-mid { font-size: 11px; color: rgba(255, 255, 255, 0.35); white-space: nowrap; }
+.cb2 .cb-eclats { display: inline-flex; gap: 2px; }
+.cb2 .cb-eclats i { font-size: 14px; color: rgba(255, 255, 255, 0.18); text-shadow: none; }
+.cb2 .cb-eclats i.on { color: var(--gold); }
+
+/* Bancs : juste les Pokémon, sans cadre */
+.cb2 .cb-bench { min-height: 40px; gap: 4px; padding: 0; }
+.cb2 .cb-bslot { width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.05); }
+.cb2 .cb-bslot img { padding: 3px 3px 8px; }
+.cb2 .cb-bhp { left: 9px; right: 9px; bottom: 3px; height: 3px; }
+.cb2 .cb-bast { top: -4px; right: -4px; padding: 0 4px; font-size: 10px; box-shadow: none; }
+
+/* Terrain */
+.cb2 .cb-field { min-height: 0; }
+.cb2 .cb-spot { gap: 14px; align-items: center; }
+.cb2 .cb-spot-foe { flex-direction: row; justify-content: center; }
+.cb2 .cb-spot-me { flex-direction: row-reverse; justify-content: center; }
+.cb2 .cb-mon { width: min(30vw, 140px, calc((100svh - 450px) * 0.4)); min-width: 72px; }
+.cb2 .cb-spot-foe .cb-mon { width: min(26vw, 124px, calc((100svh - 450px) * 0.35)); min-width: 64px; }
+.cb2 .cb-plat { opacity: 0.4; }
+.cb2 .cb-aura { display: none; }
+
+.cb2 .cb-hud {
+  flex: 0 1 150px; max-width: 150px;
+  padding: 0; border: 0 !important; margin: 0 !important;
+  background: none; box-shadow: none;
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+.cb2 .cb-hud-top { align-items: baseline; }
+.cb2 .cb-hud-top strong { font-size: 15.5px; font-weight: 700; text-shadow: 0 1px 4px #000; }
+.cb2 .cb-lv { font-family: inherit; font-size: 11.5px; font-weight: 600; color: rgba(255, 255, 255, 0.5); }
+.cb2 .cb-hpbar { height: 6px; margin-top: 5px; border: 0; background: rgba(255, 255, 255, 0.12); }
+.cb2 .hp-high, .cb2 .hp-mid, .cb2 .hp-low { box-shadow: none; }
+.cb2 .hp-high { background: #3ddc97; }
+.cb2 .hp-mid { background: #f6c445; }
+.cb2 .hp-low { background: #ff5c7a; }
+.cb2 .cb-hud-row { margin-top: 4px; }
+.cb2 .cb-hp { display: flex; align-items: baseline; gap: 3px; font-size: 11.5px; color: rgba(255, 255, 255, 0.5); }
+.cb2 .cb-hp b { font-family: inherit; font-size: 14px; font-weight: 700; color: #fff; }
+.cb2 .cb-pips i, .cb2 .cb-move-cost i { width: 10px; height: 10px; filter: none; }
+.cb2 .cb-sts { margin-top: 4px; }
+.cb2 .cb-st { font-size: 10.5px; padding: 1px 6px; }
+
+/* Annonces : texte simple au centre */
+.cb2 .cb-banner { transform: translate(-50%, -50%); }
+.cb2 .cb-banner.show { transform: translate(-50%, -50%); }
+.cb2 .cb-banner span,
+.cb2 .cb-banner.is-big span {
+  padding: 8px 16px; border-radius: 999px;
+  font-family: inherit; font-size: 15px; font-weight: 700; letter-spacing: 0;
+  background: rgba(5, 6, 18, 0.88); border: 0; box-shadow: none;
+}
+
+/* Bas de l'écran */
+.cb2 .cb-dock {
+  display: flex; flex-direction: column; gap: 8px;
+  margin: 0 calc(var(--cb-pad) * -1);
+  padding: 10px var(--cb-pad) calc(var(--safe-b) + 12px);
+  background: rgba(5, 6, 18, 0.92);
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+.cb2 .cb-hint { min-height: 20px; font-size: 13.5px; text-align: center; color: rgba(255, 255, 255, 0.7); }
+.cb2 .cb-hint.is-mode { color: var(--gold); font-weight: 600; }
+.cb2 .cb-controls { padding: 0; gap: 8px; }
+
+.cb2 .cb-moves { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cb2 .cb-move {
+  display: flex; flex-direction: column; align-items: stretch; gap: 6px;
+  min-width: 0; min-height: 0;
+  padding: 10px 12px;
+  border-radius: 14px; text-align: left;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-left: 3px solid var(--tc);
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: none;
+}
+.cb2 .cb-move.is-heavy { background: rgba(255, 255, 255, 0.06); }
+.cb2 .cb-move:disabled { opacity: 0.4; }
+.cb2 .cb-move.is-ready { background: rgba(255, 255, 255, 0.11); border-color: rgba(255, 255, 255, 0.22); border-left-color: var(--tc); }
+.cb2 .cb-move strong { font-size: 14.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cb2 .cb-move-foot { display: flex; align-items: center; gap: 6px; }
+.cb2 .cb-move-dmg { margin-left: auto; font-size: 18px; font-weight: 800; font-family: inherit; }
+.cb2 .cb-eff { position: static; padding: 0; border: 0; background: none; font-style: normal; font-size: 11px; font-weight: 600; }
+.cb2 .cb-eff.up { color: #ffd166; }
+.cb2 .cb-eff.down { color: rgba(255, 255, 255, 0.45); }
+
+.cb2 .cb-actions { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 8px; }
+.cb2 .cb-act {
+  min-height: 44px; border-radius: 12px; border: 0;
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 14px; font-weight: 700;
+}
+.cb2 .cb-act:disabled { opacity: 0.35; }
+.cb2 .cb-act.is-sel { box-shadow: 0 0 0 2px var(--gold); }
+.cb2 .cb-act-astre.is-todo { background: var(--gold); color: #241500; }
+.cb2 .cb-act-end:not(:disabled) { background: rgba(255, 255, 255, 0.08); border: 0; }
+
+.cb2 .cb-hand { display: flex; justify-content: center; gap: 8px; overflow: visible; }
+.cb2 .cb-item {
+  width: 42px; height: 42px; min-height: 0; padding: 0;
+  display: grid; place-items: center;
+  border-radius: 50%; border: 0;
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 20px;
+}
+.cb2 .cb-item.is-sel { box-shadow: 0 0 0 2px var(--gold); }
+
+/* Fenêtre « Comment jouer » */
+.cb-rules-btn {
+  padding: 8px 14px; border-radius: 999px; border: 0;
+  background: rgba(255, 255, 255, 0.1); color: #fff;
+  font-weight: 700; font-size: 13.5px; cursor: pointer;
+}
+.cb-rules-sheet { justify-content: flex-start; align-items: stretch; gap: 10px; text-align: left; background: rgba(5, 6, 18, 0.96); }
+.cb-rules-sheet > * { width: 100%; max-width: 460px; margin: 0 auto; }
+.cb-rules-sheet h3 { text-align: center; font-size: 20px; }
+.cb-rules-sheet h4 { margin: 0 0 6px; font-size: 13px; font-weight: 700; color: rgba(255, 255, 255, 0.55); text-transform: uppercase; letter-spacing: 0.06em; }
+.cb-rules-sheet section { padding: 12px 14px; border-radius: 14px; background: rgba(255, 255, 255, 0.05); font-size: 14px; line-height: 1.4; }
+.cb-rules-sheet p { margin: 0 0 6px; color: rgba(255, 255, 255, 0.8); }
+.cb-rules-sheet p:last-child { margin-bottom: 0; }
+.cb-rules-sheet .up { color: var(--gold); }
+.cb-rules-sheet .down { color: rgba(255, 255, 255, 0.55); }
+.cb-rule-steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; color: rgba(255, 255, 255, 0.8); }
+.cb-rule-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.cb-rule-list li { display: flex; gap: 10px; align-items: flex-start; }
+.cb-rule-list li > span { flex-shrink: 0; width: 26px; font-size: 18px; text-align: center; }
+.cb-rule-list p { margin: 0; font-size: 13px; color: rgba(255, 255, 255, 0.7); }
+
+@media (max-height: 700px) {
+  .cb2 .cb-bench { min-height: 34px; }
+  .cb2 .cb-bslot { width: 34px; height: 34px; }
+  .cb2 .cb-act { min-height: 40px; }
+  .cb2 .cb-score-mid { display: none; }
+}
+.cb2 .cb-score,
+.cb2 .cb-dock { position: relative; z-index: 2; }
+
+/* Admin : action dangereuse (remise à zéro d'un joueur) */
+.pf-actions button.pf-danger { border-color: rgba(255, 92, 122, 0.45); background: rgba(255, 92, 122, 0.1); }
+.pf-actions button.pf-danger b { color: #ff9db0; }

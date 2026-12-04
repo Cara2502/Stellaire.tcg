@@ -124,12 +124,11 @@ function getWeekEndText() {
   return days > 0 ? `${days} j ${hours} h` : `${hours} h ${Math.floor((ms % 3600000) / 60000)} min`;
 }
 
-// Site de démo : en local ou sur une adresse de test Vercel (« …-git-<branche>-… .vercel.app »).
-// Jamais vrai sur le vrai site.
-const DEMO_MODE = (function () {
-  const h = window.location.hostname;
-  return h === "localhost" || h === "127.0.0.1" || (/-git-/.test(h) && /\.vercel\.app$/.test(h));
-})();
+// Site de démo : partout SAUF à l'adresse officielle. Les adresses Vercel de chaque
+// déploiement (« stellairetcg-abc123-… .vercel.app ») sont donc aussi des sites de test :
+// elles ne peuvent jamais écrire dans les vraies sauvegardes.
+const OFFICIAL_HOST = "stellairetcg.vercel.app";
+const DEMO_MODE = window.location.hostname !== OFFICIAL_HOST;
 
 const HOURLY_BOOSTER_REFILL = 2;
 const BOOSTER_REFILL_HOURS = 2;      // boosters gratuits rendus toutes les 2 heures (0h, 2h, 4h…)

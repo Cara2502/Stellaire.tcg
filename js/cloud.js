@@ -38,7 +38,9 @@ async function cloudCall(fn, args) {
 // Sauvegarde en ligne
 // ============================================================
 const CLOUD_ITER = 120000;
-const cloudState = { available: null, active: false, lastPush: 0, busy: false, retry: null };
+// pulled : la sauvegarde en ligne a été relue sur cet appareil. Tant que ce n'est pas fait,
+// on n'envoie rien, sinon un vieil appareil écraserait les cartes gagnées ailleurs.
+const cloudState = { available: null, active: false, pulled: false, lastPush: 0, busy: false, retry: null };
 
 // Empreinte envoyée à Supabase : calculée à partir du pseudo et du mot de passe,
 // le mot de passe lui-même ne quitte jamais l'appareil
@@ -66,6 +68,7 @@ function setCloudStatus() {
 async function cloudPushSave() {
   const cred = getActiveCloudCredentials();
   if (DEMO_MODE || !cred || cloudState.busy || state.testProfile) return; // la démo n'écrit jamais dans la vraie base
+  if (!cloudState.pulled) return; // on relit d'abord la sauvegarde en ligne (voir cloudAfterLogin)
   const wait = 8000 - (Date.now() - cloudState.lastPush);
   if (wait > 0) {
     clearTimeout(cloudState.retry);
@@ -83,6 +86,11 @@ async function cloudPushSave() {
     // Le serveur recompte le classement depuis la sauvegarde en ligne :
     // on envoie donc le score seulement une fois la sauvegarde enregistrée.
     if (r.ok && r.data === "ok") syncScoreToSupabase();
+    // Le compte a été remis à zéro entre-temps : on relit la sauvegarde en ligne
+    if (r.ok && r.data === "reset") {
+      cloudState.pulled = false;
+      cloudAfterLogin(cred.key, cred.hash);
+    }
     if (r.ok && (r.data === "bad_password" || r.data === "exists")) {
       forgetCloudHash(cred.key);
       showToast("Ce pseudo est déjà pris en ligne avec un autre mot de passe : sauvegarde en ligne désactivée.");
@@ -102,6 +110,34 @@ function forgetCloudHash(key) {
   cloudState.active = false;
 }
 
+// Fusionne la sauvegarde en ligne dans celle de l'appareil : on garde toutes les cartes
+// des deux côtés et le meilleur niveau de chaque carte. Si l'autre appareil a joué plus
+// (plus de boosters ouverts), ses pièces, boosters et statistiques font foi.
+function mergeCloudSave(cloud) {
+  // Compte remis à zéro par l'équipe : la sauvegarde en ligne remplace tout
+  if ((cloud.resetAt || 0) > (state.resetAt || 0)) {
+    const account = state.activeAccount;
+    state = sanitizeState(toPersistable(cloud));
+    state.activeAccount = account;
+    showToast("Ton compte a été remis à zéro par l'équipe : nouveau départ !");
+    return 0;
+  }
+  const added = mergeCollectionMaps(state.collection, cloud.collection);
+  for (const [k, lvl] of Object.entries(cloud.cardLevels || {})) {
+    state.cardLevels[k] = Math.max(state.cardLevels[k] || 1, lvl);
+  }
+  if ((cloud.stats.boostersOpened || 0) > (state.stats.boostersOpened || 0)) {
+    state.coins = cloud.coins;
+    state.boosters = cloud.boosters;
+    state.packs = Object.assign({}, cloud.packs);
+    state.stats = Object.assign({}, cloud.stats);
+    state.profile = cloud.profile;
+    state.teams = cloud.teams;
+    state.activeTeam = cloud.activeTeam;
+  }
+  return added;
+}
+
 // Juste après la connexion : récupère les cartes du compte en ligne absentes de l'appareil
 async function cloudAfterLogin(key, hash) {
   if (DEMO_MODE) return;
@@ -109,18 +145,19 @@ async function cloudAfterLogin(key, hash) {
   const status = r.ok && r.data ? r.data.status : null;
   if (status === "ok") {
     cloudState.active = true;
-    const added = mergeCollectionMaps(state.collection, sanitizeState(r.data.data).collection);
-    if (added > 0) {
-      saveState();
-      renderAll();
-      showToast(`☁️ ${added} carte(s) récupérée(s) depuis ta sauvegarde en ligne !`);
-    }
+    const added = mergeCloudSave(sanitizeState(r.data.data));
+    cloudState.pulled = true;
+    saveState();
+    renderAll();
+    if (added > 0) showToast(`☁️ ${added} carte(s) récupérée(s) depuis ta sauvegarde en ligne !`);
+    cloudPushSave();
     verifyAdmin();
     checkGifts(); // cadeaux envoyés par l'équipe pendant l'absence du joueur
   } else if (status === "not_found") {
     // Ancien compte jamais envoyé en ligne : on le crée maintenant
     const reg = await cloudCall("tcg_register", { p_key: key, p_pseudo: state.activeAccount, p_hash: hash, p_data: exportPlayerSnapshot() });
     cloudState.active = reg.ok && reg.data === "ok";
+    cloudState.pulled = cloudState.active;
   } else if (status === "bad_password") {
     forgetCloudHash(key);
     showToast("Ce pseudo existe déjà en ligne avec un autre mot de passe : sauvegarde en ligne non activée.");

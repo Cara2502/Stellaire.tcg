@@ -90,7 +90,7 @@ function describeGift(contenu) {
 async function checkGifts() {
   if (DEMO_MODE || giftCheckBusy || !state.activeAccount) return;
   const cred = getActiveCloudCredentials();
-  if (!cred) return;
+  if (!cred || !cloudState.pulled) return; // d'abord relire la sauvegarde en ligne
   giftCheckBusy = true;
   try {
     const r = await cloudCall("tcg_cadeaux", { p_key: cred.key, p_hash: cred.hash });
