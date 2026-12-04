@@ -686,11 +686,39 @@ function rvLayoutDeck() {
   }
 }
 
+// Garantit que l'image du Pokémon est bien affichée sur la carte qu'on retourne.
+// Si elle n'est pas arrivée (réseau lent, erreur), on la redemande puis on passe à
+// l'image de secours ; et on force le téléphone à la redessiner (sur iPhone, une image
+// décodée tard dans une carte en 3D peut rester invisible).
+function rvEnsureCardImage(holder, item) {
+  const img = holder && holder.querySelector(".rv-front .tcg-card img:not(.fa-bg)");
+  if (!img || img.dataset.ensured) return;
+  img.dataset.ensured = "1";
+  const good = () => img.complete && img.naturalWidth > 0;
+  const repaint = () => {
+    img.style.transform = "translateZ(0)";
+    requestAnimationFrame(() => requestAnimationFrame(() => { img.style.transform = ""; }));
+  };
+  const onReady = () => { if (img.decode) img.decode().then(repaint, repaint); else repaint(); };
+  img.addEventListener("load", onReady);
+  if (good()) onReady();
+  // Toujours rien (requête bloquée ou en échec) : on redemande l'image, puis l'image de secours
+  let tries = 0;
+  const watch = () => {
+    if (!rv || !img.isConnected || good() || tries >= 2) return;
+    tries += 1;
+    img.src = tries === 1 ? `${getSpriteUrl(item.dex.id, item.shiny)}?r=${Date.now()}` : getFallbackSprite(item.dex.id);
+    setTimeout(watch, 4000);
+  };
+  setTimeout(watch, img.complete ? 0 : 4000);
+}
+
 function rvFlipTop() {
   const card = rvTopCard();
   const item = rv.deckOrder[rv.index];
   if (!card || !item || rv.flipped) return;
   rv.flipped = true;
+  rvEnsureCardImage(card, item);
   const tier = rvTier(item);
   const fast = prefersReducedMotion();
   const reveal = () => {
@@ -1015,6 +1043,7 @@ function rvSpotTap() {
   const s = rv && rv.spot;
   if (!s || s.busy || Date.now() < rv.lockUntil) return;
   if (!s.revealed) {
+    rvEnsureCardImage(s.card, s.item);
     const tier = rvTier(s.item);
     const fast = prefersReducedMotion();
     const reveal = () => {
