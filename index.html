@@ -441,7 +441,8 @@
       </div>
       <div class="seg seg-inline" role="tablist" aria-label="Type de classement">
         <button class="seg-btn chip-btn active" type="button" id="lbModeCollection">🃏 Collection</button>
-        <button class="seg-btn chip-btn" type="button" id="lbModeStar">⭐ Étoile filante</button>
+        <button class="seg-btn chip-btn" type="button" id="lbModeDex">📖 Pokédex</button>
+        <button class="seg-btn chip-btn" type="button" id="lbModeStar">⭐ Étoile</button>
       </div>
 
       <div id="collectionBoard">
@@ -450,6 +451,15 @@
           <span class="tag tag-gold" id="leaderboardPlayerRankPill">Ton rang : #1</span>
         </div>
         <div class="list-stack podium-list" id="leaderboardList"></div>
+      </div>
+
+      <div id="dexBoard" style="display:none;">
+        <div class="dex-regions" id="dexRegionChips" role="tablist" aria-label="Région"></div>
+        <div class="rank-banner">
+          <span id="dexBoardHint">Pokémon différents (normal ou Shiny)</span>
+          <span class="tag tag-gold" id="dexRankPill">Ton rang : —</span>
+        </div>
+        <div class="list-stack podium-list" id="dexBoardList"></div>
       </div>
 
       <div id="starBoard" style="display:none;">

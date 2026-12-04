@@ -201,3 +201,57 @@ document.getElementById("homeAvatarBtn").addEventListener("click", () => switchT
 document.querySelectorAll("#view-home [data-home-tab]").forEach(btn => {
   btn.addEventListener("click", () => switchTab(btn.dataset.homeTab));
 });
+
+// ---------- Rappel des missions ----------
+// À l'ouverture du jeu (et au retour sur la page), au plus une fois toutes les
+// 3 heures : un petit bandeau rappelle les récompenses à récupérer, ou les
+// missions du jour pas finies quand la journée se termine bientôt.
+const REMINDER_KEY = "stellaire_rappel";
+const REMINDER_EVERY_MS = 3 * 60 * 60 * 1000;
+
+function getMissionReminder() {
+  const ready = countReadyRewards();
+  if (ready > 0) {
+    return { icon: "🎁", text: `${homePlural(ready, "récompense")} à récupérer`, sub: "Missions, quêtes et succès", pane: null };
+  }
+  const missions = state.missions || [];
+  const left = missions.filter(m => m.progress < m.target).length;
+  const end = new Date(); end.setHours(24, 0, 0, 0);
+  const hours = (end - Date.now()) / 3600000;
+  if (left > 0 && hours <= 4) {
+    const h = Math.max(1, Math.round(hours));
+    return { icon: "⏳", text: `${homePlural(left, "mission")} du jour à finir`, sub: `Elles se renouvellent dans ${h} h`, pane: "day" };
+  }
+  return null;
+}
+
+function showMissionReminder(force) {
+  if (revealActive || document.hidden) return;
+  if (!force && document.querySelector(".modal-backdrop.open, .sheet-backdrop, #demoGate.open")) return;
+  let last = 0;
+  try { last = Number(localStorage.getItem(REMINDER_KEY)) || 0; } catch (e) {}
+  if (!force && Date.now() - last < REMINDER_EVERY_MS) return;
+  const r = getMissionReminder();
+  if (!r || isTabActive("missions")) return;
+  try { localStorage.setItem(REMINDER_KEY, String(Date.now())); } catch (e) {}
+  document.querySelectorAll(".mission-reminder").forEach(el => el.remove());
+  const el = document.createElement("button");
+  el.type = "button";
+  el.className = "mission-reminder";
+  el.innerHTML = `<span class="mr-icon">${r.icon}</span><span class="mr-text"><strong>${escapeHTML(r.text)}</strong><small>${escapeHTML(r.sub)}</small></span><span class="mr-go">Voir</span>`;
+  const hide = () => { el.classList.remove("show"); setTimeout(() => el.remove(), 400); };
+  el.addEventListener("click", () => {
+    hide();
+    switchTab("missions");
+    if (r.pane && typeof showMissionsPane === "function") showMissionsPane(r.pane);
+  });
+  document.body.appendChild(el);
+  requestAnimationFrame(() => el.classList.add("show"));
+  setTimeout(hide, 7000);
+}
+
+setTimeout(showMissionReminder, 2500);
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") setTimeout(showMissionReminder, 1200);
+});
+

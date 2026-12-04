@@ -149,11 +149,14 @@ function renderStarBoard() {
 }
 
 function setLeaderboardMode(mode) {
-  leaderboardMode = mode === "star" ? "star" : "collection";
+  leaderboardMode = mode === "star" || mode === "dex" ? mode : "collection";
   document.getElementById("lbModeCollection").classList.toggle("active", leaderboardMode === "collection");
+  document.getElementById("lbModeDex").classList.toggle("active", leaderboardMode === "dex");
   document.getElementById("lbModeStar").classList.toggle("active", leaderboardMode === "star");
   document.getElementById("collectionBoard").style.display = leaderboardMode === "collection" ? "" : "none";
+  document.getElementById("dexBoard").style.display = leaderboardMode === "dex" ? "" : "none";
   document.getElementById("starBoard").style.display = leaderboardMode === "star" ? "" : "none";
+  if (leaderboardMode === "dex") showDexBoard();
   if (leaderboardMode === "star") {
     renderStarBoard();
     fetchStarBoard();
@@ -162,3 +165,4 @@ function setLeaderboardMode(mode) {
 
 document.getElementById("lbModeCollection").addEventListener("click", () => setLeaderboardMode("collection"));
 document.getElementById("lbModeStar").addEventListener("click", () => setLeaderboardMode("star"));
+document.getElementById("lbModeDex").addEventListener("click", () => setLeaderboardMode("dex"));

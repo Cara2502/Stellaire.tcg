@@ -121,3 +121,107 @@ function renderLeaderboard() {
     listEl.appendChild(row);
   });
 }
+
+// ============================================================
+// Classement par Pokédex (tout, ou une région) — fonction Supabase
+// classement_pokedex (mise à jour 2.9). Chaque région est gardée
+// 2 minutes en mémoire : on ne relit pas Supabase à chaque clic.
+// ============================================================
+let dexRegion = 0; // 0 = tout le Pokédex, sinon n° de génération
+const dexBoardCache = {};
+
+function dexRange(gen) {
+  if (!gen) return { start: 1, end: TOTAL_DEX, name: "Tout" };
+  const g = GEN_RANGES[gen - 1];
+  return { start: g.start, end: g.end, name: (REGIONS[gen - 1] || {}).name || g.label };
+}
+
+function countOwnedDex(start, end) {
+  let n = 0;
+  for (let id = start; id <= end; id++) {
+    if (state.collection[`${id}_N`] > 0 || state.collection[`${id}_S`] > 0) n += 1;
+  }
+  return n;
+}
+
+function renderDexRegionChips() {
+  const box = document.getElementById("dexRegionChips");
+  if (box.childElementCount) {
+    box.querySelectorAll("button").forEach(b => b.classList.toggle("active", Number(b.dataset.gen) === dexRegion));
+    return;
+  }
+  const gens = [0].concat(GEN_RANGES.map(g => g.gen));
+  box.innerHTML = gens.map(gen => `<button type="button" class="chip-btn${gen === dexRegion ? " active" : ""}" data-gen="${gen}">${escapeHTML(dexRange(gen).name)}</button>`).join("");
+  box.addEventListener("click", e => {
+    const b = e.target.closest("button[data-gen]");
+    if (!b) return;
+    dexRegion = Number(b.dataset.gen) || 0;
+    showDexBoard();
+  });
+}
+
+function showDexBoard() {
+  renderDexRegionChips();
+  renderDexBoard();
+  fetchDexBoard(dexRegion);
+}
+
+async function fetchDexBoard(gen) {
+  const cached = dexBoardCache[gen];
+  if (cached && (cached.loading || Date.now() - cached.at < 120000)) return;
+  const client = getSupabaseClient();
+  if (!client) return;
+  const r = dexRange(gen);
+  dexBoardCache[gen] = { rows: cached ? cached.rows : null, at: Date.now(), loading: true };
+  try {
+    const { data, error } = await client.rpc("classement_pokedex", { p_debut: r.start, p_fin: r.end });
+    dexBoardCache[gen] = { rows: !error && Array.isArray(data) ? data : (cached ? cached.rows : []), at: Date.now(), loading: false };
+  } catch (e) {
+    dexBoardCache[gen] = { rows: cached ? cached.rows : [], at: 0, loading: false };
+  }
+  if (gen === dexRegion && leaderboardMode === "dex") renderDexBoard();
+}
+
+function renderDexBoard() {
+  const list = document.getElementById("dexBoardList");
+  const r = dexRange(dexRegion);
+  const total = r.end - r.start + 1;
+  const cached = dexBoardCache[dexRegion];
+  document.getElementById("dexBoardHint").textContent = dexRegion ? `${r.name} : Pokémon différents / ${total}` : `Pokémon différents / ${total}`;
+  if (!cached || !cached.rows) {
+    list.innerHTML = '<p class="panel-desc">Chargement du classement…</p>';
+    return;
+  }
+  const myKey = state.activeAccount ? state.activeAccount.toLowerCase() : null;
+  const mine = countOwnedDex(r.start, r.end);
+  const entries = cached.rows.map(row => ({
+    name: String(row.pseudo || "").trim(),
+    n: clampInt(row.n, 0, total, 0),
+    avatar: typeof row.avatar === "string" && isValidCardKey(row.avatar) ? row.avatar : null,
+    title: typeof row.titre === "string" && isKnownTitle(row.titre) ? row.titre : null,
+    isYou: false
+  })).filter(e => e.name);
+  const me = myKey ? entries.find(e => e.name.toLowerCase() === myKey) : null;
+  if (me) Object.assign(me, { n: Math.max(me.n, mine), avatar: state.profile.avatar, isYou: true });
+  else entries.push({ name: state.testProfile ? "Testeur (démo)" : (state.activeAccount || "Toi (invité)"), n: mine, avatar: state.profile.avatar, title: null, isYou: true });
+  entries.sort((a, b) => b.n - a.n);
+  const you = entries.findIndex(e => e.isYou);
+  document.getElementById("dexRankPill").textContent = `Ton rang : #${you + 1} / ${entries.length}`;
+  list.innerHTML = entries.map((e, idx) => {
+    const medal = idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : `#${idx + 1}`;
+    const pct = Math.round((e.n / total) * 100);
+    return `<div class="list-row${e.isYou ? " is-you" : ""}">
+      <div class="lb-player">
+        ${avatarHTML(e.avatar, 38)}
+        <div>
+          <strong>${medal} ${escapeHTML(e.name)}${e.isYou && state.activeAccount ? ' <span class="lb-you">(toi)</span>' : ""}</strong>
+          ${e.title ? `<div class="lb-title">${escapeHTML(e.title)}</div>` : ""}
+          <div class="panel-desc"><strong class="lb-cards">${e.n}</strong> / ${total} Pokémon • ${pct} %</div>
+          <span class="dex-bar"><i style="width:${pct}%"></i></span>
+        </div>
+      </div>
+      <span class="pill ${idx === 0 ? "pill-gold" : "pill-cyan"}">${e.n} / ${total}</span>
+    </div>`;
+  }).join("");
+}
+

@@ -83,12 +83,24 @@ function updateNavDots() {
     missions: state.missions.some(isMissionReady) || state.quests.some(isMissionReady) || countClaimableAchievements() > 0,
     leaderboard: starRewardAvailable()
   };
+  // Nombre de récompenses à récupérer (affiché dans la pastille rouge du menu)
+  const counts = { missions: countReadyRewards(), leaderboard: dots.leaderboard ? 1 : 0 };
   const groupDots = {};
   for (const [tab, on] of Object.entries(dots)) {
     document.querySelectorAll(`.seg-btn[data-tab="${tab}"], .nav-sub[data-tab="${tab}"]`).forEach(b => b.classList.toggle("has-dot", on));
-    if (on) groupDots[groupOfTab(tab)] = true;
+    if (on) groupDots[groupOfTab(tab)] = (groupDots[groupOfTab(tab)] || 0) + (counts[tab] || 1);
   }
-  document.querySelectorAll(".bnav-btn, .side-link").forEach(b => b.classList.toggle("has-dot", !!groupDots[b.dataset.group]));
+  document.querySelectorAll(".bnav-btn, .side-link").forEach(b => {
+    const n = groupDots[b.dataset.group] || 0;
+    b.classList.toggle("has-dot", n > 0);
+    if (n > 0) b.dataset.dot = n > 9 ? "9+" : String(n); else delete b.dataset.dot;
+  });
+}
+
+function countReadyRewards() {
+  return (state.missions || []).filter(isMissionReady).length
+    + (state.quests || []).filter(isMissionReady).length
+    + (typeof countClaimableAchievements === "function" ? countClaimableAchievements() : 0);
 }
 
 function isTabActive(name) {
