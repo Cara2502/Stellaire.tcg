@@ -1514,10 +1514,29 @@ function closeReveal(options = {}) {
 (function initReveal() {
   const overlay = document.getElementById("revealOverlay");
   overlay.addEventListener("pointerdown", rvOnDown);
-  overlay.addEventListener("pointermove", rvOnMove);
-  overlay.addEventListener("pointermove", rvPackTilt);
-  overlay.addEventListener("pointerup", rvOnUp);
-  overlay.addEventListener("pointercancel", rvOnCancel);
+  // Un téléphone envoie jusqu'à 120 mouvements du doigt par seconde : on n'en traite
+  // qu'un par image affichée (le dernier), sinon l'écran recalcule pour rien.
+  let moveEvt = null;
+  let moveFrame = 0;
+  const flushMove = () => {
+    if (moveFrame) cancelAnimationFrame(moveFrame);
+    moveFrame = 0;
+    const e = moveEvt;
+    moveEvt = null;
+    if (!e) return;
+    rvOnMove(e);
+    rvPackTilt(e);
+  };
+  overlay.addEventListener("pointermove", e => {
+    moveEvt = e;
+    if (!moveFrame) moveFrame = requestAnimationFrame(flushMove);
+  });
+  // Le dernier mouvement est toujours pris en compte avant de lâcher le doigt
+  overlay.addEventListener("pointerup", e => { flushMove(); rvOnUp(e); });
+  overlay.addEventListener("pointercancel", () => { flushMove(); rvOnCancel(); });
+  // À la souris : sans ça, le navigateur « attrape » l'image du Pokémon au lieu de
+  // laisser glisser la carte vers la suivante
+  overlay.addEventListener("dragstart", e => e.preventDefault());
   // iPhone : sans ça, le moindre mouvement du doigt pendant un appui fait glisser la page
   // derrière et tout l'écran « saute ». Seules la grille et le récapitulatif défilent.
   overlay.addEventListener("touchmove", e => {
