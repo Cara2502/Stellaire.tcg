@@ -317,22 +317,6 @@ function getShinyRarity(dexItem) {
   return "Shiny R";
 }
 
-function getCardValue(rarity, isShiny) {
-  const baseMap = {
-    "Commune": 12,
-    "Peu commune": 25,
-    "Rare": 65,
-    "Ultra Rare": 140,
-    "Légendaire": 260,
-    "Mythique": 420,
-    "Shiny R": 110,
-    "Shiny SR": 220,
-    "Shiny UR": 380,
-    "Shiny Stellaire": 600
-  };
-  return baseMap[rarity] || (isShiny ? 120 : 15);
-}
-
 // Images des Pokémon : servies par jsDelivr (copie rapide du dépôt PokeAPI/sprites,
 // gardée 7 jours par le téléphone ; GitHub direct ne la gardait que 5 minutes)
 const POKE_SPRITES = "https://cdn.jsdelivr.net/gh/PokeAPI/sprites@master/sprites/pokemon/";

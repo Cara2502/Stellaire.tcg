@@ -289,12 +289,10 @@ document.getElementById("nextPageBtn").addEventListener("click", () => {
   renderBinder();
 });
 
-["searchInput", "genFilter", "variantFilter", "ownedFilter"].forEach(id => {
-  document.getElementById(id).addEventListener("input", () => {
-    state.binderPage = 0;
-    renderBinder();
-  });
-  document.getElementById(id).addEventListener("change", () => {
+// La recherche réagit à chaque lettre ; les listes déroulantes à chaque choix
+// (une seule fois : avant, chaque choix redessinait le classeur deux fois)
+[["searchInput", "input"], ["genFilter", "change"], ["variantFilter", "change"], ["ownedFilter", "change"]].forEach(([id, evt]) => {
+  document.getElementById(id).addEventListener(evt, () => {
     state.binderPage = 0;
     renderBinder();
   });
