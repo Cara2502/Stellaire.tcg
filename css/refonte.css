@@ -1014,3 +1014,22 @@ h1, h2, h3, h4,
 .lb-pod.p1 .lb-pod-step { height: 74px; }
 .lb-pod.p2 .lb-pod-step { height: 54px; }
 .lb-pod.p3 .lb-pod-step { height: 40px; }
+
+/* Profil : une place vide de la vitrine ressemble à un dos de carte, en creux */
+.pr-fav:not(.filled) {
+  border: 0;
+  border-radius: 0;
+  clip-path: polygon(8% 0, 100% 0, 100% 94%, 92% 100%, 0 100%, 0 6%);
+  background:
+    radial-gradient(circle at 50% 44%, transparent 30%, rgba(255, 226, 150, 0.35) 31%, rgba(255, 226, 150, 0.35) 33%, transparent 34%),
+    radial-gradient(circle at 50% 44%, rgba(120, 96, 255, 0.22), transparent 62%),
+    linear-gradient(170deg, rgba(27, 22, 80, 0.7), rgba(10, 11, 38, 0.7));
+  box-shadow: inset 0 0 0 1.5px rgba(255, 226, 150, 0.25);
+  color: rgba(255, 226, 150, 0.75);
+}
+
+.pr-fav:not(.filled):hover { color: var(--gold); box-shadow: inset 0 0 0 1.5px rgba(255, 226, 150, 0.6); }
+.pr-fav:not(.filled) .pr-fav-plus { margin-top: -10%; font: 300 34px/1 var(--font-num); }
+.pr-fav:not(.filled) .pr-fav-label { font: 700 11px/1.2 var(--font-num); }
+.pr-fav:not(.filled) .pr-fav-plus { margin-top: -12%; }
+.pr-fav:not(.filled) .pr-fav-label { position: absolute; left: 0; right: 0; bottom: 10%; }
