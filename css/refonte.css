@@ -733,3 +733,49 @@ h1, h2, h3, h4,
 .mission-row.is-claimed .ms-ic::before { display: none; }
 .mission-row.is-ready .ms-ic { animation: none; box-shadow: 0 0 0 3px rgba(255, 211, 107, 0.18), 0 0 16px rgba(255, 211, 107, 0.3); }
 .ms-claim-all { flex: none; min-height: 40px; padding: 0 16px; font-size: 14px; border-radius: 14px; }
+
+/* ============================================================
+   Arène : des fiches de dresseurs courtes
+   ============================================================ */
+.arena-card { gap: 10px; padding: 14px; border-radius: 20px; }
+.arena-head { align-items: center; }
+.arena-id { display: grid; gap: 2px; min-width: 0; }
+.arena-id strong { font: 800 17px/1.2 var(--font-num); }
+.arena-id small { font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.arena-id small b { color: var(--gold); font-family: var(--font-num); }
+.arena-new { vertical-align: 2px; }
+
+.arena-extra { margin: 0; font-size: 12.5px; line-height: 1.4; color: var(--muted); }
+
+.arena-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.arena-reward {
+  display: grid;
+  gap: 1px;
+  flex: 1;
+  min-width: 0;
+  font: 700 13.5px/1.25 var(--font-num);
+  color: var(--text);
+}
+
+.arena-reward small { font: 700 11px/1 var(--font); color: var(--faint); text-transform: uppercase; letter-spacing: 0.06em; }
+
+.arena-foot .btn-primary { flex: none; min-height: 44px; padding: 0 20px; border-radius: 14px; width: auto; }
+
+.arena-rules { margin: -4px 0 12px; }
+.arena-rules summary {
+  cursor: pointer;
+  font: 700 13px/1.3 var(--font-num);
+  color: var(--gold);
+  list-style: none;
+}
+.arena-rules summary::-webkit-details-marker { display: none; }
+.arena-rules summary::after { content: " ▾"; }
+.arena-rules[open] summary::after { content: " ▴"; }
+.arena-rules p { margin: 8px 0 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
+.arena-id { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 2px; }
+.arena-id small { flex-basis: 100%; }

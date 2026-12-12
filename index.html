@@ -542,7 +542,7 @@
       <section class="block">
         <div class="block-head">
           <h3 class="block-title">Mon équipe</h3>
-          <button class="btn-ghost" type="button" id="autoTeamBtn">⚡ Auto</button>
+          <button class="btn-ghost" type="button" id="autoTeamBtn">Équipe auto</button>
         </div>
         <div class="chips-row" id="teamTabs"></div>
         <div class="team-name-row">
@@ -550,14 +550,17 @@
           <span class="tag tag-gold" id="teamPower">Puissance : 0</span>
         </div>
         <div class="team-slots" id="teamSlots"></div>
-        <p class="hint">Touche une place pour choisir un Pokémon. Pendant le combat, tu choisis qui commence et qui entre ensuite.</p>
+        <p class="hint">Touche une place pour choisir un Pokémon.</p>
       </section>
 
       <section class="block">
         <div class="block-head">
           <h3 class="block-title">Adversaires</h3>
         </div>
-        <p class="block-sub">Combat tour par tour : à chaque tour, pose 1 <strong>Astre ✦</strong> sur un de tes Pokémon pour charger ses attaques, utilise tes objets (Potion, Repli…), fais battre en retraite au bon moment et profite des types (Eau bat Feu…). Le premier qui met <strong>3 Pokémon K.O.</strong> gagne. Améliore tes cartes avec tes doublons pour battre les dresseurs les plus forts !</p>
+        <details class="arena-rules">
+          <summary>Comment se passe un combat ?</summary>
+          <p>Combat tour par tour : à chaque tour, pose 1 <strong>Astre ✦</strong> sur un de tes Pokémon pour charger ses attaques, utilise tes objets (Potion, Repli…), fais battre en retraite au bon moment et profite des types (Eau bat Feu…). Le premier qui met <strong>3 Pokémon K.O.</strong> gagne. Améliore tes cartes avec tes doublons pour battre les dresseurs les plus forts !</p>
+        </details>
         <div class="arena-list" id="arenaList"></div>
       </section>
     </section>

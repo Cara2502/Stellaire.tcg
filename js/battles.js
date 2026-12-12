@@ -327,7 +327,7 @@ function renderArena() {
       <span class="arena-emoji">${TRAINING_OPPONENT.emoji}</span>
       <div>
         <strong>Entraînement libre</strong>
-        <div class="panel-desc">Sans limite et sans récompense, contre une équipe aussi forte que la tienne. Idéal pour tester une équipe ou apprendre les règles.</div>
+        <div class="panel-desc">Sans limite, sans récompense, contre une équipe de ta force.</div>
       </div>
     </div>
     <button class="btn-secondary" type="button">${ongoing && ongoing.opp === "training" ? "Reprendre l'entraînement" : "S'entraîner"}</button>`;
@@ -352,14 +352,17 @@ function renderArena() {
     card.innerHTML = `
       <div class="arena-head">
         <span class="arena-emoji">${icon}</span>
-        <div>
+        <div class="arena-id">
           <strong>${escapeHTML(name)}</strong>${opp.mirror || opp.typed ? ' <span class="arena-new">Nouveau</span>' : ""}
-          <div class="panel-desc">Pokémon niveau ${lvl} • Puissance ${getTeamPower(oppCards, false)} • Récompense : ${escapeHTML(opp.rewardText)}</div>
+          <small>Niveau ${lvl} · Puissance <b>${getTeamPower(oppCards, false)}</b></small>
         </div>
       </div>
       <div class="arena-team">${oppCards.map(c => `<figure><img src="${getSpriteUrl(c.dex.id, c.shiny)}" alt="${escapeHTML(c.dex.name)}" loading="lazy" /><figcaption>${escapeHTML(c.dex.type1)}</figcaption></figure>`).join("")}</div>
-      <p class="panel-desc">${extra ? extra + " " : ""}Types de l'équipe : ${[...new Set(oppCards.map(c => c.dex.type1))].map(t => escapeHTML(t)).join(", ")}. Prépare des Pokémon qui ont l'avantage !</p>
-      <button class="btn-primary" type="button">${isOngoing ? "Reprendre le combat" : done ? "Déjà affronté aujourd'hui ✓" : "Combattre"}</button>
+      ${extra ? `<p class="arena-extra">${extra}</p>` : ""}
+      <div class="arena-foot">
+        <span class="arena-reward"><small>Récompense</small>${escapeHTML(opp.rewardText)}</span>
+        <button class="btn-primary" type="button">${isOngoing ? "Reprendre" : done ? "Battu ✓" : "Combattre"}</button>
+      </div>
     `;
     const btn = card.querySelector("button");
     btn.disabled = !isOngoing && (done || !teamCards.length || !!ongoing);
@@ -368,7 +371,7 @@ function renderArena() {
   });
   const bonus = document.createElement("p");
   bonus.className = "hint";
-  bonus.textContent = `💎 Victoire parfaite (aucun de tes Pokémon K.O.) : +${PERFECT_BONUS} pièces en plus.`;
+  bonus.textContent = `Victoire parfaite (aucun de tes Pokémon K.O.) : +${PERFECT_BONUS} pièces en plus.`;
   list.appendChild(bonus);
 }
 
