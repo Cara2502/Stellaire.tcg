@@ -145,8 +145,19 @@ function renderHomeShowcase() {
   box.innerHTML = "";
   box.dataset.n = cards.length;
   if (!cards.length) {
-    box.innerHTML = '<div class="hm-empty"><strong>Ta vitrine est vide</strong><span>Ouvre ton premier booster pour la remplir.</span></div>';
-    cap.textContent = "";
+    // Vitrine vide : 3 dos de cartes en éventail, qui mènent à l'ouverture
+    box.dataset.n = 3;
+    [-1, 0, 1].forEach(i => {
+      const slot = document.createElement("button");
+      slot.type = "button";
+      slot.className = "hm-slot hm-slot-back";
+      slot.style.setProperty("--i", i);
+      slot.setAttribute("aria-label", "Ouvrir un booster");
+      slot.innerHTML = `<div class="hm-back rv-back">${typeof RV_BACK_HTML === "string" ? RV_BACK_HTML : ""}</div>`;
+      slot.addEventListener("click", () => switchTab("boosters"));
+      box.appendChild(slot);
+    });
+    cap.textContent = "Ouvre ton premier booster pour remplir ta vitrine";
     return;
   }
   // La plus belle au centre, les deux autres de chaque côté
