@@ -497,12 +497,15 @@ function rvTearPack() {
   // Le paquet de cartes est déjà là, caché dans le booster
   if (!rv.multi && !scene.querySelector(".rv-deck")) rvBuildDeck(scene);
 
-  const tearAt = fast ? 0 : fromSwipe ? 120 : 520;
+  const tearAt = fast ? 0 : fromSwipe ? 120 : 340;
   rvLater(() => {
     pack.classList.add("torn");
     rvVibrate(18);
     if (!fast) {
       const r = pack.getBoundingClientRect();
+      // Éclair et onde de choc à la déchirure (plus forts si une grosse carte attend)
+      rvFlash(auraColors[1], !aura);
+      rvRing(r.left + r.width / 2, r.top + r.height * 0.13, auraColors[2] || auraColors[1], aura === "legendary" || aura === "mythic" ? 2 : 1);
       rvFxBurst(r.left + r.width / 2, r.top + r.height * 0.13, {
         count: aura ? 70 : 45, colors: auraColors, speed: [3, 9], size: [1.5, 4], life: [35, 70],
         gravity: 0.12, angle: -Math.PI / 2, spread: Math.PI * 0.9, shape: "mix"
@@ -610,6 +613,13 @@ function rvExtractDeck(scene, pack) {
     scene.classList.add("pack-drop", "deck-pop");
     rvVibrate(10);
   }, RISE);
+  // Le paquet se pose au centre : une onde douce et quelques étincelles
+  rvLater(() => {
+    if (!rv || rv.token !== token) return;
+    const r = deck.getBoundingClientRect();
+    rvRing(r.left + r.width / 2, r.top + r.height / 2, "#ffe9a8", 0);
+    rvFxBurst(r.left + r.width / 2, r.top + r.height / 2, { count: 26, colors: ["#ffffff", "#fff3c4", "#f2d68f"], speed: [2, 6], size: [1, 3], life: [25, 50], gravity: 0.02, shape: "mix" });
+  }, RISE + POP - 120);
   anim.onfinish = () => {
     if (!rv || rv.token !== token) return;
     anim.cancel();
@@ -626,8 +636,13 @@ function rvExtractDeck(scene, pack) {
 // ============================================================
 // 2. Le paquet de cartes (1 booster)
 // ============================================================
+// Dos de carte « Halo » : métal doré, ciel de nuit, un anneau et l'étoile Stellaire
 const RV_BACK_HTML = `
-  <div class="rv-back-art"></div>
+  <div class="rv-back-art">
+    <span class="rb-ring"></span>
+    <span class="rb-star"></span>
+    <span class="rb-name">STELLAIRE</span>
+  </div>
   <span class="rv-back-sheen"></span>`;
 
 function rvBuildCard(item, className) {
@@ -1288,9 +1303,9 @@ function rvRing(x, y, color, strength) {
   }
 }
 
-function rvFlash(color) {
+function rvFlash(color, soft) {
   const overlay = document.getElementById("revealOverlay");
-  const f = rvEl("span", "rv-flash");
+  const f = rvEl("span", "rv-flash" + (soft ? " soft" : ""));
   f.style.setProperty("--rc", color);
   overlay.appendChild(f);
   setTimeout(() => f.remove(), 800);

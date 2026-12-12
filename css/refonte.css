@@ -824,3 +824,115 @@ h1, h2, h3, h4,
 .bd-progress .bd-bar-v { white-space: nowrap; font-size: 11px; }
 .bd-progress .bd-bar-v b { font-size: 16px; }
 .bd-progress .bd-bar-track { margin-top: 4px; }
+
+/* ============================================================
+   Ouverture : départ plus vif, éclair doux à la déchirure
+   ============================================================ */
+.rv-pack.opening { animation-duration: 0.34s; }
+.rv-pack.opening:not(.from-swipe) { transition: --tear 0.28s cubic-bezier(0.5, 0, 0.6, 1), rotate 0.25s ease-out; }
+
+.rv-flash.soft { animation: rvFlashSoft 0.55s ease-out both; }
+@keyframes rvFlashSoft {
+  0% { opacity: 0; }
+  15% { opacity: 0.28; }
+  100% { opacity: 0; }
+}
+
+/* ============================================================
+   Dos des cartes « Halo » : métal doré, ciel de nuit, un anneau, l'étoile
+   ============================================================ */
+.rv-back {
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.55) 0%, transparent 22%, rgba(0, 0, 0, 0.25) 50%, transparent 74%, rgba(255, 255, 255, 0.4) 100%),
+    linear-gradient(160deg, #fbe7a6 0%, #c99a45 24%, #7a5a22 52%, #d9b46a 80%, #fff0bd 100%);
+}
+
+.rv-back-art {
+  inset: 1.8cqw;
+  display: block;
+  background:
+    radial-gradient(circle at 50% 46%, rgba(255, 214, 120, 0.28), transparent 30%),
+    radial-gradient(circle at 50% 46%, rgba(120, 96, 255, 0.4), transparent 62%),
+    radial-gradient(1px 1px at 18% 22%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 78% 16%, #fff 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 84% 70%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 26% 80%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 62% 88%, #fff 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 12% 56%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 90% 40%, #fff 50%, transparent 51%),
+    linear-gradient(170deg, #1b1650, #0a0b26 55%, #120a2e);
+}
+
+/* Fin liseré doré à l'intérieur */
+.rv-back-art::before {
+  content: "";
+  position: absolute;
+  inset: 3.2cqw;
+  clip-path: polygon(5% 0, 100% 0, 100% 96.4%, 95% 100%, 0 100%, 0 3.6%);
+  background: linear-gradient(160deg, rgba(255, 226, 150, 0.7), rgba(255, 226, 150, 0.2) 50%, rgba(255, 226, 150, 0.7));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  padding: 0.5cqw;
+}
+
+/* L'anneau de vitrail, comme au recto */
+.rb-ring {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 64cqw;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: conic-gradient(from 20deg, #fff1c2, #c99a45, #fff7dc, #a77c32, #ffe6a0, #8f6a2a, #fff1c2);
+  -webkit-mask: radial-gradient(closest-side, transparent 86%, #000 87.5%, #000 98%, transparent 99%);
+  mask: radial-gradient(closest-side, transparent 86%, #000 87.5%, #000 98%, transparent 99%);
+  filter: drop-shadow(0 0 2cqw rgba(255, 210, 120, 0.55));
+}
+
+.rb-ring::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, rgba(255, 240, 200, 0.5) 0deg 1.5deg, transparent 1.5deg 15deg);
+}
+
+/* L'étoile à 4 branches */
+.rb-star {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 34cqw;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  clip-path: polygon(50% 0, 58% 42%, 100% 50%, 58% 58%, 50% 100%, 42% 58%, 0 50%, 42% 42%);
+  background: radial-gradient(circle at 50% 50%, #fffbe8 0 10%, #ffe08a 30%, #e0a640 65%, #a8741f);
+}
+
+.rv-back-art::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 46cqw;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 230, 160, 0.5), transparent 70%);
+  pointer-events: none;
+}
+
+.rb-name {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 9cqw;
+  text-align: center;
+  font: 800 5.2cqw/1 var(--font-num);
+  letter-spacing: 1.6cqw;
+  padding-left: 1.6cqw;
+  color: #f2d68f;
+  text-shadow: 0 0 2cqw rgba(255, 210, 120, 0.5);
+}
