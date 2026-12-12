@@ -475,11 +475,11 @@ function openAtelier(tab = "upgrade") {
   const render = () => {
     box.innerHTML = `
       <div class="atelier-head">
-        <span class="atelier-coins">🪙 <strong>${formatNumber(state.coins)}</strong></span>
+        <span class="atelier-coins"><i class="coin" aria-hidden="true"></i> <strong>${formatNumber(state.coins)}</strong></span>
       </div>
       <div class="atelier-tabs" role="tablist">
         <button type="button" role="tab" class="atelier-tab${current === "upgrade" ? " active" : ""}" data-tab="upgrade" aria-selected="${current === "upgrade"}">▲ Améliorer</button>
-        <button type="button" role="tab" class="atelier-tab${current === "sell" ? " active" : ""}" data-tab="sell" aria-selected="${current === "sell"}">🪙 Revendre</button>
+        <button type="button" role="tab" class="atelier-tab${current === "sell" ? " active" : ""}" data-tab="sell" aria-selected="${current === "sell"}">Revendre</button>
       </div>
       <div class="atelier-body"></div>`;
     box.querySelectorAll(".atelier-tab").forEach(b => b.addEventListener("click", () => {
@@ -528,12 +528,12 @@ function renderUpgradePanel(body, rerender) {
     <div class="atelier-summary ${plan.levels ? "" : "is-empty"}">
       ${plan.levels ? `
         <div class="as-big">+${plan.levels} niveau${plan.levels > 1 ? "x" : ""}</div>
-        <div class="as-line">${plan.steps.length} carte${plan.steps.length > 1 ? "s" : ""} • 🃏 ${formatNumber(plan.copies)} doublon${plan.copies > 1 ? "s" : ""} • 🪙 ${formatNumber(plan.coins)}</div>
+        <div class="as-line">${plan.steps.length} carte${plan.steps.length > 1 ? "s" : ""} · ${formatNumber(plan.copies)} doublon${plan.copies > 1 ? "s" : ""} · <i class="coin" aria-hidden="true"></i> ${formatNumber(plan.coins)}</div>
         <ul class="atelier-preview">${preview}${more}</ul>`
       : `<div class="as-line">${state.coins <= 0 ? "Plus de pièces pour l'instant." : "Rien à améliorer avec ces réglages. Ouvre des boosters pour avoir des doublons !"}</div>`}
     </div>
     <button type="button" class="btn-primary btn-block" id="runAutoUpgradeBtn" ${plan.levels ? "" : "disabled"}>
-      ${plan.levels ? `Tout améliorer (🪙 ${formatNumber(plan.coins)})` : "Tout améliorer"}
+      ${plan.levels ? `Tout améliorer (${formatNumber(plan.coins)} pièces)` : "Tout améliorer"}
     </button>`;
 
   body.querySelectorAll(".rar-chip").forEach(b => b.addEventListener("click", () => {
@@ -587,7 +587,7 @@ function renderSellPanel(body, rerender) {
     <label class="atelier-toggle"><input type="checkbox" id="sellKeepNext" ${p.sellKeepNext ? "checked" : ""} /><span>Garder assez de doublons pour le prochain niveau</span></label>
     <div class="atelier-summary sell ${plan.copies ? "" : "is-empty"}">
       ${plan.copies ? `
-        <div class="as-big">+${formatNumber(plan.coins)} 🪙</div>
+        <div class="as-big">+${formatNumber(plan.coins)} <i class="coin" aria-hidden="true"></i></div>
         <div class="as-line">${formatNumber(plan.copies)} doublon${plan.copies > 1 ? "s" : ""} revendu${plan.copies > 1 ? "s" : ""} (${plan.items.length} carte${plan.items.length > 1 ? "s" : ""})</div>`
       : `<div class="as-line">Aucun doublon à revendre avec ces réglages.</div>`}
     </div>
@@ -616,12 +616,12 @@ function renderSellPanel(body, rerender) {
     const ok = await askConfirm(
       `Revendre ${formatNumber(fresh.copies)} doublon${fresh.copies > 1 ? "s" : ""} pour ${formatNumber(fresh.coins)} pièces ?` +
       (rare ? " Attention : il y a des cartes rares dedans, elles pourraient servir à les améliorer." : ""),
-      { confirmLabel: `Revendre (+${formatNumber(fresh.coins)} 🪙)`, danger: rare });
+      { confirmLabel: `Revendre (+${formatNumber(fresh.coins)} pièces)`, danger: rare });
     if (!ok) return;
     const res = applySale(fresh);
     renderAll();
     rerender();
-    showToast(`🪙 ${formatNumber(res.sold)} doublon${res.sold > 1 ? "s" : ""} revendu${res.sold > 1 ? "s" : ""} : +${formatNumber(res.gained)} pièces !`);
+    showToast(`${formatNumber(res.sold)} doublon${res.sold > 1 ? "s" : ""} revendu${res.sold > 1 ? "s" : ""} : +${formatNumber(res.gained)} pièces !`);
   });
 }
 
@@ -632,7 +632,7 @@ function cardSellHTML(card) {
   const v = getSellValue(card.rarity);
   return `
     <div class="sell-box">
-      <div class="sell-box-head"><span>🪙 Revendre</span><small>${formatNumber(spare)} doublon${spare > 1 ? "s" : ""} • ${v} pièce${v > 1 ? "s" : ""} l'unité</small></div>
+      <div class="sell-box-head"><span>Revendre</span><small>${formatNumber(spare)} doublon${spare > 1 ? "s" : ""} • ${v} pièce${v > 1 ? "s" : ""} l'unité</small></div>
       <div class="sell-box-actions">
         <button type="button" class="btn-secondary" id="sellOneBtn">1 doublon (+${v})</button>
         ${spare > 1 ? `<button type="button" class="btn-secondary" id="sellAllBtn">Les ${formatNumber(spare)} (+${formatNumber(spare * v)})</button>` : ""}
@@ -653,7 +653,7 @@ function bindCardSell(card, cardObj) {
   const all = document.getElementById("sellAllBtn");
   if (all) all.addEventListener("click", async () => {
     const spare = getSpareCopies(card.key);
-    const ok = await askConfirm(`Revendre les ${spare} doublons de ${card.dex.name} ? Tu gardes 1 exemplaire.`, { confirmLabel: `Revendre (+${formatNumber(spare * getSellValue(card.rarity))} 🪙)` });
+    const ok = await askConfirm(`Revendre les ${spare} doublons de ${card.dex.name} ? Tu gardes 1 exemplaire.`, { confirmLabel: `Revendre (+${formatNumber(spare * getSellValue(card.rarity))} pièces)` });
     if (!ok) return;
     const g = sellCopiesOfCard(card, spare);
     if (g) { showToast(`+${formatNumber(g)} pièces`); refresh(); }

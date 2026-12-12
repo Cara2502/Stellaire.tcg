@@ -1227,7 +1227,7 @@ function rollChestReward() {
 function chestRewardVisual(r) {
   if (r.type === "shiny") return `<img src="img/boosters/shiny.webp" alt="" />`;
   if (r.type === "booster") return `<img src="img/boosters/standard.webp" alt="" />${r.amount > 1 ? `<b>×${r.amount}</b>` : ""}`;
-  return `<span class="mg-coin">🪙</span>`;
+  return `<span class="mg-coin"><i class="coin" aria-hidden="true"></i></span>`;
 }
 
 function startChest() {
@@ -1249,7 +1249,7 @@ function startChest() {
           </button>`).join("")}
       </div>
       <div class="mg-chest-odds">
-        <span>🪙 30–60 <em>50 %</em></span><span>📦 1 booster <em>30 %</em></span><span>🪙 120 <em>15 %</em></span><span>📦 2 boosters <em>4 %</em></span><span>✨ Booster Shiny <em>1 %</em></span>
+        <span><i class="coin" aria-hidden="true"></i> 30–60 <em>50 %</em></span><span>1 booster <em>30 %</em></span><span><i class="coin" aria-hidden="true"></i> 120 <em>15 %</em></span><span>2 boosters <em>4 %</em></span><span>Booster Shiny <em>1 %</em></span>
       </div>
       <button class="btn-secondary btn-block mg-chest-back" type="button">Retour</button>
     </div>`;

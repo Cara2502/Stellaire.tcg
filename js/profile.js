@@ -156,15 +156,15 @@ function renderProfile() {
   // Statistiques
   const best = state.stats.bestStarMs;
   const stats = [
-    ["📦", "Boosters ouverts", formatNumber(state.stats.boostersOpened)],
-    ["📖", "Pokédex", `${countUniquePokemon()} / ${TOTAL_DEX}`],
-    ["✨", "Shinys", formatNumber(countShinies())],
-    ["🏆", "Succès", `${state.achievementsClaimed.length} / ${ACHIEVEMENTS.length}`],
-    ["⚔️", "Combats gagnés", formatNumber(state.stats.battlesWon)],
-    ["⭐", "Meilleure étoile", best ? `${best} ms` : "—"]
+    ["pack", "Boosters ouverts", formatNumber(state.stats.boostersOpened)],
+    ["binder", "Pokédex", `${countUniquePokemon()} / ${TOTAL_DEX}`],
+    ["star", "Shinys", formatNumber(countShinies())],
+    ["trophy", "Succès", `${state.achievementsClaimed.length} / ${ACHIEVEMENTS.length}`],
+    ["arena", "Combats gagnés", formatNumber(state.stats.battlesWon)],
+    ["quests", "Meilleure étoile", best ? `${best} ms` : "—"]
   ];
   document.getElementById("profileStats").innerHTML = stats
-    .map(([icon, label, value]) => `<div class="stat-tile pr-stat"><span class="pr-stat-ic">${icon}</span><strong>${escapeHTML(String(value))}</strong><span>${escapeHTML(label)}</span></div>`)
+    .map(([icon, label, value]) => `<div class="stat-tile pr-stat"><span class="pr-stat-ic">${typeof homeIcon === "function" ? homeIcon(icon) : ""}</span><strong>${escapeHTML(String(value))}</strong><span>${escapeHTML(label)}</span></div>`)
     .join("");
 
   renderDiscordBox();

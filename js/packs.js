@@ -232,7 +232,7 @@ function renderShopPacks() {
   updateShopPackVisuals();
 
   const left = renderShopLimit();
-  const price = (id, n) => { const b = document.getElementById(id); if (b) b.textContent = `🪙 ${formatNumber(n)}`; };
+  const price = (id, n) => { const b = document.getElementById(id); if (b) b.innerHTML = `<i class="coin" aria-hidden="true"></i> ${formatNumber(n)}`; };
   price("buyBoosterBtn", STANDARD_BOOSTER_PRICE);
   price("buyTypePackBtn", SPECIAL_PACK_PRICE);
   price("buyRegionPackBtn", SPECIAL_PACK_PRICE);

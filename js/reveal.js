@@ -245,9 +245,10 @@ function renderBoosterHero() {
   if (desc) desc.textContent = isStd ? "6 cartes • 2 gratuits toutes les 2 heures" : info.desc;
   if (stock) {
     stock.hidden = isStd;
-    if (!isStd) stock.innerHTML = `<span>📦 En stock : <b>×${packsAvailable(id)}</b></span>`;
+    if (!isStd) stock.innerHTML = `<span><b>×${packsAvailable(id)}</b> en stock</span>`;
   }
   if (std) std.hidden = !isStd;
+  if (stage) stage.classList.toggle("is-empty", packsAvailable(id) <= 0);
   renderOpenButtons();
 }
 
@@ -1614,6 +1615,10 @@ function closeReveal(options = {}) {
   // Ouvre le booster mis en vitrine dans « Mes boosters »
   const pick = () => (typeof selectedPackId === "string" ? selectedPackId : "standard");
   document.getElementById("openBoosterBtn").addEventListener("click", () => openPacks(pick(), 1));
+  // Toucher le booster de la vitrine l'ouvre aussi
+  document.getElementById("heroPackBtn").addEventListener("click", () => {
+    if (!document.getElementById("openBoosterBtn").disabled) openPacks(pick(), 1);
+  });
   [5, 10].forEach(n => {
     const b = document.getElementById(`openBooster${n}Btn`);
     if (b) b.addEventListener("click", () => openPacks(pick(), n));

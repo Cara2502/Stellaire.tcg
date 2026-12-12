@@ -157,18 +157,20 @@
     <section class="view" id="view-boosters">
       <div class="pack-hero open-stage" id="openStage" style="--c1:#8f6cff;--c2:#2a1a6e">
         <div class="open-stage-top">
-          <div class="open-stage-art" aria-hidden="true">
-            <span class="open-stage-rays"></span>
+          <button class="open-stage-art" id="heroPackBtn" type="button" aria-label="Ouvrir un booster">
+            <span class="open-stage-rays" aria-hidden="true"></span>
+            <span class="open-stage-glow" aria-hidden="true"></span>
+            <span class="open-stage-sparks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
             <img id="heroPackImg" src="img/boosters/standard.webp" alt="" />
-          </div>
+            <span class="open-stage-tap" aria-hidden="true">Touche pour ouvrir</span>
+          </button>
           <div class="open-stage-body">
-            <span class="open-stage-kicker">Prêt à ouvrir</span>
             <h2 class="open-stage-name" id="heroPackName">Booster Standard</h2>
             <p class="open-stage-desc" id="heroPackDesc">6 cartes • 2 boosters gratuits toutes les 2 heures</p>
             <div class="open-stage-chips" id="heroStandardStats">
-              <span title="Boosters gratuits">🎁 <b id="freeBoostersCount">2</b>/2</span>
-              <span title="Boosters bonus">➕ <b id="bonusBoostersCount">0</b></span>
-              <span title="Prochains boosters gratuits">⏱ <b id="hourlyBoosterTimer">--:--</b></span>
+              <span title="Boosters gratuits"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="8" width="17" height="4" rx="1"/><path d="M5 12v7.5a1.5 1.5 0 0 0 1.5 1.5h11a1.5 1.5 0 0 0 1.5-1.5V12M12 8v13"/><path d="M12 8C10.5 4 7 3.5 6.5 5.5S9.5 8 12 8Zm0 0c1.5-4 5-4.5 5.5-2.5S14.5 8 12 8Z"/></svg><b id="freeBoostersCount">2</b>/2 gratuits</span>
+              <span title="Boosters bonus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><b id="bonusBoostersCount">0</b> bonus</span>
+              <span title="Prochains boosters gratuits"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/></svg><b id="hourlyBoosterTimer">--:--</b></span>
             </div>
             <div class="open-stage-chips" id="heroPackStock" hidden></div>
           </div>
@@ -206,7 +208,7 @@
         </div>
         <div class="shop-wallet">
           <span class="shop-wallet-label">Tes pièces</span>
-          <span class="shop-wallet-amount">🪙 <strong id="shopCoins">0</strong></span>
+          <span class="shop-wallet-amount"><i class="coin" aria-hidden="true"></i> <strong id="shopCoins">0</strong></span>
         </div>
       </div>
 
@@ -224,7 +226,7 @@
             <h3 class="shop-item-name">Booster Légendaire</h3>
             <p class="shop-item-desc">3 cartes : 2 Ultra Rare et <strong>1 Légendaire garantie</strong> (parfois Mythique).</p>
             <span class="shop-status" id="legendPackStatus">1 disponible cette semaine</span>
-            <button class="shop-buy shop-buy-gold" id="buyLegendPackBtn" type="button">🪙 4000</button>
+            <button class="shop-buy shop-buy-gold" id="buyLegendPackBtn" type="button"><i class="coin" aria-hidden="true"></i> 4000</button>
           </div>
         </article>
 
@@ -235,7 +237,7 @@
             <h3 class="shop-item-name">Booster Shiny</h3>
             <p class="shop-item-desc">3 cartes <strong>toutes Shiny</strong>, dont au moins une Shiny SR.</p>
             <span class="shop-status" id="shinyPackStatus">1 disponible cette semaine</span>
-            <button class="shop-buy shop-buy-holo" id="buyShinyPackBtn" type="button">🪙 1500</button>
+            <button class="shop-buy shop-buy-holo" id="buyShinyPackBtn" type="button"><i class="coin" aria-hidden="true"></i> 1500</button>
           </div>
         </article>
       </div>
@@ -247,7 +249,7 @@
           <h3 class="shop-item-name">Booster Standard</h3>
           <p class="shop-item-desc">Tout le Pokédex, toutes les générations. Un Shiny peut s'y cacher.</p>
           <ul class="pack-facts"><li>6 cartes</li><li>Shinys possibles</li><li>9 générations</li></ul>
-          <button class="shop-buy" id="buyBoosterBtn" type="button">🪙 150</button>
+          <button class="shop-buy" id="buyBoosterBtn" type="button"><i class="coin" aria-hidden="true"></i> 150</button>
         </div>
       </article>
 
@@ -259,7 +261,7 @@
             <span class="vitrine-tag">Élémentaire</span>
             <h3 class="shop-item-name" id="typePackName">Feu</h3>
             <p class="shop-item-desc">Uniquement des Pokémon de ce type. Mêmes chances qu'un booster standard.</p>
-            <button class="shop-buy" id="buyTypePackBtn" type="button">🪙 250</button>
+            <button class="shop-buy" id="buyTypePackBtn" type="button"><i class="coin" aria-hidden="true"></i> 250</button>
           </div>
         </div>
         <div class="picker-strip" id="typePackStrip" role="listbox" aria-label="Choisir le type"></div>
@@ -274,7 +276,7 @@
             <span class="vitrine-tag">Région</span>
             <h3 class="shop-item-name" id="regionPackName">Kanto</h3>
             <p class="shop-item-desc">Les Pokémon d'une seule génération, de Kanto à Paldea.</p>
-            <button class="shop-buy" id="buyRegionPackBtn" type="button">🪙 250</button>
+            <button class="shop-buy" id="buyRegionPackBtn" type="button"><i class="coin" aria-hidden="true"></i> 250</button>
           </div>
         </div>
         <div class="picker-strip" id="regionPackStrip" role="listbox" aria-label="Choisir la région"></div>
@@ -293,7 +295,7 @@
           </div>
           <div class="workshop-actions">
             <button class="shop-buy shop-buy-green" id="goUpgradeBtn" type="button">Améliorer ▲</button>
-            <button class="shop-buy" id="goSellBtn" type="button">Revendre 🪙</button>
+            <button class="shop-buy" id="goSellBtn" type="button">Revendre <i class="coin" aria-hidden="true"></i></button>
           </div>
         </div>
       </article>
@@ -407,7 +409,7 @@
           <span class="atelier-btn-txt"><strong>Tout améliorer</strong><small id="autoUpgradeHint">—</small></span>
         </button>
         <button class="atelier-btn atelier-btn-sell" id="openSellBtn" type="button">
-          <span class="atelier-btn-ico" aria-hidden="true">🪙</span>
+          <span class="atelier-btn-ico" aria-hidden="true"><i class="coin" aria-hidden="true"></i></span>
           <span class="atelier-btn-txt"><strong>Revendre</strong><small id="sellHint">—</small></span>
         </button>
       </div>
@@ -564,7 +566,7 @@
       <div class="profile-col">
       <div class="pr-hero">
         <div class="pr-banner" id="profileBanner">
-          <button class="pr-banner-edit" type="button" id="profileBannerBtn">🖼️ Bannière</button>
+          <button class="pr-banner-edit" type="button" id="profileBannerBtn">Bannière</button>
         </div>
         <div class="pr-id">
           <button class="avatar-btn pr-avatar" type="button" id="profileAvatarBtn" aria-label="Changer d'icône de profil">
@@ -618,7 +620,7 @@
       </section>
 
       <section class="block">
-        <div class="block-head"><h3 class="block-title">🔒 Sécurité du compte</h3></div>
+        <div class="block-head"><h3 class="block-title">Sécurité du compte</h3></div>
         <div class="discord-box" id="discordBox"></div>
       </section>
       </div>

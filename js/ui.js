@@ -217,7 +217,7 @@ function renderCardSheet(cardObj, ownedCount) {
         <p class="upgrade-gain">Niveau ${level} → ${level + 1} : <strong>+${Math.round(LEVEL_BONUS * 100)} %</strong> sur toutes les stats</p>
         <div class="upgrade-costs">
           <span class="upgrade-cost ${enoughCopies ? "ok" : "missing"}">🃏 ${cost.copies} doublon${cost.copies > 1 ? "s" : ""} <small>(tu en as ${spare})</small></span>
-          <span class="upgrade-cost ${enoughCoins ? "ok" : "missing"}">🪙 ${cost.coins}</span>
+          <span class="upgrade-cost ${enoughCoins ? "ok" : "missing"}"><i class="coin" aria-hidden="true"></i> ${cost.coins}</span>
         </div>
         <button class="btn-primary btn-block" type="button" id="upgradeCardBtn" ${enoughCopies && enoughCoins ? "" : "disabled"}>
           Améliorer au niveau ${level + 1}
