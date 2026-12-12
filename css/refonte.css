@@ -793,3 +793,22 @@ h1, h2, h3, h4,
   #view-home.active .hm-slot { animation: none; }
 }
 .hm-slot .upgrade-flag { display: none; }
+
+/* ============================================================
+   Fluidité : dans les listes (Classeur, album Méga, profil…), les cartes restent immobiles.
+   Les reflets animés ne vivent que sur la carte en grand, à l'ouverture et dans la vitrine.
+   ============================================================ */
+.style-halo .hl-sweep,
+.style-mega,
+.style-mega .mg-holo,
+.style-mega .mg-spark,
+.style-mega .mg-sweep { animation-play-state: paused; }
+
+#modalCardPreview .tcg-card .hl-sweep,
+.rv-card .tcg-card .hl-sweep,
+.rv-spot-card .tcg-card .hl-sweep,
+.hm-slot .tcg-card .hl-sweep,
+#modalCardPreview .style-mega, #modalCardPreview .style-mega *,
+.rv-card .style-mega, .rv-card .style-mega *,
+.rv-spot-card .style-mega, .rv-spot-card .style-mega *,
+.hm-slot .style-mega, .hm-slot .style-mega * { animation-play-state: running; }
