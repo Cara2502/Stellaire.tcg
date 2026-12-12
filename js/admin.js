@@ -208,7 +208,7 @@ function renderStyleLab() {
   const card = styleLabCard(STYLE_LAB.id, STYLE_LAB.shiny);
   box.innerHTML = "";
   if (card) {
-    for (const [style, label] of [["", "Halo (actuel)"], ["obsidienne", "Obsidienne (ancien)"], ["fullart", "Full Art"]]) {
+    for (const [style, label] of [["", "Obsidienne (actuel)"], ["halo", "Halo (essai)"], ["fullart", "Full Art"]]) {
       const col = document.createElement("figure");
       col.className = "style-lab-col";
       col.appendChild(buildCardElement(card, { ownedCount: 1, level: STYLE_LAB.level, noClick: true, eager: true, style }));

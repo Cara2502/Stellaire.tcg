@@ -103,8 +103,8 @@ function rollBigPackCard(index) {
 function buildCardElement(cardObj, options = {}) {
   // Carte Méga : son propre style (js/mega-cards.js)
   if (cardObj.mega) return buildMegaCardElement(cardObj, options);
-  // Style du jeu : « Halo » (js/halo-cards.js). Les autres (« obsidienne », « fullart ») sur demande.
-  if (!(options.style || cardObj.style)) return buildHaloCard(cardObj, options);
+  // Style « Halo » (js/halo-cards.js) : seulement sur demande (galerie admin). Le jeu reste en Obsidienne.
+  if ((options.style || cardObj.style) === "halo") return buildHaloCard(cardObj, options);
   const { ownedCount = 1, locked = false } = options;
   const dex = cardObj.dex;
   const key = `${dex.id}_${cardObj.shiny ? "S" : "N"}`;

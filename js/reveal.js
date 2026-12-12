@@ -548,7 +548,7 @@ function rvDeckFaceUp() {
 // fluide, jouée par la carte graphique ; elle passe au-dessus des autres animations)
 function rvPlaceAside(card, item, i, dir) {
   if (typeof sfxFlip === "function") sfxFlip(0.045);
-  const slot = rvStage().querySelector(`.rv-trail i:nth-child(${i + 1})`);
+  const slot = rvStage().querySelector(`.rv-trail > i:nth-child(${i + 1})`);
   const move = card.querySelector(".rv-move");
   card.classList.add("gone", "flying");
   const done = () => {
@@ -693,7 +693,7 @@ function rvBuildDeck(scene) {
 }
 
 function rvTrailMark(i, item) {
-  const gem = rvStage().querySelector(`.rv-trail i:nth-child(${i + 1})`);
+  const gem = rvStage().querySelector(`.rv-trail > i:nth-child(${i + 1})`);
   if (!gem) return;
   const tier = rvTier(item);
   gem.style.setProperty("--rc", rvColor(item));

@@ -799,19 +799,17 @@ h1, h2, h3, h4,
    Les reflets animés ne vivent que sur la carte en grand, à l'ouverture et dans la vitrine.
    ============================================================ */
 .style-halo .hl-sweep,
-.style-mega,
+.tcg-card.style-mega,
 .style-mega .mg-holo,
 .style-mega .mg-spark,
 .style-mega .mg-sweep { animation-play-state: paused; }
 
+/* Seulement la carte qu'on regarde en grand : fiche d'une carte, carte du dessus à l'ouverture */
 #modalCardPreview .tcg-card .hl-sweep,
-.rv-card .tcg-card .hl-sweep,
+.rv-card.is-top .tcg-card .hl-sweep,
 .rv-spot-card .tcg-card .hl-sweep,
-.hm-slot .tcg-card .hl-sweep,
-#modalCardPreview .style-mega, #modalCardPreview .style-mega *,
-.rv-card .style-mega, .rv-card .style-mega *,
-.rv-spot-card .style-mega, .rv-spot-card .style-mega *,
-.hm-slot .style-mega, .hm-slot .style-mega * { animation-play-state: running; }
+#modalCardPreview .style-mega, #modalCardPreview .style-mega .mg-holo, #modalCardPreview .style-mega .mg-spark, #modalCardPreview .style-mega .mg-sweep,
+.rv-card.is-top .style-mega, .rv-card.is-top .style-mega .mg-holo, .rv-card.is-top .style-mega .mg-spark, .rv-card.is-top .style-mega .mg-sweep { animation-play-state: running; }
 
 /* Compteurs du Classeur : le nom au-dessus, le chiffre en dessous (tient sur les petits écrans) */
 .bd-progress .bd-bar {
