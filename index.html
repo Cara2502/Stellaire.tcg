@@ -201,104 +201,52 @@
 
     <!-- ===================== BOUTIQUE ===================== -->
     <section class="view" id="view-shop">
-      <div class="shop-hero">
-        <div>
-          <h1 class="page-title">Boutique</h1>
-          <p class="shop-hero-sub">Boosters, éditions de la semaine et atelier.</p>
-        </div>
-        <div class="shop-wallet">
-          <span class="shop-wallet-label">Tes pièces</span>
-          <span class="shop-wallet-amount"><i class="coin" aria-hidden="true"></i> <strong id="shopCoins">0</strong></span>
+      <div class="page-head sh-head">
+        <h1 class="page-title">Boutique</h1>
+        <div class="shop-limit" title="Achats de boosters du jour">
+          <div class="shop-limit-dots" id="shopLimitDots" aria-hidden="true"></div>
+          <span id="shopLimitStatus">3 achats restants aujourd'hui</span>
         </div>
       </div>
 
-      <div class="shop-limit">
-        <div class="shop-limit-dots" id="shopLimitDots" aria-hidden="true"></div>
-        <span id="shopLimitStatus">3 achats restants aujourd'hui</span>
-      </div>
-
-      <h2 class="shop-section-title">Vitrine de la semaine <small>1 de chaque • retour le lundi</small></h2>
-      <div class="vitrine">
-        <article class="vitrine-item v-legend" style="--c1:#ffcf4d;--c2:#8a4b00">
-          <div class="showcase showcase-big" data-pack="legend"><span class="sc-rays" aria-hidden="true"></span><span class="sc-pedestal" aria-hidden="true"></span><span class="sc-fallback">👑</span></div>
-          <div class="vitrine-body">
-            <span class="vitrine-tag">Édition limitée</span>
-            <h3 class="shop-item-name">Booster Légendaire</h3>
-            <p class="shop-item-desc">3 cartes : 2 Ultra Rare et <strong>1 Légendaire garantie</strong> (parfois Mythique).</p>
-            <span class="shop-status" id="legendPackStatus">1 disponible cette semaine</span>
-            <button class="shop-buy shop-buy-gold" id="buyLegendPackBtn" type="button"><i class="coin" aria-hidden="true"></i> 4000</button>
-          </div>
+      <h2 class="sh-sec">Cette semaine <small>1 de chaque · retour lundi</small></h2>
+      <div class="sh-week">
+        <article class="sh-feat is-legend">
+          <img class="sh-feat-art" src="img/boosters/legend.webp" alt="" />
+          <h3>Légendaire</h3>
+          <p>3 cartes, dont <b>1 Légendaire garantie</b></p>
+          <span class="shop-status" id="legendPackStatus">1 disponible</span>
+          <button class="sh-buy is-gold" id="buyLegendPackBtn" type="button"><i class="coin" aria-hidden="true"></i> 4 000</button>
         </article>
-
-        <article class="vitrine-item v-shiny" style="--c1:#c9a0ff;--c2:#2a5fa8">
-          <div class="showcase showcase-big" data-pack="shiny"><span class="sc-rays" aria-hidden="true"></span><span class="sc-pedestal" aria-hidden="true"></span><span class="sc-fallback">✨</span></div>
-          <div class="vitrine-body">
-            <span class="vitrine-tag">Édition limitée</span>
-            <h3 class="shop-item-name">Booster Shiny</h3>
-            <p class="shop-item-desc">3 cartes <strong>toutes Shiny</strong>, dont au moins une Shiny SR.</p>
-            <span class="shop-status" id="shinyPackStatus">1 disponible cette semaine</span>
-            <button class="shop-buy shop-buy-holo" id="buyShinyPackBtn" type="button"><i class="coin" aria-hidden="true"></i> 1500</button>
-          </div>
+        <article class="sh-feat is-shiny">
+          <img class="sh-feat-art" src="img/boosters/shiny.webp" alt="" />
+          <h3>Shiny</h3>
+          <p>3 cartes, <b>toutes Shiny</b></p>
+          <span class="shop-status" id="shinyPackStatus">1 disponible</span>
+          <button class="sh-buy is-holo" id="buyShinyPackBtn" type="button"><i class="coin" aria-hidden="true"></i> 1 500</button>
         </article>
       </div>
 
-      <h2 class="shop-section-title">Booster Standard <small>3 achats par jour, tous boosters confondus</small></h2>
-      <article class="banner-item" style="--c1:#8f6cff;--c2:#1b1440">
-        <div class="showcase" data-pack="standard"><span class="sc-rays" aria-hidden="true"></span><span class="sc-pedestal" aria-hidden="true"></span><span class="sc-fallback">✦</span></div>
-        <div class="banner-body">
-          <h3 class="shop-item-name">Booster Standard</h3>
-          <p class="shop-item-desc">Tout le Pokédex, toutes les générations. Un Shiny peut s'y cacher.</p>
-          <ul class="pack-facts"><li>6 cartes</li><li>Shinys possibles</li><li>9 générations</li></ul>
-          <button class="shop-buy" id="buyBoosterBtn" type="button"><i class="coin" aria-hidden="true"></i> 150</button>
+      <article class="sh-standard">
+        <img class="sh-std-art" src="img/boosters/standard.webp" alt="" />
+        <div class="sh-std-body">
+          <h3>Booster Standard</h3>
+          <p>6 cartes de tout le Pokédex. Un Shiny ou une Méga peut s'y cacher.</p>
         </div>
+        <button class="sh-buy" id="buyBoosterBtn" type="button"><i class="coin" aria-hidden="true"></i> 150</button>
       </article>
 
-      <h2 class="shop-section-title">Boosters Élémentaires <small>6 cartes d'un seul type</small></h2>
-      <article class="pack-picker" id="typePicker">
-        <div class="picker-stage">
-          <div class="showcase" id="typePackVisual"><span class="sc-rays" aria-hidden="true"></span><span class="sc-pedestal" aria-hidden="true"></span><span class="sc-fallback" id="typePackEmoji">🔥</span></div>
-          <div class="picker-info">
-            <span class="vitrine-tag">Élémentaire</span>
-            <h3 class="shop-item-name" id="typePackName">Feu</h3>
-            <p class="shop-item-desc">Uniquement des Pokémon de ce type. Mêmes chances qu'un booster standard.</p>
-            <button class="shop-buy" id="buyTypePackBtn" type="button"><i class="coin" aria-hidden="true"></i> 250</button>
-          </div>
-        </div>
-        <div class="picker-strip" id="typePackStrip" role="listbox" aria-label="Choisir le type"></div>
-        <select class="native-hidden" id="typePackSelect" aria-label="Type du booster"></select>
-      </article>
+      <h2 class="sh-sec">Par type <small>6 cartes d'un seul type · <i class="coin" aria-hidden="true"></i> 250</small></h2>
+      <div class="sh-grid" id="shopTypeGrid"></div>
 
-      <h2 class="shop-section-title">Boosters de Région <small>6 Pokémon d'une seule région</small></h2>
-      <article class="pack-picker" id="regionPicker">
-        <div class="picker-stage">
-          <div class="showcase" id="regionPackVisual"><span class="sc-rays" aria-hidden="true"></span><span class="sc-pedestal" aria-hidden="true"></span><span class="sc-fallback">🗺️</span></div>
-          <div class="picker-info">
-            <span class="vitrine-tag">Région</span>
-            <h3 class="shop-item-name" id="regionPackName">Kanto</h3>
-            <p class="shop-item-desc">Les Pokémon d'une seule génération, de Kanto à Paldea.</p>
-            <button class="shop-buy" id="buyRegionPackBtn" type="button"><i class="coin" aria-hidden="true"></i> 250</button>
-          </div>
-        </div>
-        <div class="picker-strip" id="regionPackStrip" role="listbox" aria-label="Choisir la région"></div>
-        <select class="native-hidden" id="regionPackSelect" aria-label="Région du booster"></select>
-      </article>
+      <h2 class="sh-sec">Par région <small>6 Pokémon d'une seule région · <i class="coin" aria-hidden="true"></i> 250</small></h2>
+      <div class="sh-grid" id="shopRegionGrid"></div>
 
-      <h2 class="shop-section-title">Atelier</h2>
-      <article class="shop-workshop">
-        <div class="workshop-icon" aria-hidden="true"><img src="img/icones/atelier.png" alt="" onerror="this.replaceWith('⚒️')" /></div>
-        <div class="workshop-body">
-          <h3 class="shop-item-name">Améliorer et revendre</h3>
-          <p class="shop-item-desc">Tes doublons font monter tes cartes de niveau (jusqu'au niveau 10) pour l'Arène. Ceux qui ne te servent pas se revendent contre des pièces.</p>
-          <div class="workshop-stats">
-            <span><strong id="shopSpareCount">0</strong> doublons</span>
-            <span><strong id="shopUpgradeCount">0</strong> cartes améliorables</span>
-          </div>
-          <div class="workshop-actions">
-            <button class="shop-buy shop-buy-green" id="goUpgradeBtn" type="button">Améliorer ▲</button>
-            <button class="shop-buy" id="goSellBtn" type="button">Revendre <i class="coin" aria-hidden="true"></i></button>
-          </div>
-        </div>
-      </article>
+      <div class="sh-workshop">
+        <span>Trop de doublons ?</span>
+        <button class="bd-act" id="goUpgradeBtn" type="button"><span aria-hidden="true">▲</span> Améliorer<small id="shopUpgradeCount"></small></button>
+        <button class="bd-act" id="goSellBtn" type="button"><i class="coin" aria-hidden="true"></i> Revendre<small id="shopSpareCount"></small></button>
+      </div>
     </section>
 
     <!-- ===================== CLASSEUR ===================== -->

@@ -215,134 +215,66 @@ function renderPackInventory() {
 }
 
 // ---- Affichage : boutique ----
-function renderShopPacks() {
-  const typeSel = document.getElementById("typePackSelect");
-  const regionSel = document.getElementById("regionPackSelect");
-  if (typeSel && !typeSel.options.length) {
-    for (const t of TYPES_FR.slice().sort((a, b) => a.localeCompare(b))) {
-      typeSel.add(new Option(`${TYPE_STYLE[t][2]} ${t}`, t));
-    }
-    typeSel.value = "Feu";
+// Rayons « Par type » et « Par région » : une tuile par booster ; on la touche pour voir le détail et acheter
+function buildShopGrid(gridId, ids) {
+  const grid = document.getElementById(gridId);
+  if (!grid || grid.childElementCount) return;
+  for (const id of ids) {
+    const info = getPackInfo(id);
+    const tile = document.createElement("button");
+    tile.type = "button";
+    tile.className = "sh-tile";
+    tile.style.setProperty("--c1", info.colors[0]);
+    tile.style.setProperty("--c2", info.colors[1]);
+    tile.innerHTML = `<img src="${getPackImage(id)}" alt="" loading="lazy" /><span>${escapeHTML(info.name.replace(/^Booster /, ""))}</span>`;
+    tile.addEventListener("click", () => openShopPackSheet(id));
+    grid.appendChild(tile);
   }
-  if (regionSel && !regionSel.options.length) {
-    for (const r of REGIONS) regionSel.add(new Option(`${r.name} (Gen ${r.gen})`, String(r.gen)));
-  }
-  if (typeSel) buildPackStrip("typePackStrip", typeSel, v => `type:${v}`, opt => opt.value);
-  if (regionSel) buildPackStrip("regionPackStrip", regionSel, v => `region:${v}`, opt => (REGIONS.find(r => String(r.gen) === opt.value) || {}).name || opt.value);
-  updateShopPackVisuals();
+}
 
-  const left = renderShopLimit();
+function openShopPackSheet(id) {
+  const info = getPackInfo(id);
+  const [kind] = id.split(":");
+  const box = document.createElement("div");
+  box.className = "sh-sheet";
+  box.style.setProperty("--c1", info.colors[0]);
+  box.style.setProperty("--c2", info.colors[1]);
+  const left = shopBuysLeft();
+  const owned = (state.packs && state.packs[id]) || 0;
+  box.innerHTML = `
+    <img class="sh-sheet-art" src="${getPackImage(id)}" alt="" />
+    <p class="sh-sheet-desc">${escapeHTML(info.desc)}.${kind === "type" ? " Mêmes chances qu'un booster standard." : ""}</p>
+    ${owned ? `<p class="sh-sheet-owned">Tu en as déjà ${owned}.</p>` : ""}
+    <button class="sh-buy sh-sheet-buy" type="button"><i class="coin" aria-hidden="true"></i> ${formatNumber(SPECIAL_PACK_PRICE)}</button>
+    <p class="sh-sheet-left">${left > 0 ? `${left} achat${left > 1 ? "s" : ""} restant${left > 1 ? "s" : ""} aujourd'hui` : "Limite du jour atteinte · reviens demain"}</p>`;
+  const buy = box.querySelector(".sh-sheet-buy");
+  buy.disabled = left <= 0 || state.coins < SPECIAL_PACK_PRICE;
+  const close = openSheet({ title: info.name, content: box });
+  buy.addEventListener("click", () => { buySpecialPack(id); close(); });
+}
+
+function renderShopPacks() {
+  buildShopGrid("shopTypeGrid", TYPES_FR.slice().sort((a, b) => a.localeCompare(b, "fr")).map(t => `type:${t}`));
+  buildShopGrid("shopRegionGrid", REGIONS.map(r => `region:${r.gen}`));
+  renderShopLimit();
   const price = (id, n) => { const b = document.getElementById(id); if (b) b.innerHTML = `<i class="coin" aria-hidden="true"></i> ${formatNumber(n)}`; };
   price("buyBoosterBtn", STANDARD_BOOSTER_PRICE);
-  price("buyTypePackBtn", SPECIAL_PACK_PRICE);
-  price("buyRegionPackBtn", SPECIAL_PACK_PRICE);
   price("buyShinyPackBtn", SHINY_PACK_PRICE);
   price("buyLegendPackBtn", LEGEND_PACK_PRICE);
   renderWorkshop();
-  document.querySelectorAll(".showcase[data-pack]").forEach(box => setShowcase(box, getPackImage(box.dataset.pack)));
-  const canAfford = state.coins >= SPECIAL_PACK_PRICE && left > 0;
-  document.getElementById("buyTypePackBtn").disabled = !canAfford;
-  document.getElementById("buyRegionPackBtn").disabled = !canAfford;
 
   const week = getWeekKey();
-  const boughtThisWeek = state.shinyPackWeek === week;
-  const shinyBtn = document.getElementById("buyShinyPackBtn");
-  const shinyStatus = document.getElementById("shinyPackStatus");
-  shinyBtn.disabled = boughtThisWeek || state.coins < SHINY_PACK_PRICE;
-  shinyStatus.textContent = boughtThisWeek
-    ? `Déjà acheté • revient dans ${getWeekEndText()}`
-    : "1 disponible cette semaine";
-  shinyStatus.className = "shop-status " + (boughtThisWeek ? "off" : "ok");
-
-  const legendBought = state.legendPackWeek === week;
-  const legendBtn = document.getElementById("buyLegendPackBtn");
-  const legendStatus = document.getElementById("legendPackStatus");
-  if (legendBtn && legendStatus) {
-    legendBtn.disabled = legendBought || state.coins < LEGEND_PACK_PRICE;
-    legendStatus.textContent = legendBought
-      ? `Déjà acheté • revient dans ${getWeekEndText()}`
-      : "1 disponible cette semaine";
-    legendStatus.className = "shop-status " + (legendBought ? "off" : "ok");
-  }
-}
-
-// Vitrine d'un booster : grande image + reflet qui suit la forme du booster.
-// Si l'image manque, l'emoji de secours reste affiché.
-function setShowcase(box, src) {
-  let img = box.querySelector(".sc-img");
-  if (!img) {
-    img = document.createElement("img");
-    img.className = "sc-img";
-    img.alt = "";
-    img.decoding = "async";
-    img.addEventListener("load", () => box.classList.add("has-art"));
-    img.addEventListener("error", () => box.classList.remove("has-art"));
-    const shine = document.createElement("span");
-    shine.className = "sc-shine";
-    shine.setAttribute("aria-hidden", "true");
-    box.append(img, shine);
-  }
-  if (img.getAttribute("src") === src) return;
-  img.src = src;
-  box.style.setProperty("--img", `url("${img.src}")`); // adresse complète : sinon le CSS la chercherait dans css/
-  box.classList.remove("swap");
-  void box.offsetWidth;
-  box.classList.add("swap");
-}
-
-// Bande d'images pour choisir le type / la région (remplace le menu déroulant)
-function buildPackStrip(stripId, select, toPackId, label) {
-  const strip = document.getElementById(stripId);
-  if (!strip || strip.childElementCount) return;
-  for (const opt of select.options) {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "pick";
-    btn.dataset.value = opt.value;
-    btn.setAttribute("role", "option");
-    btn.innerHTML = `<img src="${getPackImage(toPackId(opt.value))}" alt="" loading="lazy" /><span>${escapeHTML(label(opt))}</span>`;
-    btn.addEventListener("click", () => {
-      if (select.value === opt.value) return;
-      select.value = opt.value;
-      select.dispatchEvent(new Event("change"));
-      btn.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
-    });
-    strip.appendChild(btn);
-  }
-}
-
-function markPackStrip(stripId, value) {
-  document.querySelectorAll(`#${stripId} .pick`).forEach(b => {
-    const on = b.dataset.value === value;
-    b.classList.toggle("is-on", on);
-    b.setAttribute("aria-selected", on ? "true" : "false");
-  });
-}
-
-function updateShopPackVisuals() {
-  const typeSel = document.getElementById("typePackSelect");
-  const regionSel = document.getElementById("regionPackSelect");
-  if (typeSel && typeSel.value) {
-    const info = getPackInfo(`type:${typeSel.value}`);
-    const v = document.getElementById("typePackVisual");
-    const box = v.closest(".pack-picker");
-    box.style.setProperty("--c1", info.colors[0]);
-    box.style.setProperty("--c2", info.colors[1]);
-    setShowcase(v, getPackImage(`type:${typeSel.value}`));
-    document.getElementById("typePackEmoji").textContent = info.emoji;
-    document.getElementById("typePackName").textContent = `Booster ${typeSel.value}`;
-    markPackStrip("typePackStrip", typeSel.value);
-  }
-  if (regionSel && regionSel.value) {
-    const info = getPackInfo(`region:${regionSel.value}`);
-    const v = document.getElementById("regionPackVisual");
-    const box = v.closest(".pack-picker");
-    box.style.setProperty("--c1", info.colors[0]);
-    box.style.setProperty("--c2", info.colors[1]);
-    setShowcase(v, getPackImage(`region:${regionSel.value}`));
-    document.getElementById("regionPackName").textContent = info.name;
-    markPackStrip("regionPackStrip", regionSel.value);
-  }
+  const weekly = (btnId, statusId, bought, cost) => {
+    const btn = document.getElementById(btnId);
+    const status = document.getElementById(statusId);
+    if (!btn || !status) return;
+    btn.disabled = bought || state.coins < cost;
+    status.textContent = bought ? `Revient dans ${getWeekEndText()}` : "1 disponible";
+    status.className = "shop-status " + (bought ? "off" : "ok");
+    btn.closest(".sh-feat")?.classList.toggle("is-bought", bought);
+  };
+  weekly("buyShinyPackBtn", "shinyPackStatus", state.shinyPackWeek === week, SHINY_PACK_PRICE);
+  weekly("buyLegendPackBtn", "legendPackStatus", state.legendPackWeek === week, LEGEND_PACK_PRICE);
 }
 
 // ---------- Atelier (doublons → niveaux) ----------
@@ -350,8 +282,8 @@ function renderWorkshop() {
   let spare = 0;
   for (const k of Object.keys(state.collection)) spare += getSpareCopies(k);
   const ready = countUpgradableCards();
-  const s = document.getElementById("shopSpareCount"); if (s) s.textContent = formatNumber(spare);
-  const u = document.getElementById("shopUpgradeCount"); if (u) u.textContent = formatNumber(ready);
+  const s = document.getElementById("shopSpareCount"); if (s) s.textContent = spare > 0 ? formatNumber(spare) : "";
+  const u = document.getElementById("shopUpgradeCount"); if (u) u.textContent = ready > 0 ? formatNumber(ready) : "";
   const b = document.getElementById("goUpgradeBtn"); if (b) b.disabled = ready <= 0;
 }
 
@@ -413,16 +345,8 @@ function buySpecialPack(id) {
   addPacks(id, 1);
   saveState();
   renderAll();
-  showToast(`${getPackInfo(id).name} ajouté ! Ouvre-le depuis l'onglet Boosters.`);
+  showToast(`${getPackInfo(id).name} ajouté ! Ouvre-le dans l'onglet Ouvrir.`);
 }
 
-document.getElementById("typePackSelect").addEventListener("change", updateShopPackVisuals);
-document.getElementById("regionPackSelect").addEventListener("change", updateShopPackVisuals);
-document.getElementById("buyTypePackBtn").addEventListener("click", () => {
-  buySpecialPack(`type:${document.getElementById("typePackSelect").value}`);
-});
-document.getElementById("buyRegionPackBtn").addEventListener("click", () => {
-  buySpecialPack(`region:${document.getElementById("regionPackSelect").value}`);
-});
 document.getElementById("buyShinyPackBtn").addEventListener("click", () => buySpecialPack("shiny"));
 document.getElementById("buyLegendPackBtn").addEventListener("click", () => buySpecialPack("legend"));

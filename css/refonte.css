@@ -1139,3 +1139,99 @@ h1, h2, h3, h4,
   .bd-countbar { justify-content: flex-start; }
   .bd-countbar .bd-tool-ic { margin-left: auto; }
 }
+
+/* ============================================================
+   Boutique en rayons : vitrine de la semaine, Standard, puis grilles
+   « Par type » et « Par région » (on touche un booster pour l'acheter)
+   ============================================================ */
+.sh-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.sh-head .shop-limit { padding: 7px 12px; font-size: 12.5px; }
+.sh-sec { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; margin: 22px 0 10px; font: 800 18px var(--font-num); }
+.sh-sec small { font: 600 12.5px "Nunito", sans-serif; color: #8d95ad; display: inline-flex; align-items: center; gap: 4px; }
+.sh-sec small .coin { width: 13px; height: 13px; }
+
+.sh-buy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #ffe3a1, #f2b845);
+  color: #2a1d05;
+  font: 800 15px var(--font-num);
+  box-shadow: 0 6px 16px rgba(242, 184, 69, 0.25);
+}
+.sh-buy .coin { width: 16px; height: 16px; }
+.sh-buy:disabled { background: rgba(255, 255, 255, 0.08); color: #7d859c; box-shadow: none; }
+.sh-buy.is-holo:not(:disabled) { background: linear-gradient(110deg, #bfe9ff, #ffd1f0 40%, #d9c8ff 70%, #fff1c4); box-shadow: 0 6px 16px rgba(200, 160, 255, 0.25); }
+
+.sh-week { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.sh-feat {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 14px 10px 12px;
+  border-radius: 18px;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 32%, var(--g1) 0%, transparent 62%), #12142a;
+  border: 1px solid var(--g2);
+}
+.sh-feat.is-legend { --g1: rgba(255, 196, 80, 0.32); --g2: rgba(255, 205, 110, 0.45); }
+.sh-feat.is-shiny { --g1: rgba(190, 150, 255, 0.32); --g2: rgba(200, 170, 255, 0.45); }
+.sh-feat-art { width: 62%; aspect-ratio: 3 / 4; object-fit: contain; filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.5)); margin-bottom: 8px; }
+.sh-feat h3 { font: 800 17px var(--font-num); margin: 0; }
+.sh-feat p { font-size: 12.5px; color: #aab1c6; line-height: 1.35; margin: 3px 0 8px; min-height: 2.7em; }
+.sh-feat p b { color: #fff; }
+.sh-feat .shop-status { align-self: center; margin-bottom: 8px; font-size: 11.5px; }
+.sh-feat .sh-buy { width: 100%; }
+.sh-feat.is-bought .sh-feat-art { filter: grayscale(0.7) brightness(0.7); }
+
+.sh-standard {
+  display: grid;
+  grid-template-columns: 64px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+  padding: 12px 14px 12px 10px;
+  border-radius: 18px;
+  background: radial-gradient(circle at 10% 50%, rgba(143, 108, 255, 0.28), transparent 50%), #12142a;
+  border: 1px solid rgba(160, 130, 255, 0.3);
+}
+.sh-std-art { width: 64px; aspect-ratio: 3 / 4; object-fit: contain; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.5)); }
+.sh-std-body h3 { font: 800 16px var(--font-num); margin: 0 0 2px; }
+.sh-std-body p { font-size: 12.5px; color: #aab1c6; line-height: 1.35; margin: 0; }
+
+.sh-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+@media (min-width: 700px) { .sh-grid { grid-template-columns: repeat(6, 1fr); } }
+@media (min-width: 1100px) { .sh-grid { grid-template-columns: repeat(9, 1fr); } }
+.sh-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 4px 7px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: radial-gradient(circle at 50% 38%, color-mix(in srgb, var(--c2) 38%, transparent), transparent 70%), rgba(255, 255, 255, 0.03);
+  color: #d6dae8;
+  font: 700 12px var(--font-num);
+}
+.sh-tile img { width: 78%; aspect-ratio: 3 / 4; object-fit: contain; filter: drop-shadow(0 5px 8px rgba(0, 0, 0, 0.45)); }
+.sh-tile span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.sh-tile:active { transform: scale(0.96); }
+
+.sh-workshop { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 24px 0 6px; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, 0.07); }
+.sh-workshop > span { flex-basis: 100%; font-size: 13px; color: #8d95ad; }
+
+.sh-sheet { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 4px 6px 6px;
+  background: radial-gradient(circle at 50% 28%, color-mix(in srgb, var(--c2) 35%, transparent), transparent 60%); }
+.sh-sheet-art { width: 44%; max-width: 190px; aspect-ratio: 3 / 4; object-fit: contain; filter: drop-shadow(0 14px 20px rgba(0, 0, 0, 0.5)); margin: 4px 0 12px; }
+.sh-sheet-desc { font-size: 14.5px; color: #c9cee0; margin: 0 0 6px; line-height: 1.4; }
+.sh-sheet-owned { font-size: 13px; color: #8d95ad; margin: 0 0 6px; }
+.sh-sheet-buy { width: 100%; max-width: 320px; min-height: 48px; font-size: 17px; margin-top: 8px; }
+.sh-sheet-left { font-size: 12.5px; color: #8d95ad; margin: 8px 0 0; }
