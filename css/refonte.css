@@ -812,3 +812,15 @@ h1, h2, h3, h4,
 .rv-card .style-mega, .rv-card .style-mega *,
 .rv-spot-card .style-mega, .rv-spot-card .style-mega *,
 .hm-slot .style-mega, .hm-slot .style-mega * { animation-play-state: running; }
+
+/* Compteurs du Classeur : le nom au-dessus, le chiffre en dessous (tient sur les petits écrans) */
+.bd-progress .bd-bar {
+  grid-template-columns: 1fr;
+  grid-template-areas: "k" "v" "t";
+  gap: 2px;
+  padding: 8px 10px 9px;
+}
+.bd-progress .bd-bar-k { font-size: 11px; }
+.bd-progress .bd-bar-v { white-space: nowrap; font-size: 11px; }
+.bd-progress .bd-bar-v b { font-size: 16px; }
+.bd-progress .bd-bar-track { margin-top: 4px; }
