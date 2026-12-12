@@ -9,7 +9,7 @@
 //  - Coffre Astral      : 1 coffre par jour
 //
 // Gains : une médaille par partie (Bronze / Argent / Or, voir MG_* dans js/config.js).
-// La 1re médaille d'Or du jour dans un jeu rapporte aussi un booster.
+// La 1re médaille d'Or du jour dans un jeu rapporte aussi un booster et une carte qui manque.
 // Un essai est compté dès le lancement (impossible de relancer en boucle).
 // ============================================================
 
@@ -311,7 +311,7 @@ function showIntro(game) {
       <div class="mg-intro-icon">${game.icon ? `<img src="${game.icon}" alt="" />` : `<span class="mg-tile-q big">?</span>`}</div>
       <h2 class="mg-intro-name">${escapeHTML(game.name)}</h2>
       <ul class="mg-intro-rules">${MG_RULES[game.id].map(r => `<li>${escapeHTML(r)}</li>`).join("")}</ul>
-      <div class="mg-intro-medal">Médaille du jour : ${mgMedalHTML(state.mgMedals[game.id], "sm")} <span>${MG_MEDAL_NAMES[state.mgMedals[game.id]]}</span>${state.mgMedals[game.id] >= 3 ? "" : ` <em>• Or = +${MG_GOLD_BONUS_BOOSTERS} booster</em>`}</div>
+      <div class="mg-intro-medal">Médaille du jour : ${mgMedalHTML(state.mgMedals[game.id], "sm")} <span>${MG_MEDAL_NAMES[state.mgMedals[game.id]]}</span>${state.mgMedals[game.id] >= 3 ? "" : ` <em>· Or = +${MG_GOLD_BONUS_BOOSTERS} booster et 1 carte qui te manque</em>`}</div>
       <button class="btn-primary btn-block mg-play" type="button">Jouer (${left} essai${left > 1 ? "s" : ""})</button>
       <p class="mg-intro-note">L'essai est compté dès que tu lances la partie.</p>
     </div>`;
