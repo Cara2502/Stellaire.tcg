@@ -308,6 +308,7 @@
         <span class="coin-badge" hidden><strong id="statOwned">0</strong>&nbsp;/ 2050</span>
         <div class="bd-albums" id="binderAlbums" role="tablist" aria-label="Album">
           <button type="button" class="active" data-album="pokedex" role="tab" aria-selected="true">Pokédex</button>
+          <button type="button" data-album="shiny" role="tab" aria-selected="false">Shiny</button>
           <button type="button" data-album="mega" role="tab" aria-selected="false">Méga</button>
         </div>
       </div>
@@ -315,113 +316,76 @@
 
       <label class="search-field">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <input type="search" id="searchInput" placeholder="Nom, n°, type, rareté, atq>100…" autocomplete="off" enterkeyhint="search" />
-        <button class="search-help-btn" id="searchHelpBtn" type="button" aria-label="Aide de la recherche" aria-expanded="false">?</button>
+        <input type="search" id="searchInput" placeholder="Chercher un Pokémon" autocomplete="off" enterkeyhint="search" />
       </label>
       <div class="search-understood" id="searchUnderstood" hidden></div>
-      <div class="search-help" id="searchHelp" hidden>
-        <p>Tu peux mélanger plusieurs mots, ils s'additionnent. Touche un exemple pour l'essayer :</p>
-        <div class="search-examples">
-          <button type="button" data-q="feu">feu</button>
-          <button type="button" data-q="légendaire">légendaire</button>
-          <button type="button" data-q="shiny">shiny</button>
-          <button type="button" data-q="dragon atq>100">dragon atq&gt;100</button>
-          <button type="button" data-q="pv>=150">pv&gt;=150</button>
-          <button type="button" data-q="puissance>90">puissance&gt;90</button>
-          <button type="button" data-q="niv>=3">niv&gt;=3</button>
-          <button type="button" data-q="doublons commune">doublons commune</button>
-          <button type="button" data-q="améliorable">améliorable</button>
-          <button type="button" data-q="kanto">kanto</button>
-        </div>
-        <p class="search-help-small">Stats : <b>pv</b>, <b>atq</b>, <b>def</b>, <b>vit</b>, <b>puissance</b>, <b>niv</b>, <b>nb</b> (exemplaires), avec &gt; &lt; &gt;= &lt;= ou =.
-          Mots : types, raretés (commune, peu commune, rare, ultra rare, légendaire, mythique, shiny r/sr/ur/stellaire), régions, <b>doublons</b>, <b>manquante</b>, <b>possédée</b>, <b>max</b>.</p>
+
+      <!-- Ce qu'on veut voir : un seul choix à la fois -->
+      <div class="bd-chips" id="binderOwnChips" role="tablist" aria-label="Cartes à afficher">
+        <button type="button" data-own="all" class="active">Toutes</button>
+        <button type="button" data-own="owned">Mes cartes</button>
+        <button type="button" data-own="missing">Manquantes</button>
+        <button type="button" data-own="upgrade">À améliorer</button>
+        <button type="button" data-own="dupes">Doublons</button>
+      </div>
+      <select id="ownedFilter" hidden aria-hidden="true">
+        <option value="all">all</option><option value="owned">owned</option><option value="missing">missing</option>
+        <option value="upgrade">upgrade</option><option value="dupes">dupes</option>
+      </select>
+      <select id="variantFilter" hidden aria-hidden="true">
+        <option value="normal">normal</option><option value="shiny">shiny</option><option value="all">all</option>
+      </select>
+
+      <!-- Région, type, rareté, tri : chaque bouton ouvre la liste du téléphone -->
+      <div class="bd-pills" id="binderFilters">
+        <span class="bd-pill"><select class="select-control" id="genFilter" aria-label="Région">
+          <option value="all" data-short="Région">Toutes les régions</option>
+          <option value="1">Kanto</option><option value="2">Johto</option><option value="3">Hoenn</option>
+          <option value="4">Sinnoh</option><option value="5">Unys</option><option value="6">Kalos</option>
+          <option value="7">Alola</option><option value="8">Galar</option><option value="9">Paldea</option>
+        </select></span>
+        <span class="bd-pill"><select class="select-control" id="typeFilter" aria-label="Type">
+          <option value="all" data-short="Type">Tous les types</option>
+        </select></span>
+        <span class="bd-pill"><select class="select-control" id="rarityFilter" aria-label="Rareté">
+          <option value="all" data-short="Rareté">Toutes les raretés</option>
+          <option data-album="pokedex">Commune</option>
+          <option data-album="pokedex">Peu commune</option>
+          <option data-album="pokedex">Rare</option>
+          <option data-album="pokedex">Ultra Rare</option>
+          <option data-album="pokedex">Légendaire</option>
+          <option data-album="pokedex">Mythique</option>
+          <option data-album="shiny">Shiny R</option>
+          <option data-album="shiny">Shiny SR</option>
+          <option data-album="shiny">Shiny UR</option>
+          <option data-album="shiny">Shiny Stellaire</option>
+        </select></span>
+        <span class="bd-pill bd-pill-sort"><select class="select-control" id="sortSelect" aria-label="Trier par">
+          <option value="id" data-short="Tri : N°">Numéro du Pokédex</option>
+          <option value="rarity" data-short="Tri : rareté">Les plus rares</option>
+          <option value="power" data-short="Tri : force">Les plus fortes</option>
+          <option value="level" data-short="Tri : niveau">Niveau</option>
+          <option value="count" data-short="Tri : exemplaires">Nombre d'exemplaires</option>
+          <option value="name" data-short="Tri : nom">Nom (A → Z)</option>
+          <option value="type" data-short="Tri : type">Type</option>
+          <option value="pv" data-short="Tri : PV">PV</option>
+          <option value="atq" data-short="Tri : attaque">Attaque</option>
+          <option value="def" data-short="Tri : défense">Défense</option>
+          <option value="vit" data-short="Tri : vitesse">Vitesse</option>
+        </select></span>
+        <button type="button" class="bd-pill bd-clear" id="binderClearBtn" hidden>Effacer</button>
       </div>
 
-      <div class="binder-toolbar">
-        <div class="sort-control">
-          <select class="select-control" id="sortSelect" aria-label="Trier par">
-            <option value="id">Tri : N°</option>
-            <option value="name">Tri : Nom (A → Z)</option>
-            <option value="power">Tri : Puissance</option>
-            <option value="atq">Tri : Attaque</option>
-            <option value="def">Tri : Défense</option>
-            <option value="pv">Tri : PV</option>
-            <option value="vit">Tri : Vitesse</option>
-            <option value="rarity">Tri : Rareté</option>
-            <option value="type">Tri : Type</option>
-            <option value="level">Tri : Niveau</option>
-            <option value="count">Tri : Exemplaires</option>
-          </select>
-          <button class="sort-dir-btn" id="sortDirBtn" type="button" aria-label="Inverser l'ordre">↓</button>
-        </div>
-        <button class="bd-tool" id="binderFiltersBtn" type="button" aria-expanded="false" aria-controls="binderFilters">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filtres<b id="binderFiltersCount" hidden></b>
-        </button>
+      <div class="bd-countbar">
+        <span class="binder-count" id="binderCount"></span>
+        <button class="bd-act" id="autoUpgradeBtn" type="button"><span aria-hidden="true">▲</span> Améliorer<small id="autoUpgradeHint"></small></button>
+        <button class="bd-act" id="openSellBtn" type="button"><i class="coin" aria-hidden="true"></i> Revendre<small id="sellHint"></small></button>
         <button class="bd-tool bd-tool-ic" id="binderDensityBtn" type="button" aria-label="Taille des cartes"></button>
       </div>
 
-      <div class="filter-chips" id="binderFilters" hidden>
-        <select class="select-control" id="genFilter" aria-label="Génération">
-          <option value="all">Toutes les générations</option>
-          <option value="1">Gen I • Kanto</option>
-          <option value="2">Gen II • Johto</option>
-          <option value="3">Gen III • Hoenn</option>
-          <option value="4">Gen IV • Sinnoh</option>
-          <option value="5">Gen V • Unys</option>
-          <option value="6">Gen VI • Kalos</option>
-          <option value="7">Gen VII • Alola</option>
-          <option value="8">Gen VIII • Galar</option>
-          <option value="9">Gen IX • Paldea</option>
-        </select>
-        <select class="select-control" id="variantFilter" aria-label="Variante">
-          <option value="all">Normales + Shinys</option>
-          <option value="normal">Normales</option>
-          <option value="shiny">Shinys</option>
-        </select>
-        <select class="select-control" id="ownedFilter" aria-label="Possession">
-          <option value="all">Toutes les cartes</option>
-          <option value="owned">Possédées</option>
-          <option value="missing">Manquantes</option>
-          <option value="upgrade">Améliorables ▲</option>
-          <option value="dupes">Avec doublons</option>
-        </select>
-        <select class="select-control" id="rarityFilter" aria-label="Rareté">
-          <option value="all">Toutes les raretés</option>
-          <option>Commune</option>
-          <option>Peu commune</option>
-          <option>Rare</option>
-          <option>Ultra Rare</option>
-          <option>Légendaire</option>
-          <option>Mythique</option>
-          <option>Shiny R</option>
-          <option>Shiny SR</option>
-          <option>Shiny UR</option>
-          <option>Shiny Stellaire</option>
-        </select>
-        <select class="select-control" id="typeFilter" aria-label="Type">
-          <option value="all">Tous les types</option>
-        </select>
-      </div>
-
-      <div class="atelier-bar">
-        <button class="atelier-btn atelier-btn-up" id="autoUpgradeBtn" type="button">
-          <span class="atelier-btn-ico" aria-hidden="true">▲</span>
-          <span class="atelier-btn-txt"><strong>Tout améliorer</strong><small id="autoUpgradeHint">—</small></span>
-        </button>
-        <button class="atelier-btn atelier-btn-sell" id="openSellBtn" type="button">
-          <span class="atelier-btn-ico" aria-hidden="true"><i class="coin" aria-hidden="true"></i></span>
-          <span class="atelier-btn-txt"><strong>Revendre</strong><small id="sellHint">—</small></span>
-        </button>
-      </div>
-
-      <span class="binder-count" id="binderCount"></span>
       <div class="binder-grid" id="binderGrid"></div>
 
-      <div class="pager">
-        <button class="round-btn" id="prevPageBtn" type="button" aria-label="Page précédente">‹</button>
-        <span class="pager-label" id="pageIndicator">Page 1 / 103</span>
-        <button class="round-btn" id="nextPageBtn" type="button" aria-label="Page suivante">›</button>
-      </div>
+      <div class="bd-more" id="binderMore" aria-hidden="true"></div>
     </section>
 
     <!-- ===================== CLASSEMENT ===================== -->

@@ -307,6 +307,41 @@ function updateSortDirButton() {
   btn.classList.toggle("is-set", collectionPrefs.desc);
 }
 
+// Progression de l'album affiché (Pokédex, Shiny ou Méga)
+function renderBinderProgress() {
+  const box = document.getElementById("binderProgressText");
+  if (!box) return;
+  const album = typeof binderAlbum === "string" ? binderAlbum : "pokedex";
+  let n, total;
+  if (album === "mega") { n = countOwnedMegas(); total = MEGA_TOTAL; }
+  else {
+    const end = album === "shiny" ? "_S" : "_N";
+    n = Object.keys(state.collection).filter(k => k.endsWith(end) && state.collection[k] > 0).length;
+    total = TOTAL_DEX;
+  }
+  const pct = total ? Math.floor(n / total * 100) : 0;
+  box.innerHTML = `<span class="bd-prog-n"><b>${formatNumber(n)}</b> / ${formatNumber(total)}</span>`
+    + `<span class="bd-prog-track"><i style="width:${(n / total * 100).toFixed(1)}%"></i></span><span class="bd-prog-p">${pct} %</span>`;
+  box.dataset.album = album;
+}
+
+// Boutons du classeur : choix actif, filtres posés, bouton « Effacer »
+function renderBinderFilterState() {
+  const own = collectionSelectValue("ownedFilter");
+  document.querySelectorAll("#binderOwnChips [data-own]").forEach(b => b.classList.toggle("active", b.dataset.own === own));
+  let set = own !== "all";
+  ["genFilter", "typeFilter", "rarityFilter", "sortSelect"].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const on = id === "sortSelect" ? el.value !== "id" : el.value !== "all";
+    if (on) set = true;
+    el.closest(".bd-pill")?.classList.toggle("is-set", on);
+  });
+  const q = (document.getElementById("searchInput") || {}).value || "";
+  const clear = document.getElementById("binderClearBtn");
+  if (clear) clear.hidden = !(set || q.trim());
+}
+
 // Barre « Tout améliorer / Revendre » sous les filtres
 function renderAtelierBar(filteredCount) {
   const countEl = document.getElementById("binderCount");
@@ -315,18 +350,16 @@ function renderAtelierBar(filteredCount) {
   }
   const up = planAutoUpgrade({ rarities: COLL_RARITIES, budget: state.coins });
   const upHint = document.getElementById("autoUpgradeHint");
-  if (upHint) {
-    upHint.textContent = up.levels > 0
-      ? `${up.levels} niveau${up.levels > 1 ? "x" : ""} possible${up.levels > 1 ? "s" : ""}`
-      : "Rien à améliorer";
-  }
+  if (upHint) upHint.textContent = up.levels > 0 ? formatNumber(up.levels) : "";
   const upBtn = document.getElementById("autoUpgradeBtn");
   if (upBtn) upBtn.classList.toggle("has-work", up.levels > 0);
 
   let dupes = 0;
   for (const k of Object.keys(state.collection)) dupes += getSpareCopies(k);
   const sellHint = document.getElementById("sellHint");
-  if (sellHint) sellHint.textContent = dupes > 0 ? `${formatNumber(dupes)} doublon${dupes > 1 ? "s" : ""}` : "Aucun doublon";
+  if (sellHint) sellHint.textContent = dupes > 0 ? formatNumber(dupes) : "";
+  const sellBtn = document.getElementById("openSellBtn");
+  if (sellBtn) sellBtn.classList.toggle("has-work", dupes > 0);
 }
 
 // ============================================================
@@ -749,6 +782,30 @@ function bindCardSell(card, cardObj) {
     applyDensity();
   });
   applyDensity();
+
+  // Le sens du tri n'est plus réglable : chaque tri a son sens naturel
+  collectionPrefs.desc = false;
+
+  // Toutes / Mes cartes / Manquantes / À améliorer / Doublons
+  const ownSel = document.getElementById("ownedFilter");
+  document.querySelectorAll("#binderOwnChips [data-own]").forEach(b => b.addEventListener("click", () => {
+    if (!ownSel) return;
+    ownSel.value = b.dataset.own;
+    renderBinder();
+  }));
+  const clearBtn = document.getElementById("binderClearBtn");
+  if (clearBtn) clearBtn.addEventListener("click", () => {
+    ["genFilter", "typeFilter", "rarityFilter", "ownedFilter"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.value = "all";
+    });
+    const input = document.getElementById("searchInput");
+    if (input) input.value = "";
+    if (sortSel) sortSel.value = "id";
+    collectionPrefs.sort = "id";
+    saveCollectionPrefs();
+    renderBinder();
+  });
 
   const autoBtn = document.getElementById("autoUpgradeBtn");
   if (autoBtn) autoBtn.addEventListener("click", () => openAtelier("upgrade"));

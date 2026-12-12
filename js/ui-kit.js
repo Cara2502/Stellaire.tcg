@@ -48,7 +48,7 @@ function enhanceSelect(select) {
 
   const refresh = () => {
     const opt = select.options[select.selectedIndex];
-    btn.querySelector(".cselect-label").textContent = opt ? opt.textContent : "—";
+    btn.querySelector(".cselect-label").textContent = opt ? (opt.dataset.short || opt.textContent) : "—";
     btn.classList.toggle("is-set", select.selectedIndex > 0);
   };
 
@@ -66,6 +66,7 @@ function enhanceSelect(select) {
     list.className = "option-list";
     let close = null;
     Array.from(select.options).forEach((opt, i) => {
+      if (opt.hidden) return;
       const item = document.createElement("button");
       item.type = "button";
       item.className = "option-item" + (i === select.selectedIndex ? " selected" : "");

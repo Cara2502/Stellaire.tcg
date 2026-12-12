@@ -379,27 +379,44 @@ function openMegaModal(m) {
 }
 
 // ---------- Album Méga du Classeur ----------
-let binderAlbum = "pokedex";   // "pokedex" | "mega"
-let megaAlbumPage = 0;
+let binderAlbum = "pokedex";   // "pokedex" | "shiny" | "mega"
 
 function isMegaAlbum() {
   return binderAlbum === "mega";
 }
 
+// Pokédex = cartes normales, Shiny = cartes Shiny : la variante et les raretés suivent l'album
+function applyBinderAlbumFilters() {
+  const v = document.getElementById("variantFilter");
+  if (v) v.value = binderAlbum === "shiny" ? "shiny" : "normal";
+  const rar = document.getElementById("rarityFilter");
+  if (rar) {
+    [...rar.options].forEach(o => {
+      if (!o.dataset.album) return;
+      const off = o.dataset.album !== binderAlbum;
+      o.hidden = off;
+      o.disabled = off;
+    });
+    if (rar.selectedOptions[0] && rar.selectedOptions[0].disabled) rar.value = "all";
+  }
+}
+
 function setBinderAlbum(album) {
-  binderAlbum = album === "mega" ? "mega" : "pokedex";
+  binderAlbum = album === "mega" || album === "shiny" ? album : "pokedex";
   const view = document.getElementById("view-binder");
   if (view) view.classList.toggle("album-mega", isMegaAlbum());
+  applyBinderAlbumFilters();
   const search = document.getElementById("searchInput");
   if (search) {
     if (!search.dataset.ph) search.dataset.ph = search.placeholder;
-    search.placeholder = isMegaAlbum() ? "Nom ou type d'une Méga…" : search.dataset.ph;
+    search.placeholder = isMegaAlbum() ? "Chercher une Méga" : search.dataset.ph;
   }
   document.querySelectorAll("#binderAlbums [data-album]").forEach(b => {
     const on = b.dataset.album === binderAlbum;
     b.classList.toggle("active", on);
     b.setAttribute("aria-selected", on ? "true" : "false");
   });
+  window.scrollTo(0, 0);
   renderBinder();
 }
 
@@ -411,31 +428,16 @@ function megaMatchesSearch(m, q) {
 }
 
 function renderMegaAlbum() {
-  const grid = document.getElementById("binderGrid");
   const q = (document.getElementById("searchInput") || {}).value || "";
   const list = MEGA_CARDS.filter(m => megaMatchesSearch(m, q));
-  const totalPages = Math.max(1, Math.ceil(list.length / CARDS_PER_PAGE));
-  if (megaAlbumPage >= totalPages) megaAlbumPage = 0;
-  const start = megaAlbumPage * CARDS_PER_PAGE;
-  grid.innerHTML = "";
-  for (const m of list.slice(start, start + CARDS_PER_PAGE)) {
+  binderFeedStart(list, m => {
     const n = megaOwned(m.code);
-    grid.appendChild(buildMegaCardElement(megaCardObj(m), { ownedCount: n, locked: n <= 0 }));
-  }
-  document.getElementById("pageIndicator").textContent = `Page ${megaAlbumPage + 1} / ${totalPages}`;
+    return buildMegaCardElement(megaCardObj(m), { ownedCount: n, locked: n <= 0 });
+  }, "mega|" + q);
 }
 
-// Pages précédente / suivante de l'album Méga (les boutons du classeur passent par ici)
-function megaAlbumTurn(dir) {
-  const q = (document.getElementById("searchInput") || {}).value || "";
-  const pages = Math.max(1, Math.ceil(MEGA_CARDS.filter(m => megaMatchesSearch(m, q)).length / CARDS_PER_PAGE));
-  megaAlbumPage = (megaAlbumPage + dir + pages) % pages;
-  renderMegaAlbum();
-}
-
-// Nouvelle recherche dans l'album : retour à la première page (avant le rendu du classeur)
-document.getElementById("searchInput").addEventListener("input", () => { megaAlbumPage = 0; }, true);
 
 document.querySelectorAll("#binderAlbums [data-album]").forEach(b => {
   b.addEventListener("click", () => setBinderAlbum(b.dataset.album));
 });
+applyBinderAlbumFilters();

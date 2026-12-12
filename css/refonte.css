@@ -1049,3 +1049,93 @@ h1, h2, h3, h4,
 }
 .hm-slot-back:nth-child(2) .hm-back { animation: hmBackFloat 3.6s ease-in-out infinite; }
 @keyframes hmBackFloat { 50% { translate: 0 -6px; } }
+
+/* ============================================================
+   Classeur simplifié : 3 albums, un choix « quoi voir », 4 boutons de filtre,
+   défilement continu (plus de pages)
+   ============================================================ */
+#view-binder .bd-head { gap: 10px; }
+#view-binder .bd-head .bd-albums { display: flex; flex-wrap: nowrap; margin-bottom: 0; }
+#view-binder .bd-head .bd-albums button { padding: 0 11px; white-space: nowrap; }
+#view-binder .bd-progress {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+.bd-prog-n { font: 600 13px var(--font-body, "Nunito"); color: var(--text-muted, #9aa2b9); }
+.bd-prog-n b { font: 800 17px var(--font-num); color: #fff; }
+.bd-prog-track { height: 6px; border-radius: 6px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.bd-prog-track i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #f2b845, #ffe3a1); }
+.bd-progress[data-album="shiny"] .bd-prog-track i { background: linear-gradient(90deg, #8fd0ff, #ffb3e6, #fff3c4); }
+.bd-progress[data-album="mega"] .bd-prog-track i { background: linear-gradient(90deg, #b28cff, #ff7ad9, #ffcf5a); }
+.bd-prog-p { font: 800 13px var(--font-num); color: #ffe3a1; }
+
+#view-binder .search-field { margin-bottom: 10px; }
+
+.bd-chips, .bd-pills {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 0 -14px 8px;
+  padding: 0 14px;
+}
+.bd-chips::-webkit-scrollbar, .bd-pills::-webkit-scrollbar { display: none; }
+.bd-chips button {
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  color: #c9cee0;
+  font: 700 14px var(--font-num);
+}
+.bd-chips button.active { background: linear-gradient(180deg, #ffe3a1, #f2b845); color: #2a1d05; border-color: transparent; }
+
+#view-binder #binderFilters { display: flex; grid-template-columns: none; margin-bottom: 8px; }
+.bd-pill { flex: 0 0 auto; display: inline-flex; }
+.bd-pill .cselect { min-height: 34px; padding: 0 10px 0 13px; border-radius: 10px; font: 700 13px var(--font-num); background: rgba(255, 255, 255, 0.03); border-color: rgba(255, 255, 255, 0.1); color: #aab1c6; }
+.bd-pill .cselect.is-set { color: #ffe3a1; border-color: rgba(255, 210, 120, 0.5); background: rgba(255, 200, 90, 0.1); }
+.bd-pill .cselect svg { width: 14px; height: 14px; }
+.bd-clear { min-height: 34px; border-radius: 10px; border: 1px solid rgba(255, 120, 100, 0.3); background: rgba(255, 120, 100, 0.06); font: 700 13px var(--font-num); }
+.bd-clear { padding: 0 12px; color: #ff9b8a; cursor: pointer; }
+.bd-clear[hidden] { display: none; }
+
+.bd-countbar { display: flex; align-items: center; gap: 6px; margin: 4px 0 10px; }
+.bd-countbar .binder-count { margin: 0 auto 0 0; font: 700 13px var(--font-num); color: #8d95ad; }
+.bd-act {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 0 9px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.03);
+  color: #aab1c6;
+  font: 700 13px var(--font-num);
+}
+.bd-act .coin { width: 14px; height: 14px; }
+.bd-act small { font: 800 11px var(--font-num); padding: 1px 6px; border-radius: 99px; background: rgba(255, 255, 255, 0.1); }
+.bd-act small:empty { display: none; }
+#autoUpgradeBtn.has-work { color: #7ff0b4; border-color: rgba(90, 220, 150, 0.4); }
+#autoUpgradeBtn.has-work small { background: rgba(90, 220, 150, 0.2); }
+#openSellBtn.has-work { color: #ffe3a1; border-color: rgba(255, 210, 120, 0.35); }
+.bd-countbar .bd-tool-ic { min-height: 34px; width: 34px; flex: 0 0 34px; padding: 0; }
+.bd-countbar .binder-count { white-space: nowrap; }
+.bd-more { height: 1px; }
+
+.album-mega .bd-chips, .album-mega .bd-pills, .album-mega .bd-act { display: none !important; }
+.album-mega .bd-countbar { justify-content: flex-end; }
+@media (max-width: 380px) {
+  .bd-countbar .binder-count { display: none; }
+  .bd-countbar .bd-act:first-of-type { margin-left: 0; }
+  .bd-countbar { justify-content: flex-start; }
+  .bd-countbar .bd-tool-ic { margin-left: auto; }
+}

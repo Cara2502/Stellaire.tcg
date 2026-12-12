@@ -255,31 +255,60 @@ function getFilteredBinderEntries() {
   return filterAndSortBinder(getAllBinderEntries());
 }
 
-function renderBinder() {
-  if (isMegaAlbum()) { renderMegaAlbum(); return; }
+// Classeur : les cartes se dessinent par paquets au fil du défilement (plus de pages)
+const BINDER_CHUNK = 24;
+let binderFeed = { items: [], shown: 0, build: null, sig: "" };
+let binderObserver = null;
+
+function binderFeedStart(items, build, sig) {
   const grid = document.getElementById("binderGrid");
-  const filtered = getFilteredBinderEntries();
-  const totalPages = Math.max(1, Math.ceil(filtered.length / CARDS_PER_PAGE));
-  if (state.binderPage >= totalPages) state.binderPage = 0;
-
-  const start = state.binderPage * CARDS_PER_PAGE;
-  const pageItems = filtered.slice(start, start + CARDS_PER_PAGE);
-
+  // Même liste qu'avant (une carte améliorée, un rendu général…) : on garde ce qui était affiché
+  const keep = sig && sig === binderFeed.sig ? binderFeed.shown : 0;
+  // Autre filtre ou autre tri : on repart du haut de la liste
+  if (!keep && binderFeed.sig && grid.offsetParent) {
+    const top = grid.getBoundingClientRect().top + window.scrollY - 220;
+    if (window.scrollY > top) window.scrollTo(0, Math.max(0, top));
+  }
   grid.innerHTML = "";
-  for (const item of pageItems) {
-    const count = state.collection[item.key] || 0;
-    grid.appendChild(buildCardElement(item, { ownedCount: count, locked: count <= 0 }));
+  binderFeed = { items, shown: 0, build, sig };
+  binderFeedMore(Math.max(BINDER_CHUNK, keep));
+  const more = document.getElementById("binderMore");
+  if (more && !binderObserver && "IntersectionObserver" in window) {
+    binderObserver = new IntersectionObserver(es => {
+      if (es.some(e => e.isIntersecting)) binderFeedMore(BINDER_CHUNK);
+    }, { rootMargin: "0px 0px 900px 0px" });
+    binderObserver.observe(more);
   }
+}
 
-  document.getElementById("pageIndicator").textContent = `Page ${state.binderPage + 1} / ${totalPages}`;
-  // Nombre de filtres actifs sur le bouton « Filtres »
-  const fc = document.getElementById("binderFiltersCount");
-  if (fc) {
-    const n = ["genFilter", "variantFilter", "ownedFilter", "rarityFilter", "typeFilter"]
-      .filter(id => { const el = document.getElementById(id); return el && el.value !== "all"; }).length;
-    fc.textContent = n;
-    fc.hidden = n === 0;
-  }
+function binderFeedMore(n) {
+  const { items, build } = binderFeed;
+  if (binderFeed.shown >= items.length) return;
+  const grid = document.getElementById("binderGrid");
+  const frag = document.createDocumentFragment();
+  const end = Math.min(items.length, binderFeed.shown + n);
+  for (let i = binderFeed.shown; i < end; i++) frag.appendChild(build(items[i]));
+  binderFeed.shown = end;
+  grid.appendChild(frag);
+  // Le bas de la liste est encore à l'écran : on continue (l'observateur ne se redéclenche pas tout seul)
+  requestAnimationFrame(() => {
+    const m = document.getElementById("binderMore");
+    if (!m || !m.offsetParent || binderFeed.shown >= binderFeed.items.length) return;
+    if (m.getBoundingClientRect().top < window.innerHeight + 900) binderFeedMore(BINDER_CHUNK);
+  });
+}
+
+function renderBinder() {
+  if (typeof renderBinderProgress === "function") renderBinderProgress();
+  if (isMegaAlbum()) { renderMegaAlbum(); return; }
+  const filtered = getFilteredBinderEntries();
+  const sig = ["dex", ...["searchInput", "genFilter", "variantFilter", "ownedFilter", "rarityFilter", "typeFilter", "sortSelect"]
+    .map(id => (document.getElementById(id) || {}).value)].join("|");
+  binderFeedStart(filtered, item => {
+    const count = state.collection[item.key] || 0;
+    return buildCardElement(item, { ownedCount: count, locked: count <= 0 });
+  }, sig);
+  if (typeof renderBinderFilterState === "function") renderBinderFilterState();
   renderAtelierBar(filtered.length);
 }
 
