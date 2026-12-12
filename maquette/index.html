@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0b0c">
+<meta name="robots" content="noindex">
+<title>Stellaire Reborn · maquette Carbone</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="carbone.css">
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <a class="logo" href="#ouvrir" aria-label="Stellaire, retour à l'ouverture">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0l2.6 9.4L24 12l-9.4 2.6L12 24l-2.6-9.4L0 12l9.4-2.6z"/></svg>
+      <span>Stellaire</span>
+    </a>
+    <div class="wallet">
+      <span class="w-item" title="Pièces"><i class="coin"></i><b id="wCoins">1 240</b></span>
+      <span class="w-item" title="Boosters gratuits"><i class="bst"></i><b id="wPacks">2</b></span>
+    </div>
+  </header>
+  <main id="view"></main>
+  <nav class="nav" id="nav" aria-label="Menu principal"></nav>
+</div>
+<div class="ov" id="ov" aria-live="polite"></div>
+<div class="sh" id="sh"></div>
+
+<!-- Données du jeu actuel : noms, types, raretés, stats, adresses des images -->
+<script src="../js/config.js"></script>
+<script src="../js/pokemon-data.js"></script>
+<script src="../js/pokedex.js"></script>
+<script src="../js/stats.js"></script>
+<script src="../js/mega-cards.js"></script>
+<script src="carbone.js"></script>
+</body>
+</html>
