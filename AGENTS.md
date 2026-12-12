@@ -46,7 +46,7 @@ correspondre à la fonction SQL `est_admin`).
 
 `index.html` + `css/style.css` + scripts classiques `js/*.js` chargés **dans l'ordre** (portée
 globale partagée, pas de modules) : config, pokemon-data, pokedex, stats, state, cards,
-minigames, ui, ui-kit, admin, accounts, cloud, leaderboard, packs, battles, achievements,
+minigames, sons, ui, ui-kit, admin, accounts, cloud, leaderboard, packs, battles, achievements,
 profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté dans
 `index.html` ET dans la liste `SITE_FILES` de `sw.js`.
 
@@ -96,6 +96,12 @@ profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté
   selon la rareté, ciel aux couleurs du type, anneau de vitrail derrière le Pokémon), de la même
   famille que les cartes Méga. `buildCardElement` l'utilise par défaut ; l'ancien style
   Obsidienne reste disponible avec `style: "obsidienne"` (galerie admin).
+  Dos des cartes (ouverture) : en CSS, `RV_BACK_HTML` dans `reveal.js` (plus d'image `dos-carte.webp`).
+  La fiche d'une carte s'incline sous le doigt (`attachCardTilt`).
+- `sons.js` : sons de l'ouverture des boosters fabriqués par Web Audio (aucun fichier), même
+  réglage `mgSoundOn` que les mini-jeux ; bouton 🔊 sur l'écran d'ouverture.
+- Classement : podium des 3 premiers construit à partir des lignes affichées (`lbBuildPodium`,
+  fin de `leaderboard.js`).
 - `gifts.js` : boîte aux lettres de colis envoyés par les admins (pièces, boosters, cartes,
   niveaux, en plus ou en moins), appliqués par le jeu du joueur (`tcg_cadeaux`).
 - `ui-kit.js` : menus et confirmations sur mesure. `pwa.js` + `sw.js` : appli installable.
