@@ -258,6 +258,7 @@ function renderBoosterHero() {
 function startFullscreenReveal(cards, packId, opts = {}) {
   if (rv) rvClearTimers();
   revealActive = true;
+  if (typeof sfxUpdateRevealButton === "function") sfxUpdateRevealButton();
   const token = ++revealToken;
   const packs = Math.max(1, Number(opts.packs) || 1);
 
@@ -309,7 +310,7 @@ function startFullscreenReveal(cards, packId, opts = {}) {
   rvSetDock("");
   rvSetSkip(true);
   rvFxResize();
-  rvSetCounter(packs > 1 ? `${packs} boosters • ${drawn.length} cartes` : rvPackName(rv.packId));
+  rvSetCounter(packs > 1 ? `${packs} boosters · ${drawn.length} cartes` : rvPackName(rv.packId).replace(/^Booster /, ""));
 
   rvShowPack();
   preloadCardImages(drawn, (n, total) => {
@@ -501,6 +502,7 @@ function rvTearPack() {
   rvLater(() => {
     pack.classList.add("torn");
     rvVibrate(18);
+    if (typeof sfxTear === "function") sfxTear();
     if (!fast) {
       const r = pack.getBoundingClientRect();
       // Éclair et onde de choc à la déchirure (plus forts si une grosse carte attend)
@@ -545,6 +547,7 @@ function rvDeckFaceUp() {
 // La carte vue va se poser à sa place dans la rangée du bas (une seule animation
 // fluide, jouée par la carte graphique ; elle passe au-dessus des autres animations)
 function rvPlaceAside(card, item, i, dir) {
+  if (typeof sfxFlip === "function") sfxFlip(0.045);
   const slot = rvStage().querySelector(`.rv-trail i:nth-child(${i + 1})`);
   const move = card.querySelector(".rv-move");
   card.classList.add("gone", "flying");
@@ -617,6 +620,7 @@ function rvExtractDeck(scene, pack) {
   rvLater(() => {
     if (!rv || rv.token !== token) return;
     const r = deck.getBoundingClientRect();
+    if (typeof sfxThump === "function") sfxThump();
     rvRing(r.left + r.width / 2, r.top + r.height / 2, "#ffe9a8", 0);
     rvFxBurst(r.left + r.width / 2, r.top + r.height / 2, { count: 26, colors: ["#ffffff", "#fff3c4", "#f2d68f"], speed: [2, 6], size: [1, 3], life: [25, 50], gravity: 0.02, shape: "mix" });
   }, RISE + POP - 120);
@@ -788,6 +792,7 @@ function rvFlipTop() {
   const reveal = () => {
     card.classList.remove("charging", "charging-soft");
     card.classList.add("flipped");
+    if (typeof sfxReveal === "function") sfxReveal(item);
     rvLater(() => rvRevealFx(card, item, rvStage().querySelector(".rv-deck")), fast ? 0 : 160);
     rvLater(() => rvBanner(item), fast ? 0 : 220);
     rvTrailMark(rv.index, item);
@@ -801,12 +806,14 @@ function rvFlipTop() {
     card.classList.add("charging");
     rvTint(rvColor(item));
     rvVibrate([12, 60, 12, 60, 12, 60, 40]);
+    if (typeof sfxCharge === "function") sfxCharge(2200);
     rvMegaEvolve(item, reveal);
   } else if ((tier === "legendary" || tier === "mythic") && !fast) {
     rv.busy = true;
     card.classList.add("charging");
     rvTint(rvColor(item));
     rvVibrate([12, 60, 12, 60, 12]);
+    if (typeof sfxCharge === "function") sfxCharge(tier === "mythic" ? 1150 : 950);
     rvLater(reveal, tier === "mythic" ? 1150 : 950);
   } else if ((tier === "epic" || item.shiny) && !fast) {
     rv.busy = true;
@@ -1282,6 +1289,7 @@ function rvRevealFx(cardEl, item, holder) {
 function rvRevealFxSmall(cell, item) {
   const r = cell.getBoundingClientRect();
   const tier = rvTier(item);
+  if (typeof sfxReveal === "function") sfxReveal(item, true);
   const pal = item.shiny && !tier ? RV_PALETTES.shiny : RV_PALETTES[tier];
   rvFxBurst(r.left + r.width / 2, r.top + r.height / 2, {
     count: tier === "mythic" || tier === "legendary" ? 30 : tier === "epic" ? 16 : 8,

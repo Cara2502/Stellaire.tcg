@@ -1033,3 +1033,10 @@ h1, h2, h3, h4,
 .pr-fav:not(.filled) .pr-fav-label { font: 700 11px/1.2 var(--font-num); }
 .pr-fav:not(.filled) .pr-fav-plus { margin-top: -12%; }
 .pr-fav:not(.filled) .pr-fav-label { position: absolute; left: 0; right: 0; bottom: 10%; }
+
+/* Écran d'ouverture : bouton du son, au trait */
+.reveal-actions { gap: 6px; }
+.rv-sound-btn { display: grid; place-items: center; }
+.rv-sound-btn svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.rv-sound-btn.off { opacity: 0.6; }
+#skipToSummaryBtn { padding-left: 12px; padding-right: 12px; }

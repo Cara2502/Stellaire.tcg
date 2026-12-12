@@ -29,7 +29,7 @@ const SITE_FILES = [
   "/favicon.svg",
   "/icons/icon-192.png",
   "/img/dos-carte.webp",
-  "/js/config.js", "/js/pokemon-data.js", "/js/pokedex.js", "/js/stats.js", "/js/state.js", "/js/cards.js", "/js/halo-cards.js", "/js/mega-cards.js", "/js/reveal.js",
+  "/js/config.js", "/js/pokemon-data.js", "/js/pokedex.js", "/js/stats.js", "/js/state.js", "/js/cards.js", "/js/halo-cards.js", "/js/mega-cards.js", "/js/reveal.js", "/js/sons.js",
   "/js/minigames.js", "/js/ui.js", "/js/ui-kit.js", "/js/admin.js", "/js/accounts.js", "/js/cloud.js", "/js/gifts.js",
   "/js/leaderboard.js", "/js/packs.js", "/js/battles.js", "/js/combat-fx.js", "/js/combat.js", "/js/achievements.js", "/js/profile.js",
   "/js/etoile.js", "/js/social.js", "/js/discord.js", "/js/demo.js", "/js/pwa.js", "/js/main.js",
