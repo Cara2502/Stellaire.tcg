@@ -107,52 +107,80 @@ function renderHome() {
   const name = state.testProfile ? "Testeur" : (state.activeAccount || "Dresseur");
   document.getElementById("homeGreeting").textContent = homeGreeting();
   document.getElementById("homeName").textContent = name;
-  document.getElementById("homeAvatar").innerHTML = avatarHTML(state.profile.avatar, 56);
+  document.getElementById("homeAvatar").innerHTML = avatarHTML(state.profile.avatar, 48, state.profile.avatarBg);
   document.getElementById("homeTitle").textContent =
     typeof getDisplayTitle === "function" ? getDisplayTitle() : "Dresseur";
-  const loginBtn = document.getElementById("homeLoginBtn");
-  loginBtn.hidden = !!state.activeAccount;
+  document.getElementById("homeLoginBtn").hidden = !!state.activeAccount;
 
+  renderHomeShowcase();
+  renderHomeOpen();
   renderHomeCollection();
   renderHomeToday();
+}
+
+// La vitrine : les 3 cartes favorites du profil, sinon tes Méga puis tes cartes les plus fortes
+function getHomeShowcaseCards() {
+  const out = [];
+  const seen = new Set();
+  const add = c => { if (c && !seen.has(c.key) && out.length < 3) { seen.add(c.key); out.push(c); } };
+  for (const key of (state.profile.favorites || [])) {
+    if (state.collection[key] > 0) { const c = cardKeyToCard(key); if (c) add(Object.assign(c, { key })); }
+  }
+  const favCount = out.length;
+  if (typeof MEGA_CARDS !== "undefined") {
+    MEGA_CARDS.filter(m => megaOwned(m.code) > 0).slice(0, 3).forEach(m => add(megaCardObj(m)));
+  }
+  Object.keys(state.collection).filter(k => state.collection[k] > 0)
+    .map(k => { const c = cardKeyToCard(k); return c ? Object.assign(c, { key: k, p: getCardPower(c) }) : null; })
+    .filter(Boolean).sort((a, b) => b.p - a.p).slice(0, 3).forEach(add);
+  return { cards: out, favCount };
+}
+
+function renderHomeShowcase() {
+  const box = document.getElementById("homeBestCards");
+  const cap = document.getElementById("homeShowcaseCap");
+  if (!box) return;
+  const { cards, favCount } = getHomeShowcaseCards();
+  box.innerHTML = "";
+  box.dataset.n = cards.length;
+  if (!cards.length) {
+    box.innerHTML = '<div class="hm-empty"><strong>Ta vitrine est vide</strong><span>Ouvre ton premier booster pour la remplir.</span></div>';
+    cap.textContent = "";
+    return;
+  }
+  // La plus belle au centre, les deux autres de chaque côté
+  const order = cards.length === 3 ? [cards[1], cards[0], cards[2]] : cards;
+  order.forEach((c, i) => {
+    const slot = document.createElement("div");
+    slot.className = "hm-slot";
+    slot.style.setProperty("--i", cards.length === 3 ? i - 1 : cards.length === 2 ? (i ? 0.5 : -0.5) : 0);
+    slot.appendChild(buildCardElement(c, { ownedCount: c.mega ? megaOwned(c.mega.code) : state.collection[c.key], eager: true }));
+    box.appendChild(slot);
+  });
+  cap.textContent = favCount ? "Ta vitrine" : "Tes plus belles cartes · choisis ta vitrine dans ton profil";
+}
+
+function renderHomeOpen() {
+  const n = totalBoosters();
+  const special = Object.values(state.packs || {}).reduce((t, v) => t + (Number(v) || 0), 0);
+  const all = n + special;
+  document.getElementById("homeOpenTitle").textContent = all > 0
+    ? `${all} booster${all > 1 ? "s" : ""} à ouvrir`
+    : "Plus de booster pour l'instant";
+  document.getElementById("homeOpenSub").textContent = state.hourlyFree >= HOURLY_BOOSTER_REFILL
+    ? `${state.hourlyFree} gratuits prêts`
+    : `Prochains gratuits dans ${getHourlyBoosterTimerText()}`;
+  document.getElementById("homeOpenBtn").classList.toggle("is-empty", all <= 0);
 }
 
 function renderHomeCollection() {
   const s = getHomeCollectionStats();
   const pct = TOTAL_DEX ? s.dex / TOTAL_DEX : 0;
-  const ring = document.getElementById("homeRing");
-  ring.style.setProperty("--p", (pct * 100).toFixed(2));
+  document.getElementById("homeRing").style.setProperty("--p", (pct * 100).toFixed(2));
   document.getElementById("homeRingPct").textContent = `${Math.floor(pct * 100)} %`;
-  document.getElementById("homeDexCount").textContent = `${s.dex} / ${TOTAL_DEX}`;
-  document.getElementById("homeNormalCount").textContent = s.normal;
+  document.getElementById("homeDexCount").textContent = `${s.dex} / ${TOTAL_DEX} Pokémon`;
   document.getElementById("homeShinyCount").textContent = s.shiny;
-  document.getElementById("homeUpgradeText").innerHTML = s.upgradable > 0
-    ? `<strong>${s.upgradable}</strong> carte${s.upgradable > 1 ? "s" : ""} prête${s.upgradable > 1 ? "s" : ""} à être améliorée${s.upgradable > 1 ? "s" : ""}`
-    : "Aucune carte à améliorer pour l'instant";
-  document.getElementById("homeUpgradeBtn").classList.toggle("is-ready", s.upgradable > 0);
-
-  // Les 4 cartes les plus fortes, en vraies cartes
-  const bestBox = document.getElementById("homeBestCards");
-  if (bestBox) {
-    const best = Object.keys(state.collection).filter(k => state.collection[k] > 0)
-      .map(k => { const c = cardKeyToCard(k); return c ? Object.assign(c, { key: k, p: getCardPower(c) }) : null; })
-      .filter(Boolean).sort((a, b) => b.p - a.p).slice(0, 4);
-    bestBox.innerHTML = best.length ? "" : '<p class="panel-desc">Ouvre ton premier booster pour remplir ta collection !</p>';
-    for (const c of best) bestBox.appendChild(buildCardElement(c, { ownedCount: state.collection[c.key] }));
-  }
-
-  // Progression par région (cartes normales)
-  const regBox = document.getElementById("homeRegions");
-  if (regBox && typeof GEN_RANGES !== "undefined") {
-    regBox.innerHTML = GEN_RANGES.map((g, i) => {
-      let owned = 0;
-      for (let id = g.start; id <= g.end; id++) if (state.collection[`${id}_N`] > 0) owned += 1;
-      const total = g.end - g.start + 1;
-      const pct = Math.round((owned / total) * 100);
-      const name = (typeof REGIONS !== "undefined" && REGIONS[i]) ? REGIONS[i].name : `Gén. ${i + 1}`;
-      return `<div class="home-region${pct >= 100 ? " is-done" : ""}"><span>${escapeHTML(name)}</span><span class="home-region-bar"><i style="width:${pct}%"></i></span><b>${owned}/${total}</b></div>`;
-    }).join("");
-  }
+  document.getElementById("homeMegaCount").textContent = typeof countOwnedMegas === "function" ? countOwnedMegas() : 0;
 }
 
 function renderHomeToday() {
@@ -161,18 +189,13 @@ function renderHomeToday() {
   for (const it of getHomeTodayItems()) {
     const row = document.createElement("button");
     row.type = "button";
-    row.className = "home-task" + (it.ready ? " is-ready" : "") + (it.done ? " is-done" : "");
-    const bar = typeof it.progress === "number"
-      ? `<span class="home-task-bar"><span style="width:${Math.round(Math.min(1, it.progress) * 100)}%"></span></span>`
-      : "";
+    row.className = "hm-task" + (it.ready ? " is-ready" : "") + (it.done ? " is-done" : "");
+    const pct = typeof it.progress === "number" ? Math.round(Math.min(1, it.progress) * 100) : null;
     row.innerHTML = `
-      <span class="home-task-icon">${homeIcon(it.icon)}</span>
-      <span class="home-task-body">
-        <strong>${escapeHTML(it.title)}</strong>
-        <small>${escapeHTML(it.detail)}</small>
-        ${bar}
-      </span>
-      ${it.ready ? '<span class="home-task-badge">À récupérer</span>' : `<span class="home-task-go">${homeIcon("chevron")}</span>`}`;
+      <span class="hm-task-ic">${homeIcon(it.icon)}</span>
+      <span class="hm-task-body"><strong>${escapeHTML(it.title)}</strong><small>${escapeHTML(it.detail)}</small></span>
+      ${it.ready ? '<span class="hm-task-badge">À récupérer</span>'
+        : pct != null ? `<span class="hm-task-pct" style="--p:${pct}"><b>${pct}%</b></span>` : `<span class="hm-task-go">${homeIcon("chevron")}</span>`}`;
     row.addEventListener("click", () => {
       switchTab(it.tab);
       if (it.tab === "missions" && typeof showMissionsPane === "function") showMissionsPane(it.pane || (it.id === "quests" ? "week" : "day"));
@@ -182,25 +205,12 @@ function renderHomeToday() {
 }
 
 // ---------- Boutons ----------
-function homeGoToUpgrades() {
-  const filter = document.getElementById("ownedFilter");
-  if (filter && Array.from(filter.options || []).some(o => o.value === "upgrade")) {
-    filter.value = "upgrade";
-    filter.dispatchEvent(new Event("change"));
-  }
-  state.binderPage = 0;
-  switchTab("binder");
-}
-
 document.getElementById("homeBinderBtn").addEventListener("click", () => switchTab("binder"));
-document.getElementById("homeUpgradeBtn").addEventListener("click", homeGoToUpgrades);
+document.getElementById("homeOpenBtn").addEventListener("click", () => switchTab("boosters"));
 document.getElementById("homeLoginBtn").addEventListener("click", () => {
   document.getElementById("openAccountModalBtn").click();
 });
 document.getElementById("homeAvatarBtn").addEventListener("click", () => switchTab("profile"));
-document.querySelectorAll("#view-home [data-home-tab]").forEach(btn => {
-  btn.addEventListener("click", () => switchTab(btn.dataset.homeTab));
-});
 
 // ---------- Rappel des missions ----------
 // À l'ouverture du jeu (et au retour sur la page), au plus une fois toutes les
@@ -250,8 +260,5 @@ function showMissionReminder(force) {
   setTimeout(hide, 7000);
 }
 
-setTimeout(showMissionReminder, 2500);
-document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible") setTimeout(showMissionReminder, 1200);
-});
+// Plus de bandeau qui surgit : le cadeau de la barre du haut montre les récompenses en attente.
 

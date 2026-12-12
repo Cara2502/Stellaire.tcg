@@ -46,12 +46,13 @@ const NAV_GROUPS = {
   home: ["home"],
   boosters: ["boosters", "shop"],
   binder: ["binder"],
-  play: ["missions", "minigames", "battles", "leaderboard"],
-  me: ["profile", "friends", "admin"]
+  play: ["minigames", "battles", "missions"],
+  social: ["leaderboard", "friends"],
+  me: ["profile", "admin"]
 };
 
 // Fil d'Ariane affiché en haut de la page (ordinateur)
-const GROUP_TITLES = { home: "Accueil", boosters: "Boosters", binder: "Classeur", play: "Jouer", me: "Profil" };
+const GROUP_TITLES = { home: "Accueil", boosters: "Boosters", binder: "Classeur", play: "Jouer", social: "Dresseurs", me: "Profil" };
 const TAB_TITLES = {
   home: "", boosters: "Ouvrir", shop: "Boutique", binder: "",
   missions: "Missions", minigames: "Mini-jeux", battles: "Arène", leaderboard: "Classement",
@@ -92,6 +93,13 @@ function updateNavDots() {
   for (const [tab, on] of Object.entries(dots)) {
     document.querySelectorAll(`.seg-btn[data-tab="${tab}"], .nav-sub[data-tab="${tab}"]`).forEach(b => b.classList.toggle("has-dot", on));
     if (on) groupDots[groupOfTab(tab)] = (groupDots[groupOfTab(tab)] || 0) + (counts[tab] || 1);
+  }
+  // Le cadeau de la barre du haut : les récompenses à récupérer (missions, quêtes, succès)
+  const gift = document.getElementById("appbarGift");
+  if (gift) {
+    const n = counts.missions;
+    gift.hidden = n <= 0;
+    document.getElementById("appbarGiftCount").textContent = n > 9 ? "9+" : String(n);
   }
   document.querySelectorAll(".bnav-btn, .side-link").forEach(b => {
     const n = groupDots[b.dataset.group] || 0;
@@ -256,6 +264,13 @@ document.querySelectorAll(".bnav-btn, .side-link").forEach(btn => {
 });
 document.querySelectorAll(".seg-btn[data-tab], .nav-sub[data-tab]").forEach(btn => {
   btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+});
+document.getElementById("appbarGift").addEventListener("click", () => {
+  switchTab("missions");
+  if (typeof showMissionsPane === "function") {
+    const pane = state.missions.some(isMissionReady) ? "day" : state.quests.some(isMissionReady) ? "week" : "ach";
+    showMissionsPane(pane);
+  }
 });
 // Pièces et boosters de la barre du haut : raccourcis vers la boutique et l'ouverture
 document.querySelectorAll("[data-goto]").forEach(btn => {

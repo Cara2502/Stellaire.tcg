@@ -374,6 +374,30 @@ function medalFor(gameId, score) {
   return 0;
 }
 
+// La 1re médaille d'Or du jour dans un jeu offre aussi une carte qui manque au classeur
+// (le plus souvent Commune ou Peu commune, parfois Rare, rarement Ultra Rare).
+const MG_GIFT_RARITY_ODDS = [["Commune", 0.5], ["Peu commune", 0.3], ["Rare", 0.15], ["Ultra Rare", 0.05]];
+
+function pickMissingCardForMinigame() {
+  const missing = DEX.filter(d => !(state.collection[`${d.id}_N`] > 0));
+  if (!missing.length) return null;
+  let roll = Math.random();
+  let wanted = MG_GIFT_RARITY_ODDS[0][0];
+  for (const [rarity, p] of MG_GIFT_RARITY_ODDS) {
+    if (roll < p) { wanted = rarity; break; }
+    roll -= p;
+  }
+  // Si cette rareté est déjà complète, on descend (puis on monte) jusqu'à trouver une carte manquante
+  const order = MG_GIFT_RARITY_ODDS.map(r => r[0]);
+  const start = order.indexOf(wanted);
+  const tries = [...order.slice(0, start + 1).reverse(), ...order.slice(start + 1)];
+  for (const rarity of tries) {
+    const pool = missing.filter(d => d.normalRarity === rarity);
+    if (pool.length) return pool[Math.floor(Math.random() * pool.length)];
+  }
+  return missing[Math.floor(Math.random() * missing.length)];
+}
+
 // result = { score, label, detail, starMs? }
 function finishGame(game, result) {
   if (!mgCurrent || mgCurrent.finished) return;
@@ -390,6 +414,14 @@ function finishGame(game, result) {
   state.boosters += boosters;
   state.mgCoinsToday += coins;
   state.mgBoostersToday += boosters;
+  let giftCard = null;
+  if (firstGold) {
+    const dex = pickMissingCardForMinigame();
+    if (dex) {
+      addCardToCollection(dex.id, false);
+      giftCard = { dex, shiny: false, rarity: dex.normalRarity, key: `${dex.id}_N` };
+    }
+  }
 
   let record = false;
   let recordText = "";
@@ -411,7 +443,7 @@ function finishGame(game, result) {
   recordMinigamePlayed();
   saveState();
   renderAll();
-  showResult(game, result, { medal, coins, boosters, record, recordText });
+  showResult(game, result, { medal, coins, boosters, record, recordText, giftCard });
 }
 
 function showResult(game, result, gains) {
@@ -434,12 +466,17 @@ function showResult(game, result, gains) {
         <span class="mg-gain coins ${gains.coins ? "" : "zero"}">+<b data-count="${gains.coins}">0</b> pièces</span>
         ${gains.boosters ? `<span class="mg-gain booster"><img src="img/boosters/standard.webp" alt="" /> +${gains.boosters} booster <em>Défi Or</em></span>` : ""}
       </div>
+      ${gains.giftCard ? `<div class="mg-gift-card"><span class="mg-gift-label">Nouvelle carte pour ton classeur</span><div class="mg-gift-slot"></div></div>` : ""}
       ${gains.recordText ? `<div class="mg-record ${gains.record ? "new" : ""}">${gains.record ? "🏆 " : ""}${escapeHTML(gains.recordText)}</div>` : ""}
       <div class="mg-result-actions">
         <button class="btn-secondary" type="button" data-act="back">Retour</button>
         <button class="btn-primary" type="button" data-act="again" ${left <= 0 ? "disabled" : ""}>${left > 0 ? `Rejouer (${left})` : "Plus d'essais"}</button>
       </div>
     </div>`;
+
+  if (gains.giftCard) {
+    body.querySelector(".mg-gift-slot").appendChild(buildCardElement(gains.giftCard, { ownedCount: 1, noClick: true, eager: true }));
+  }
 
   // Compteur de pièces qui défile
   const counter = body.querySelector("[data-count]");

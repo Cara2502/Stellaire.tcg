@@ -6,39 +6,25 @@
    ============================================================ */
 
 @font-face {
-  font-family: "Outfit";
+  font-family: "Gabarito";
   font-style: normal;
+  font-weight: 400 900;
+  font-display: swap;
+  src: url("../fonts/gabarito-400-900-latin.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Nunito";
+  font-style: normal;
+  font-weight: 400 900;
+  font-display: swap;
+  src: url("../fonts/nunito-400-900-latin.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Nunito";
+  font-style: italic;
   font-weight: 400 800;
   font-display: swap;
-  src: url("../fonts/outfit-400-800-latin.woff2") format("woff2");
-}
-@font-face {
-  font-family: "Orbitron";
-  font-style: normal;
-  font-weight: 600 900;
-  font-display: swap;
-  src: url("../fonts/orbitron-600-900-latin.woff2") format("woff2");
-}
-@font-face {
-  font-family: "Rajdhani";
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  src: url("../fonts/rajdhani-500-latin.woff2") format("woff2");
-}
-@font-face {
-  font-family: "Rajdhani";
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src: url("../fonts/rajdhani-600-latin.woff2") format("woff2");
-}
-@font-face {
-  font-family: "Rajdhani";
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url("../fonts/rajdhani-700-latin.woff2") format("woff2");
+  src: url("../fonts/nunito-italic-400-800-latin.woff2") format("woff2");
 }
 
 :root {
@@ -94,9 +80,9 @@
   --gutter: 16px;
   --safe-t: env(safe-area-inset-top, 0px);
   --safe-b: env(safe-area-inset-bottom, 0px);
-  --font: "Outfit", ui-rounded, "SF Pro Rounded", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --font-num: "Outfit", system-ui, sans-serif;
-  --font-brand: "Orbitron", "Outfit", system-ui, sans-serif;
+  --font: "Nunito", ui-rounded, "SF Pro Rounded", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-num: "Gabarito", "Nunito", system-ui, sans-serif;
+  --font-brand: "Gabarito", "Nunito", system-ui, sans-serif;
 
   /* Anciens noms encore utilisés par le code du jeu */
   --accent-gold: var(--gold);
@@ -2067,7 +2053,7 @@ textarea.input-control {
   height: 16px;
   padding: 0 4px;
   border-radius: 8px;
-  font: 800 10px/16px "Outfit", system-ui, sans-serif;
+  font: 800 10px/16px var(--font-num);
   color: #fff;
   text-align: center;
 }
@@ -2986,7 +2972,7 @@ textarea.input-control {
   cursor: pointer;
   user-select: none;
   color: #f2f8ff;
-  font-family: "Rajdhani", "Inter", system-ui, sans-serif;
+  font-family: var(--font-num);
   filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.5));
   transition: transform 0.15s ease;
 }
@@ -3051,7 +3037,7 @@ textarea.input-control {
   left: 50%;
   translate: -50% -35%;
   padding: 0.6cqw 2.4cqw;
-  font-family: "Orbitron", "Rajdhani", system-ui, sans-serif;
+  font-family: var(--font-num);
   font-weight: 700;
   font-size: 2.8cqw;
   letter-spacing: 0.5cqw;
@@ -3097,7 +3083,7 @@ textarea.input-control {
 .ob-name {
   flex: 1;
   min-width: 0;
-  font-family: "Orbitron", "Rajdhani", system-ui, sans-serif;
+  font-family: var(--font-num);
   font-weight: 700;
   font-size: 5.6cqw;
   line-height: 1.05;
@@ -3110,7 +3096,7 @@ textarea.input-control {
 }
 
 .ob-lvl {
-  font-family: "Orbitron", "Rajdhani", system-ui, sans-serif;
+  font-family: var(--font-num);
   font-weight: 700;
   font-size: 3.3cqw;
   color: var(--rc);
@@ -3149,7 +3135,7 @@ textarea.input-control {
 }
 
 .ob-rar {
-  font-family: "Orbitron", "Rajdhani", system-ui, sans-serif;
+  font-family: var(--font-num);
   font-weight: 700;
   font-size: 3.6cqw;
   letter-spacing: 0.7cqw;
@@ -3198,7 +3184,7 @@ textarea.input-control {
 }
 
 .ob-s .v {
-  font-family: "Orbitron", "Rajdhani", system-ui, sans-serif;
+  font-family: var(--font-num);
   font-weight: 700;
   font-size: 4.1cqw;
   text-align: right;
@@ -3247,7 +3233,7 @@ textarea.input-control {
 }
 
 .ob-pow {
-  font-family: "Orbitron", "Rajdhani", system-ui, sans-serif;
+  font-family: var(--font-num);
   font-weight: 700;
   font-size: 4.1cqw;
   letter-spacing: 0;
@@ -3257,7 +3243,7 @@ textarea.input-control {
 .ob-missing {
   margin: auto 0;
   text-align: center;
-  font-family: "Orbitron", "Rajdhani", system-ui, sans-serif;
+  font-family: var(--font-num);
   font-weight: 700;
   font-size: 4.2cqw;
   letter-spacing: 1cqw;
@@ -4471,7 +4457,7 @@ textarea.input-control {
   padding: calc(var(--safe-t) + 8px) var(--cb-pad) calc(var(--safe-b) + 8px);
   overflow: hidden;
   overflow: clip;
-  font-family: "Rajdhani", "Inter", system-ui, sans-serif;
+  font-family: var(--font-num);
   color: var(--text);
   user-select: none;
   -webkit-user-select: none;
@@ -4640,7 +4626,7 @@ textarea.input-control {
 .cb-spot-me .cb-hud { border-bottom: 2px solid color-mix(in srgb, var(--tc) 80%, transparent); margin-bottom: 4px; }
 .cb-hud-top { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
 .cb-hud-top strong { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cb-lv { font-family: "Orbitron", sans-serif; font-size: 10px; color: var(--gold); flex-shrink: 0; }
+.cb-lv { font-family: var(--font-num); font-size: 10px; color: var(--gold); flex-shrink: 0; }
 .cb-pick-types { display: flex; gap: 3px; margin: 3px 0 5px; flex-wrap: wrap; }
 .cb-pick-types b {
   padding: 1px 6px;
@@ -4667,7 +4653,7 @@ textarea.input-control {
 @keyframes cbLowHp { 50% { opacity: 0.55; } }
 .cb-hud-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 4px; }
 .cb-hp { font-size: 12px; color: var(--muted); }
-.cb-hp b { font-family: "Orbitron", sans-serif; font-size: 13px; color: var(--text); }
+.cb-hp b { font-family: var(--font-num); font-size: 13px; color: var(--text); }
 .cb-pips, .cb-move-cost { display: inline-flex; gap: 2px; }
 .cb-pips i, .cb-move-cost i {
   width: 11px;
@@ -4824,7 +4810,7 @@ textarea.input-control {
 }
 .cb-banner.is-big span {
   padding: 10px 30px;
-  font-family: "Orbitron", sans-serif;
+  font-family: var(--font-num);
   font-size: 19px;
   letter-spacing: 0.04em;
   background: linear-gradient(90deg, transparent, rgba(143, 124, 255, 0.55) 15%, rgba(79, 216, 255, 0.45) 85%, transparent);
@@ -4837,7 +4823,7 @@ textarea.input-control {
 .cb-float {
   position: absolute;
   transform: translate(-50%, -50%);
-  font-family: "Orbitron", sans-serif;
+  font-family: var(--font-num);
   font-size: 15px;
   font-weight: 700;
   white-space: nowrap;
@@ -4846,7 +4832,7 @@ textarea.input-control {
   text-shadow: 0 2px 0 #000, 0 0 10px rgba(0, 0, 0, 0.8);
   animation: cbFloat 1.25s cubic-bezier(.2, .8, .3, 1) forwards;
 }
-.cb-float small { display: block; font-family: "Rajdhani", sans-serif; font-size: 13px; letter-spacing: 0.02em; }
+.cb-float small { display: block; font-family: var(--font-num); font-size: 13px; letter-spacing: 0.02em; }
 .cb-float.is-dmg { font-size: 30px; color: #fff; text-shadow: 0 0 0 #000, 2px 2px 0 #ff3d6a, -1px -1px 0 #000, 0 0 16px rgba(255, 61, 106, 0.9); }
 .cb-float.is-super { color: #ffe27a; }
 .cb-float.is-super small { color: #ffd166; }
@@ -4854,7 +4840,7 @@ textarea.input-control {
 .cb-float.is-heal { font-size: 24px; color: #7dffb8; text-shadow: 0 0 12px rgba(54, 224, 160, 0.9), 0 2px 0 #000; }
 .cb-float.is-astre { font-size: 18px; color: var(--gold); }
 .cb-float.is-discard { font-size: 18px; color: var(--muted); }
-.cb-float.is-status { font-family: "Rajdhani", sans-serif; font-size: 17px; padding: 3px 10px; border-radius: 10px; background: rgba(8, 10, 32, 0.85); }
+.cb-float.is-status { font-family: var(--font-num); font-size: 17px; padding: 3px 10px; border-radius: 10px; background: rgba(8, 10, 32, 0.85); }
 @keyframes cbFloat {
   0% { transform: translate(-50%, -20%) scale(0.4); opacity: 0; }
   15% { transform: translate(-50%, -60%) scale(1.25); opacity: 1; }
@@ -4906,11 +4892,11 @@ textarea.input-control {
   flex-direction: column;
   align-items: flex-end;
   justify-content: center;
-  font-family: "Orbitron", sans-serif;
+  font-family: var(--font-num);
   font-size: 20px;
   font-weight: 700;
 }
-.cb-eff { font-family: "Rajdhani", sans-serif; font-size: 10px; font-weight: 700; white-space: nowrap; }
+.cb-eff { font-family: var(--font-num); font-size: 10px; font-weight: 700; white-space: nowrap; }
 .cb-eff.up { color: var(--gold); }
 .cb-eff.down { color: var(--muted); }
 
@@ -5006,7 +4992,7 @@ textarea.input-control {
 }
 .cb-vs-trainer img { width: 90%; height: 90%; object-fit: contain; image-rendering: pixelated; }
 .cb-vs small { display: block; font-size: 11px; letter-spacing: 0.15em; text-transform: uppercase; color: var(--red); }
-.cb-vs strong { display: block; font-family: "Orbitron", sans-serif; font-size: 19px; }
+.cb-vs strong { display: block; font-family: var(--font-num); font-size: 19px; }
 .cb-vs span { font-size: 12.5px; color: var(--gold); }
 .cb-foe-preview { display: flex; gap: 4px; justify-content: center; }
 .cb-foe-preview span {
@@ -5134,7 +5120,7 @@ textarea.input-control {
 .cb-sheet-card .tcg-card { width: 100%; }
 .cb-sheet-info { width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: 8px; }
 .cb-sheet-hp { font-size: 13.5px; color: var(--muted); }
-.cb-sheet-hp b { color: var(--text); font-family: "Orbitron", sans-serif; }
+.cb-sheet-hp b { color: var(--text); font-family: var(--font-num); }
 .cb-sheet .cb-sts { justify-content: center; }
 .cb-sheet-moves { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; text-align: left; }
 .cb-sheet-moves li {
@@ -5168,7 +5154,7 @@ textarea.input-control {
 }
 .cb-end.is-lose .cb-end-rays { display: none; }
 .cb-end-title {
-  font-family: "Orbitron", sans-serif;
+  font-family: var(--font-num);
   font-size: 40px;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -5181,7 +5167,7 @@ textarea.input-control {
 }
 .cb-end.is-lose .cb-end-title { background: linear-gradient(180deg, #e6e9ff, #8c93c8); -webkit-background-clip: text; background-clip: text; filter: none; }
 @keyframes cbEndIn { from { transform: scale(2.4); opacity: 0; } }
-.cb-end-score { font-family: "Orbitron", sans-serif; font-size: 22px; color: var(--gold); }
+.cb-end-score { font-family: var(--font-num); font-size: 22px; color: var(--gold); }
 .cb-end-score span { color: var(--text); }
 .cb-end p { margin: 0; max-width: 340px; color: var(--muted); font-size: 14px; }
 .cb-reward {

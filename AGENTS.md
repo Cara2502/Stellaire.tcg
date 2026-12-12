@@ -92,6 +92,10 @@ profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté
   carte (`addMegaLuck`). Album « Méga » dans le Classeur, Méga-Évolution animée à l'ouverture.
   **Site de test seulement** pour l'instant : avant `main`, vérifier la sauvegarde en ligne et le
   classement côté Supabase (champ `megas`).
+- `halo-cards.js` (+ `css/halo-cards.css`) : le style de carte du jeu, « **Halo** » (cadre de métal
+  selon la rareté, ciel aux couleurs du type, anneau de vitrail derrière le Pokémon), de la même
+  famille que les cartes Méga. `buildCardElement` l'utilise par défaut ; l'ancien style
+  Obsidienne reste disponible avec `style: "obsidienne"` (galerie admin).
 - `gifts.js` : boîte aux lettres de colis envoyés par les admins (pièces, boosters, cartes,
   niveaux, en plus ou en moins), appliqués par le jeu du joueur (`tcg_cadeaux`).
 - `ui-kit.js` : menus et confirmations sur mesure. `pwa.js` + `sw.js` : appli installable.
@@ -115,6 +119,11 @@ profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté
 ## Décisions de design
 
 - Design du site : sombre, « verre » (variables dans `:root` de `style.css`).
+  Refonte de décembre 2026 dans `css/refonte.css` (chargée en dernier) : polices Gabarito
+  (titres, chiffres, boutons) et Nunito (textes), en-têtes d'écran sans bandeau, Accueil en vitrine.
+  Navigation : Accueil · Boosters · Classeur · Jouer (Mini-jeux, Arène, Missions) · Dresseurs
+  (Classement, Amis) ; le Profil s'ouvre par l'avatar. Les récompenses à récupérer s'affichent
+  dans le cadeau de la barre du haut (plus de bandeau qui surgit).
 - Cartes : style **Obsidienne** (verre noir, coins coupés, néon de la couleur de la rareté),
   format 5/7, niveau + stats + description sur la carte.
 - **Tous les styles de cartes gardent les coins coupés** (en haut à gauche et en bas à droite).

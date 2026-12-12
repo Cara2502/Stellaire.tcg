@@ -17,7 +17,7 @@
   --gold: #f2c75c;
   --gold-lo: #8a5a12;
   --prism: #ff9ad5, #ffd98a, #9effc9, #7fd8ff, #b48cff, #ff9ad5;
-  font-family: "Outfit", "Inter", system-ui, sans-serif;
+  font-family: var(--font-num), system-ui, sans-serif;
   filter:
     drop-shadow(0 0 1.6cqw color-mix(in srgb, var(--tc) 55%, transparent))
     drop-shadow(0 0 4cqw rgba(180, 140, 255, 0.35))

@@ -1,0 +1,401 @@
+/* ============================================================
+   Cartes « Halo » : le style de toutes les cartes du jeu (js/halo-cards.js)
+   Même famille que les cartes Méga (css/mega-cards.css) :
+   cadre en métal + liseré + gemmes sur les coins coupés, grand halo
+   derrière le Pokémon, nom en grand, panneau de verre en bas.
+   --tc / --tc2 : couleurs des 2 types
+   --m1 / --m2 / --m3 : le métal du cadre (clair / moyen / sombre), selon la rareté
+   ============================================================ */
+.tcg-card.style-halo {
+  --cut: 7.5cqw;
+  --m1: #f3d6b2;
+  --m2: #b98458;
+  --m3: #57351d;
+  --glow: transparent;
+  font-family: var(--font-num, system-ui), system-ui, sans-serif;
+  filter: drop-shadow(0 2.6cqw 3.4cqw rgba(0, 0, 0, 0.55));
+}
+
+/* ---- Le métal de chaque rareté ---- */
+.style-halo[data-rarity="Peu commune"] { --m1: #e8fff3; --m2: #86c9a8; --m3: #24564a; }
+.style-halo[data-rarity="Rare"]        { --m1: #e6f1ff; --m2: #78a6ee; --m3: #20386e; }
+.style-halo[data-rarity="Ultra Rare"]  { --m1: #f4eaff; --m2: #ad84f4; --m3: #3c2170; --glow: rgba(173, 132, 244, 0.45); }
+.style-halo[data-rarity="Légendaire"]  { --m1: #fff6d2; --m2: #f2c75c; --m3: #85560f; --glow: rgba(255, 207, 77, 0.5); }
+.style-halo[data-rarity="Mythique"]    { --m1: #ffeaf3; --m2: #ff93c4; --m3: #82264f; --glow: rgba(255, 120, 180, 0.5); }
+.style-halo.is-shiny                   { --m1: #ffffff; --m2: #cfe7ff; --m3: #5a6aa0; --glow: rgba(160, 220, 255, 0.45); }
+.style-halo[data-rarity="Shiny UR"]    { --m2: #ffe39a; --m3: #8a6a2a; --glow: rgba(255, 220, 140, 0.55); }
+.style-halo[data-rarity="Shiny Stellaire"] { --m2: #ffc6ec; --m3: #7a3f8a; --glow: rgba(255, 150, 220, 0.6); }
+
+.style-halo[data-rarity="Ultra Rare"],
+.style-halo[data-rarity="Légendaire"],
+.style-halo[data-rarity="Mythique"],
+.style-halo.is-shiny {
+  filter: drop-shadow(0 0 1.8cqw var(--glow)) drop-shadow(0 2.6cqw 3.4cqw rgba(0, 0, 0, 0.55));
+}
+
+.hl-frame,
+.hl-bezel,
+.hl-inner,
+.hl-sweep {
+  position: absolute;
+  clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
+}
+
+/* Cadre : métal poli, reflets en diagonale */
+.hl-frame {
+  inset: 0;
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.55) 0%, transparent 20%, rgba(0, 0, 0, 0.25) 48%, transparent 72%, rgba(255, 255, 255, 0.4) 100%),
+    linear-gradient(160deg, var(--m1) 0%, var(--m2) 22%, var(--m3) 52%, var(--m2) 80%, var(--m1) 100%);
+}
+
+/* Shiny : le métal devient nacre irisée */
+.style-halo.is-shiny .hl-frame {
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.7) 0%, transparent 22%, rgba(20, 10, 40, 0.25) 48%, transparent 72%, rgba(255, 255, 255, 0.55) 100%),
+    linear-gradient(120deg, #ffd6f0, #fff2c4 20%, #c8ffe6 40%, #c4e9ff 60%, #e2d0ff 80%, #ffd6f0);
+}
+
+.hl-bezel {
+  --cut: 6.8cqw;
+  inset: 1.5cqw;
+  background: linear-gradient(160deg, var(--m1), var(--m3) 50%, var(--m1));
+}
+
+.hl-inner {
+  --cut: 6.4cqw;
+  inset: 2.1cqw;
+  overflow: hidden;
+  background: #090714;
+}
+
+/* Le ciel du Pokémon : baigné dans la couleur de ses types, piqué d'étoiles */
+.hl-sky {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(0.5cqw 0.5cqw at 14% 20%, rgba(255, 255, 255, 0.9), transparent 100%),
+    radial-gradient(0.4cqw 0.4cqw at 84% 15%, rgba(255, 255, 255, 0.8), transparent 100%),
+    radial-gradient(0.6cqw 0.6cqw at 90% 42%, rgba(255, 255, 255, 0.7), transparent 100%),
+    radial-gradient(0.35cqw 0.35cqw at 9% 50%, rgba(255, 255, 255, 0.7), transparent 100%),
+    radial-gradient(0.4cqw 0.4cqw at 70% 8%, rgba(255, 255, 255, 0.6), transparent 100%),
+    radial-gradient(70% 50% at 50% 38%, color-mix(in srgb, var(--tc) 55%, #1b1430) 0%, transparent 72%),
+    radial-gradient(90% 60% at 85% 95%, color-mix(in srgb, var(--tc2) 40%, transparent) 0%, transparent 70%),
+    linear-gradient(180deg, color-mix(in srgb, var(--tc) 30%, #0e0a22) 0%, color-mix(in srgb, var(--tc2) 18%, #0a0718) 60%, #07050f 100%);
+}
+
+/* Le halo : un grand anneau de vitrail dans la couleur des types, comme sur les Méga */
+.hl-ring {
+  position: absolute;
+  left: 50%;
+  top: 37%;
+  width: 80cqw;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, color-mix(in srgb, var(--tc) 35%, transparent) 0%, transparent 70%),
+    conic-gradient(from 20deg, var(--tc), var(--m1), var(--tc2), color-mix(in srgb, var(--tc) 60%, #fff), var(--tc2), var(--m1), var(--tc));
+  -webkit-mask: radial-gradient(closest-side, rgba(0, 0, 0, 0.35) 0 62%, transparent 63% 78%, #000 79% 84%, rgba(0, 0, 0, 0.4) 85% 89%, transparent 90%);
+  mask: radial-gradient(closest-side, rgba(0, 0, 0, 0.35) 0 62%, transparent 63% 78%, #000 79% 84%, rgba(0, 0, 0, 0.4) 85% 89%, transparent 90%);
+  opacity: 0.85;
+}
+
+/* Lueur au sol sous le Pokémon */
+.hl-ground {
+  position: absolute;
+  left: 50%;
+  top: 60%;
+  width: 70cqw;
+  height: 12cqw;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--tc) 70%, #fff) 0%, color-mix(in srgb, var(--tc) 35%, transparent) 45%, transparent 100%);
+  opacity: 0.55;
+}
+
+.hl-art {
+  position: absolute;
+  left: 50%;
+  top: 36%;
+  width: 68cqw;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+}
+
+.hl-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 1.4cqw 1.6cqw rgba(0, 0, 0, 0.55)) drop-shadow(0 0 3cqw color-mix(in srgb, var(--tc) 45%, transparent));
+}
+
+/* Nacre légère sur les grosses cartes */
+.hl-holo {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: none;
+  background: repeating-linear-gradient(120deg,
+    rgba(255, 154, 213, 0.2) 0, rgba(255, 217, 138, 0.2) 5%, rgba(158, 255, 201, 0.2) 10%,
+    rgba(127, 216, 255, 0.2) 15%, rgba(180, 140, 255, 0.2) 20%, rgba(255, 154, 213, 0.2) 25%) 0 0 / 220% 220%;
+  mix-blend-mode: soft-light;
+}
+
+.style-halo[data-rarity="Ultra Rare"] .hl-holo,
+.style-halo[data-rarity="Légendaire"] .hl-holo,
+.style-halo[data-rarity="Mythique"] .hl-holo,
+.style-halo.is-shiny .hl-holo { display: block; }
+
+/* Reflet qui traverse la carte (Légendaire, Mythique, Shiny) */
+.hl-sweep {
+  inset: 0;
+  pointer-events: none;
+  display: none;
+  background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.18) 46%, rgba(255, 240, 200, 0.28) 50%, rgba(180, 140, 255, 0.14) 54%, transparent 64%) -150% 0 / 250% 100% no-repeat;
+  mix-blend-mode: screen;
+}
+
+.style-halo[data-rarity="Légendaire"] .hl-sweep,
+.style-halo[data-rarity="Mythique"] .hl-sweep,
+.style-halo[data-rarity="Shiny UR"] .hl-sweep,
+.style-halo[data-rarity="Shiny Stellaire"] .hl-sweep { display: block; animation: mgSweep 6s ease-in-out infinite; }
+
+/* Gemmes sur les coins coupés : de la couleur des types, serties dans le métal */
+.hl-gem {
+  position: absolute;
+  width: 4.8cqw;
+  height: 4.8cqw;
+  transform: translate(-50%, -50%) rotate(45deg);
+  border-radius: 0.6cqw;
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0) 40%),
+    linear-gradient(315deg, rgba(0, 0, 0, 0.45) 0%, rgba(0, 0, 0, 0) 45%),
+    linear-gradient(135deg, var(--tc), var(--tc2));
+  box-shadow:
+    0 0 0 max(1px, 0.45cqw) var(--m1),
+    0 0 0 max(2px, 0.75cqw) var(--m3),
+    0 0 2cqw color-mix(in srgb, var(--tc) 70%, transparent);
+}
+
+.hl-gem.tl { left: calc(var(--cut) / 2 + 0.2cqw); top: calc(var(--cut) / 2 + 0.2cqw); }
+.hl-gem.br { left: calc(100% - var(--cut) / 2 - 0.2cqw); top: calc(100% - var(--cut) / 2 - 0.2cqw); }
+
+/* Le nom, en grand (le numéro en petit devant, couleur du métal) */
+.hl-head {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  padding: 3.4cqw 4cqw 0 8.4cqw;
+}
+
+.hl-name {
+  font-weight: 800;
+  font-size: 8.6cqw;
+  line-height: 1.3;
+  letter-spacing: -0.15cqw;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow:
+    0 0.25cqw 0 rgba(0, 0, 0, 0.3),
+    0 0.5cqw 1.4cqw rgba(0, 0, 0, 0.7),
+    0 0 3.5cqw color-mix(in srgb, var(--tc) 55%, transparent);
+}
+
+.hl-name small {
+  font-size: 0.5em;
+  font-weight: 700;
+  letter-spacing: 0.05cqw;
+  color: var(--m1);
+  margin-right: 1.2cqw;
+  vertical-align: 0.2em;
+  opacity: 0.9;
+}
+
+/* Panneau de verre (plus opaque que sur les Méga : le texte reste lisible) */
+.hl-panel {
+  position: absolute;
+  left: 3cqw;
+  right: 3cqw;
+  bottom: 3cqw;
+  display: flex;
+  flex-direction: column;
+  gap: 1.35cqw;
+  padding: 2.6cqw 4cqw 2.1cqw;
+  border-radius: 4.5cqw;
+  background: linear-gradient(180deg, rgba(14, 10, 30, 0.55), rgba(8, 6, 18, 0.78));
+  box-shadow: inset 0 0 4cqw color-mix(in srgb, var(--tc) 14%, transparent), 0 0 2cqw rgba(0, 0, 0, 0.4);
+  text-shadow: 0 0.15cqw 0.3cqw rgba(0, 0, 0, 0.75);
+}
+
+.hl-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: max(1px, 0.45cqw);
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(160deg, var(--m1), var(--m2) 35%, var(--m3) 60%, var(--m1));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+
+.style-halo.is-shiny .hl-panel::before {
+  background: linear-gradient(120deg, #ffd6f0, #fff2c4 25%, #c8ffe6 50%, #c4e9ff 75%, #e2d0ff);
+}
+
+.hl-row { display: flex; align-items: center; justify-content: space-between; gap: 2cqw; }
+
+.hl-rar {
+  font-weight: 900;
+  font-size: 4.3cqw;
+  letter-spacing: 0.35cqw;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--m1);
+  text-shadow: 0 0 1.6cqw color-mix(in srgb, var(--m2) 70%, transparent), 0 0.2cqw 0.3cqw rgba(0, 0, 0, 0.6);
+}
+
+.style-halo.is-shiny .hl-rar {
+  background: linear-gradient(100deg, #fff6d2, #ffd98a 25%, #ff9ad5 50%, #7fd8ff 75%, #d9c2ff);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: none;
+  filter: drop-shadow(0 0.2cqw 0.3cqw rgba(0, 0, 0, 0.6));
+}
+
+.style-halo.is-shiny .hl-rar::before { content: "✦ "; }
+
+.hl-types { display: flex; gap: 1.2cqw; min-width: 0; }
+
+.hl-types b {
+  font-weight: 700;
+  font-size: 3.2cqw;
+  line-height: 1;
+  color: #fff;
+  padding: 1.4cqw 2.6cqw;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--c) 45%, rgba(10, 10, 20, 0.4));
+  box-shadow: inset 0 0 0 max(1px, 0.25cqw) color-mix(in srgb, var(--c) 70%, #fff);
+  white-space: nowrap;
+}
+
+.hl-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5cqw 5cqw; }
+
+.hl-s {
+  display: grid;
+  grid-template-columns: 7.5cqw 1fr 7.5cqw;
+  align-items: center;
+  gap: 2cqw;
+  line-height: 1;
+}
+
+.hl-s .k { font-size: 3.3cqw; font-weight: 700; color: rgba(255, 255, 255, 0.78); }
+
+.hl-s .bar {
+  height: 1.4cqw;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.hl-s .bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--m3), var(--m2) 55%, var(--m1));
+}
+
+.style-halo.is-shiny .hl-s .bar i { background: linear-gradient(90deg, #b48cff, #ff9ad5 40%, #ffd98a 75%, #fff6d2); }
+
+.hl-s .v {
+  font-weight: 800;
+  font-size: 4.4cqw;
+  text-align: right;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+
+.hl-lore {
+  margin: 0;
+  padding-top: 1.2cqw;
+  border-top: max(1px, 0.2cqw) solid color-mix(in srgb, var(--m2) 35%, transparent);
+  font-family: var(--font, system-ui), system-ui, sans-serif;
+  font-size: 3.3cqw;
+  font-style: italic;
+  font-weight: 600;
+  line-height: 1.35;
+  color: rgba(255, 255, 255, 0.88);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+.hl-foot {
+  display: flex;
+  justify-content: space-between;
+  font-size: 3cqw;
+  font-weight: 600;
+  letter-spacing: 0.1cqw;
+  color: rgba(255, 255, 255, 0.58);
+}
+
+.hl-foot span:first-child { color: #fff; font-weight: 800; }
+.hl-foot span:last-child::after { content: " ✦"; color: var(--m2); }
+
+/* ---- Carte manquante : métal éteint, Pokémon en ombre ---- */
+.style-halo.locked { filter: drop-shadow(0 2.6cqw 3.4cqw rgba(0, 0, 0, 0.5)); }
+.style-halo.locked .hl-frame { filter: grayscale(0.85) brightness(0.55); }
+.style-halo.locked .hl-bezel,
+.style-halo.locked .hl-gem { filter: grayscale(0.9) brightness(0.5); }
+.style-halo.locked .hl-sky,
+.style-halo.locked .hl-ring,
+.style-halo.locked .hl-ground { filter: grayscale(0.7) brightness(0.45); }
+.style-halo.locked .hl-art img { filter: brightness(0) drop-shadow(0 0 2cqw rgba(255, 255, 255, 0.12)); opacity: 0.85; }
+.style-halo.locked .hl-name { color: rgba(255, 255, 255, 0.5); text-shadow: none; }
+.style-halo.locked .hl-holo,
+.style-halo.locked .hl-sweep { display: none; }
+
+.hl-missing {
+  text-align: center;
+  font-weight: 800;
+  font-size: 4.6cqw;
+  letter-spacing: 0.3cqw;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.6);
+  padding: 2cqw 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hl-sweep { animation: none !important; }
+}
+
+/* Le sceau « SHINY » de l'ancien style n'est plus utile (le panneau le dit) */
+.style-halo.is-shiny::before { content: none; display: none; }
+
+/* Fins rayons de lumière derrière le halo */
+.hl-sky::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 37%;
+  width: 160cqw;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--tc) 40%, rgba(255, 255, 255, 0.18)) 0deg 2deg, transparent 2deg 12deg);
+  -webkit-mask: radial-gradient(closest-side, transparent 22%, #000 30%, transparent 72%);
+  mask: radial-gradient(closest-side, transparent 22%, #000 30%, transparent 72%);
+  opacity: 0.35;
+}
+
+.style-halo[data-rarity="Commune"] .hl-sky::after { opacity: 0.18; }
+.style-halo[data-rarity="Légendaire"] .hl-sky::after,
+.style-halo[data-rarity="Mythique"] .hl-sky::after,
+.style-halo.is-shiny .hl-sky::after { opacity: 0.55; }

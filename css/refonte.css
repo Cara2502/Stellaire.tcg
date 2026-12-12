@@ -1,0 +1,481 @@
+/* ============================================================
+   Stellaire TCG — Refonte de l'interface (décembre 2026)
+   Chargée après style.css : elle a le dernier mot.
+   Idées : les cartes d'abord, moins de texte, moins de boîtes,
+   un seul langage (titres en Gabarito, textes en Nunito,
+   icônes au trait, or sur bleu nuit), les écrans d'un jeu.
+   ============================================================ */
+
+/* ---------- Typographie ---------- */
+h1, h2, h3, h4,
+.page-title, .block-title, .shop-item-name, .shop-section-title,
+.btn-primary, .btn-secondary, .btn-big, .seg-btn, .bnav-btn span,
+.currency, .coin-badge, .tag, .pill {
+  font-family: var(--font-num);
+}
+
+.page-title { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; }
+.block-title { font-weight: 800; letter-spacing: -0.01em; }
+.brand-name { font-family: var(--font-brand); font-weight: 900; letter-spacing: 0.04em; }
+
+/* ---------- Barre du haut : le cadeau des récompenses ---------- */
+.appbar-gift {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 14px;
+  color: #331a00;
+  background: var(--gold-grad);
+  box-shadow: 0 4px 16px rgba(255, 157, 74, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  animation: giftNudge 3.2s ease-in-out infinite;
+}
+
+.appbar-gift[hidden] { display: none; }
+
+.appbar-gift svg {
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.appbar-gift b {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 99px;
+  font: 800 11px/19px var(--font-num);
+  color: #fff;
+  background: var(--red);
+  box-shadow: 0 0 0 2px var(--bg-1);
+}
+
+@keyframes giftNudge {
+  0%, 82%, 100% { rotate: 0deg; }
+  86% { rotate: -10deg; }
+  90% { rotate: 9deg; }
+  94% { rotate: -5deg; }
+}
+
+/* L'ancien bandeau qui surgissait n'existe plus */
+.mission-reminder { display: none !important; }
+
+/* ============================================================
+   Accueil : une vitrine
+   ============================================================ */
+#view-home { padding-top: 4px; }
+
+.hm-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+
+.hm-me {
+  width: 48px;
+  height: 48px;
+  flex: none;
+  border-radius: 50%;
+  overflow: hidden;
+  box-shadow: 0 0 0 2px rgba(255, 211, 107, 0.55), 0 6px 16px rgba(0, 0, 0, 0.4);
+}
+
+.hm-hello { display: grid; min-width: 0; flex: 1; }
+.hm-hello span { font-size: 13px; font-weight: 700; color: var(--muted); }
+.hm-hello h1 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hm-title {
+  flex: none;
+  padding: 5px 11px;
+  border-radius: 99px;
+  font: 700 12px/1 var(--font-num);
+  color: var(--gold);
+  background: rgba(255, 211, 107, 0.1);
+  box-shadow: inset 0 0 0 1px rgba(255, 211, 107, 0.3);
+}
+
+.hm-top .home-login { flex: none; }
+.hm-top .home-login:not([hidden]) ~ .hm-title,
+.hm-top:has(.home-login:not([hidden])) .hm-title { display: none; }
+
+/* La vitrine : 3 cartes en éventail sur un halo doré */
+.hm-showcase {
+  position: relative;
+  margin: 0 calc(var(--gutter) * -1);
+  padding: 22px 0 8px;
+  overflow: hidden;
+}
+
+.hm-halo {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: min(118vw, 560px);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, rgba(255, 211, 107, 0.2), rgba(143, 124, 255, 0.12) 45%, transparent 70%),
+    repeating-conic-gradient(from 0deg, rgba(255, 225, 150, 0.12) 0deg 2.5deg, transparent 2.5deg 14deg);
+  -webkit-mask: radial-gradient(closest-side, #000 30%, transparent 72%);
+  mask: radial-gradient(closest-side, #000 30%, transparent 72%);
+  pointer-events: none;
+  animation: hmHaloTurn 90s linear infinite;
+}
+
+@keyframes hmHaloTurn { to { rotate: 360deg; } }
+
+.hm-fan {
+  position: relative;
+  height: min(82vw, 390px);
+  display: grid;
+  place-items: center;
+}
+
+.hm-slot {
+  position: absolute;
+  width: min(46vw, 220px);
+  transform: translateX(calc(var(--i) * min(26vw, 140px))) translateY(calc(abs(var(--i)) * 18px)) rotate(calc(var(--i) * 8deg)) scale(calc(1 - abs(var(--i)) * 0.16));
+  z-index: calc(10 - abs(var(--i)) * 5);
+  transition: transform 0.4s var(--ease);
+}
+
+/* Navigateurs sans abs() : même rendu, écrit autrement */
+@supports not (width: calc(abs(-1px))) {
+  .hm-slot { transform: translateX(calc(var(--i) * min(30vw, 150px))) rotate(calc(var(--i) * 9deg)); }
+  .hm-slot:nth-child(2) { z-index: 10; transform: translateY(-14px) scale(1.08); }
+  .hm-fan[data-n="3"] .hm-slot:nth-child(1),
+  .hm-fan[data-n="3"] .hm-slot:nth-child(3) { transform: translateX(calc(var(--i) * min(30vw, 150px))) translateY(16px) rotate(calc(var(--i) * 9deg)) scale(0.88); }
+}
+
+.hm-slot:active { transform: translateX(calc(var(--i) * min(30vw, 150px))) scale(0.96); }
+
+.hm-showcase-cap {
+  position: relative;
+  margin: 6px 0 0;
+  text-align: center;
+  font: 700 12.5px/1.3 var(--font-num);
+  letter-spacing: 0.02em;
+  color: var(--faint);
+}
+
+.hm-empty {
+  display: grid;
+  gap: 4px;
+  padding: 40px 24px;
+  text-align: center;
+  border-radius: 20px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.15);
+}
+
+.hm-empty strong { font: 800 18px/1.2 var(--font-num); }
+.hm-empty span { color: var(--muted); font-size: 14px; }
+
+/* Le booster à ouvrir : le geste principal du jeu */
+.hm-open {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  margin: 10px 0 12px;
+  padding: 12px 14px 12px 10px;
+  border-radius: 22px;
+  text-align: left;
+  background:
+    radial-gradient(120% 140% at 0% 50%, rgba(143, 108, 255, 0.35), transparent 60%),
+    linear-gradient(135deg, #1d1650, #120f33);
+  box-shadow: inset 0 0 0 1px rgba(190, 170, 255, 0.22), 0 10px 26px rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+}
+
+.hm-open-pack {
+  width: 54px;
+  height: 76px;
+  flex: none;
+  object-fit: contain;
+  image-rendering: pixelated;
+  rotate: -8deg;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 14px rgba(170, 130, 255, 0.5));
+  animation: hmPackFloat 3.6s ease-in-out infinite;
+}
+
+@keyframes hmPackFloat {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -4px; }
+}
+
+.hm-open-text { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.hm-open-text strong { font: 800 18px/1.15 var(--font-num); }
+.hm-open-text small { font-size: 13px; font-weight: 700; color: #c6bdf5; }
+
+.hm-open-go {
+  flex: none;
+  padding: 11px 18px;
+  border-radius: 14px;
+  font: 800 15px/1 var(--font-num);
+  color: #331a00;
+  background: var(--gold-grad);
+  box-shadow: 0 6px 16px rgba(255, 157, 74, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+.hm-open.is-empty .hm-open-go { color: var(--muted); background: var(--glass-2); box-shadow: none; }
+.hm-open.is-empty .hm-open-pack { filter: grayscale(0.6) brightness(0.7); animation: none; }
+
+/* La collection en un coup d'œil */
+.hm-coll {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 22px;
+  text-align: left;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.hm-ring {
+  --p: 0;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  flex: none;
+  border-radius: 50%;
+  background: conic-gradient(var(--gold) calc(var(--p) * 1%), rgba(255, 255, 255, 0.08) 0);
+}
+
+.hm-ring::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  background: var(--surface);
+}
+
+.hm-ring b { position: relative; font: 800 14px/1 var(--font-num); }
+
+.hm-coll-text { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.hm-coll-text strong { font: 800 17px/1.1 var(--font-num); }
+.hm-coll-text small { font-size: 13px; font-weight: 700; color: var(--muted); }
+
+.hm-coll-stats { display: flex; gap: 6px; flex: none; }
+
+.hm-coll-stats > span {
+  display: grid;
+  justify-items: center;
+  min-width: 52px;
+  padding: 7px 6px 6px;
+  border-radius: 14px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.hm-coll-stats b { font: 800 17px/1.1 var(--font-num); color: #ffd6f2; }
+.hm-coll-stats .is-mega b {
+  background: linear-gradient(100deg, #ffd9f1, #c8b2ff 50%, #9fe3ff);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Aujourd'hui */
+.hm-today { margin-top: 22px; }
+
+.hm-h2 {
+  margin: 0 0 10px;
+  font: 800 19px/1.2 var(--font-num);
+}
+
+.hm-tasks { display: grid; gap: 8px; }
+
+.hm-task {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 12px;
+  border-radius: 18px;
+  text-align: left;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.hm-task-ic {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border-radius: 12px;
+  color: var(--gold);
+  background: rgba(255, 211, 107, 0.09);
+}
+
+.hm-task-ic svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+
+.hm-task-body { display: grid; gap: 1px; flex: 1; min-width: 0; }
+.hm-task-body strong { font: 800 15px/1.2 var(--font-num); }
+.hm-task-body small { font-size: 12.5px; font-weight: 600; color: var(--muted); }
+
+.hm-task-pct {
+  --p: 0;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border-radius: 50%;
+  background: conic-gradient(var(--green) calc(var(--p) * 1%), rgba(255, 255, 255, 0.08) 0);
+}
+
+.hm-task-pct::before { content: ""; position: absolute; inset: 4px; border-radius: 50%; background: var(--surface); }
+.hm-task-pct b { position: relative; font: 800 10.5px/1 var(--font-num); color: var(--muted); }
+
+.hm-task-go svg { width: 18px; height: 18px; fill: none; stroke: var(--faint); stroke-width: 2; }
+
+.hm-task-badge {
+  flex: none;
+  padding: 7px 10px;
+  border-radius: 10px;
+  font: 800 12px/1 var(--font-num);
+  color: #331a00;
+  background: var(--gold-grad);
+}
+
+.hm-task.is-ready { box-shadow: inset 0 0 0 1px rgba(255, 211, 107, 0.4), 0 0 18px rgba(255, 211, 107, 0.08); }
+.hm-task.is-done { opacity: 0.6; }
+
+/* ============================================================
+   En-têtes d'écran : un titre, pas un bandeau
+   ============================================================ */
+.play-hero {
+  padding: 2px 0 0;
+  margin-bottom: 12px;
+  gap: 10px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  overflow: visible;
+}
+
+.play-hero::after,
+.play-hero-ic,
+.play-hero-text p { display: none; }
+
+.play-hero-text { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.play-hero-text h1 { font-size: 28px; letter-spacing: -0.02em; }
+
+.play-hero-chip {
+  padding: 6px 11px;
+  font: 700 12.5px/1 var(--font-num);
+  color: var(--gold);
+  background: rgba(255, 211, 107, 0.1);
+  border: 0;
+  box-shadow: inset 0 0 0 1px rgba(255, 211, 107, 0.3);
+}
+
+/* Les sous-onglets : une pilule fine, la même partout */
+.seg { padding: 3px; border-radius: 14px; }
+.seg-btn { min-height: 36px; font: 700 14px/1 var(--font-num); }
+.seg[data-active]::before { top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / var(--n, 2)); border-radius: 11px; }
+.seg-wrap { padding-top: 8px; padding-bottom: 8px; }
+
+/* ============================================================
+   Classeur : les cartes tout de suite
+   ============================================================ */
+.bd-head { align-items: center; margin-bottom: 10px; }
+.bd-head .bd-albums { margin: 0 0 0 auto; width: auto; }
+.bd-head .bd-albums button { padding: 0 14px; min-height: 34px; }
+
+.bd-progress {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 10px;
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+
+.bd-progress .bd-bar {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas: "k v" "t t";
+  gap: 5px 4px;
+  padding: 8px 10px 9px;
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 11.5px;
+}
+
+.bd-progress .bd-bar-k { grid-area: k; }
+.bd-progress .bd-bar-v { grid-area: v; font-size: 11px; }
+.bd-progress .bd-bar-v b { font: 800 13px/1 var(--font-num); }
+.bd-progress .bd-bar-track { grid-area: t; height: 4px; }
+
+#view-binder .search-field { margin-bottom: 8px; }
+#view-binder .binder-toolbar { margin-bottom: 8px; }
+
+.atelier-bar { gap: 6px; margin-bottom: 10px; }
+.atelier-btn { padding: 7px 10px; min-height: 0; border-radius: 14px; gap: 8px; }
+.atelier-btn-ico { width: 26px; height: 26px; font-size: 13px; border-radius: 9px; }
+.atelier-btn-txt strong { font: 800 13.5px/1.1 var(--font-num); }
+.atelier-btn-txt small { font-size: 11px; }
+
+#binderCount { display: none; }
+#view-binder .search-field { height: 46px; }
+
+/* ============================================================
+   Mini-jeux : la carte offerte avec l'Or
+   ============================================================ */
+.mg-gift-card {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  margin: 4px 0 6px;
+  animation: mgGiftIn 0.7s 0.5s var(--ease) both;
+}
+
+.mg-gift-label {
+  font: 800 13px/1 var(--font-num);
+  color: var(--gold);
+}
+
+.mg-gift-slot { width: 128px; }
+
+@keyframes mgGiftIn {
+  from { opacity: 0; transform: translateY(18px) rotate(-6deg) scale(0.85); }
+  to { opacity: 1; transform: none; }
+}
+
+.mg-rules { font-size: 13px; }
+
+/* Boutique : le titre suffit */
+.shop-hero-sub { display: none; }
