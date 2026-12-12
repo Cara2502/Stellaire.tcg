@@ -23,6 +23,7 @@
   <link rel="stylesheet" href="css/mega-cards.css" />
   <link rel="stylesheet" href="css/halo-cards.css" />
   <link rel="stylesheet" href="css/refonte.css" />
+  <link rel="stylesheet" href="css/classeur.css" />
   <link rel="prefetch" href="img/dos-carte.webp" as="image" />
   <!-- Statistiques de visites Vercel (activer « Analytics » dans le projet Vercel) -->
   <script defer src="/_vercel/insights/script.js"></script>
@@ -250,89 +251,74 @@
     </section>
 
     <!-- ===================== CLASSEUR ===================== -->
-    <section class="view" id="view-binder">
-      <div class="page-head bd-head">
+    <section class="view" id="view-binder" data-album="pokedex">
+      <!-- Classeur : voir js/classeur.js et css/classeur.css -->
+      <div class="bx-top">
         <h1 class="page-title">Classeur</h1>
         <span class="coin-badge" hidden><strong id="statOwned">0</strong>&nbsp;/ 2050</span>
-        <div class="bd-albums" id="binderAlbums" role="tablist" aria-label="Album">
-          <button type="button" class="active" data-album="pokedex" role="tab" aria-selected="true">Pokédex</button>
-          <button type="button" data-album="shiny" role="tab" aria-selected="false">Shiny</button>
-          <button type="button" data-album="mega" role="tab" aria-selected="false">Méga</button>
+        <button class="bx-icon-btn" id="bxFilterBtn" type="button" aria-label="Filtres et tri">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg>
+          <b id="bxFilterCount" hidden></b>
+        </button>
+      </div>
+
+      <div class="bx-albums" id="binderAlbums" role="tablist" aria-label="Album">
+        <button type="button" class="active" data-album="pokedex" role="tab" aria-selected="true"><span>Pokédex</span><small id="bxCountDex">0</small></button>
+        <button type="button" data-album="shiny" role="tab" aria-selected="false"><span>Shiny</span><small id="bxCountShiny">0</small></button>
+        <button type="button" data-album="mega" role="tab" aria-selected="false"><span>Méga</span><small id="bxCountMega">0</small></button>
+      </div>
+
+      <div class="bx-hero">
+        <div class="bx-hero-top">
+          <div class="bx-ring" id="bxRing" style="--p:0"><b id="bxPct">0 %</b></div>
+          <div class="bx-hero-main">
+            <div class="bx-hero-n"><b id="bxOwnedN">0</b><span> / <span id="bxTotalN">1025</span></span></div>
+            <div class="bx-hero-k" id="bxHeroLabel">Pokémon dans ton Pokédex</div>
+            <button class="bx-goal" id="bxGoal" type="button" hidden></button>
+          </div>
+        </div>
+        <div class="bx-hero-acts">
+          <button class="bx-act is-up" id="autoUpgradeBtn" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6 11l6-6 6 6"/></svg><span>Améliorer</span><small id="autoUpgradeHint"></small>
+          </button>
+          <button class="bx-act is-sell" id="openSellBtn" type="button">
+            <i class="coin" aria-hidden="true"></i><span>Revendre</span><small id="sellHint"></small>
+          </button>
         </div>
       </div>
-      <div class="bd-progress" id="binderProgressText"></div>
 
-      <label class="search-field">
+      <label class="bx-search">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <input type="search" id="searchInput" placeholder="Chercher un Pokémon" autocomplete="off" enterkeyhint="search" />
+        <input type="search" id="searchInput" placeholder="Chercher un Pokémon, un type…" autocomplete="off" enterkeyhint="search" />
+        <button type="button" class="bx-search-clear" id="bxSearchClear" aria-label="Effacer la recherche" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>
+        </button>
       </label>
-      <div class="search-understood" id="searchUnderstood" hidden></div>
 
-      <!-- Ce qu'on veut voir : un seul choix à la fois -->
-      <div class="bd-chips" id="binderOwnChips" role="tablist" aria-label="Cartes à afficher">
+      <div class="bx-quick" id="binderOwnChips" role="tablist" aria-label="Cartes à afficher">
         <button type="button" data-own="all" class="active">Toutes</button>
         <button type="button" data-own="owned">Mes cartes</button>
         <button type="button" data-own="missing">Manquantes</button>
-        <button type="button" data-own="upgrade">À améliorer</button>
-        <button type="button" data-own="dupes">Doublons</button>
-      </div>
-      <select id="ownedFilter" hidden aria-hidden="true">
-        <option value="all">all</option><option value="owned">owned</option><option value="missing">missing</option>
-        <option value="upgrade">upgrade</option><option value="dupes">dupes</option>
-      </select>
-      <select id="variantFilter" hidden aria-hidden="true">
-        <option value="normal">normal</option><option value="shiny">shiny</option><option value="all">all</option>
-      </select>
-
-      <!-- Région, type, rareté, tri : chaque bouton ouvre la liste du téléphone -->
-      <div class="bd-pills" id="binderFilters">
-        <span class="bd-pill"><select class="select-control" id="genFilter" aria-label="Région">
-          <option value="all" data-short="Région">Toutes les régions</option>
-          <option value="1">Kanto</option><option value="2">Johto</option><option value="3">Hoenn</option>
-          <option value="4">Sinnoh</option><option value="5">Unys</option><option value="6">Kalos</option>
-          <option value="7">Alola</option><option value="8">Galar</option><option value="9">Paldea</option>
-        </select></span>
-        <span class="bd-pill"><select class="select-control" id="typeFilter" aria-label="Type">
-          <option value="all" data-short="Type">Tous les types</option>
-        </select></span>
-        <span class="bd-pill"><select class="select-control" id="rarityFilter" aria-label="Rareté">
-          <option value="all" data-short="Rareté">Toutes les raretés</option>
-          <option data-album="pokedex">Commune</option>
-          <option data-album="pokedex">Peu commune</option>
-          <option data-album="pokedex">Rare</option>
-          <option data-album="pokedex">Ultra Rare</option>
-          <option data-album="pokedex">Légendaire</option>
-          <option data-album="pokedex">Mythique</option>
-          <option data-album="shiny">Shiny R</option>
-          <option data-album="shiny">Shiny SR</option>
-          <option data-album="shiny">Shiny UR</option>
-          <option data-album="shiny">Shiny Stellaire</option>
-        </select></span>
-        <span class="bd-pill bd-pill-sort"><select class="select-control" id="sortSelect" aria-label="Trier par">
-          <option value="id" data-short="Tri : N°">Numéro du Pokédex</option>
-          <option value="rarity" data-short="Tri : rareté">Les plus rares</option>
-          <option value="power" data-short="Tri : force">Les plus fortes</option>
-          <option value="level" data-short="Tri : niveau">Niveau</option>
-          <option value="count" data-short="Tri : exemplaires">Nombre d'exemplaires</option>
-          <option value="name" data-short="Tri : nom">Nom (A → Z)</option>
-          <option value="type" data-short="Tri : type">Type</option>
-          <option value="pv" data-short="Tri : PV">PV</option>
-          <option value="atq" data-short="Tri : attaque">Attaque</option>
-          <option value="def" data-short="Tri : défense">Défense</option>
-          <option value="vit" data-short="Tri : vitesse">Vitesse</option>
-        </select></span>
-        <button type="button" class="bd-pill bd-clear" id="binderClearBtn" hidden>Effacer</button>
+        <button type="button" data-own="upgrade" class="not-mega">À améliorer</button>
+        <button type="button" data-own="dupes" class="not-mega">Doublons</button>
       </div>
 
-      <div class="bd-countbar">
-        <span class="binder-count" id="binderCount"></span>
-        <button class="bd-act" id="autoUpgradeBtn" type="button"><span aria-hidden="true">▲</span> Améliorer<small id="autoUpgradeHint"></small></button>
-        <button class="bd-act" id="openSellBtn" type="button"><i class="coin" aria-hidden="true"></i> Revendre<small id="sellHint"></small></button>
-        <button class="bd-tool bd-tool-ic" id="binderDensityBtn" type="button" aria-label="Taille des cartes"></button>
+      <div class="bx-active" id="bxActive" hidden></div>
+
+      <nav class="bx-regions" id="bxRegions" aria-label="Aller à une région"></nav>
+
+      <div class="bx-results">
+        <span id="binderCount"></span>
+        <button class="bx-size" id="binderDensityBtn" type="button"></button>
       </div>
 
-      <div class="binder-grid" id="binderGrid"></div>
-
+      <div class="bx-list" id="binderGrid"></div>
+      <div class="bx-empty" id="bxEmpty" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <strong>Aucune carte ici</strong>
+        <span>Essaie une autre recherche ou retire un filtre.</span>
+        <button type="button" class="bx-empty-btn" id="bxEmptyClear">Tout effacer</button>
+      </div>
       <div class="bd-more" id="binderMore" aria-hidden="true"></div>
     </section>
 
@@ -823,6 +809,7 @@
   <script src="js/gifts.js"></script>
   <script src="js/leaderboard.js"></script>
   <script src="js/packs.js"></script>
+  <script src="js/classeur.js"></script>
   <script src="js/battles.js"></script>
   <script src="js/combat-fx.js"></script>
   <script src="js/combat.js"></script>

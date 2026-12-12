@@ -379,46 +379,7 @@ function openMegaModal(m) {
 }
 
 // ---------- Album Méga du Classeur ----------
-let binderAlbum = "pokedex";   // "pokedex" | "shiny" | "mega"
-
-function isMegaAlbum() {
-  return binderAlbum === "mega";
-}
-
-// Pokédex = cartes normales, Shiny = cartes Shiny : la variante et les raretés suivent l'album
-function applyBinderAlbumFilters() {
-  const v = document.getElementById("variantFilter");
-  if (v) v.value = binderAlbum === "shiny" ? "shiny" : "normal";
-  const rar = document.getElementById("rarityFilter");
-  if (rar) {
-    [...rar.options].forEach(o => {
-      if (!o.dataset.album) return;
-      const off = o.dataset.album !== binderAlbum;
-      o.hidden = off;
-      o.disabled = off;
-    });
-    if (rar.selectedOptions[0] && rar.selectedOptions[0].disabled) rar.value = "all";
-  }
-}
-
-function setBinderAlbum(album) {
-  binderAlbum = album === "mega" || album === "shiny" ? album : "pokedex";
-  const view = document.getElementById("view-binder");
-  if (view) view.classList.toggle("album-mega", isMegaAlbum());
-  applyBinderAlbumFilters();
-  const search = document.getElementById("searchInput");
-  if (search) {
-    if (!search.dataset.ph) search.dataset.ph = search.placeholder;
-    search.placeholder = isMegaAlbum() ? "Chercher une Méga" : search.dataset.ph;
-  }
-  document.querySelectorAll("#binderAlbums [data-album]").forEach(b => {
-    const on = b.dataset.album === binderAlbum;
-    b.classList.toggle("active", on);
-    b.setAttribute("aria-selected", on ? "true" : "false");
-  });
-  window.scrollTo(0, 0);
-  renderBinder();
-}
+// Album « Méga » du classeur : voir js/classeur.js
 
 function megaMatchesSearch(m, q) {
   if (!q) return true;
@@ -426,18 +387,3 @@ function megaMatchesSearch(m, q) {
   const text = norm([m.code, "mega", m.nom, m.forme, ...m.types, megaBaseDex(m).name].join(" "));
   return norm(q).split(/\s+/).filter(Boolean).every(w => text.includes(w));
 }
-
-function renderMegaAlbum() {
-  const q = (document.getElementById("searchInput") || {}).value || "";
-  const list = MEGA_CARDS.filter(m => megaMatchesSearch(m, q));
-  binderFeedStart(list, m => {
-    const n = megaOwned(m.code);
-    return buildMegaCardElement(megaCardObj(m), { ownedCount: n, locked: n <= 0 });
-  }, "mega|" + q);
-}
-
-
-document.querySelectorAll("#binderAlbums [data-album]").forEach(b => {
-  b.addEventListener("click", () => setBinderAlbum(b.dataset.album));
-});
-applyBinderAlbumFilters();

@@ -311,15 +311,6 @@ document.getElementById("buyBoosterBtn").addEventListener("click", () => {
 // Atelier de la boutique : amélioration automatique (voir js/collection.js)
 document.getElementById("goUpgradeBtn").addEventListener("click", () => openAtelier("upgrade"));
 
-// La recherche réagit à chaque lettre ; les listes déroulantes à chaque choix
-// (une seule fois : avant, chaque choix redessinait le classeur deux fois)
-[["searchInput", "input"], ["genFilter", "change"], ["variantFilter", "change"], ["ownedFilter", "change"]].forEach(([id, evt]) => {
-  document.getElementById(id).addEventListener(evt, () => {
-    state.binderPage = 0;
-    renderBinder();
-  });
-});
-
 // ---------- Fenêtres de révélation et de carte ----------
 document.getElementById("closeCardModalBtn").addEventListener("click", () => {
   document.getElementById("cardModal").classList.remove("open");

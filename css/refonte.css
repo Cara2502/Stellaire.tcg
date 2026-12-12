@@ -405,52 +405,6 @@ h1, h2, h3, h4,
 .seg[data-active]::before { top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / var(--n, 2)); border-radius: 11px; }
 .seg-wrap { padding-top: 8px; padding-bottom: 8px; }
 
-/* ============================================================
-   Classeur : les cartes tout de suite
-   ============================================================ */
-.bd-head { align-items: center; margin-bottom: 10px; }
-.bd-head .bd-albums { margin: 0 0 0 auto; width: auto; }
-.bd-head .bd-albums button { padding: 0 14px; min-height: 34px; }
-
-.bd-progress {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
-  margin-bottom: 10px;
-  padding: 0;
-  background: none;
-  border: 0;
-  box-shadow: none;
-}
-
-.bd-progress .bd-bar {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  grid-template-areas: "k v" "t t";
-  gap: 5px 4px;
-  padding: 8px 10px 9px;
-  border-radius: 14px;
-  background: var(--surface);
-  box-shadow: inset 0 0 0 1px var(--line);
-  font-size: 11.5px;
-}
-
-.bd-progress .bd-bar-k { grid-area: k; }
-.bd-progress .bd-bar-v { grid-area: v; font-size: 11px; }
-.bd-progress .bd-bar-v b { font: 800 13px/1 var(--font-num); }
-.bd-progress .bd-bar-track { grid-area: t; height: 4px; }
-
-#view-binder .search-field { margin-bottom: 8px; }
-#view-binder .binder-toolbar { margin-bottom: 8px; }
-
-.atelier-bar { gap: 6px; margin-bottom: 10px; }
-.atelier-btn { padding: 7px 10px; min-height: 0; border-radius: 14px; gap: 8px; }
-.atelier-btn-ico { width: 26px; height: 26px; font-size: 13px; border-radius: 9px; }
-.atelier-btn-txt strong { font: 800 13.5px/1.1 var(--font-num); }
-.atelier-btn-txt small { font-size: 11px; }
-
-#binderCount { display: none; }
-#view-binder .search-field { height: 46px; }
 
 /* ============================================================
    Mini-jeux : la carte offerte avec l'Or
@@ -811,18 +765,6 @@ h1, h2, h3, h4,
 #modalCardPreview .style-mega, #modalCardPreview .style-mega .mg-holo, #modalCardPreview .style-mega .mg-spark, #modalCardPreview .style-mega .mg-sweep,
 .rv-card.is-top .style-mega, .rv-card.is-top .style-mega .mg-holo, .rv-card.is-top .style-mega .mg-spark, .rv-card.is-top .style-mega .mg-sweep { animation-play-state: running; }
 
-/* Compteurs du Classeur : le nom au-dessus, le chiffre en dessous (tient sur les petits écrans) */
-.bd-progress .bd-bar {
-  grid-template-columns: 1fr;
-  grid-template-areas: "k" "v" "t";
-  gap: 2px;
-  padding: 8px 10px 9px;
-}
-.bd-progress .bd-bar-k { font-size: 11px; }
-.bd-progress .bd-bar-v { white-space: nowrap; font-size: 11px; }
-.bd-progress .bd-bar-v b { font-size: 16px; }
-.bd-progress .bd-bar-track { margin-top: 4px; }
-
 /* ============================================================
    Ouverture : départ plus vif, éclair doux à la déchirure
    ============================================================ */
@@ -1050,65 +992,7 @@ h1, h2, h3, h4,
 .hm-slot-back:nth-child(2) .hm-back { animation: hmBackFloat 3.6s ease-in-out infinite; }
 @keyframes hmBackFloat { 50% { translate: 0 -6px; } }
 
-/* ============================================================
-   Classeur simplifié : 3 albums, un choix « quoi voir », 4 boutons de filtre,
-   défilement continu (plus de pages)
-   ============================================================ */
-#view-binder .bd-head { gap: 10px; }
-#view-binder .bd-head .bd-albums { display: flex; flex-wrap: nowrap; margin-bottom: 0; }
-#view-binder .bd-head .bd-albums button { padding: 0 11px; white-space: nowrap; }
-#view-binder .bd-progress {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: 10px;
-  margin: 0 0 12px;
-  padding: 0;
-  background: none;
-  border: 0;
-}
-.bd-prog-n { font: 600 13px var(--font-body, "Nunito"); color: var(--text-muted, #9aa2b9); }
-.bd-prog-n b { font: 800 17px var(--font-num); color: #fff; }
-.bd-prog-track { height: 6px; border-radius: 6px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
-.bd-prog-track i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #f2b845, #ffe3a1); }
-.bd-progress[data-album="shiny"] .bd-prog-track i { background: linear-gradient(90deg, #8fd0ff, #ffb3e6, #fff3c4); }
-.bd-progress[data-album="mega"] .bd-prog-track i { background: linear-gradient(90deg, #b28cff, #ff7ad9, #ffcf5a); }
-.bd-prog-p { font: 800 13px var(--font-num); color: #ffe3a1; }
-
-#view-binder .search-field { margin-bottom: 10px; }
-
-.bd-chips, .bd-pills {
-  display: flex;
-  gap: 6px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  margin: 0 -14px 8px;
-  padding: 0 14px;
-}
-.bd-chips::-webkit-scrollbar, .bd-pills::-webkit-scrollbar { display: none; }
-.bd-chips button {
-  flex: 0 0 auto;
-  min-height: 36px;
-  padding: 0 14px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(255, 255, 255, 0.04);
-  color: #c9cee0;
-  font: 700 14px var(--font-num);
-}
-.bd-chips button.active { background: linear-gradient(180deg, #ffe3a1, #f2b845); color: #2a1d05; border-color: transparent; }
-
-#view-binder #binderFilters { display: flex; grid-template-columns: none; margin-bottom: 8px; }
-.bd-pill { flex: 0 0 auto; display: inline-flex; }
-.bd-pill .cselect { min-height: 34px; padding: 0 10px 0 13px; border-radius: 10px; font: 700 13px var(--font-num); background: rgba(255, 255, 255, 0.03); border-color: rgba(255, 255, 255, 0.1); color: #aab1c6; }
-.bd-pill .cselect.is-set { color: #ffe3a1; border-color: rgba(255, 210, 120, 0.5); background: rgba(255, 200, 90, 0.1); }
-.bd-pill .cselect svg { width: 14px; height: 14px; }
-.bd-clear { min-height: 34px; border-radius: 10px; border: 1px solid rgba(255, 120, 100, 0.3); background: rgba(255, 120, 100, 0.06); font: 700 13px var(--font-num); }
-.bd-clear { padding: 0 12px; color: #ff9b8a; cursor: pointer; }
-.bd-clear[hidden] { display: none; }
-
-.bd-countbar { display: flex; align-items: center; gap: 6px; margin: 4px 0 10px; }
-.bd-countbar .binder-count { margin: 0 auto 0 0; font: 700 13px var(--font-num); color: #8d95ad; }
+/* Petits boutons « Améliorer / Revendre » (Boutique) */
 .bd-act {
   display: inline-flex;
   align-items: center;
@@ -1124,21 +1008,9 @@ h1, h2, h3, h4,
 .bd-act .coin { width: 14px; height: 14px; }
 .bd-act small { font: 800 11px var(--font-num); padding: 1px 6px; border-radius: 99px; background: rgba(255, 255, 255, 0.1); }
 .bd-act small:empty { display: none; }
-#autoUpgradeBtn.has-work { color: #7ff0b4; border-color: rgba(90, 220, 150, 0.4); }
-#autoUpgradeBtn.has-work small { background: rgba(90, 220, 150, 0.2); }
-#openSellBtn.has-work { color: #ffe3a1; border-color: rgba(255, 210, 120, 0.35); }
-.bd-countbar .bd-tool-ic { min-height: 34px; width: 34px; flex: 0 0 34px; padding: 0; }
-.bd-countbar .binder-count { white-space: nowrap; }
-.bd-more { height: 1px; }
-
-.album-mega .bd-chips, .album-mega .bd-pills, .album-mega .bd-act { display: none !important; }
-.album-mega .bd-countbar { justify-content: flex-end; }
-@media (max-width: 380px) {
-  .bd-countbar .binder-count { display: none; }
-  .bd-countbar .bd-act:first-of-type { margin-left: 0; }
-  .bd-countbar { justify-content: flex-start; }
-  .bd-countbar .bd-tool-ic { margin-left: auto; }
-}
+#goUpgradeBtn.has-work { color: #7ff0b4; border-color: rgba(90, 220, 150, 0.4); }
+#goUpgradeBtn.has-work small { background: rgba(90, 220, 150, 0.2); }
+#goSellBtn.has-work { color: #ffe3a1; border-color: rgba(255, 210, 120, 0.35); }
 
 /* ============================================================
    Boutique en rayons : vitrine de la semaine, Standard, puis grilles

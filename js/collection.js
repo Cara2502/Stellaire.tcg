@@ -38,7 +38,7 @@ const collectionPrefs = (() => {
     sort: "id", desc: false,
     upRarities: COLL_RARITIES.slice(), upBudget: 1, upTeamOnly: false,
     sellRarities: ["Commune", "Peu commune"], sellProtect: true, sellKeepNext: false,
-    filtersOpen: false, dense: false
+    filtersOpen: false, dense: false, cols: 3
   };
   try {
     const raw = JSON.parse(localStorage.getItem(COLLECTION_PREFS_KEY) || "null");
@@ -54,7 +54,8 @@ const collectionPrefs = (() => {
       sellProtect: raw.sellProtect !== false,
       sellKeepNext: raw.sellKeepNext === true,
       filtersOpen: raw.filtersOpen === true,
-      dense: raw.dense === true
+      dense: raw.dense === true,
+      cols: raw.cols === 2 ? 2 : 3
     };
   } catch (e) {
     return def;
@@ -226,9 +227,11 @@ function entryMatchesQuery(entry, parsed) {
 // ============================================================
 // Filtres et tri du classeur
 // ============================================================
+// État des filtres du classeur (réglé par js/classeur.js)
+const binderFilter = { genFilter: "all", variantFilter: "normal", ownedFilter: "all", rarityFilter: "all", typeFilter: "all" };
+
 function collectionSelectValue(id) {
-  const el = document.getElementById(id);
-  return el ? el.value : "all";
+  return binderFilter[id] || "all";
 }
 
 function filterAndSortBinder(entries) {
@@ -307,47 +310,8 @@ function updateSortDirButton() {
   btn.classList.toggle("is-set", collectionPrefs.desc);
 }
 
-// Progression de l'album affiché (Pokédex, Shiny ou Méga)
-function renderBinderProgress() {
-  const box = document.getElementById("binderProgressText");
-  if (!box) return;
-  const album = typeof binderAlbum === "string" ? binderAlbum : "pokedex";
-  let n, total;
-  if (album === "mega") { n = countOwnedMegas(); total = MEGA_TOTAL; }
-  else {
-    const end = album === "shiny" ? "_S" : "_N";
-    n = Object.keys(state.collection).filter(k => k.endsWith(end) && state.collection[k] > 0).length;
-    total = TOTAL_DEX;
-  }
-  const pct = total ? Math.floor(n / total * 100) : 0;
-  box.innerHTML = `<span class="bd-prog-n"><b>${formatNumber(n)}</b> / ${formatNumber(total)}</span>`
-    + `<span class="bd-prog-track"><i style="width:${(n / total * 100).toFixed(1)}%"></i></span><span class="bd-prog-p">${pct} %</span>`;
-  box.dataset.album = album;
-}
-
-// Boutons du classeur : choix actif, filtres posés, bouton « Effacer »
-function renderBinderFilterState() {
-  const own = collectionSelectValue("ownedFilter");
-  document.querySelectorAll("#binderOwnChips [data-own]").forEach(b => b.classList.toggle("active", b.dataset.own === own));
-  let set = own !== "all";
-  ["genFilter", "typeFilter", "rarityFilter", "sortSelect"].forEach(id => {
-    const el = document.getElementById(id);
-    if (!el) return;
-    const on = id === "sortSelect" ? el.value !== "id" : el.value !== "all";
-    if (on) set = true;
-    el.closest(".bd-pill")?.classList.toggle("is-set", on);
-  });
-  const q = (document.getElementById("searchInput") || {}).value || "";
-  const clear = document.getElementById("binderClearBtn");
-  if (clear) clear.hidden = !(set || q.trim());
-}
-
-// Barre « Tout améliorer / Revendre » sous les filtres
-function renderAtelierBar(filteredCount) {
-  const countEl = document.getElementById("binderCount");
-  if (countEl && typeof filteredCount === "number") {
-    countEl.textContent = `${formatNumber(filteredCount)} carte${filteredCount > 1 ? "s" : ""}`;
-  }
+// Boutons « Améliorer / Revendre » du classeur : nombre de niveaux possibles et de doublons
+function renderAtelierBar() {
   const up = planAutoUpgrade({ rarities: COLL_RARITIES, budget: state.coins });
   const upHint = document.getElementById("autoUpgradeHint");
   if (upHint) upHint.textContent = up.levels > 0 ? formatNumber(up.levels) : "";
@@ -697,116 +661,8 @@ function bindCardSell(card, cardObj) {
 // Branchements
 // ============================================================
 (function initCollectionUI() {
-  const typeSel = document.getElementById("typeFilter");
-  if (typeSel && typeSel.options.length <= 1) {
-    TYPES_FR.forEach(t => {
-      const o = document.createElement("option");
-      o.value = t; o.textContent = t;
-      typeSel.appendChild(o);
-    });
-  }
-
-  const sortSel = document.getElementById("sortSelect");
-  if (sortSel) {
-    if (Array.from(sortSel.options).some(o => o.value === collectionPrefs.sort)) sortSel.value = collectionPrefs.sort;
-    else collectionPrefs.sort = "id";
-    sortSel.addEventListener("change", () => {
-      collectionPrefs.sort = sortSel.value;
-      collectionPrefs.desc = false;
-      saveCollectionPrefs();
-      updateSortDirButton();
-      state.binderPage = 0;
-      renderBinder();
-    });
-  }
-  const dirBtn = document.getElementById("sortDirBtn");
-  if (dirBtn) dirBtn.addEventListener("click", () => {
-    collectionPrefs.desc = !collectionPrefs.desc;
-    saveCollectionPrefs();
-    updateSortDirButton();
-    state.binderPage = 0;
-    renderBinder();
-  });
-  updateSortDirButton();
-
-  ["rarityFilter", "typeFilter"].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.addEventListener("change", () => { state.binderPage = 0; renderBinder(); });
-  });
-
-  // Aide de la recherche
-  const helpBtn = document.getElementById("searchHelpBtn");
-  const help = document.getElementById("searchHelp");
-  if (helpBtn && help) {
-    helpBtn.addEventListener("click", e => {
-      e.preventDefault();
-      help.hidden = !help.hidden;
-      helpBtn.setAttribute("aria-expanded", String(!help.hidden));
-      helpBtn.classList.toggle("active", !help.hidden);
-    });
-    help.querySelectorAll("[data-q]").forEach(b => b.addEventListener("click", () => {
-      const input = document.getElementById("searchInput");
-      input.value = b.dataset.q;
-      state.binderPage = 0;
-      renderBinder();
-    }));
-  }
-
-  // Filtres repliables + taille des cartes (2 ou 3 par ligne sur téléphone)
-  const filtersBtn = document.getElementById("binderFiltersBtn");
-  const filtersBox = document.getElementById("binderFilters");
-  const applyFiltersOpen = () => {
-    if (!filtersBtn || !filtersBox) return;
-    filtersBox.hidden = !collectionPrefs.filtersOpen;
-    filtersBtn.setAttribute("aria-expanded", String(collectionPrefs.filtersOpen));
-    filtersBtn.classList.toggle("active", collectionPrefs.filtersOpen);
-  };
-  if (filtersBtn) filtersBtn.addEventListener("click", () => {
-    collectionPrefs.filtersOpen = !collectionPrefs.filtersOpen;
-    saveCollectionPrefs();
-    applyFiltersOpen();
-  });
-  applyFiltersOpen();
-  const densityBtn = document.getElementById("binderDensityBtn");
-  const applyDensity = () => {
-    const grid = document.getElementById("binderGrid");
-    if (grid) grid.classList.toggle("is-dense", collectionPrefs.dense);
-    if (densityBtn) densityBtn.innerHTML = collectionPrefs.dense
-      ? '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg>'
-      : '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="5" height="5" rx="1"/><rect x="9.5" y="3" width="5" height="5" rx="1"/><rect x="16" y="3" width="5" height="5" rx="1"/><rect x="3" y="9.5" width="5" height="5" rx="1"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><rect x="16" y="9.5" width="5" height="5" rx="1"/><rect x="3" y="16" width="5" height="5" rx="1"/><rect x="9.5" y="16" width="5" height="5" rx="1"/><rect x="16" y="16" width="5" height="5" rx="1"/></svg>';
-    if (densityBtn) densityBtn.setAttribute("aria-label", collectionPrefs.dense ? "Cartes plus grandes" : "Cartes plus petites");
-  };
-  if (densityBtn) densityBtn.addEventListener("click", () => {
-    collectionPrefs.dense = !collectionPrefs.dense;
-    saveCollectionPrefs();
-    applyDensity();
-  });
-  applyDensity();
-
   // Le sens du tri n'est plus réglable : chaque tri a son sens naturel
   collectionPrefs.desc = false;
-
-  // Toutes / Mes cartes / Manquantes / À améliorer / Doublons
-  const ownSel = document.getElementById("ownedFilter");
-  document.querySelectorAll("#binderOwnChips [data-own]").forEach(b => b.addEventListener("click", () => {
-    if (!ownSel) return;
-    ownSel.value = b.dataset.own;
-    renderBinder();
-  }));
-  const clearBtn = document.getElementById("binderClearBtn");
-  if (clearBtn) clearBtn.addEventListener("click", () => {
-    ["genFilter", "typeFilter", "rarityFilter", "ownedFilter"].forEach(id => {
-      const el = document.getElementById(id);
-      if (el) el.value = "all";
-    });
-    const input = document.getElementById("searchInput");
-    if (input) input.value = "";
-    if (sortSel) sortSel.value = "id";
-    collectionPrefs.sort = "id";
-    saveCollectionPrefs();
-    renderBinder();
-  });
-
   const autoBtn = document.getElementById("autoUpgradeBtn");
   if (autoBtn) autoBtn.addEventListener("click", () => openAtelier("upgrade"));
   const sellBtn = document.getElementById("openSellBtn");
