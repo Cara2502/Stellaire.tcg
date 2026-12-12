@@ -399,3 +399,54 @@
 .style-halo[data-rarity="Légendaire"] .hl-sky::after,
 .style-halo[data-rarity="Mythique"] .hl-sky::after,
 .style-halo.is-shiny .hl-sky::after { opacity: 0.55; }
+
+/* ---------- Carte qu'on incline (fiche d'une carte) ---------- */
+#modalCardPreview { perspective: 900px; }
+
+.tcg-card.can-tilt {
+  --rx: 0deg;
+  --ry: 0deg;
+  --mx: 50%;
+  --my: 30%;
+  transform: rotateX(var(--rx)) rotateY(var(--ry));
+  transition: transform 0.6s var(--ease);
+  touch-action: pan-y;
+  animation: cardSway 7s ease-in-out infinite;
+}
+
+.tcg-card.can-tilt.is-tilting { transition: transform 0.08s linear; animation: none; }
+
+@keyframes cardSway {
+  0%, 100% { transform: rotateX(2deg) rotateY(-6deg); }
+  50% { transform: rotateX(-2deg) rotateY(6deg); }
+}
+
+.card-glare {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
+  background: radial-gradient(circle at var(--mx) var(--my), rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.08) 28%, transparent 55%);
+  mix-blend-mode: overlay;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.can-tilt.is-tilting .card-glare { opacity: 1; }
+
+/* Les cartes brillantes ont en plus un reflet arc-en-ciel qui suit le doigt */
+.can-tilt[data-rarity="Ultra Rare"] .card-glare,
+.can-tilt[data-rarity="Légendaire"] .card-glare,
+.can-tilt[data-rarity="Mythique"] .card-glare,
+.can-tilt.is-shiny .card-glare,
+.can-tilt.style-mega .card-glare {
+  background:
+    radial-gradient(circle at var(--mx) var(--my), rgba(255, 255, 255, 0.5), transparent 40%),
+    linear-gradient(115deg, transparent 20%, rgba(255, 120, 200, 0.35) calc(var(--mx) - 12%), rgba(120, 220, 255, 0.35) var(--mx), rgba(255, 240, 140, 0.35) calc(var(--mx) + 12%), transparent 80%);
+  mix-blend-mode: color-dodge;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tcg-card.can-tilt { animation: none; }
+}

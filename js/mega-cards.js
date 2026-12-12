@@ -363,6 +363,7 @@ function openMegaModal(m) {
   el.style.maxWidth = "320px";
   el.style.margin = "0 auto";
   preview.appendChild(el);
+  if (typeof attachCardTilt === "function") attachCardTilt(el);
   const where = base.category === "legendary" || base.category === "mythical"
     ? "les boosters standard, ses boosters de type et de région, et plus souvent dans le Booster Légendaire"
     : "les boosters standard et ses boosters de type et de région";

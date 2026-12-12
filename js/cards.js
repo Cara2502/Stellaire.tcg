@@ -309,7 +309,7 @@ function buildMissionRow(m, onClaim) {
   const row = document.createElement("div");
   row.className = "list-row mission-row" + (ready ? " is-ready" : "") + (m.claimed ? " is-claimed" : "");
   row.innerHTML = `
-    <span class="ms-ic" aria-hidden="true">${m.claimed ? "✓" : ready ? "🎁" : `${pct}%`}</span>
+    <span class="ms-ic" aria-hidden="true" style="--p:${pct}">${m.claimed ? "✓" : ready ? '<svg viewBox="0 0 24 24"><rect x="3.5" y="8" width="17" height="4" rx="1"/><path d="M5 12v7.5a1.5 1.5 0 0 0 1.5 1.5h11a1.5 1.5 0 0 0 1.5-1.5V12M12 8v13"/><path d="M12 8C10.5 4 7 3.5 6.5 5.5S9.5 8 12 8Zm0 0c1.5-4 5-4.5 5.5-2.5S14.5 8 12 8Z"/></svg>' : `<b>${pct}%</b>`}</span>
     <div class="mission-main">
       <strong>${escapeHTML(m.label)}</strong>
       <div class="progress-bar"><span style="width:${pct}%"></span></div>

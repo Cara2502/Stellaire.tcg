@@ -695,3 +695,41 @@ h1, h2, h3, h4,
 .pr-stat-ic { display: grid; place-items: center; color: var(--gold); }
 .pr-stat-ic svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .pr-stat strong { font-family: var(--font-num); }
+
+/* ============================================================
+   Missions, quêtes, succès : un anneau, un nom, une récompense
+   ============================================================ */
+.mission-row { gap: 12px; padding: 12px 14px; border-radius: 18px; }
+.mission-row .progress-bar { display: none; }
+.mission-main > strong { font: 800 15px/1.25 var(--font-num); }
+.mission-row .panel-desc { margin-top: 2px; }
+
+/* Le bouton n'apparaît que quand il y a quelque chose à récupérer */
+.mission-row:not(.is-ready) > button { display: none; }
+
+.ms-ic {
+  --p: 0;
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: conic-gradient(var(--gold) calc(var(--p) * 1%), rgba(255, 255, 255, 0.08) 0);
+}
+
+.ms-ic::before { content: ""; position: absolute; inset: 4px; border-radius: 50%; background: var(--bg-1, #0b0d1f); }
+.ms-ic > * { position: relative; }
+.ms-ic b { font: 800 11px/1 var(--font-num); color: var(--muted); }
+.ms-ic svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.mission-row.is-ready .ms-ic { color: #331a00; background: var(--gold-grad); border: 0; }
+.mission-row.is-ready .ms-ic::before { display: none; }
+.mission-row.is-ready {
+  border-color: rgba(255, 211, 107, 0.45);
+  background: linear-gradient(90deg, rgba(255, 211, 107, 0.1), transparent 70%), var(--glass);
+}
+
+.mission-row.is-claimed .ms-ic { color: var(--gold); background: rgba(255, 211, 107, 0.1); }
+.mission-row.is-claimed .ms-ic::before { display: none; }
+.mission-row.is-ready .ms-ic { animation: none; box-shadow: 0 0 0 3px rgba(255, 211, 107, 0.18), 0 0 16px rgba(255, 211, 107, 0.3); }
+.ms-claim-all { flex: none; min-height: 40px; padding: 0 16px; font-size: 14px; border-radius: 14px; }

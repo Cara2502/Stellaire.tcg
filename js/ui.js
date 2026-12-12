@@ -101,6 +101,8 @@ function updateNavDots() {
     gift.hidden = n <= 0;
     document.getElementById("appbarGiftCount").textContent = n > 9 ? "9+" : String(n);
   }
+  const claimAll = document.getElementById("claimAllBtn");
+  if (claimAll) claimAll.hidden = counts.missions < 2;
   document.querySelectorAll(".bnav-btn, .side-link").forEach(b => {
     const n = groupDots[b.dataset.group] || 0;
     b.classList.toggle("has-dot", n > 0);
@@ -190,6 +192,7 @@ function openCardModal(cardObj, ownedCount) {
   el.style.maxWidth = "320px";
   el.style.margin = "0 auto";
   preview.appendChild(el);
+  if (typeof attachCardTilt === "function") attachCardTilt(el);
 
   renderCardSheet(cardObj, ownedCount);
   modal.classList.add("open");
@@ -216,7 +219,7 @@ function renderCardSheet(cardObj, ownedCount) {
       <div class="upgrade-box">
         <p class="upgrade-gain">Niveau ${level} → ${level + 1} : <strong>+${Math.round(LEVEL_BONUS * 100)} %</strong> sur toutes les stats</p>
         <div class="upgrade-costs">
-          <span class="upgrade-cost ${enoughCopies ? "ok" : "missing"}">🃏 ${cost.copies} doublon${cost.copies > 1 ? "s" : ""} <small>(tu en as ${spare})</small></span>
+          <span class="upgrade-cost ${enoughCopies ? "ok" : "missing"}">${cost.copies} doublon${cost.copies > 1 ? "s" : ""} <small>(tu en as ${spare})</small></span>
           <span class="upgrade-cost ${enoughCoins ? "ok" : "missing"}"><i class="coin" aria-hidden="true"></i> ${cost.coins}</span>
         </div>
         <button class="btn-primary btn-block" type="button" id="upgradeCardBtn" ${enoughCopies && enoughCoins ? "" : "disabled"}>
@@ -265,6 +268,26 @@ document.querySelectorAll(".bnav-btn, .side-link").forEach(btn => {
 document.querySelectorAll(".seg-btn[data-tab], .nav-sub[data-tab]").forEach(btn => {
   btn.addEventListener("click", () => switchTab(btn.dataset.tab));
 });
+// « Tout récupérer » : touche une à une toutes les récompenses prêtes (missions, quêtes, succès)
+document.getElementById("claimAllBtn").addEventListener("click", () => {
+  const coins0 = state.coins;
+  const boosters0 = totalBoosters();
+  let n = 0;
+  for (let guard = 0; guard < 80; guard++) {
+    const btn = document.querySelector("#view-missions .mission-row.is-ready > button");
+    if (!btn) break;
+    btn.click();
+    n += 1;
+  }
+  if (!n) return;
+  const coins = state.coins - coins0;
+  const boosters = totalBoosters() - boosters0;
+  const parts = [];
+  if (coins > 0) parts.push(`+${formatNumber(coins)} pièces`);
+  if (boosters > 0) parts.push(`+${boosters} booster${boosters > 1 ? "s" : ""}`);
+  showToast(`${n} récompense${n > 1 ? "s" : ""} récupérée${n > 1 ? "s" : ""}${parts.length ? " : " + parts.join(", ") : " !"}`);
+});
+
 document.getElementById("appbarGift").addEventListener("click", () => {
   switchTab("missions");
   if (typeof showMissionsPane === "function") {

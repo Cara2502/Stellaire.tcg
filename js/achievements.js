@@ -94,7 +94,7 @@ function renderAchievements() {
     const row = document.createElement("div");
     row.className = "list-row mission-row" + (ready ? " is-ready" : "") + (claimed ? " is-claimed" : "");
     row.innerHTML = `
-      <span class="ms-ic ms-ic-ach" aria-hidden="true">${claimed ? "🏆" : ready ? "🎁" : `${pct}%`}</span>
+      <span class="ms-ic ms-ic-ach" aria-hidden="true" style="--p:${Math.min(100, pct)}">${claimed ? '<svg viewBox="0 0 24 24"><path d="M8 3h8v6a4 4 0 0 1-8 0z"/><path d="M8 5H5a3 3 0 0 0 3 4.5M16 5h3a3 3 0 0 1-3 4.5"/><path d="M12 13v4M8 21h8M9.5 17h5"/></svg>' : ready ? '<svg viewBox="0 0 24 24"><rect x="3.5" y="8" width="17" height="4" rx="1"/><path d="M5 12v7.5a1.5 1.5 0 0 0 1.5 1.5h11a1.5 1.5 0 0 0 1.5-1.5V12M12 8v13"/><path d="M12 8C10.5 4 7 3.5 6.5 5.5S9.5 8 12 8Zm0 0c1.5-4 5-4.5 5.5-2.5S14.5 8 12 8Z"/></svg>' : `<b>${Math.min(100, pct)}%</b>`}</span>
       <div class="mission-main">
         <strong>${escapeHTML(a.name)}</strong>
         <div class="panel-desc">${escapeHTML(a.desc)} • Titre : <em>${escapeHTML(a.title)}</em></div>
