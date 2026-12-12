@@ -226,3 +226,41 @@ function renderDexBoard() {
   }).join("");
 }
 
+
+// ============================================================
+// Podium : les 3 premiers de chaque classement (Collection, Pokédex, Étoile)
+// sont montés sur un podium au-dessus de la liste. Construit à partir des lignes
+// déjà affichées, chaque fois qu'une liste est redessinée.
+// ============================================================
+function lbBuildPodium(list) {
+  if (!list || list.querySelector(":scope > .lb-podium")) return;
+  const rows = Array.from(list.querySelectorAll(":scope > .list-row"));
+  if (rows.length < 3) return;
+  const top = rows.slice(0, 3).map((r, i) => {
+    const strong = r.querySelector(".lb-player strong");
+    const name = (strong ? strong.textContent : "").replace(/^\s*(🥇|🥈|🥉)\s*/u, "").replace(/\s*\(toi\)\s*$/, "").trim();
+    const pill = r.querySelector(".pill");
+    const val = pill ? pill.textContent.replace(/^\s*⚡\s*/u, "").trim() : "";
+    const you = r.classList.contains("is-you");
+    return { r, i, name, val, you, avatar: you ? state.profile.avatar : (r.dataset.avatar || null) };
+  });
+  const pod = document.createElement("div");
+  pod.className = "lb-podium";
+  pod.innerHTML = [top[1], top[0], top[2]].map(t => `
+    <div class="lb-pod p${t.i + 1}${t.you ? " is-you" : ""}"${t.you ? "" : ` data-pseudo="${escapeHTML(t.r.dataset.pseudo || t.name)}"${t.avatar ? ` data-avatar="${t.avatar}"` : ""}`}>
+      ${t.i === 0 ? '<span class="lb-crown" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></svg></span>' : ""}
+      <span class="lb-pod-av">${avatarHTML(t.avatar, t.i === 0 ? 72 : 58)}</span>
+      <strong class="lb-pod-name">${escapeHTML(t.name)}</strong>
+      <span class="lb-pod-val">${escapeHTML(t.val)}</span>
+      <span class="lb-pod-step"><b>${t.i + 1}</b></span>
+    </div>`).join("");
+  top.forEach(t => t.r.classList.add("in-podium"));
+  list.prepend(pod);
+}
+
+["leaderboardList", "dexBoardList", "starBoardList"].forEach(id => {
+  const list = document.getElementById(id);
+  if (!list) return;
+  new MutationObserver(() => lbBuildPodium(list)).observe(list, { childList: true });
+  lbBuildPodium(list);
+});
