@@ -23,16 +23,17 @@ const REVEAL_COLORS = {
   "Shiny R": "#5fe0d0",
   "Shiny SR": "#7fd3ff",
   "Shiny UR": "#ffd36e",
-  "Shiny Stellaire": "#ff8fd8"
+  "Shiny Stellaire": "#ff8fd8",
+  "Méga": "#c79bff"
 };
 
 // De la plus petite à la plus grosse rareté
-const SUMMARY_ORDER = ["Commune", "Peu commune", "Rare", "Shiny R", "Ultra Rare", "Shiny SR", "Légendaire", "Shiny UR", "Mythique", "Shiny Stellaire"];
+const SUMMARY_ORDER = ["Commune", "Peu commune", "Rare", "Shiny R", "Ultra Rare", "Shiny SR", "Légendaire", "Shiny UR", "Mythique", "Shiny Stellaire", "Méga"];
 
 // Palier d'effets : "mythic" > "legendary" > "epic" > "rare" > ""
 function rvTier(item) {
   switch (item.rarity) {
-    case "Mythique": case "Shiny Stellaire": return "mythic";
+    case "Mythique": case "Shiny Stellaire": case "Méga": return "mythic";
     case "Légendaire": case "Shiny UR": return "legendary";
     case "Ultra Rare": case "Shiny SR": return "epic";
     case "Rare": case "Shiny R": return "rare";
@@ -62,6 +63,7 @@ function rvColor(item) {
 }
 
 function rvCardKey(item) {
+  if (item.mega) return item.mega.code;
   return `${item.dex.id}_${item.shiny ? "S" : "N"}`;
 }
 
@@ -82,6 +84,7 @@ function rvLater(fn, ms) {
 
 function rvClearTimers() {
   if (rv) rv.timers.forEach(clearTimeout);
+  document.querySelectorAll(".rv-mega-evo").forEach(el => el.remove());
 }
 
 function rvEl(tag, className, html) {
@@ -106,7 +109,7 @@ function preloadCardImages(cards, onProgress) {
   rvImageKeep = [];
   let loaded = 0;
   for (const c of cards) {
-    const src = getSpriteUrl(c.dex.id, c.shiny);
+    const src = c.mega ? megaImage(c.mega) : getSpriteUrl(c.dex.id, c.shiny);
     if (seen.has(src)) continue;
     seen.add(src);
     jobs.push(new Promise(resolve => {
@@ -131,6 +134,12 @@ function preloadCardImages(cards, onProgress) {
       };
       img.src = src;
       rvImageKeep.push(img);
+      if (c.mega) {
+        // Le Pokémon de base, montré pendant la Méga-Évolution
+        const base = new Image();
+        base.src = getSpriteUrl(c.dex.id, false);
+        rvImageKeep.push(base);
+      }
     }));
   }
   // On attend toutes les images (15 s au maximum si le réseau est vraiment lent)
@@ -171,7 +180,9 @@ function openPacks(packId, n) {
     }
     const cards = [];
     for (let p = 0; p < n; p++) {
-      for (let i = 0; i < BOOSTER_SIZE; i++) cards.push(rollStandardCard());
+      const pack = [];
+      for (let i = 0; i < BOOSTER_SIZE; i++) pack.push(rollStandardCard());
+      cards.push(...addMegaLuck(pack, "standard"));
       if (state.hourlyFree > 0) state.hourlyFree -= 1; else state.boosters -= 1;
       countBoosterOpened();
     }
@@ -189,7 +200,7 @@ function openPacks(packId, n) {
   if (state.packs[packId] <= 0) delete state.packs[packId];
   const cards = [];
   for (let p = 0; p < n; p++) {
-    cards.push(...rollPackCards(packId));
+    cards.push(...addMegaLuck(rollPackCards(packId), packId));
     countBoosterOpened();
   }
   startFullscreenReveal(cards, packId, { packs: n });
@@ -249,14 +260,14 @@ function startFullscreenReveal(cards, packId, opts = {}) {
   const token = ++revealToken;
   const packs = Math.max(1, Number(opts.packs) || 1);
 
-  const drawn = cards.map(c => Object.assign({}, c, { isNew: addCardToCollection(c.dex.id, c.shiny) }));
+  const drawn = cards.map(c => Object.assign({}, c, { isNew: c.mega ? addMegaToCollection(c.mega.code) : addCardToCollection(c.dex.id, c.shiny) }));
   state.lastPack = drawn;
   // Historique des tirages (visible par les admins dans la fiche du joueur)
   const now = Date.now();
-  for (const c of drawn) state.dropLog.push({ k: `${c.dex.id}_${c.shiny ? "S" : "N"}`, t: now, s: packId || "outil" });
+  for (const c of drawn) state.dropLog.push({ k: rvCardKey(c), t: now, s: packId || "outil" });
   if (state.dropLog.length > 80) state.dropLog = state.dropLog.slice(-80);
   // Une ligne par ouverture (booster + cartes obtenues), pour la fiche admin
-  state.openLog.push({ t: now, s: packId || "outil", p: packs, c: drawn.map(c => `${c.dex.id}_${c.shiny ? "S" : "N"}${c.isNew ? "!" : ""}`) });
+  state.openLog.push({ t: now, s: packId || "outil", p: packs, c: drawn.map(c => `${rvCardKey(c)}${c.isNew ? "!" : ""}`) });
   if (state.openLog.length > 40) state.openLog = state.openLog.slice(-40);
   saveState();
   renderCounters(); // léger : le gros rendu attend la fin
@@ -620,7 +631,7 @@ const RV_BACK_HTML = `
 
 function rvBuildCard(item, className) {
   const tier = rvTier(item);
-  const el = rvEl("div", `${className}${tier ? ` t-${tier}` : ""}${item.shiny ? " t-shiny" : ""}`);
+  const el = rvEl("div", `${className}${tier ? ` t-${tier}` : ""}${item.shiny ? " t-shiny" : ""}${item.mega ? " t-mega" : ""}`);
   el.style.setProperty("--rc", rvColor(item));
   el.innerHTML = `
     <div class="rv-move">
@@ -631,7 +642,7 @@ function rvBuildCard(item, className) {
         </div>
       </div>
     </div>`;
-  const count = state.collection[rvCardKey(item)] || 1;
+  const count = (item.mega ? megaOwned(item.mega.code) : state.collection[rvCardKey(item)]) || 1;
   el.querySelector(".rv-front").prepend(buildCardElement(item, { ownedCount: count, eager: true, noClick: true }));
   return el;
 }
@@ -675,10 +686,10 @@ function rvBanner(item) {
   const tier = rvTier(item);
   if (!tier && !item.shiny) return;
   const labels = { mythic: "MYTHIQUE", legendary: "LÉGENDAIRE", epic: "ULTRA RARE", rare: "RARE" };
-  const main = item.shiny ? (tier === "mythic" || tier === "legendary" ? `SHINY ${labels[tier]}` : "SHINY") : labels[tier];
+  const main = item.mega ? "MÉGA" : item.shiny ? (tier === "mythic" || tier === "legendary" ? `SHINY ${labels[tier]}` : "SHINY") : labels[tier];
   const overlay = document.getElementById("revealOverlay");
   overlay.querySelectorAll(".rv-banner").forEach(b => b.remove());
-  const b = rvEl("div", `rv-banner${tier ? ` t-${tier}` : ""}${item.shiny ? " t-shiny" : ""}`);
+  const b = rvEl("div", `rv-banner${tier ? ` t-${tier}` : ""}${item.shiny ? " t-shiny" : ""}${item.mega ? " t-mega" : ""}`);
   b.style.setProperty("--rc", rvColor(item));
   const letters = Array.from(main).map((ch, i) => `<span style="--i:${i}">${ch === " " ? "&nbsp;" : escapeHTML(ch)}</span>`).join("");
   b.innerHTML = `
@@ -768,7 +779,14 @@ function rvFlipTop() {
     rv.busy = false;
     rv.lockUntil = Date.now() + 150; // évite seulement un double appui accidentel
   };
-  if ((tier === "legendary" || tier === "mythic") && !fast) {
+  if (item.mega && !fast) {
+    // Carte Méga : le Pokémon de base apparaît et méga-évolue avant le retournement
+    rv.busy = true;
+    card.classList.add("charging");
+    rvTint(rvColor(item));
+    rvVibrate([12, 60, 12, 60, 12, 60, 40]);
+    rvMegaEvolve(item, reveal);
+  } else if ((tier === "legendary" || tier === "mythic") && !fast) {
     rv.busy = true;
     card.classList.add("charging");
     rvTint(rvColor(item));
@@ -783,6 +801,32 @@ function rvFlipTop() {
   }
 }
 
+// Méga-Évolution : le Pokémon de base brille, devient une silhouette de lumière,
+// un éclair blanc… et la carte Méga se retourne dessous
+function rvMegaEvolve(item, done) {
+  const overlay = document.getElementById("revealOverlay");
+  overlay.querySelectorAll(".rv-mega-evo").forEach(el => el.remove());
+  const m = item.mega;
+  const col = t => (typeof MEGA_TYPE_COLORS !== "undefined" && MEGA_TYPE_COLORS[t]) || "#c79bff";
+  const evo = rvEl("div", "rv-mega-evo");
+  evo.setAttribute("aria-hidden", "true");
+  evo.style.setProperty("--tc", col(m.types[0]));
+  evo.style.setProperty("--tc2", col(m.types[1] || m.types[0]));
+  evo.innerHTML = `
+    <div class="rv-me-veil"></div>
+    <div class="rv-me-ring"></div>
+    <div class="rv-me-ring r2"></div>
+    <img class="rv-me-mon" src="${getSpriteUrl(item.dex.id, false)}" alt="" />
+    <div class="rv-me-text"><small>Quelque chose se passe…</small><b>${escapeHTML(item.dex.name)} méga-évolue !</b></div>
+    <div class="rv-me-flash"></div>`;
+  overlay.appendChild(evo);
+  rvLater(() => evo.classList.add("glow"), 900);
+  rvLater(() => { evo.classList.add("burst"); rvVibrate([40]); }, 2100);
+  rvLater(done, 2250);
+  rvLater(() => evo.classList.add("out"), 2350);
+  setTimeout(() => evo.remove(), 3200);
+}
+
 function rvCaption(item) {
   const caption = rvStage().querySelector(".rv-caption");
   if (!caption) return;
@@ -792,7 +836,7 @@ function rvCaption(item) {
     : '<span class="rv-badge rv-badge-dupe">Doublon</span>';
   caption.classList.remove("show", "hint-only");
   caption.innerHTML = `
-    <div class="rv-cap-name">${escapeHTML(item.dex.name)}</div>
+    <div class="rv-cap-name">${escapeHTML(item.mega ? megaFullName(item.mega) : item.dex.name)}</div>
     <div class="rv-cap-rar"><span class="rv-rar-pill" style="--rc:${rvColor(item)}">${escapeHTML(item.rarity)}</span>${badge}</div>
     <div class="rv-cap-hint">${isLast ? "Touche pour voir le récapitulatif" : "Touche pour la carte suivante"}</div>`;
   void caption.offsetWidth;
@@ -1063,7 +1107,7 @@ function rvSpotCaption(item, caption, justRevealed) {
     : '<span class="rv-badge rv-badge-dupe">Doublon</span>';
   caption.classList.remove("show", "hint-only");
   caption.innerHTML = `
-    <div class="rv-cap-name">${escapeHTML(item.dex.name)}</div>
+    <div class="rv-cap-name">${escapeHTML(item.mega ? megaFullName(item.mega) : item.dex.name)}</div>
     <div class="rv-cap-rar"><span class="rv-rar-pill" style="--rc:${rvColor(item)}">${escapeHTML(item.rarity)}</span>${badge}</div>
     <div class="rv-cap-hint">${justRevealed ? "Touche pour continuer" : "Touche pour fermer"}</div>`;
   void caption.offsetWidth;

@@ -1,0 +1,532 @@
+/* ============================================================
+   Cartes Méga-évolution (pas encore publiées)
+   L'illustration (avec le halo de la Méga) remplit la carte.
+   Cadre prismatique qui tourne lentement + liseré doré + gemmes
+   de la couleur des types sur les deux coins coupés.
+   --tc / --tc2 : couleurs des 2 types
+   ============================================================ */
+@property --mg-a {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: 0deg;
+}
+
+.tcg-card.style-mega {
+  --cut: 7.5cqw;
+  --gold-hi: #fff6d2;
+  --gold: #f2c75c;
+  --gold-lo: #8a5a12;
+  --prism: #ff9ad5, #ffd98a, #9effc9, #7fd8ff, #b48cff, #ff9ad5;
+  font-family: "Outfit", "Inter", system-ui, sans-serif;
+  filter:
+    drop-shadow(0 0 1.6cqw color-mix(in srgb, var(--tc) 55%, transparent))
+    drop-shadow(0 0 4cqw rgba(180, 140, 255, 0.35))
+    drop-shadow(0 3cqw 4cqw rgba(0, 0, 0, 0.6));
+  animation: mgSpin 12s linear infinite;
+}
+
+@keyframes mgSpin { to { --mg-a: 360deg; } }
+
+.mg-frame,
+.mg-bezel,
+.mg-inner,
+.mg-sweep {
+  position: absolute;
+  clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
+}
+
+/* Cadre extérieur : métal prismatique (arc-en-ciel nacré + reflets) */
+.mg-frame {
+  inset: 0;
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.75) 0%, transparent 18%, rgba(20, 10, 40, 0.35) 45%, transparent 70%, rgba(255, 255, 255, 0.55) 100%),
+    conic-gradient(from var(--mg-a) at 50% 50%, var(--prism));
+}
+
+/* Liseré doré entre le cadre et l'illustration */
+.mg-bezel {
+  --cut: 6.8cqw;
+  inset: 1.6cqw;
+  background: linear-gradient(160deg, var(--gold-hi), var(--gold) 22%, var(--gold-lo) 50%, var(--gold) 76%, var(--gold-hi));
+}
+
+.mg-inner {
+  --cut: 6.4cqw;
+  inset: 2.2cqw;
+  overflow: hidden;
+  background: radial-gradient(80% 60% at 50% 40%, color-mix(in srgb, var(--tc) 50%, #1a1430), #07060f);
+}
+
+.mg-illu {
+  position: absolute;
+  inset: 0;
+  background: no-repeat 50% 40% / cover;
+}
+
+.style-mega.locked .mg-illu { filter: brightness(0.35) saturate(0.4); }
+
+/* Ombres : haut (lisibilité du nom), bas (panneau), bords */
+.mg-shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(6, 4, 16, 0.62) 0%, rgba(6, 4, 16, 0.22) 15%, transparent 27%),
+    linear-gradient(0deg, rgba(6, 4, 16, 0.5) 0%, transparent 34%),
+    radial-gradient(125% 95% at 50% 45%, transparent 60%, rgba(10, 4, 24, 0.45));
+}
+
+/* Nacre prismatique très légère sur toute l'image */
+.mg-holo {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  --ha: 0.2;
+  background: repeating-linear-gradient(120deg,
+    rgba(255, 154, 213, var(--ha)) 0, rgba(255, 217, 138, var(--ha)) 5%, rgba(158, 255, 201, var(--ha)) 10%,
+    rgba(127, 216, 255, var(--ha)) 15%, rgba(180, 140, 255, var(--ha)) 20%, rgba(255, 154, 213, var(--ha)) 25%) 0 0 / 220% 220%;
+  mix-blend-mode: soft-light;
+  animation: mgHoloMove 14s linear infinite;
+}
+
+@keyframes mgHoloMove { to { background-position: 220% 220%; } }
+
+/* Étoiles dorées qui scintillent près des bords */
+.mg-spark {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(160deg, #fff, var(--gold-hi) 40%, var(--gold));
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 280' fill='white'%3E%3Cdefs%3E%3Cpath id='s' d='M0-10C1-3 3-1 10 0C3 1 1 3 0 10C-1 3-3 1-10 0C-3-1-1-3 0-10Z'/%3E%3C/defs%3E%3Cuse href='%23s' transform='translate(180 78) scale(.9)'/%3E%3Cuse href='%23s' transform='translate(18 122) scale(.6)'/%3E%3Cuse href='%23s' transform='translate(186 156) scale(.5)'/%3E%3Cuse href='%23s' transform='translate(187 50) scale(.4)'/%3E%3Cuse href='%23s' transform='translate(24 84) scale(.4)'/%3E%3Cuse href='%23s' transform='translate(14 168) scale(.35)'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 280' fill='white'%3E%3Cdefs%3E%3Cpath id='s' d='M0-10C1-3 3-1 10 0C3 1 1 3 0 10C-1 3-3 1-10 0C-3-1-1-3 0-10Z'/%3E%3C/defs%3E%3Cuse href='%23s' transform='translate(180 78) scale(.9)'/%3E%3Cuse href='%23s' transform='translate(18 122) scale(.6)'/%3E%3Cuse href='%23s' transform='translate(186 156) scale(.5)'/%3E%3Cuse href='%23s' transform='translate(187 50) scale(.4)'/%3E%3Cuse href='%23s' transform='translate(24 84) scale(.4)'/%3E%3Cuse href='%23s' transform='translate(14 168) scale(.35)'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+  animation: mgTwinkle 3.4s ease-in-out infinite;
+}
+
+@keyframes mgTwinkle {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 0.95; }
+}
+
+/* Reflet de lumière qui traverse la carte */
+.mg-sweep {
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.2) 46%, rgba(255, 240, 200, 0.32) 50%, rgba(180, 140, 255, 0.18) 54%, transparent 64%) -150% 0 / 250% 100% no-repeat;
+  mix-blend-mode: screen;
+  animation: mgSweep 6s ease-in-out infinite;
+}
+
+@keyframes mgSweep {
+  0%, 55% { background-position: 150% 0; }
+  100% { background-position: -150% 0; }
+}
+
+/* Gemmes facettées sur les coins coupés */
+.mg-gem {
+  position: absolute;
+  width: 5.2cqw;
+  height: 5.2cqw;
+  transform: translate(-50%, -50%) rotate(45deg);
+  border-radius: 0.6cqw;
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0) 38%),
+    linear-gradient(315deg, rgba(0, 0, 0, 0.45) 0%, rgba(0, 0, 0, 0) 45%),
+    linear-gradient(135deg, var(--tc), var(--tc2));
+  box-shadow:
+    0 0 0 max(1px, 0.45cqw) var(--gold),
+    0 0 0 max(2px, 0.75cqw) var(--gold-lo),
+    0 0 2.5cqw color-mix(in srgb, var(--tc) 80%, transparent);
+}
+
+.mg-gem.tl { left: calc(var(--cut) / 2 + 0.2cqw); top: calc(var(--cut) / 2 + 0.2cqw); }
+.mg-gem.br { left: calc(100% - var(--cut) / 2 - 0.2cqw); top: calc(100% - var(--cut) / 2 - 0.2cqw); }
+
+/* En-tête : le grand nom (« Méga- » en or) */
+.mg-head {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  padding: 3.6cqw 4.2cqw 0 8.8cqw;
+}
+
+.mg-name {
+  font-weight: 800;
+  font-size: 9cqw;
+  line-height: 1.3;  /* assez haut pour le bas des g, p, q */
+  letter-spacing: -0.2cqw;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow:
+    0 0.25cqw 0 rgba(0, 0, 0, 0.3),
+    0 0.5cqw 1.4cqw rgba(0, 0, 0, 0.65),
+    0 0 3.5cqw color-mix(in srgb, var(--tc) 60%, transparent);
+}
+
+.mg-name small {
+  font-size: 0.62em;
+  font-weight: 700;
+  font-style: italic;
+  letter-spacing: 0;
+  color: var(--gold);
+  margin-right: 0.4cqw;
+}
+/* Forme écrite en petit sous le nom (Nigirigon, Magearna Couleur du Passé) */
+.mg-name em {
+  display: block;
+  margin-top: -1.6cqw;
+  font-size: 0.42em;
+  font-weight: 700;
+  font-style: italic;
+  letter-spacing: 0.1cqw;
+  color: var(--gold);
+}
+
+/* Panneau de verre léger, bordure prismatique et dorée */
+.mg-panel {
+  position: absolute;
+  left: 3cqw;
+  right: 3cqw;
+  bottom: 3cqw;
+  display: flex;
+  flex-direction: column;
+  gap: 1.35cqw;
+  padding: 2.6cqw 4cqw 2.1cqw;
+  border-radius: 4.5cqw;
+  background: linear-gradient(180deg, rgba(14, 8, 30, 0.08), rgba(10, 6, 22, 0.34));
+  box-shadow:
+    0 0 2.6cqw rgba(180, 140, 255, 0.35),
+    inset 0 0 4cqw color-mix(in srgb, var(--tc) 12%, transparent);
+  backdrop-filter: blur(1.5px) saturate(1.2);
+  -webkit-backdrop-filter: blur(1.5px) saturate(1.2);
+  text-shadow: 0 0.15cqw 0.3cqw rgba(0, 0, 0, 0.75), 0 0 1.6cqw rgba(0, 0, 0, 0.55);
+}
+
+.mg-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: max(1px, 0.5cqw);
+  border-radius: inherit;
+  pointer-events: none;
+  background: conic-gradient(from var(--mg-a), var(--gold-hi), var(--gold), #ff9ad5, #7fd8ff, #b48cff, var(--gold), var(--gold-hi));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+
+.mg-row { display: flex; align-items: center; justify-content: space-between; gap: 2cqw; }
+
+.mg-rar {
+  font-weight: 900;
+  font-size: 5cqw;
+  letter-spacing: 0.4cqw;
+  text-transform: uppercase;
+  white-space: nowrap;
+  background: linear-gradient(100deg, #fff6d2, #ffd98a 25%, #ff9ad5 50%, #7fd8ff 75%, #d9c2ff);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: none;
+  filter: drop-shadow(0 0 1.4cqw rgba(255, 200, 120, 0.55)) drop-shadow(0 0.2cqw 0.3cqw rgba(0, 0, 0, 0.6));
+}
+
+.mg-rar::before { content: "✦ "; }
+
+.mg-types { display: flex; gap: 1.2cqw; min-width: 0; }
+
+.mg-types b {
+  font-weight: 700;
+  font-size: 3.2cqw;
+  line-height: 1;
+  color: #fff;
+  padding: 1.4cqw 2.6cqw;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--c) 45%, rgba(10, 10, 20, 0.35));
+  box-shadow: inset 0 0 0 max(1px, 0.25cqw) color-mix(in srgb, var(--c) 70%, #fff);
+  text-shadow: 0 0.2cqw 0.4cqw rgba(0, 0, 0, 0.4);
+  white-space: nowrap;
+}
+
+.mg-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5cqw 5cqw; }
+
+.mg-s {
+  display: grid;
+  grid-template-columns: 7.5cqw 1fr 7.5cqw;
+  align-items: center;
+  gap: 2cqw;
+  line-height: 1;
+}
+
+.mg-s .k { font-size: 3.3cqw; font-weight: 700; letter-spacing: 0.1cqw; color: rgba(255, 255, 255, 0.8); }
+
+.mg-s .bar {
+  height: 1.4cqw;
+  border-radius: 99px;
+  background: rgba(6, 4, 14, 0.4);
+  box-shadow: inset 0 0 0 max(1px, 0.15cqw) rgba(255, 255, 255, 0.2);
+  overflow: hidden;
+}
+
+.mg-s .bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #b48cff, #ff9ad5 40%, #ffd98a 75%, #fff6d2);
+  box-shadow: 0 0 1.4cqw rgba(255, 154, 213, 0.6);
+}
+
+.mg-s .v {
+  font-weight: 800;
+  font-size: 4.4cqw;
+  text-align: right;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+
+.mg-lore {
+  margin: 0;
+  padding-top: 1.2cqw;
+  border-top: max(1px, 0.2cqw) solid rgba(242, 199, 92, 0.3);
+  font-size: 3.4cqw;
+  font-style: italic;
+  line-height: 1.35;
+  color: rgba(255, 255, 255, 0.92);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+.mg-foot {
+  display: flex;
+  justify-content: space-between;
+  font-size: 3cqw;
+  font-weight: 600;
+  letter-spacing: 0.15cqw;
+  color: rgba(255, 255, 255, 0.62);
+}
+
+.mg-foot span:first-child { color: #fff; font-weight: 800; }
+
+.mg-foot span:last-child::after { content: " ✦"; color: var(--gold); }
+
+.mg-missing {
+  text-align: center;
+  font-weight: 800;
+  font-size: 4.6cqw;
+  letter-spacing: 0.3cqw;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.75);
+  padding: 2cqw 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tcg-card.style-mega,
+  .mg-holo,
+  .mg-spark,
+  .mg-sweep { animation: none; }
+}
+
+/* ============================================================
+   Les Méga dans le jeu : Classeur, ouverture des boosters, fenêtre
+   ============================================================ */
+
+/* Classeur : choix de l'album (Pokédex / Méga) */
+.bd-albums {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  margin: 0 0 14px;
+  padding: 4px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.bd-albums button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--muted);
+  transition: color 0.2s ease, background 0.2s ease;
+}
+
+.bd-albums button small {
+  padding: 2px 7px;
+  border-radius: 99px;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #241040;
+  background: linear-gradient(100deg, #ffd6f2, #e2c8ff 45%, #bfe9ff);
+}
+
+.bd-albums button.active {
+  color: #331a00;
+  background: var(--gold-grad);
+  box-shadow: 0 4px 14px rgba(255, 157, 74, 0.3);
+}
+
+.bd-albums button[data-album="mega"].active {
+  color: #1d0d33;
+  background: linear-gradient(120deg, #ffd9f1 0%, #dcc5ff 40%, #b9e6ff 75%, #fff0c2 100%);
+  box-shadow: 0 4px 16px rgba(180, 140, 255, 0.35);
+}
+
+.bd-albums button[data-album="mega"].active small { background: rgba(255, 255, 255, 0.7); }
+
+/* Album Méga : pas de tri ni de filtres (94 cartes, dans l'ordre) */
+.album-mega .binder-toolbar,
+.album-mega #binderFilters,
+.album-mega #searchHelpBtn,
+.album-mega #searchHelp,
+.album-mega #searchUnderstood,
+.album-mega .atelier-bar,
+.album-mega #binderCount { display: none !important; }
+
+/* Barre « Méga » de la progression du classeur */
+.bd-bar.is-mega .bd-bar-track i {
+  background: linear-gradient(90deg, #ffb3e6, #c79bff 45%, #8fd8ff 80%, #ffe08a);
+  box-shadow: 0 0 10px rgba(199, 155, 255, 0.5);
+}
+
+/* Taux d'apparition sous le booster */
+.odds-mega span { color: #d9c2ff; font-weight: 700; }
+
+/* Fenêtre d'une carte Méga */
+.mega-sheet { display: grid; gap: 10px; }
+
+.mega-sheet-base {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: rgba(199, 155, 255, 0.08);
+  border: 1px solid rgba(199, 155, 255, 0.22);
+  font-size: 14px;
+}
+
+.mega-sheet-base img { width: 44px; height: 44px; object-fit: contain; }
+
+/* Ouverture : bannière « MÉGA » prismatique */
+.rv-banner.t-mega .rv-banner-text { font-size: clamp(34px, 11vw, 68px); letter-spacing: 0.14em; }
+
+.rv-banner.t-mega .rv-banner-text span {
+  background: linear-gradient(90deg, #ffd9f1, #ffffff, #c8b2ff, #9fe3ff, #fff0b8, #ffd9f1);
+  background-size: 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: rvLetterIn 0.55s cubic-bezier(0.2, 1.4, 0.4, 1) both, holoSlide 3s linear infinite;
+  animation-delay: calc(var(--i) * 70ms + 120ms), 0s;
+}
+
+.rv-banner.t-mega .rv-banner-text {
+  text-shadow: none;
+  filter: drop-shadow(0 0 16px rgba(199, 155, 255, 0.9)) drop-shadow(0 0 40px rgba(143, 216, 255, 0.6));
+}
+
+/* Ouverture : la Méga-Évolution (le Pokémon de base devient lumière, puis éclair) */
+.rv-mega-evo {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.rv-mega-evo > * { grid-area: 1 / 1; }
+
+.rv-me-veil {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(55% 40% at 50% 44%, color-mix(in srgb, var(--tc) 28%, transparent), transparent 70%),
+    #07040f;
+  animation: rvMeFade 0.12s ease both;
+}
+
+.rv-me-ring {
+  width: min(78vw, 360px);
+  aspect-ratio: 1;
+  margin-top: -6vh;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, var(--tc), #ffd9f1, var(--tc2), #bfe9ff, #fff0b8, var(--tc));
+  -webkit-mask: radial-gradient(closest-side, transparent 78%, #000 80%, #000 92%, transparent 94%);
+  mask: radial-gradient(closest-side, transparent 78%, #000 80%, #000 92%, transparent 94%);
+  filter: drop-shadow(0 0 18px var(--tc)) blur(0.3px);
+  opacity: 0;
+  animation: rvMeRingIn 0.7s 0.2s cubic-bezier(0.2, 1.2, 0.4, 1) forwards, rvMeSpin 2.6s linear infinite;
+}
+
+.rv-me-ring.r2 {
+  width: min(60vw, 280px);
+  animation: rvMeRingIn 0.7s 0.45s cubic-bezier(0.2, 1.2, 0.4, 1) forwards, rvMeSpin 1.8s linear infinite reverse;
+}
+
+.rv-me-mon {
+  width: min(52vw, 240px);
+  margin-top: -6vh;
+  object-fit: contain;
+  filter: drop-shadow(0 0 14px color-mix(in srgb, var(--tc) 70%, transparent));
+  animation: rvMeMonIn 0.6s 0.15s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+  transition: filter 0.9s ease, transform 1.1s cubic-bezier(0.3, 0, 0.3, 1);
+}
+
+.rv-me-text {
+  align-self: end;
+  margin-bottom: 20vh;
+  display: grid;
+  gap: 4px;
+  text-align: center;
+  color: #fff;
+  animation: rvMeFade 0.5s 0.35s ease both;
+}
+
+.rv-me-text small { font-size: 13px; font-weight: 600; color: rgba(255, 255, 255, 0.7); }
+.rv-me-text b { font-size: clamp(20px, 6vw, 28px); font-weight: 800; text-shadow: 0 0 18px var(--tc); }
+
+.rv-me-flash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 44%, #fff 0%, #fff 30%, color-mix(in srgb, var(--tc) 40%, #fff) 60%, transparent 100%);
+  opacity: 0;
+}
+
+/* Le Pokémon se change en lumière et vibre */
+.rv-mega-evo.glow .rv-me-mon {
+  filter: brightness(0) invert(1) drop-shadow(0 0 10px #fff) drop-shadow(0 0 28px var(--tc)) drop-shadow(0 0 56px var(--tc2));
+  transform: scale(1.12);
+  animation: rvMeShake 0.12s linear infinite;
+}
+
+.rv-mega-evo.glow .rv-me-ring { animation-duration: 0.7s, 0.9s; }
+
+.rv-mega-evo.burst .rv-me-flash { animation: rvMeFlash 0.9s ease-out forwards; }
+.rv-mega-evo.burst .rv-me-mon { transform: scale(1.6); }
+.rv-mega-evo.out { transition: opacity 0.6s ease; opacity: 0; }
+.rv-mega-evo.out .rv-me-veil,
+.rv-mega-evo.out .rv-me-ring,
+.rv-mega-evo.out .rv-me-mon,
+.rv-mega-evo.out .rv-me-text { visibility: hidden; }
+
+@keyframes rvMeFade { from { opacity: 0; } }
+@keyframes rvMeRingIn { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: scale(1); } }
+@keyframes rvMeSpin { to { rotate: 360deg; } }
+@keyframes rvMeMonIn { from { opacity: 0; transform: scale(0.5) translateY(20px); } }
+@keyframes rvMeShake {
+  0% { translate: 0 0; } 25% { translate: 1.5px -1px; } 50% { translate: -1.5px 1px; } 75% { translate: 1px 1.5px; } 100% { translate: 0 0; }
+}
+@keyframes rvMeFlash { 0% { opacity: 0; } 18% { opacity: 1; } 100% { opacity: 0; } }

@@ -76,7 +76,8 @@ function renderOddsList() {
   if (!list) return;
   const pct = n => `${(n * 100).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} %`;
   const rows = [["✨ Shiny", SHINY_CHANCE]].concat(DROP_RATES.map(([r, c]) => [r, c * (1 - SHINY_CHANCE)]));
-  list.innerHTML = rows.map(([label, c]) => `<li><span>${escapeHTML(label)}</span><strong>${pct(c)}</strong></li>`).join("");
+  list.innerHTML = rows.map(([label, c]) => `<li><span>${escapeHTML(label)}</span><strong>${pct(c)}</strong></li>`).join("")
+    + `<li class="odds-mega"><span>Méga (par booster)</span><strong>${pct(MEGA_CHANCE)}</strong></li>`;
 }
 
 function rollBigPackCard(index) {
@@ -100,6 +101,8 @@ function rollBigPackCard(index) {
 // Carte au style « Art Déco Royal » : cadre doré, fenêtre en arche et pierre de rareté.
 // Toutes les tailles (classeur, révélation, fenêtre) sont proportionnelles à la largeur de la carte.
 function buildCardElement(cardObj, options = {}) {
+  // Carte Méga : son propre style (js/mega-cards.js)
+  if (cardObj.mega) return buildMegaCardElement(cardObj, options);
   const { ownedCount = 1, locked = false } = options;
   const dex = cardObj.dex;
   const key = `${dex.id}_${cardObj.shiny ? "S" : "N"}`;
@@ -251,6 +254,7 @@ function getFilteredBinderEntries() {
 }
 
 function renderBinder() {
+  if (isMegaAlbum()) { renderMegaAlbum(); return; }
   const grid = document.getElementById("binderGrid");
   const filtered = getFilteredBinderEntries();
   const totalPages = Math.max(1, Math.ceil(filtered.length / CARDS_PER_PAGE));

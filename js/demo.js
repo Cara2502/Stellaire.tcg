@@ -204,11 +204,19 @@ const DEMO_TOOLS = [
   { section: "Cartes", label: "🗑️ Vider la collection", run: async () => {
     if (!(await askConfirm("Vider toute la collection du profil de test ?", { confirmLabel: "Vider", danger: true }))) return false;
     state.collection = {};
+    state.megas = {};
     state.lastPack = [];
   } },
 
   { section: "Tirages (animations)", label: "🌟 Pack 4 Mythiques", run: () => demoPack(d => d.category === "mythical", false), noSave: true },
   { section: "Tirages (animations)", label: "👑 Pack 4 Légendaires", run: () => demoPack(d => d.category === "legendary", false), noSave: true },
+  { section: "Tirages (animations)", label: "💎 Booster avec une Méga", run: () => {
+    const cards = [];
+    for (let i = 0; i < BOOSTER_SIZE - 1; i++) cards.push(rollStandardCard());
+    cards.push(megaCardObj(pickRandom(MEGA_CARDS)));
+    startFullscreenReveal(cards, "standard");
+  } },
+  { section: "Cartes", label: "💎 Toutes les cartes Méga", run: () => { for (const m of MEGA_CARDS) state.megas[m.code] = (state.megas[m.code] || 0) + 1; } },
   { section: "Tirages (animations)", label: "💖 Pack 4 Shiny Stellaire", run: () => demoPack(d => getShinyRarity(d) === "Shiny Stellaire", true), noSave: true },
 
   { section: "Temps", label: "🌅 Passer au jour suivant", run: () => { state.minigameDay = null; state.missionDay = null; state.battleDay = null; } },

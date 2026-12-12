@@ -19,7 +19,8 @@ function renderStats() {
   if (timerEl) timerEl.textContent = getHourlyBoosterTimerText();
   const bar = (label, n, total, cls) => `<div class="bd-bar ${cls}"><span class="bd-bar-k">${label}</span><span class="bd-bar-track"><i style="width:${(n / total * 100).toFixed(1)}%"></i></span><span class="bd-bar-v"><b>${n}</b> / ${total}</span></div>`;
   document.getElementById("binderProgressText").innerHTML =
-    bar("Cartes", ownedKeys.length, 2050, "is-all") + bar("Shinys", shinyOwned, 1025, "is-shiny");
+    bar("Cartes", ownedKeys.length, 2050, "is-all") + bar("Shinys", shinyOwned, 1025, "is-shiny")
+    + bar("Méga", countOwnedMegas(), MEGA_TOTAL, "is-mega");
   if (typeof renderOpenButtons === "function") renderOpenButtons();
   document.getElementById("buyBoosterBtn").disabled = state.coins < STANDARD_BOOSTER_PRICE || (Number(state.shopBuys) || 0) >= MAX_SHOP_BOOSTERS_PER_DAY;
   document.getElementById("adminTabBtn").style.display = state.adminUnlocked ? "" : "none";
@@ -276,6 +277,7 @@ document.getElementById("buyBoosterBtn").addEventListener("click", () => {
 document.getElementById("goUpgradeBtn").addEventListener("click", () => openAtelier("upgrade"));
 
 document.getElementById("prevPageBtn").addEventListener("click", () => {
+  if (isMegaAlbum()) { megaAlbumTurn(-1); return; }
   const totalPages = Math.max(1, Math.ceil(getFilteredBinderEntries().length / CARDS_PER_PAGE));
   state.binderPage = (state.binderPage - 1 + totalPages) % totalPages;
   saveState();
@@ -283,6 +285,7 @@ document.getElementById("prevPageBtn").addEventListener("click", () => {
 });
 
 document.getElementById("nextPageBtn").addEventListener("click", () => {
+  if (isMegaAlbum()) { megaAlbumTurn(1); return; }
   const totalPages = Math.max(1, Math.ceil(getFilteredBinderEntries().length / CARDS_PER_PAGE));
   state.binderPage = (state.binderPage + 1) % totalPages;
   saveState();

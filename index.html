@@ -19,6 +19,7 @@
   <!-- Polices hébergées sur le site (fonts/) : rapides, hors ligne et autorisées par la sécurité -->
   <link rel="preload" href="fonts/outfit-400-800-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/mega-cards.css" />
   <link rel="prefetch" href="img/dos-carte.webp" as="image" />
   <!-- Statistiques de visites Vercel (activer « Analytics » dans le projet Vercel) -->
   <script defer src="/_vercel/insights/script.js"></script>
@@ -320,6 +321,11 @@
         <span class="coin-badge"><strong id="statOwned">0</strong>&nbsp;/ 2050</span>
       </div>
       <div class="bd-progress" id="binderProgressText"></div>
+
+      <div class="bd-albums" id="binderAlbums" role="tablist" aria-label="Album">
+        <button type="button" class="active" data-album="pokedex" role="tab" aria-selected="true">Pokédex</button>
+        <button type="button" data-album="mega" role="tab" aria-selected="false">Méga <small>Nouveau</small></button>
+      </div>
 
       <label class="search-field">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
@@ -900,6 +906,7 @@
   <script src="js/stats.js"></script>
   <script src="js/state.js"></script>
   <script src="js/cards.js"></script>
+  <script src="js/mega-cards.js"></script>
   <script src="js/reveal.js"></script>
   <script src="js/minigames.js"></script>
   <script src="js/ui.js"></script>

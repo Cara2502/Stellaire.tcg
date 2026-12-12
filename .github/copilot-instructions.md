@@ -85,6 +85,13 @@ profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté
 - `reveal.js` : ouverture des boosters (déchirer au doigt, ×1/×5/×10, paquet ou grille,
   particules, bannière de rareté, jauge). `combat.js` : combats de l'Arène façon jeu de cartes
   (Pokémon actif + banc, Astres = énergie, objets, IA, coups critiques).
+- `mega-cards.js` (+ `css/mega-cards.css`) : les 94 cartes **Méga** (`MEGA_CARDS`, codes M01…M94,
+  illustrations `img/mega/Mxx.webp`, pas de Shiny). Rangées à part dans `state.megas`
+  ({ "M02": 1 }), jamais dans `state.collection`. Taux dans `config.js` (`MEGA_CHANCE` 2 % par
+  booster, `MEGA_CHANCE_LEGEND` 10 %) : au plus 1 Méga par booster, à la place de la plus petite
+  carte (`addMegaLuck`). Album « Méga » dans le Classeur, Méga-Évolution animée à l'ouverture.
+  **Site de test seulement** pour l'instant : avant `main`, vérifier la sauvegarde en ligne et le
+  classement côté Supabase (champ `megas`).
 - `gifts.js` : boîte aux lettres de colis envoyés par les admins (pièces, boosters, cartes,
   niveaux, en plus ou en moins), appliqués par le jeu du joueur (`tcg_cadeaux`).
 - `ui-kit.js` : menus et confirmations sur mesure. `pwa.js` + `sw.js` : appli installable.

@@ -55,6 +55,7 @@ function createDefaultState() {
     // Cartes
     collection: {},                     // { "25_N": 2, "25_S": 1 } = numéro + Normal/Shiny → nombre d'exemplaires
     cardLevels: {},                     // { "25_N": 3 } = niveau des cartes améliorées (1 par défaut)
+    megas: {},                          // cartes Méga : { "M02": 1 } → nombre d'exemplaires
     lastPack: [],
     dropLog: [],                        // derniers tirages { k: "25_N", t: horodatage, s: booster } (80 max)
     openLog: [],                        // dernières ouvertures { t, s: booster, p: nb de boosters, c: ["25_N", "150_S!" (! = nouvelle)] } (40 max)
@@ -227,6 +228,17 @@ function sanitizeCollection(col) {
   return out;
 }
 
+function sanitizeMegas(col) {
+  const out = {};
+  if (col && typeof col === "object") {
+    for (const [k, v] of Object.entries(col)) {
+      const n = clampInt(v, 0, 9999, 0);
+      if (isValidMegaKey(k) && n > 0) out[k] = n;
+    }
+  }
+  return out;
+}
+
 function sanitizeCardKeyList(list, max) {
   const out = [];
   if (!Array.isArray(list)) return out;
@@ -342,9 +354,10 @@ function sanitizeState(source) {
       if (isValidCardKey(k) && lvl > 1 && s.collection[k] > 0) s.cardLevels[k] = lvl;
     }
   }
+  s.megas = sanitizeMegas(src.megas);
   s.lastPack = sanitizeLastPack(src.lastPack);
   s.dropLog = Array.isArray(src.dropLog)
-    ? src.dropLog.filter(d => d && isValidCardKey(d.k) && Number.isFinite(Number(d.t)))
+    ? src.dropLog.filter(d => d && (isValidCardKey(d.k) || isValidMegaKey(d.k)) && Number.isFinite(Number(d.t)))
         .map(d => ({ k: d.k, t: Math.floor(Number(d.t)), s: typeof d.s === "string" ? d.s.slice(0, 30) : "" }))
         .slice(-80)
     : [];
@@ -354,7 +367,7 @@ function sanitizeState(source) {
           t: Math.floor(Number(o.t)),
           s: typeof o.s === "string" ? o.s.slice(0, 30) : "",
           p: clampInt(o.p, 1, 100, 1),
-          c: o.c.filter(k => typeof k === "string" && isValidCardKey(k.replace(/!$/, ""))).slice(0, 120)
+          c: o.c.filter(k => typeof k === "string" && (isValidCardKey(k.replace(/!$/, "")) || isValidMegaKey(k.replace(/!$/, "")))).slice(0, 120)
         }))
         .slice(-40)
     : [];
@@ -415,7 +428,7 @@ function sanitizeState(source) {
 function toPersistable(s) {
   return Object.assign({}, s, {
     adminUnlocked: false,
-    lastPack: (s.lastPack || []).map(c => ({ id: c.dex.id, shiny: !!c.shiny, isNew: !!c.isNew }))
+    lastPack: (s.lastPack || []).filter(c => !c.mega).map(c => ({ id: c.dex.id, shiny: !!c.shiny, isNew: !!c.isNew }))
   });
 }
 

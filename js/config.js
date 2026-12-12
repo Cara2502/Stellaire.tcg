@@ -32,6 +32,12 @@ function rollNormalRarity() {
   return "Commune";
 }
 
+// ---- Cartes Méga (94 cartes, voir js/mega-cards.js) ----
+// Au plus 1 Méga par booster : elle remplace la plus petite carte du booster.
+const MEGA_COUNT = 94;
+const MEGA_CHANCE = 0.02;         // 2 % : environ 1 booster sur 50 (standard, type, région)
+const MEGA_CHANCE_LEGEND = 0.10;  // 10 % dans le Booster Légendaire (une Méga de Légendaire ou de Mythique)
+
 // Répartition des paliers Shiny (le reste = Shiny R)
 const SHINY_TIER_ODDS = { stellaire: 0.04, ur: 0.13, sr: 0.28 };
 
@@ -74,6 +80,13 @@ function isValidCardKey(key) {
   if (!m) return false;
   const id = Number(m[1]);
   return id >= 1 && id <= TOTAL_DEX;
+}
+
+// Carte Méga : « M01 » … « M94 »
+const MEGA_KEY_RE = /^M(\d{2})$/;
+function isValidMegaKey(key) {
+  const m = MEGA_KEY_RE.exec(String(key));
+  return !!m && Number(m[1]) >= 1 && Number(m[1]) <= MEGA_COUNT;
 }
 
 function createLimiter(maxFails, lockMs) {
