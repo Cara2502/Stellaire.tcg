@@ -779,3 +779,17 @@ h1, h2, h3, h4,
 .arena-rules p { margin: 8px 0 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
 .arena-id { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 2px; }
 .arena-id small { flex-basis: 100%; }
+
+/* La vitrine s'ouvre en éventail à l'arrivée sur l'Accueil */
+#view-home.active .hm-slot { animation: hmFanIn 0.7s var(--ease) both; }
+#view-home.active .hm-slot:nth-child(1) { animation-delay: 0.08s; }
+#view-home.active .hm-slot:nth-child(3) { animation-delay: 0.14s; }
+
+@keyframes hmFanIn {
+  from { opacity: 0; transform: translateY(40px) scale(0.8); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #view-home.active .hm-slot { animation: none; }
+}
+.hm-slot .upgrade-flag { display: none; }
