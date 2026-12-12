@@ -92,10 +92,11 @@ profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté
   carte (`addMegaLuck`). Album « Méga » dans le Classeur, Méga-Évolution animée à l'ouverture.
   **Site de test seulement** pour l'instant : avant `main`, vérifier la sauvegarde en ligne et le
   classement côté Supabase (champ `megas`).
-- `halo-cards.js` (+ `css/halo-cards.css`) : le style de carte du jeu, « **Halo** » (cadre de métal
-  selon la rareté, ciel aux couleurs du type, anneau de vitrail derrière le Pokémon), de la même
-  famille que les cartes Méga. `buildCardElement` l'utilise par défaut ; l'ancien style
-  Obsidienne reste disponible avec `style: "obsidienne"` (galerie admin).
+- Style des cartes du jeu : **Obsidienne** (`buildCardElement`). Le style « Halo »
+  (`halo-cards.js`, `css/halo-cards.css`) a été rejeté par Ronflex (moche, rareté illisible,
+  3 à 10 fois plus lourd à dessiner) : il ne reste que dans la galerie admin (`style: "halo"`).
+  Nouveau style en cours de choix : `apercu-cartes.html` (Prisme, Nuit d'or, Classique, Méga
+  comprises). Toute carte : pas d'animation permanente dans les listes (voir `css/refonte.css`).
   Dos des cartes (ouverture) : en CSS, `RV_BACK_HTML` dans `reveal.js` (plus d'image `dos-carte.webp`).
   La fiche d'une carte s'incline sous le doigt (`attachCardTilt`).
 - `sons.js` : sons de l'ouverture des boosters fabriqués par Web Audio (aucun fichier), même
@@ -139,8 +140,12 @@ profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté
   `<type>-2..4`, `legendaire-1..3`, `mythique-1..3`, `shiny` et `shiny-2..4`. Visible seulement
   dans Admin → Styles (atelier), pour de futures ressorties.
 - Combats : chaque adversaire a son décor `img/arene/fond-<id>.png` (sinon ciel étoilé).
-- Classeur : filtres repliables et taille des cartes (2 ou 3 par ligne) gardés sur l'appareil
-  (`collectionPrefs.filtersOpen`, `collectionPrefs.dense`).
+- Classeur : 3 albums (Pokédex = normales, Shiny, Méga : `binderAlbum` dans `mega-cards.js`),
+  choix « Toutes / Mes cartes / Manquantes / À améliorer / Doublons », 4 boutons Région, Type,
+  Rareté, Tri. Plus de pages : défilement continu (`binderFeedStart` dans `cards.js`).
+  Taille des cartes (2 ou 3 par ligne) gardée sur l'appareil (`collectionPrefs.dense`).
+- Boutique : vitrine de la semaine, Standard, puis grilles « Par type » et « Par région » ; on
+  touche un booster pour l'acheter (`openShopPackSheet` dans `packs.js`).
 - Designs gardés pour de futures **ressorties** de cartes : **Full Art**, **Aquarelle**,
   **Constellation**. Maquettes et CSS dans `_maquettes/designs-cartes/` (dossier hors Git,
   sur l'ordinateur de Ronflex).
