@@ -1235,3 +1235,15 @@ h1, h2, h3, h4,
 .sh-sheet-owned { font-size: 13px; color: #8d95ad; margin: 0 0 6px; }
 .sh-sheet-buy { width: 100%; max-width: 320px; min-height: 48px; font-size: 17px; margin-top: 8px; }
 .sh-sheet-left { font-size: 12.5px; color: #8d95ad; margin: 8px 0 0; }
+
+/* Fluidité (suite) : les reflets qui redessinent la carte à chaque image (cadre des Shiny,
+   feuille brillante, reflet holo de l'ouverture) ne tournent que sur la carte regardée en grand */
+.tcg-card.is-shiny .ob-frame,
+.tcg-card .foil-layer,
+.pack-tile.is-shiny .pack-tile-art img { animation-play-state: paused; }
+#modalCardPreview .tcg-card.is-shiny .ob-frame,
+#modalCardPreview .tcg-card .foil-layer,
+.rv-card.is-top .tcg-card.is-shiny .ob-frame,
+.rv-card.is-top .tcg-card .foil-layer { animation-play-state: running; }
+/* Reflet holo de l'ouverture : immobile (son animation repeignait la carte en continu) */
+.rv-glare.holo { animation: none; background-position: 0 0, 50% 50%; }
