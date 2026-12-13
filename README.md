@@ -1,52 +1,48 @@
 # Stellaire TCG
 
-Site de cartes Pokémon à collectionner (projet de fan, non officiel).
+Site de cartes Pokémon à collectionner (projet de fan, non officiel et gratuit).
 
 - **Vrai site** : https://stellairetcg.vercel.app (branche `main`)
-- **Site de démo** : https://stellairetcg-git-demo-nouveautes-cara2502.vercel.app (branche `demo/nouveautes`)
-  avec le bouton 🧪 en bas à gauche (profil de test + outils, jamais sur le vrai site)
+- **Site de test** : https://stellairetcg-git-demo-nouveautes-cara2502.vercel.app (branche `demo/nouveautes`)
+- **Réécriture** : https://stellairetcg-git-reborn-cara2502.vercel.app (branche `reborn`)
+
+Sur les sites de test, on joue avec un profil de test séparé (bouton « Démo » en bas à gauche) :
+rien n'est envoyé sur les vrais comptes ni dans le classement.
 
 ## Comment faire une modification
 
-1. Modifier les fichiers sur la branche `demo/nouveautes`.
-2. Vercel construit le site de démo tout seul : tester avec le bouton 🧪.
-3. Quand tout est bon, fusionner `demo/nouveautes` dans `main` : le vrai site se met à jour.
+1. Modifier les fichiers sur la branche de test.
+2. Vercel construit le site de test tout seul (`node outils/build.mjs`).
+3. Quand tout est bon, fusionner dans `main` : le vrai site se met à jour.
 
 ## Organisation des fichiers
 
-| Fichier | Contenu |
+Le code est en modules JavaScript natifs, sans outil de compilation. Chaque page est un fichier,
+chargé la première fois qu'on l'ouvre.
+
+| Dossier | Contenu |
 | --- | --- |
-| `index.html` | La page (onglets, boutons, fenêtres) |
-| `css/style.css` | Tout le style du site |
-| `js/config.js` | Réglages (**taux de drop**), dates, utilitaires |
-| `js/pokemon-data.js` | Noms et types des 1025 Pokémon |
-| `js/pokedex.js` | Raretés, valeur des cartes, images |
-| `js/state.js` | Sauvegarde du joueur, **missions du jour** et **quêtes de la semaine** |
-| `js/cards.js` | Tirages, cartes, classeur, missions |
-| `js/reveal.js` | Ouverture des boosters (×1 / ×5 / ×10), animations, récapitulatif |
-| `js/packs.js` | Boosters spéciaux (type, région, Shiny) |
-| `js/collection.js` | Classeur : recherche avancée, tri, **revente des doublons** (prix dans `SELL_VALUE`), amélioration automatique |
-| `js/minigames.js` | Mini-jeux |
-| `js/battles.js` | Équipes et Arène (adversaires, puissance, types) |
-| `js/achievements.js` | Succès et titres |
-| `js/profile.js` | Profil, icône, favoris, fenêtre « choisir une carte » |
-| `js/ui.js` | Onglets, compteurs, boutique, messages |
-| `js/accounts.js` | Comptes (pseudo + mot de passe, sans e-mail) |
-| `js/cloud.js` | Supabase : sauvegarde en ligne, maintenance |
-| `js/leaderboard.js` | Classement des collections |
-| `js/etoile.js` | Classement de rapidité Étoile filante |
-| `js/discord.js` | Lier Discord / récupérer son compte |
-| `js/admin.js` | Onglet Admin (stats, joueurs, mot de passe oublié, outils) |
-| `js/demo.js` | Boîte à outils du site de démo |
-| `js/main.js` | Démarrage du site |
+| `index.html` | La coquille de la page (barre du haut, menu, barre du bas) |
+| `app/main.js`, `app/boot.js` | Démarrage du site |
+| `app/core/` | Le socle : réglages (**taux de drop** dans `config.js`), sauvegarde du joueur (`store.js`), affichage, fenêtres, navigation, sons |
+| `app/data/` | Les 1025 Pokémon, les raretés, les 94 cartes Méga |
+| `app/game/` | Les règles : stats, tirages, boutique, missions, succès, classeur, combats |
+| `app/ui/` | Les morceaux d'interface partagés : cartes, ouverture des boosters, fiche d'une carte, atelier, écran de combat |
+| `app/views/` | Une page par fichier : Accueil, Ouvrir, Boutique, Classeur, Mini-jeux, Arène, Missions, Classement, Amis, Profil, Admin |
+| `app/games/` | Un mini-jeu par fichier |
+| `app/net/` | Tout ce qui parle au serveur : comptes, sauvegarde en ligne, colis, amis, Discord, site de test |
+| `styles/` | Le style du site (une feuille par grande partie) |
+| `img/`, `fonts/`, `icons/` | Images, polices, icônes de l'appli |
+| `sw.js` | Appli installable et jeu hors ligne |
+| `outils/build.mjs` | Prépare le site pour la mise en ligne (lancé par Vercel) |
 | `supabase/` | Mises à jour de la base (déjà appliquées, gardées comme historique) |
 
-Les fichiers `js/` sont chargés dans l'ordre écrit en bas de `index.html`.
+Le détail (règles du projet, pièges, décisions de design) est dans `AGENTS.md`.
 
 ## Admins
 
-Les comptes `cara25` et `ronflex`. Pour en changer : la liste `ADMIN_PSEUDOS` dans `js/admin.js`
-**et** la fonction Supabase `est_admin` (voir `supabase/mise-a-jour-2.4-admin.sql`).
+Les comptes `cara25` et `ronflex`. Pour en changer : la liste `ADMIN_PSEUDOS` dans
+`app/net/accounts.js` **et** la fonction Supabase `est_admin` (voir `supabase/mise-a-jour-2.4-admin.sql`).
 
 Développé par Cara25 et Ronflex.
 Pokémon et les noms des Pokémon sont des marques de Nintendo, Creatures Inc., GAME FREAK inc. et The Pokémon Company.

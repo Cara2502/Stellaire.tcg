@@ -1,0 +1,197 @@
+/* ============================================================
+   Stellaire TCG — Ouverture d'un booster (plein écran)
+   Seuls transform et opacity sont animés : tout reste fluide,
+   même sur un vieux téléphone.
+   ============================================================ */
+.rv {
+  --tint: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+/* Lueur de la couleur de la carte révélée */
+.rv::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(70% 50% at 50% 45%, color-mix(in srgb, var(--tint) 30%, transparent), transparent 75%);
+  transition: opacity 0.4s ease;
+  pointer-events: none;
+}
+.rv-fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
+.rv-flash { position: absolute; inset: 0; z-index: 4; pointer-events: none; opacity: 0; background: radial-gradient(circle at 50% 45%, #fff, var(--c, #fff) 30%, transparent 70%); }
+.rv-flash.on { animation: rvFlash 0.5s ease-out; }
+.rv-flash.on.strong { animation-duration: 0.8s; }
+@keyframes rvFlash {
+  0% { opacity: 0.75; }
+  100% { opacity: 0; }
+}
+.rv.is-shaking .rv-center { animation: rvShake 0.4s linear; }
+@keyframes rvShake {
+  20% { transform: translate(-5px, 3px); }
+  40% { transform: translate(5px, -3px); }
+  60% { transform: translate(-3px, -2px); }
+  80% { transform: translate(3px, 2px); }
+}
+.rv .stage-top { position: relative; z-index: 5; }
+.rv-count { font: 700 15px var(--font-num); color: var(--muted); }
+.rv-tools { display: flex; gap: 8px; align-items: center; }
+.rv-center {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 0 16px;
+}
+.rv-dock {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 76px;
+  padding: 10px 16px 16px;
+}
+.rv-dock .btn { flex: 1; max-width: 240px; min-height: 52px; }
+.rv-dock .btn small { font-weight: 600; opacity: 0.7; }
+.rv-dock-note { color: var(--muted); font-weight: 600; font-size: 14px; }
+.rv-hint, .rv-tap { color: var(--muted); font: 600 14px var(--font-num); animation: rvPulse 1.6s ease-in-out infinite; }
+@keyframes rvPulse {
+  50% { opacity: 0.45; }
+}
+
+/* ---------- Le booster ---------- */
+.rv-pack {
+  --tear: 0;
+  position: relative;
+  width: min(62vw, 270px, calc((100dvh - 260px) * 0.62));
+  aspect-ratio: 5 / 8;
+  cursor: grab;
+  touch-action: none;
+  animation: rvPackIn 0.5s var(--ease-spring);
+  transition: transform 0.2s var(--ease);
+}
+.rv-pack.is-held { transform: scale(0.97); }
+@keyframes rvPackIn {
+  from { transform: translateY(60px) scale(0.8); opacity: 0; }
+}
+.rv-pack-aura {
+  position: absolute;
+  inset: -22%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--aura) 55%, transparent), transparent);
+  animation: rvAura 2.4s ease-in-out infinite;
+}
+@keyframes rvAura {
+  50% { transform: scale(1.12); opacity: 0.7; }
+}
+.rv-pack-body, .rv-pack-top { position: absolute; inset: 0; }
+.rv-pack img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+/* Le haut du sachet se détache : il se soulève à mesure qu'on glisse */
+.rv-pack-body { clip-path: inset(13% 0 0 0); transition: transform 0.5s var(--ease), opacity 0.4s ease; }
+.rv-pack-top {
+  clip-path: inset(0 0 87% 0);
+  transform-origin: 100% 13%;
+  transform: rotate(calc(var(--tear) * 14deg)) translateY(calc(var(--tear) * -10px));
+}
+.rv-pack.is-torn .rv-pack-top { transition: transform 0.5s var(--ease), opacity 0.45s ease; transform: translate(60px, -140px) rotate(48deg); opacity: 0; }
+.rv-pack.is-torn .rv-pack-body { transform: translateY(46px) scale(0.92); opacity: 0; transition-delay: 0.12s; }
+.rv-pack.is-torn .rv-pack-aura { animation: none; transform: scale(1.6); opacity: 0; transition: transform 0.5s ease, opacity 0.5s ease; }
+.rv-pack-n {
+  position: absolute;
+  right: -6px;
+  bottom: 4%;
+  padding: 4px 12px;
+  border-radius: 99px;
+  background: var(--gold-grad);
+  color: var(--ink);
+  font: 800 17px var(--font-num);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
+}
+
+/* ---------- Carte par carte ---------- */
+.rv-deck { position: relative; cursor: pointer; }
+.rv-slot, .rv-spot .rv-flip { position: relative; width: min(74vw, 330px, calc((100dvh - 290px) * 5 / 7)); aspect-ratio: 5 / 7; }
+.rv-under { position: absolute; inset: 0; transform: translate(calc(var(--n) * 3px), calc(var(--n) * 4px)) rotate(calc(var(--n) * 0.8deg)); opacity: 0.55; }
+.rv-flip {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transition: transform 0.5s var(--ease-spring);
+  animation: rvDeal 0.3s var(--ease);
+}
+@keyframes rvDeal {
+  from { transform: translateY(28px) scale(0.94); opacity: 0; }
+}
+.rv-flip.is-flipped { transform: rotateY(180deg); }
+.rv-flip.is-leaving { transition: transform 0.24s ease-in, opacity 0.24s ease-in; transform: rotateY(180deg) translate(70%, -18%) rotate(-16deg); opacity: 0; }
+.rv-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.rv-front { transform: rotateY(180deg); }
+/* Belle carte : le dos laisse deviner sa couleur */
+.rv-flip.is-hot .rv-back::before, .rv-cell.is-hot:not(.is-open)::before {
+  content: "";
+  position: absolute;
+  inset: -9%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--rc) 75%, transparent), transparent);
+  animation: rvAura 1.3s ease-in-out infinite;
+}
+.rv-back .card-back, .rv-cell .card-back { position: relative; }
+.rv-flip.is-charging { animation: rvCharge 0.12s linear infinite; }
+@keyframes rvCharge {
+  0% { transform: translate(-2px, 1px) rotate(-1deg) scale(1.04); }
+  50% { transform: translate(2px, -1px) rotate(1deg) scale(1.06); }
+  100% { transform: translate(-1px, -1px) rotate(-0.5deg) scale(1.04); }
+}
+.rv-caption { min-height: 50px; display: grid; justify-items: center; align-content: start; gap: 2px; text-align: center; }
+.rv-caption strong { font: 800 21px var(--font-num); letter-spacing: -0.01em; }
+.rv-caption span { color: var(--muted); font-size: 13.5px; font-weight: 600; }
+.rv-new { color: var(--gold); }
+.rv-trail { display: flex; gap: 7px; }
+.rv-trail i { width: 9px; height: 9px; border-radius: 50%; background: var(--glass-3); transition: background 0.3s ease, transform 0.3s var(--ease-spring); }
+.rv-trail i.on { background: var(--c); transform: scale(1.25); }
+
+/* ---------- Grille (plusieurs boosters) et récapitulatif ---------- */
+.rv[data-phase="grid"] .rv-center, .rv[data-phase="recap"] .rv-center { justify-content: flex-start; overflow-y: auto; touch-action: pan-y; padding-top: 6px; padding-bottom: 10px; }
+.rv-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  max-width: calc(var(--cols) * 150px);
+  margin: auto 0;
+}
+.rv-cell { position: relative; aspect-ratio: 5 / 7; min-width: 0; animation: rvCellIn 0.3s var(--ease) backwards; }
+.rv-cell.is-open { animation: rvCellFlip 0.3s var(--ease); }
+@keyframes rvCellIn {
+  from { transform: scale(0.7); opacity: 0; }
+}
+@keyframes rvCellFlip {
+  from { transform: rotateY(90deg) scale(0.9); }
+}
+.rv-spot {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  background: rgba(3, 4, 12, 0.86);
+  animation: fadeIn 0.2s ease;
+  cursor: pointer;
+}
+.rv-spot .rv-flip { position: relative; inset: auto; }
+.rv-recap { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; margin: auto 0; text-align: center; }
+.rv-recap h2 { font: 800 25px var(--font-num); letter-spacing: -0.02em; }
+.rv-recap p { color: var(--muted); font-size: 14px; margin-bottom: 12px; }
+.rv-grid.is-recap .rv-cell { animation: rvCellIn 0.35s var(--ease) backwards; cursor: pointer; }
+.rv-grid.is-recap .rv-cell:nth-child(2) { animation-delay: 0.04s; }
+.rv-grid.is-recap .rv-cell:nth-child(3) { animation-delay: 0.08s; }
+.rv-grid.is-recap .rv-cell:nth-child(4) { animation-delay: 0.12s; }
+.rv-grid.is-recap .rv-cell:nth-child(5) { animation-delay: 0.16s; }
+.rv-grid.is-recap .rv-cell:nth-child(n + 6) { animation-delay: 0.2s; }

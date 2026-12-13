@@ -1,0 +1,286 @@
+/* ============================================================
+   Stellaire TCG — Section « Dresseurs »
+   Classement (classes lb-…) et Amis / échanges (classes fr-…).
+   Chargée seulement à l'ouverture d'une de ces deux pages.
+   ============================================================ */
+
+/* Sur ordinateur, une colonne lisible au centre plutôt qu'une liste étirée */
+.lb-page, .fr-page { max-width: 720px; margin: 0 auto; }
+
+/* ============================================================
+   Classement
+   ============================================================ */
+.lb-modes { margin-bottom: 12px; }
+.lb-regions { margin-bottom: 10px; }
+.lb-note, .lb-demo { margin: 0 2px 8px; }
+.lb-demo { color: var(--faint); }
+
+/* ---------- Étoile filante : la règle et le temps restant ---------- */
+.lb-star { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; padding: 12px 14px; }
+.lb-star img { width: 48px; height: 48px; flex: none; }
+.lb-star p { color: var(--muted); font-size: 13.5px; }
+.lb-star p b { color: var(--gold); font-family: var(--font-num); }
+.lb-star-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.lb-week-end { font-variant-numeric: tabular-nums; }
+
+/* ---------- Bandeau du champion de la semaine ---------- */
+.lb-reward { margin-bottom: 12px; }
+.lb-win {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  background: linear-gradient(120deg, rgba(255, 211, 107, 0.2), rgba(255, 157, 74, 0.07));
+  border-color: rgba(255, 211, 107, 0.45);
+}
+.lb-win > .ico { width: 30px; height: 30px; color: var(--gold); }
+.lb-win > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.lb-win strong { font: 800 14.5px/1.25 var(--font-num); }
+.lb-win span { color: var(--muted); font-size: 12.5px; }
+.lb-champion { display: flex; align-items: center; gap: 8px; margin: 0 2px; }
+.lb-champion .ico { width: 18px; height: 18px; color: var(--gold); }
+.lb-champion b { color: var(--text); }
+
+/* ---------- Podium ---------- */
+.lb-podium {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1.15fr 1fr;
+  align-items: end;
+  gap: 8px;
+  margin: 12px 0 14px;
+  padding: 34px 10px 0;
+  border-radius: var(--r-xl);
+  background:
+    radial-gradient(70% 60% at 50% 4%, rgba(255, 211, 107, 0.16), transparent 70%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.015));
+  border: 1px solid var(--line);
+  box-shadow: var(--highlight);
+  overflow: hidden;
+}
+.lb-pod {
+  --pc: #c0c6d8;
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: 0;
+  text-align: center;
+}
+.lb-pod.p1 { --pc: #ffd36b; }
+.lb-pod.p2 { --pc: #d5dbe8; }
+.lb-pod.p3 { --pc: #e0a26a; }
+/* Anneau or, argent ou bronze autour de l'icône */
+.lb-pod-av {
+  position: relative;
+  display: grid;
+  padding: 3px;
+  border-radius: 50%;
+  background: linear-gradient(160deg, var(--pc), color-mix(in srgb, var(--pc) 45%, #1b2046));
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+  transition: transform 0.15s var(--ease);
+}
+.lb-pod.p1 .lb-pod-av { box-shadow: 0 0 28px rgba(255, 211, 107, 0.4), 0 8px 20px rgba(0, 0, 0, 0.45); }
+button.lb-pod:active .lb-pod-av { transform: scale(0.95); }
+.lb-crown {
+  position: absolute;
+  top: -24px;
+  left: 50%;
+  z-index: 1;
+  width: 28px;
+  height: 28px;
+  margin-left: -14px;
+  color: #ffd36b;
+  animation: lbCrown 3.2s ease-in-out infinite;
+}
+.lb-crown svg { width: 100%; height: 100%; fill: currentColor; stroke: #8a5200; stroke-width: 0.8; stroke-linejoin: round; }
+@keyframes lbCrown {
+  50% { transform: translateY(-3px) rotate(-6deg); }
+}
+.lb-pod-name {
+  max-width: 100%;
+  margin-top: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 800 14px/1.2 var(--font-num);
+}
+.lb-pod.p1 .lb-pod-name { font-size: 15.5px; }
+.lb-pod.is-you .lb-pod-name { color: var(--cyan); }
+.lb-pod-val { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--pc); font: 700 12.5px/1.2 var(--font-num); font-variant-numeric: tabular-nums; }
+.lb-pod-step {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 44px;
+  margin-top: 8px;
+  border-radius: 14px 14px 0 0;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--pc) 34%, rgba(255, 255, 255, 0.04)), rgba(255, 255, 255, 0.02));
+  box-shadow: inset 0 1.5px 0 color-mix(in srgb, var(--pc) 75%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--pc) 22%, transparent);
+  transform-origin: 50% 100%;
+}
+.lb-pod.p1 .lb-pod-step { height: 82px; }
+.lb-pod.p2 .lb-pod-step { height: 60px; }
+.lb-pod-step b { color: var(--pc); font: 900 28px/1 var(--font-num); }
+.lb-pod.p1 .lb-pod-step b { font-size: 34px; }
+
+/* Entrée du podium : les marches montent, puis les joueurs se posent (une seule fois) */
+.lb-podium.is-fresh .lb-pod-step { animation: lbRise 0.5s var(--ease) backwards; }
+.lb-podium.is-fresh .lb-pod > :not(.lb-pod-step):not(.lb-crown) { animation: lbLand 0.45s var(--ease-spring) backwards; }
+.lb-podium.is-fresh .p3 .lb-pod-step { animation-delay: 0.05s; }
+.lb-podium.is-fresh .p2 .lb-pod-step { animation-delay: 0.12s; }
+.lb-podium.is-fresh .p1 .lb-pod-step { animation-delay: 0.2s; }
+.lb-podium.is-fresh .p3 > :not(.lb-pod-step):not(.lb-crown) { animation-delay: 0.3s; }
+.lb-podium.is-fresh .p2 > :not(.lb-pod-step):not(.lb-crown) { animation-delay: 0.38s; }
+.lb-podium.is-fresh .p1 > :not(.lb-pod-step):not(.lb-crown) { animation-delay: 0.48s; }
+.lb-podium.is-fresh .lb-crown { animation: fadeIn 0.3s 0.75s backwards, lbCrown 3.2s ease-in-out infinite; }
+@keyframes lbRise { from { transform: scaleY(0); opacity: 0; } }
+@keyframes lbLand { from { transform: translateY(-14px) scale(0.86); opacity: 0; } }
+
+/* ---------- Liste ---------- */
+.lb-rows { display: flex; flex-direction: column; gap: 6px; }
+.lb-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 58px;
+  padding: 8px 14px 8px 6px;
+  border-radius: var(--r-md);
+  background: var(--glass);
+  border: 1px solid var(--line);
+  text-align: left;
+  transition: transform 0.15s var(--ease);
+}
+button.lb-row:active { transform: scale(0.985); }
+.lb-row.is-you {
+  background: linear-gradient(90deg, rgba(79, 216, 255, 0.16), rgba(79, 216, 255, 0.04));
+  border-color: rgba(79, 216, 255, 0.45);
+}
+.lb-rank { flex: none; width: 32px; text-align: center; color: var(--faint); font: 800 14px var(--font-num); font-variant-numeric: tabular-nums; }
+.lb-row.is-you .lb-rank { color: var(--cyan); }
+.lb-who { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.lb-name { display: flex; align-items: baseline; gap: 6px; min-width: 0; font: 700 15px/1.25 var(--font-num); }
+.lb-name > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lb-name em { flex: none; color: var(--cyan); font-style: normal; font-weight: 600; font-size: 12px; }
+.lb-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 12.5px; }
+.lb-who .bar { height: 4px; margin-top: 4px; }
+.lb-score { flex: none; display: flex; flex-direction: column; align-items: flex-end; line-height: 1.15; }
+.lb-score b { font: 800 17px var(--font-num); font-variant-numeric: tabular-nums; }
+.lb-score small { color: var(--muted); font-size: 11.5px; font-weight: 600; }
+
+/* Lignes grises pendant le chargement */
+.lb-skel { padding-left: 14px; }
+.lb-skel i, .lb-skel b { display: block; border-radius: 8px; background: var(--glass-2); }
+.lb-skel .lb-skel-av { width: 40px; height: 40px; flex: none; border-radius: 50%; }
+.lb-skel span { flex: 1; display: flex; flex-direction: column; gap: 7px; }
+.lb-skel span b { height: 11px; width: 46%; }
+.lb-skel span b + b { height: 9px; width: 28%; }
+.lb-skel-sc { width: 44px; height: 18px; flex: none; }
+.lb-skel:nth-child(n + 4) { opacity: 0.6; }
+
+/* ---------- Fiches (joueur du classement, ami) ---------- */
+.lb-hero, .fr-hero { display: flex; align-items: center; gap: 14px; margin: 4px 0 14px; }
+.lb-hero > div, .fr-hero > div { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.lb-hero strong, .fr-hero strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 800 21px/1.15 var(--font-num); }
+.lb-hero > div > span, .fr-hero > div > span:not(.fr-seen) { color: var(--gold); font: 600 13.5px var(--font-num); }
+.lb-stats, .fr-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
+.lb-stats div, .fr-stats div { display: flex; flex-direction: column; align-items: center; padding: 10px 6px; border-radius: var(--r-md); background: var(--surface-2); border: 1px solid var(--line); }
+.lb-stats strong, .fr-stats strong { font: 800 19px var(--font-num); font-variant-numeric: tabular-nums; }
+.lb-stats span, .fr-stats span { color: var(--faint); font-size: 12px; }
+.lb-sheet-note { margin-bottom: 12px; text-align: center; }
+
+/* ============================================================
+   Amis
+   ============================================================ */
+.fr-guest .empty { padding: 30px 18px; }
+.fr-guest-ico {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  background: rgba(255, 211, 107, 0.1);
+  border: 1px solid rgba(255, 211, 107, 0.3);
+  color: var(--gold);
+}
+.fr-guest-ico .ico { width: 30px; height: 30px; }
+
+/* ---------- Ajouter un ami ---------- */
+.fr-add { display: flex; gap: 8px; }
+.fr-add .search { flex: 1; min-width: 0; padding-right: 14px; }
+.fr-add .search .ico { width: 19px; height: 19px; }
+.fr-add .btn { min-height: 48px; border-radius: 15px; }
+.fr-add-msg { min-height: 20px; margin: 6px 2px 10px; color: var(--muted); font-size: 13.5px; font-weight: 600; }
+.fr-add-msg.good { color: var(--green); }
+.fr-add-msg.bad { color: #ff9db0; }
+.fr-tabs { margin-bottom: 14px; }
+.fr-body > .sec-head:first-child { margin-top: 6px; }
+.fr-tip { margin: 14px 2px 0; text-align: center; }
+.fr-stale { margin: 0 2px 10px; color: #ff9db0; }
+
+/* ---------- Listes ---------- */
+.fr-friend { width: 100%; text-align: left; transition: transform 0.15s var(--ease); }
+.fr-friend:active { transform: scale(0.985); }
+.fr-friend .row-main { display: flex; flex-direction: column; gap: 1px; }
+.fr-friend .row-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fr-chev { width: 18px; height: 18px; color: var(--faint); }
+.fr-seen { display: inline-flex; align-items: center; gap: 6px; color: var(--faint); font-size: 12px; font-weight: 600; }
+.fr-seen.is-on { color: var(--green); }
+.fr-seen i { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+.fr-list .row { gap: 10px; }
+.fr-list .row-main { display: flex; flex-direction: column; gap: 1px; }
+.fr-x { width: 36px; padding: 0; color: var(--muted); }
+.fr-x .ico { width: 16px; height: 16px; }
+.fr-hist .row-sub { white-space: normal; }
+.fr-hist .tag { flex: none; }
+
+/* Lignes grises pendant le chargement */
+.fr-skel i { width: 46px; height: 46px; flex: none; border-radius: 50%; background: var(--glass-2); }
+.fr-skel span { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+.fr-skel b { display: block; height: 11px; width: 44%; border-radius: 8px; background: var(--glass-2); }
+.fr-skel b + b { height: 9px; width: 62%; }
+.fr-skel:nth-child(n + 3) { opacity: 0.6; }
+
+/* ---------- Échanges ---------- */
+.fr-trades { display: grid; gap: 10px; }
+.fr-trade { padding: 14px; }
+.fr-trade + .fr-trade { margin-top: 0; }
+.fr-trade-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.fr-trade-head p { min-width: 0; color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
+.fr-trade-head b { color: var(--text); font-family: var(--font-num); }
+.fr-trade-head .tag { flex: none; }
+.fr-trade-msg { margin-top: 8px; padding: 8px 12px; border-radius: var(--r-sm); background: var(--glass); color: var(--muted); font-size: 13.5px; font-style: italic; overflow-wrap: anywhere; }
+.fr-swap { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px; margin: 12px 0; }
+.fr-swap figure { display: grid; justify-items: center; gap: 7px; margin: 0; min-width: 0; }
+.fr-swap figcaption { color: var(--muted); font: 700 11.5px var(--font-num); letter-spacing: 0.06em; text-transform: uppercase; }
+.fr-mini { width: min(100%, 112px); }
+.fr-swap.is-big .fr-mini { width: min(100%, 148px); }
+.fr-nocard { display: grid; place-items: center; aspect-ratio: 5 / 7; border-radius: 10px; background: var(--glass-2); border: 1px dashed var(--line-2); color: var(--faint); font: 800 26px var(--font-num); }
+.fr-arrow { display: grid; place-items: center; width: 34px; height: 34px; margin-top: 22px; border-radius: 50%; background: rgba(255, 211, 107, 0.1); border: 1px solid rgba(255, 211, 107, 0.3); color: var(--gold); }
+.fr-arrow .ico { width: 17px; height: 17px; }
+.fr-warn { margin-bottom: 10px; color: #ff9db0; font-size: 13px; font-weight: 600; text-align: center; }
+.fr-trade-actions { display: flex; gap: 8px; }
+.fr-trade-actions .btn { flex: 1; min-width: 0; }
+
+/* ---------- Fenêtres (fiche d'un ami, proposition, carte reçue) ---------- */
+.fr-hero .fr-seen { margin-top: 2px; }
+.fr-step { color: var(--gold); font: 700 13px var(--font-num); letter-spacing: 0.04em; text-transform: uppercase; }
+.fr-rule { margin-top: 12px; }
+.fr-got { margin-bottom: 14px; color: var(--muted); text-align: center; }
+.fr-got b { color: var(--text); }
+.fr-big { width: min(74%, 250px, calc((100dvh - 300px) * 5 / 7)); min-width: 170px; margin: 0 auto 6px; }
+
+/* Mouvements réduits : le podium est posé directement, la couronne ne bouge pas */
+@media (prefers-reduced-motion: reduce) {
+  .lb-podium *, .lb-podium.is-fresh * { animation: none !important; }
+}
+
+@media (min-width: 1024px) {
+  .lb-podium { padding: 40px 48px 0; gap: 14px; }
+  .lb-pod.p1 .lb-pod-step { height: 96px; }
+  .lb-pod.p2 .lb-pod-step { height: 70px; }
+  .lb-pod-step { height: 50px; }
+  .fr-trades { grid-template-columns: 1fr 1fr; align-items: start; }
+}

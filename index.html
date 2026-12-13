@@ -2,825 +2,91 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#080a1a" />
-  <!-- Sécurité : seules les sources nécessaires sont autorisées (en cas de changement de projet Supabase, mettre à jour connect-src) -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://raw.githubusercontent.com https://cdn.jsdelivr.net; connect-src 'self' https://fswqpmseixnhsncgvkhx.supabase.co wss://fswqpmseixnhsncgvkhx.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'" />
+  <!-- Sécurité : seules les sources nécessaires sont autorisées (si le projet Supabase change, mettre à jour connect-src) -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://raw.githubusercontent.com https://cdn.jsdelivr.net; connect-src 'self' https://fswqpmseixnhsncgvkhx.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
   <title>Stellaire TCG</title>
+  <meta name="description" content="Ouvre des boosters et complète ton classeur des 1025 Pokémon (jeu de fan non officiel et gratuit)." />
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
-  <!-- Appli installable (PWA) -->
   <link rel="manifest" href="manifest.webmanifest" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Stellaire" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <!-- Polices hébergées sur le site (fonts/) : rapides, hors ligne et autorisées par la sécurité -->
-  <link rel="preload" href="fonts/nunito-400-900-latin.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="fonts/gabarito-400-900-latin.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="css/style.css" />
-  <link rel="stylesheet" href="css/mega-cards.css" />
-  <link rel="stylesheet" href="css/halo-cards.css" />
-  <link rel="stylesheet" href="css/refonte.css" />
-  <link rel="stylesheet" href="css/classeur.css" />
-  <link rel="prefetch" href="img/dos-carte.webp" as="image" />
-  <!-- Statistiques de visites Vercel (activer « Analytics » dans le projet Vercel) -->
-  <script defer src="/_vercel/insights/script.js"></script>
-  <!-- Images des Pokémon et Supabase viennent de ce serveur : connexion ouverte en avance -->
+  <link rel="preload" href="/fonts/gabarito-400-900-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/nunito-400-900-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="styles/base.css" />
+  <link rel="stylesheet" href="styles/ui.css" />
+  <link rel="stylesheet" href="styles/card.css" />
+  <link rel="stylesheet" href="styles/views.css" />
+  <link rel="stylesheet" href="styles/reveal.css" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="modulepreload" href="app/core/config.js" />
+  <link rel="modulepreload" href="app/core/dom.js" />
+  <link rel="modulepreload" href="app/core/store.js" />
+  <link rel="modulepreload" href="app/core/ui.js" />
+  <link rel="modulepreload" href="app/core/router.js" />
+  <link rel="modulepreload" href="app/data/names.js" />
+  <link rel="modulepreload" href="app/data/dex.js" />
+  <link rel="modulepreload" href="app/data/megas.js" />
+  <link rel="modulepreload" href="app/data/rarity.js" />
+  <link rel="modulepreload" href="app/game/stats.js" />
+  <link rel="modulepreload" href="app/game/economy.js" />
+  <link rel="modulepreload" href="app/game/packs.js" />
+  <link rel="modulepreload" href="app/ui/card.js" />
+  <link rel="modulepreload" href="app/core/sound.js" />
+  <link rel="modulepreload" href="app/views/open.js" />
+  <script type="module" src="app/main.js"></script>
+  <!-- Statistiques de visites Vercel -->
+  <script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
-  <!-- Fond étoilé -->
-  <div class="space-bg" aria-hidden="true"><div class="stars stars-1"></div><div class="stars stars-2"></div><div class="nebula"></div></div>
+  <div class="space-bg" aria-hidden="true"></div>
 
-  <!-- ===================== MENU LATÉRAL (ordinateur) ===================== -->
+  <!-- Menu latéral (ordinateur) -->
   <aside class="sidebar" aria-label="Menu">
-    <div class="side-brand brand">
+    <div class="brand">
       <span class="brand-logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5c.5 4.9 2.6 8.2 9.5 10.5-6.9 2.3-9 5.6-9.5 10.5-.5-4.9-2.6-8.2-9.5-10.5C9.4 9.7 11.5 6.4 12 1.5z"/></svg></span>
       <span class="brand-name">STELLAIRE<small>TCG</small></span>
     </div>
-    <nav class="side-nav">
-      <button class="side-link active" type="button" data-group="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 8.5V20a1 1 0 0 0 1 1H10v-6h4v6h3.5a1 1 0 0 0 1-1V8.5"/></svg><span>Accueil</span></button>
-      <button class="side-link" type="button" data-group="boosters"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12l-1 2 1 2v12l-1 2H7l-1-2V7l1-2z"/><path d="m12 8.5 1.2 2.6 2.8.3-2.1 1.9.6 2.8L12 14.7l-2.5 1.4.6-2.8L8 11.4l2.8-.3z"/></svg><span>Boosters</span><b class="side-count" id="sideBoosterCount" data-n="0"></b></button>
-      <div class="side-subs" data-group="boosters">
-        <button class="nav-sub" type="button" data-tab="boosters">Ouvrir</button>
-        <button class="nav-sub" type="button" data-tab="shop">Boutique</button>
-      </div>
-      <button class="side-link" type="button" data-group="binder"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H20v16H7.5A2.5 2.5 0 0 0 5 20.5z"/><path d="M5 20.5A1.5 1.5 0 0 0 6.5 22H20"/><path d="M9 7h7"/></svg><span>Classeur</span></button>
-      <button class="side-link" type="button" data-group="play"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="20" height="11" rx="5.5"/><path d="M7 10.5v4M5 12.5h4"/><circle cx="15.5" cy="11.5" r="1"/><circle cx="18" cy="14" r="1"/></svg><span>Jouer</span></button>
-      <div class="side-subs" data-group="play">
-        <button class="nav-sub" type="button" data-tab="minigames">Mini-jeux</button>
-        <button class="nav-sub" type="button" data-tab="battles">Arène</button>
-        <button class="nav-sub" type="button" data-tab="missions">Missions</button>
-      </div>
-      <button class="side-link" type="button" data-group="social"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M15.5 4.6a3.5 3.5 0 0 1 0 6.8M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/></svg><span>Dresseurs</span></button>
-      <div class="side-subs" data-group="social">
-        <button class="nav-sub" type="button" data-tab="leaderboard">Classement</button>
-        <button class="nav-sub" type="button" data-tab="friends">Amis</button>
-      </div>
-      <button class="side-link" type="button" data-group="me"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Profil</span></button>
-      <div class="side-subs" data-group="me">
-        <button class="nav-sub" type="button" data-tab="profile">Mon profil</button>
-        <button class="nav-sub admin-only" type="button" data-tab="admin" style="display:none;">Admin</button>
-      </div>
-    </nav>
+    <nav class="side-nav"></nav>
     <div class="side-foot">
       Développé par <strong>Cara25</strong> et <strong>Ronflex</strong><br />
       Projet de fan non officiel et gratuit
     </div>
   </aside>
 
-  <!-- ===================== BARRE DU HAUT ===================== -->
+  <!-- Barre du haut -->
   <header class="appbar">
     <div class="appbar-inner">
       <div class="brand">
         <span class="brand-logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5c.5 4.9 2.6 8.2 9.5 10.5-6.9 2.3-9 5.6-9.5 10.5-.5-4.9-2.6-8.2-9.5-10.5C9.4 9.7 11.5 6.4 12 1.5z"/></svg></span>
-        <span class="brand-name">STELLAIRE<small>TCG</small></span>
       </div>
-      <div class="appbar-title" id="appbarTitle"><span>Accueil</span></div>
+      <div class="appbar-title" id="appbarTitle"></div>
       <div class="appbar-right">
-        <button class="currency currency-coins" type="button" data-goto="shop" title="Pièces : ouvrir la boutique"><span class="currency-icon" aria-hidden="true"></span><span id="statCoins">250</span></button>
-        <button class="currency currency-packs" type="button" data-goto="boosters" title="Boosters : les ouvrir"><span class="currency-icon" aria-hidden="true"></span><span id="statBoosters">2</span></button>
-        <button class="appbar-gift" id="appbarGift" type="button" hidden aria-label="Récompenses à récupérer"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="8" width="17" height="4" rx="1"/><path d="M5 12v7.5a1.5 1.5 0 0 0 1.5 1.5h11a1.5 1.5 0 0 0 1.5-1.5V12M12 8v13"/><path d="M12 8C10.5 4 7 3.5 6.5 5.5S9.5 8 12 8Zm0 0c1.5-4 5-4.5 5.5-2.5S14.5 8 12 8Z"/></svg><b id="appbarGiftCount">0</b></button>
-        <button class="account-btn" id="openAccountModalBtn" type="button" aria-label="Mon compte">
-          <span id="headerAvatar"></span><span class="account-name" id="statAccountName">Invité</span>
+        <button class="currency" type="button" data-goto="shop" title="Pièces : ouvrir la boutique"><i class="coin" aria-hidden="true"></i><span id="statCoins">0</span></button>
+        <button class="currency" type="button" data-goto="boosters" title="Boosters : les ouvrir"><i class="pack-ico" aria-hidden="true"></i><span id="statBoosters">0</span></button>
+        <button class="appbar-btn is-gold" id="giftBtn" type="button" hidden aria-label="Récompenses à récupérer" data-goto="missions">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="8" width="17" height="4" rx="1"/><path d="M5 12v7.500a1.500 1.500 0 0 0 1.500 1.500h11a1.500 1.500 0 0 0 1.500-1.500V12M12 8v13"/><path d="M12 8C10 4 6 4.500 6.500 6.500 7 8 9.500 8 12 8zm0 0c2-4 6-3.500 5.500-1.500C17 8 14.500 8 12 8z"/></svg>
+          <b class="badge" id="giftCount"></b>
         </button>
+        <button class="appbar-btn" id="accountBtn" type="button" aria-label="Mon compte"></button>
       </div>
     </div>
   </header>
 
   <main class="container">
-    <div class="maint-banner" id="maintBanner">🛠️ Maintenance active : les joueurs ne voient pas le site (toi si, car tu es admin).</div>
-
-    <!-- Sous-onglets de chaque section (un seul visible à la fois) -->
-    <div class="seg-wrap">
-      <div class="seg" data-group="boosters" hidden>
-        <button class="seg-btn" type="button" data-tab="boosters">Ouvrir</button>
-        <button class="seg-btn" type="button" data-tab="shop">Boutique</button>
-      </div>
-      <div class="seg" data-group="play" hidden>
-        <button class="seg-btn" type="button" data-tab="minigames">Mini-jeux</button>
-        <button class="seg-btn" type="button" data-tab="battles">Arène</button>
-        <button class="seg-btn" type="button" data-tab="missions">Missions</button>
-      </div>
-      <div class="seg" data-group="social" hidden>
-        <button class="seg-btn" type="button" data-tab="leaderboard">Classement</button>
-        <button class="seg-btn" type="button" data-tab="friends">Amis</button>
-      </div>
-      <div class="seg" data-group="me" hidden>
-        <button class="seg-btn" type="button" data-tab="profile">Profil</button>
-        <button class="seg-btn" type="button" data-tab="admin" id="adminTabBtn" style="display:none;">Admin</button>
-      </div>
-    </div>
-
-    <!-- ===================== ACCUEIL ===================== -->
-    <!-- Une vitrine : tes plus belles cartes, le booster à ouvrir, ta collection, ta journée -->
-    <section class="view active" id="view-home">
-      <div class="hm-top">
-        <button class="hm-me" id="homeAvatarBtn" type="button" aria-label="Mon profil"><span id="homeAvatar"></span></button>
-        <div class="hm-hello">
-          <span id="homeGreeting">Bonjour</span>
-          <h1 id="homeName">Dresseur</h1>
-        </div>
-        <span class="hm-title" id="homeTitle">Dresseur</span>
-        <button class="btn-ghost home-login" id="homeLoginBtn" type="button">Se connecter</button>
-      </div>
-
-      <section class="hm-showcase" aria-label="Ta vitrine">
-        <div class="hm-halo" aria-hidden="true"></div>
-        <div class="hm-fan" id="homeBestCards"></div>
-        <p class="hm-showcase-cap" id="homeShowcaseCap"></p>
-      </section>
-
-      <button class="hm-open" id="homeOpenBtn" type="button">
-        <img class="hm-open-pack" id="homeOpenPack" src="img/boosters/standard.webp" alt="" />
-        <span class="hm-open-text"><strong id="homeOpenTitle">Boosters prêts</strong><small id="homeOpenSub"></small></span>
-        <span class="hm-open-go">Ouvrir</span>
-      </button>
-
-      <button class="hm-coll" id="homeBinderBtn" type="button">
-        <span class="hm-ring" id="homeRing" style="--p:0"><b id="homeRingPct">0 %</b></span>
-        <span class="hm-coll-text"><strong>Pokédex</strong><small id="homeDexCount">0 / 1025 Pokémon</small></span>
-        <span class="hm-coll-stats">
-          <span><b id="homeShinyCount">0</b>Shinys</span>
-          <span class="is-mega"><b id="homeMegaCount">0</b>Méga</span>
-        </span>
-      </button>
-
-      <section class="hm-today">
-        <h2 class="hm-h2">Aujourd'hui</h2>
-        <div class="hm-tasks" id="homeTodayList"></div>
-      </section>
-    </section>
-
-    <!-- ===================== BOOSTERS ===================== -->
-    <section class="view" id="view-boosters">
-      <div class="pack-hero open-stage" id="openStage" style="--c1:#8f6cff;--c2:#2a1a6e">
-        <div class="open-stage-top">
-          <button class="open-stage-art" id="heroPackBtn" type="button" aria-label="Ouvrir un booster">
-            <span class="open-stage-rays" aria-hidden="true"></span>
-            <span class="open-stage-glow" aria-hidden="true"></span>
-            <span class="open-stage-sparks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
-            <img id="heroPackImg" src="img/boosters/standard.webp" alt="" />
-            <span class="open-stage-tap" aria-hidden="true">Touche pour ouvrir</span>
-          </button>
-          <div class="open-stage-body">
-            <h2 class="open-stage-name" id="heroPackName">Booster Standard</h2>
-            <p class="open-stage-desc" id="heroPackDesc">6 cartes • 2 boosters gratuits toutes les 2 heures</p>
-            <div class="open-stage-chips" id="heroStandardStats">
-              <span title="Boosters gratuits"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="8" width="17" height="4" rx="1"/><path d="M5 12v7.5a1.5 1.5 0 0 0 1.5 1.5h11a1.5 1.5 0 0 0 1.5-1.5V12M12 8v13"/><path d="M12 8C10.5 4 7 3.5 6.5 5.5S9.5 8 12 8Zm0 0c1.5-4 5-4.5 5.5-2.5S14.5 8 12 8Z"/></svg><b id="freeBoostersCount">2</b>/2 gratuits</span>
-              <span title="Boosters bonus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><b id="bonusBoostersCount">0</b> bonus</span>
-              <span title="Prochains boosters gratuits"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/></svg><b id="hourlyBoosterTimer">--:--</b></span>
-            </div>
-            <div class="open-stage-chips" id="heroPackStock" hidden></div>
-          </div>
-        </div>
-        <div class="open-row">
-          <button class="btn-primary btn-big open-main" id="openBoosterBtn" type="button">Ouvrir un booster</button>
-          <button class="btn-open-multi big" id="openBooster5Btn" type="button" aria-label="Ouvrir 5 boosters">×5</button>
-          <button class="btn-open-multi big" id="openBooster10Btn" type="button" aria-label="Ouvrir 10 boosters">×10</button>
-        </div>
-        <details class="odds-box">
-          <summary>Probabilités par carte</summary>
-          <ul id="oddsList"></ul>
-        </details>
-      </div>
-
-      <div class="boosters-side">
-      <section class="block" id="packInventoryWrap">
-        <div class="block-head">
-          <h3 class="block-title">Mes boosters</h3>
-          <span class="tag" id="packInventoryCount">0</span>
-        </div>
-        <p class="block-sub">Touche un booster pour le mettre en vitrine et l'ouvrir.</p>
-        <div class="pack-grid" id="packInventoryGrid"></div>
-      </section>
-
-      </div>
-    </section>
-
-    <!-- ===================== BOUTIQUE ===================== -->
-    <section class="view" id="view-shop">
-      <div class="page-head sh-head">
-        <h1 class="page-title">Boutique</h1>
-        <div class="shop-limit" title="Achats de boosters du jour">
-          <div class="shop-limit-dots" id="shopLimitDots" aria-hidden="true"></div>
-          <span id="shopLimitStatus">3 achats restants aujourd'hui</span>
-        </div>
-      </div>
-
-      <h2 class="sh-sec">Cette semaine <small>1 de chaque · retour lundi</small></h2>
-      <div class="sh-week">
-        <article class="sh-feat is-legend">
-          <img class="sh-feat-art" src="img/boosters/legend.webp" alt="" />
-          <h3>Légendaire</h3>
-          <p>3 cartes, dont <b>1 Légendaire garantie</b></p>
-          <span class="shop-status" id="legendPackStatus">1 disponible</span>
-          <button class="sh-buy is-gold" id="buyLegendPackBtn" type="button"><i class="coin" aria-hidden="true"></i> 4 000</button>
-        </article>
-        <article class="sh-feat is-shiny">
-          <img class="sh-feat-art" src="img/boosters/shiny.webp" alt="" />
-          <h3>Shiny</h3>
-          <p>3 cartes, <b>toutes Shiny</b></p>
-          <span class="shop-status" id="shinyPackStatus">1 disponible</span>
-          <button class="sh-buy is-holo" id="buyShinyPackBtn" type="button"><i class="coin" aria-hidden="true"></i> 1 500</button>
-        </article>
-      </div>
-
-      <article class="sh-standard">
-        <img class="sh-std-art" src="img/boosters/standard.webp" alt="" />
-        <div class="sh-std-body">
-          <h3>Booster Standard</h3>
-          <p>6 cartes de tout le Pokédex. Un Shiny ou une Méga peut s'y cacher.</p>
-        </div>
-        <button class="sh-buy" id="buyBoosterBtn" type="button"><i class="coin" aria-hidden="true"></i> 150</button>
-      </article>
-
-      <h2 class="sh-sec">Par type <small>6 cartes d'un seul type · <i class="coin" aria-hidden="true"></i> 250</small></h2>
-      <div class="sh-grid" id="shopTypeGrid"></div>
-
-      <h2 class="sh-sec">Par région <small>6 Pokémon d'une seule région · <i class="coin" aria-hidden="true"></i> 250</small></h2>
-      <div class="sh-grid" id="shopRegionGrid"></div>
-
-      <div class="sh-workshop">
-        <span>Trop de doublons ?</span>
-        <button class="bd-act" id="goUpgradeBtn" type="button"><span aria-hidden="true">▲</span> Améliorer<small id="shopUpgradeCount"></small></button>
-        <button class="bd-act" id="goSellBtn" type="button"><i class="coin" aria-hidden="true"></i> Revendre<small id="shopSpareCount"></small></button>
-      </div>
-    </section>
-
-    <!-- ===================== CLASSEUR ===================== -->
-    <section class="view" id="view-binder" data-album="pokedex">
-      <!-- Classeur : voir js/classeur.js et css/classeur.css -->
-      <div class="bx-top">
-        <h1 class="page-title">Classeur</h1>
-        <span class="coin-badge" hidden><strong id="statOwned">0</strong>&nbsp;/ 2050</span>
-        <button class="bx-icon-btn" id="bxFilterBtn" type="button" aria-label="Filtres et tri">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg>
-          <b id="bxFilterCount" hidden></b>
-        </button>
-      </div>
-
-      <div class="bx-albums" id="binderAlbums" role="tablist" aria-label="Album">
-        <button type="button" class="active" data-album="pokedex" role="tab" aria-selected="true"><span>Pokédex</span><small id="bxCountDex">0</small></button>
-        <button type="button" data-album="shiny" role="tab" aria-selected="false"><span>Shiny</span><small id="bxCountShiny">0</small></button>
-        <button type="button" data-album="mega" role="tab" aria-selected="false"><span>Méga</span><small id="bxCountMega">0</small></button>
-      </div>
-
-      <div class="bx-hero">
-        <div class="bx-hero-top">
-          <div class="bx-ring" id="bxRing" style="--p:0"><b id="bxPct">0 %</b></div>
-          <div class="bx-hero-main">
-            <div class="bx-hero-n"><b id="bxOwnedN">0</b><span> / <span id="bxTotalN">1025</span></span></div>
-            <div class="bx-hero-k" id="bxHeroLabel">Pokémon dans ton Pokédex</div>
-            <button class="bx-goal" id="bxGoal" type="button" hidden></button>
-          </div>
-        </div>
-        <div class="bx-hero-acts">
-          <button class="bx-act is-up" id="autoUpgradeBtn" type="button">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6 11l6-6 6 6"/></svg><span>Améliorer</span><small id="autoUpgradeHint"></small>
-          </button>
-          <button class="bx-act is-sell" id="openSellBtn" type="button">
-            <i class="coin" aria-hidden="true"></i><span>Revendre</span><small id="sellHint"></small>
-          </button>
-        </div>
-      </div>
-
-      <label class="bx-search">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <input type="search" id="searchInput" placeholder="Chercher un Pokémon, un type…" autocomplete="off" enterkeyhint="search" />
-        <button type="button" class="bx-search-clear" id="bxSearchClear" aria-label="Effacer la recherche" hidden>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>
-        </button>
-      </label>
-
-      <div class="bx-quick" id="binderOwnChips" role="tablist" aria-label="Cartes à afficher">
-        <button type="button" data-own="all" class="active">Toutes</button>
-        <button type="button" data-own="owned">Mes cartes</button>
-        <button type="button" data-own="missing">Manquantes</button>
-        <button type="button" data-own="upgrade" class="not-mega">À améliorer</button>
-        <button type="button" data-own="dupes" class="not-mega">Doublons</button>
-      </div>
-
-      <div class="bx-active" id="bxActive" hidden></div>
-
-      <nav class="bx-regions" id="bxRegions" aria-label="Aller à une région"></nav>
-
-      <div class="bx-results">
-        <span id="binderCount"></span>
-        <button class="bx-size" id="binderDensityBtn" type="button"></button>
-      </div>
-
-      <div class="bx-list" id="binderGrid"></div>
-      <div class="bx-empty" id="bxEmpty" hidden>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <strong>Aucune carte ici</strong>
-        <span>Essaie une autre recherche ou retire un filtre.</span>
-        <button type="button" class="bx-empty-btn" id="bxEmptyClear">Tout effacer</button>
-      </div>
-      <div class="bd-more" id="binderMore" aria-hidden="true"></div>
-    </section>
-
-    <!-- ===================== CLASSEMENT ===================== -->
-    <section class="view" id="view-leaderboard">
-      <div class="play-hero" style="--c1:#ffcf4d;--c2:#c96a1a">
-        <img class="play-hero-ic" src="img/icones/classement.png" alt="" />
-        <div class="play-hero-text">
-          <h1>Classement</h1>
-          <p>Les meilleurs collectionneurs et les réflexes les plus rapides.</p>
-        </div>
-      </div>
-      <div class="seg seg-inline" role="tablist" aria-label="Type de classement">
-        <button class="seg-btn chip-btn active" type="button" id="lbModeCollection">Collection</button>
-        <button class="seg-btn chip-btn" type="button" id="lbModeDex">Pokédex</button>
-        <button class="seg-btn chip-btn" type="button" id="lbModeStar">Étoile</button>
-      </div>
-
-      <div id="collectionBoard">
-        <div class="rank-banner">
-          <span>Cartes différentes, puis Shinys</span>
-          <span class="tag tag-gold" id="leaderboardPlayerRankPill">Ton rang : #1</span>
-        </div>
-        <div class="list-stack podium-list" id="leaderboardList"></div>
-      </div>
-
-      <div id="dexBoard" style="display:none;">
-        <div class="dex-regions" id="dexRegionChips" role="tablist" aria-label="Région"></div>
-        <div class="rank-banner">
-          <span id="dexBoardHint">Pokémon différents (normal ou Shiny)</span>
-          <span class="tag tag-gold" id="dexRankPill">Ton rang : —</span>
-        </div>
-        <div class="list-stack podium-list" id="dexBoardList"></div>
-      </div>
-
-      <div id="starBoard" style="display:none;">
-        <div class="hero-card star-hero">
-          <div class="star-hero-icon">⭐</div>
-          <p class="hero-sub">Les réflexes les plus rapides de la semaine. Le 1er gagne <strong>1 Booster Shiny + 300 pièces</strong>.</p>
-          <div class="chips-row center">
-            <span class="tag tag-gold" id="starWeekEnd">Fin de la semaine</span>
-            <span class="tag" id="starYourBest">—</span>
-          </div>
-        </div>
-        <div class="reward-box" id="starRewardBox" style="display:none;"></div>
-        <div class="list-stack podium-list" id="starBoardList"></div>
-      </div>
-    </section>
-
-    <!-- ===================== MISSIONS ===================== -->
-    <section class="view" id="view-missions">
-      <div class="play-hero" style="--c1:#4fe3a8;--c2:#1f8f73">
-        <img class="play-hero-ic" src="img/icones/missions.png" alt="" />
-        <div class="play-hero-text">
-          <h1>Missions et succès</h1>
-          <p>Des récompenses chaque jour, chaque semaine… et pour toujours.</p>
-        </div>
-        <button class="btn-primary ms-claim-all" id="claimAllBtn" type="button" hidden>Tout récupérer</button>
-      </div>
-
-      <div class="ms-tabs" id="missionsTabs">
-        <button type="button" data-ms="day" class="active"><small>Du jour</small><strong id="msDayCount">0 / 0</strong><i class="ms-dot" hidden></i></button>
-        <button type="button" data-ms="week"><small>Semaine</small><strong id="msWeekCount">0 / 0</strong><i class="ms-dot" hidden></i></button>
-        <button type="button" data-ms="ach"><small>Succès</small><strong id="achievementsCount">0 / 0</strong><i class="ms-dot" hidden></i></button>
-      </div>
-
-      <div class="ms-pane" data-ms="day">
-        <p class="ms-note">Remises à zéro chaque jour à minuit.</p>
-        <div class="list-stack" id="missionsList"></div>
-      </div>
-      <div class="ms-pane" data-ms="week" hidden>
-        <p class="ms-note" id="questsResetText">Nouvelles quêtes lundi</p>
-        <div class="list-stack" id="questsList"></div>
-      </div>
-      <div class="ms-pane" data-ms="ach" hidden>
-        <p class="ms-note">Chaque succès donne une récompense et un titre pour ton profil.</p>
-        <div class="list-stack" id="achievementsList"></div>
-      </div>
-    </section>
-
-    <!-- ===================== MINI-JEUX ===================== -->
-    <section class="view" id="view-minigames">
-      <div class="play-hero" style="--c1:#ff7ad1;--c2:#8f4ad8">
-        <img class="play-hero-ic" src="img/icones/minijeux.png" alt="" />
-        <div class="play-hero-text">
-          <h1>Mini-jeux</h1>
-          <p>Gagne des pièces et des boosters en jouant.</p>
-        </div>
-        <button class="mg-sound-btn" type="button" id="mgSoundBtn" aria-label="Couper le son">🔊</button>
-      </div>
-
-      <div class="mg-today" id="mgToday">
-        <div class="mg-today-main">
-          <span class="mg-today-label">Gains du jour</span>
-          <span class="mg-today-value"><b id="mgCoinsToday">0</b> pièces • <b id="mgBoostersToday">0</b> booster(s)</span>
-        </div>
-        <div class="mg-today-gold">
-          <span class="mg-today-label">Défis Or</span>
-          <span class="mg-gold-dots" id="mgGoldDots"></span>
-        </div>
-      </div>
-      <p class="mg-rules">Bronze <b>+10</b> · Argent <b>+25</b> · Or <b>+40</b> pièces. Ta 1<sup>re</sup> médaille d'Or du jour dans un jeu rapporte aussi <b>+1 booster</b> et <b>une carte qui te manque</b>.</p>
-
-      <div class="mg-grid" id="mgGrid"></div>
-      <p class="mg-reset" id="mgResetText">Nouveaux essais à minuit.</p>
-    </section>
-
-    <!-- ===================== ARÈNE ===================== -->
-    <section class="view" id="view-battles">
-      <div class="play-hero" style="--c1:#ff6b5e;--c2:#9a2a4a">
-        <img class="play-hero-ic" src="img/icones/arene.png" alt="" />
-        <div class="play-hero-text">
-          <h1>Arène</h1>
-          <p>Affronte 6 dresseurs par jour ou entraîne-toi sans limite.</p>
-          <span class="play-hero-chip" id="battleStatus">6 / 6 combats</span>
-        </div>
-      </div>
-
-      <section class="block">
-        <div class="block-head">
-          <h3 class="block-title">Mon équipe</h3>
-          <button class="btn-ghost" type="button" id="autoTeamBtn">Équipe auto</button>
-        </div>
-        <div class="chips-row" id="teamTabs"></div>
-        <div class="team-name-row">
-          <input type="text" class="input-control" id="teamNameInput" maxlength="20" placeholder="Nom de l'équipe" aria-label="Nom de l'équipe" />
-          <span class="tag tag-gold" id="teamPower">Puissance : 0</span>
-        </div>
-        <div class="team-slots" id="teamSlots"></div>
-        <p class="hint">Touche une place pour choisir un Pokémon.</p>
-      </section>
-
-      <section class="block">
-        <div class="block-head">
-          <h3 class="block-title">Adversaires</h3>
-        </div>
-        <details class="arena-rules">
-          <summary>Comment se passe un combat ?</summary>
-          <p>Combat tour par tour : à chaque tour, pose 1 <strong>Astre ✦</strong> sur un de tes Pokémon pour charger ses attaques, utilise tes objets (Potion, Repli…), fais battre en retraite au bon moment et profite des types (Eau bat Feu…). Le premier qui met <strong>3 Pokémon K.O.</strong> gagne. Améliore tes cartes avec tes doublons pour battre les dresseurs les plus forts !</p>
-        </details>
-        <div class="arena-list" id="arenaList"></div>
-      </section>
-    </section>
-
-    <!-- ===================== PROFIL ===================== -->
-    <section class="view" id="view-profile">
-      <div class="profile-col">
-      <div class="pr-hero">
-        <div class="pr-banner" id="profileBanner">
-          <button class="pr-banner-edit" type="button" id="profileBannerBtn">Bannière</button>
-        </div>
-        <div class="pr-id">
-          <button class="avatar-btn pr-avatar" type="button" id="profileAvatarBtn" aria-label="Changer d'icône de profil">
-            <span id="profileAvatar"></span>
-            <span class="avatar-edit">✎</span>
-          </button>
-          <div class="pr-id-text">
-            <h1 class="profile-name" id="profileName">Invité</h1>
-            <div class="profile-title" id="profileTitleText">Dresseur</div>
-          </div>
-        </div>
-        <p class="pr-bio" id="profileBioView"></p>
-      </div>
-
-      <section class="block pr-showcase">
-        <div class="block-head">
-          <h3 class="block-title">Ma vitrine</h3>
-          <span class="tag">3 cartes favorites</span>
-        </div>
-        <div class="pr-fav-cards" id="favoritesRow"></div>
-      </section>
-
-      <div class="stats-grid" id="profileStats"></div>
-
-      </div>
-
-      <div class="profile-col">
-      <section class="block">
-        <div class="block-head"><h3 class="block-title">Personnaliser</h3></div>
-        <div class="profile-fields">
-          <label class="field">
-            <span>Titre affiché</span>
-            <select class="select-control" id="profileTitleSelect"></select>
-          </label>
-          <label class="field">
-            <span>Bio <em id="profileBioCount"></em></span>
-            <textarea class="input-control" id="profileBio" maxlength="120" rows="2" placeholder="Quelques mots sur toi…"></textarea>
-          </label>
-        </div>
-      </section>
-
-      <section class="block install-block" id="installPanel" style="display:none;">
-        <div class="install-row">
-          <span class="install-icon">📲</span>
-          <div>
-            <h3 class="block-title">Installer l'appli</h3>
-            <p class="block-sub" id="installText">Ajoute Stellaire sur ton écran d'accueil : il s'ouvrira en plein écran, comme une vraie appli.</p>
-          </div>
-        </div>
-        <button class="btn-primary btn-block" type="button" id="installAppBtn">Installer</button>
-      </section>
-
-      <section class="block">
-        <div class="block-head"><h3 class="block-title">Sécurité du compte</h3></div>
-        <div class="discord-box" id="discordBox"></div>
-      </section>
-      </div>
-    </section>
-
-    <!-- ===================== ADMIN (cara25 et ronflex, confirmé par Supabase) ===================== -->
-    <!-- ===================== AMIS ===================== -->
-    <section class="view" id="view-friends">
-      <div class="play-hero" style="--c1:#6fd3ff;--c2:#7a5cff">
-        <span class="play-hero-ic sc-hero-ic" aria-hidden="true">👥</span>
-        <div class="play-hero-text">
-          <h1>Amis</h1>
-          <p>Ajoute tes amis, regarde leur classeur et échangez vos doublons.</p>
-        </div>
-      </div>
-      <div id="friendsRoot"></div>
-    </section>
-
-    <section class="view" id="view-admin">
-      <div class="play-hero adm-hero" style="--c1:#ffcf4d;--c2:#8f7cff">
-        <span class="adm-hero-ic" aria-hidden="true">🛠️</span>
-        <div class="play-hero-text">
-          <h1>Admin</h1>
-          <p>Tableau de bord, joueurs, site et styles de cartes.</p>
-        </div>
-        <button class="btn-ghost adm-refresh" type="button" id="refreshStatsBtn" aria-label="Actualiser">↻</button>
-      </div>
-
-      <nav class="adm-tabs" id="adminTabs">
-        <button type="button" data-adm="dash" class="active"><span>📊</span>Tableau</button>
-        <button type="button" data-adm="players"><span>👥</span>Joueurs</button>
-        <button type="button" data-adm="site"><span>🛠️</span>Site</button>
-        <button type="button" data-adm="styles"><span>🎨</span>Styles</button>
-      </nav>
-
-      <div class="adm-pane" data-adm="dash">
-        <div id="adminStatsBox"></div>
-      </div>
-
-      <div class="adm-pane" data-adm="players" hidden>
-      <section class="block">
-        <div class="block-head">
-          <h3 class="block-title">👥 Joueurs</h3>
-          <span class="tag" id="adminPlayersCount">0 compte</span>
-        </div>
-        <p class="block-sub">Touche un joueur pour ouvrir sa fiche : tirages, collection, cadeaux, testeur, mot de passe.</p>
-        <label class="search-field">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-          <input type="search" id="adminPlayerSearch" placeholder="Chercher un joueur…" autocomplete="off" />
-        </label>
-        <div class="adm-sort" id="adminPlayerSort">
-          <button type="button" data-sort="recent" class="active">Actifs</button>
-          <button type="button" data-sort="cartes">Cartes</button>
-          <button type="button" data-sort="shinys">Shinys</button>
-          <button type="button" data-sort="alertes">Alertes</button>
-          <button type="button" data-sort="nom">A → Z</button>
-        </div>
-        <div class="adm-players" id="adminPlayersList"></div>
-      </section>
-
-      <section class="block">
-        <div class="block-head"><h3 class="block-title">🔑 Mot de passe oublié</h3></div>
-        <p class="block-sub">Vérifie que c'est bien le joueur qui demande, puis envoie-lui le nouveau mot de passe en privé. Ses cartes ne changent pas.</p>
-        <div class="form-stack">
-          <input type="text" class="input-control" id="adminResetPseudo" maxlength="24" placeholder="Pseudo du joueur" autocomplete="off" />
-          <input type="text" class="input-control" id="adminResetPassword" maxlength="48" placeholder="Nouveau mot de passe (6 caractères min.)" autocomplete="off" />
-          <button class="btn-primary btn-block" type="button" id="adminResetPwdBtn">Changer le mot de passe</button>
-        </div>
-      </section>
-      </div>
-
-      <div class="adm-pane" data-adm="site" hidden>
-      <section class="block">
-        <div class="block-head">
-          <h3 class="block-title">🛠️ Maintenance</h3>
-          <span class="tag tag-green" id="maintStatusPill">Site ouvert</span>
-        </div>
-        <p class="block-sub">Ferme le site aux joueurs pendant une grosse mise à jour. Les admins connectés le voient toujours.</p>
-        <div class="form-stack">
-          <input type="text" class="input-control" id="maintMessageInput" maxlength="140" placeholder="Message pour les joueurs (facultatif)" />
-          <button class="btn-primary btn-block" type="button" id="maintToggleBtn">Fermer le site (maintenance)</button>
-        </div>
-      </section>
-
-      <section class="block">
-        <div class="block-head"><h3 class="block-title">🧰 Outils de test</h3></div>
-        <p class="block-sub">Sur ton propre compte. Pour tester sans risque, utilise plutôt le site de démo (🧪).</p>
-        <div class="tool-grid">
-          <button class="tool-btn" type="button" id="adminBigPackBtn"><span>🌟</span>Pack grosses cartes</button>
-          <button class="tool-btn" type="button" id="adminGrantBtn"><span>💰</span>+5 boosters, +1 000 pièces</button>
-          <button class="tool-btn" type="button" id="adminResetMinigamesBtn"><span>🌅</span>Relancer la journée</button>
-          <button class="tool-btn danger" type="button" id="adminResetBtn"><span>🗑️</span>Effacer cet appareil</button>
-        </div>
-      </section>
-      </div>
-
-      <div class="adm-pane" data-adm="styles" hidden>
-        <section class="block style-lab">
-          <div class="block-head">
-            <h3 class="block-title">🎨 Atelier des styles</h3>
-            <span class="tag">Admins seulement</span>
-          </div>
-          <p class="block-sub">Les styles prévus pour les futures ressorties de cartes. Les joueurs ne les voient pas encore.</p>
-          <div class="style-lab-controls">
-            <label class="search-field">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-              <input type="search" id="styleLabSearch" placeholder="Pokémon (nom ou numéro)" autocomplete="off" />
-            </label>
-            <button type="button" class="btn-secondary btn-small" id="styleLabRandom">🎲 Au hasard</button>
-            <label class="style-lab-check"><input type="checkbox" id="styleLabShiny" /> Shiny</label>
-            <label class="style-lab-lvl">Niv. <input type="range" id="styleLabLevel" min="1" max="10" value="1" /><b id="styleLabLevelVal">1</b></label>
-          </div>
-          <div class="style-lab-compare" id="styleLabCompare"></div>
-        </section>
-
-        <section class="block">
-          <div class="block-head">
-            <h3 class="block-title">Galerie</h3>
-            <div class="pf-filter style-lab-tabs" id="stylePreviewTabs">
-              <button type="button" data-style="fullart" class="active">Full Art</button>
-              <button type="button" data-style="obsidienne">Obsidienne</button>
-            </div>
-          </div>
-          <div class="style-gallery" id="stylePreview"></div>
-        </section>
-      </div>
-    </section>
-
-    <!-- ===================== PIED DE PAGE ===================== -->
-    <footer class="site-footer">
-      <div class="footer-credits">Développé par <strong>Cara25</strong> et <strong>Ronflex</strong></div>
-      <div class="footer-meta"><span id="footerDomain">stellairetcg.vercel.app</span> • Vercel • Version 2.0</div>
-      <p class="footer-legal">
-        Pokémon et les noms des Pokémon sont des marques de Nintendo, Creatures Inc., GAME FREAK inc. et The Pokémon Company.
-        © Nintendo / Creatures Inc. / GAME FREAK inc. / The Pokémon Company.
-        Stellaire TCG est un projet de fan <strong>non officiel et gratuit</strong>, sans lien avec ces sociétés et non approuvé par elles.
-        Illustrations via <a href="https://pokeapi.co" target="_blank" rel="noopener noreferrer">PokeAPI</a>.
-      </p>
-    </footer>
+    <div class="maint-banner" id="maintBanner" hidden>Maintenance active : les joueurs ne voient pas le site (toi si, car tu es admin).</div>
+    <div class="subnav" id="subnav" hidden></div>
+    <div id="pages"></div>
   </main>
 
-  <!-- ===================== BARRE DE NAVIGATION DU BAS ===================== -->
-  <nav class="bottom-nav" aria-label="Navigation principale">
-    <button class="bnav-btn active" type="button" data-group="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 8.5V20a1 1 0 0 0 1 1H10v-6h4v6h3.5a1 1 0 0 0 1-1V8.5"/></svg><span>Accueil</span></button>
-    <button class="bnav-btn" type="button" data-group="binder"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H20v16H7.5A2.5 2.5 0 0 0 5 20.5z"/><path d="M5 20.5A1.5 1.5 0 0 0 6.5 22H20"/><path d="M9 7h7"/></svg><span>Classeur</span></button>
-    <button class="bnav-btn bnav-main" type="button" data-group="boosters" aria-label="Boosters"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12l-1 2 1 2v12l-1 2H7l-1-2V7l1-2z"/><path d="m12 8.5 1.2 2.6 2.8.3-2.1 1.9.6 2.8L12 14.7l-2.5 1.4.6-2.8L8 11.4l2.8-.3z"/></svg><span>Boosters</span><b class="bnav-count" id="dockBoosterCount" data-n="0"></b></button>
-    <button class="bnav-btn" type="button" data-group="play"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="20" height="11" rx="5.5"/><path d="M7 10.5v4M5 12.5h4"/><circle cx="15.5" cy="11.5" r="1"/><circle cx="18" cy="14" r="1"/></svg><span>Jouer</span></button>
-    <button class="bnav-btn" type="button" data-group="social"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M15.5 4.6a3.5 3.5 0 0 1 0 6.8M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/></svg><span>Dresseurs</span></button>
-  </nav>
+  <!-- Barre du bas (téléphone) -->
+  <nav class="bottom-nav" aria-label="Navigation principale"></nav>
 
-  <!-- ===================== RÉVÉLATION DES CARTES ===================== -->
-  <div class="reveal-overlay" id="revealOverlay" aria-live="polite">
-    <div class="rv-bg" aria-hidden="true"><span class="rv-nebula"></span><span class="rv-starfield"></span><span class="rv-starfield far"></span></div>
-    <canvas class="rv-canvas" id="revealCanvas" aria-hidden="true"></canvas>
-    <div class="reveal-hud">
-      <div class="reveal-counter" id="revealCounter"></div>
-      <div class="reveal-actions">
-        <button class="btn-glass icon-only rv-sound-btn" id="rvSoundBtn" type="button" aria-label="Couper le son">🔊</button>
-        <button class="btn-glass" id="skipToSummaryBtn" type="button">Tout révéler ⏭</button>
-        <button class="btn-glass icon-only" id="closeRevealBtn" type="button" aria-label="Fermer">✕</button>
-      </div>
-    </div>
-    <div class="reveal-stage-center" id="revealStageCenter"></div>
-    <div class="rv-dock" id="revealDock"></div>
-  </div>
-
-  <!-- ===================== FENÊTRES (panneaux qui montent du bas) ===================== -->
-  <div class="modal-backdrop" id="accountModal">
-    <div class="modal-box">
-      <div class="modal-head">
-        <strong id="accountModalTitle">Mon compte</strong>
-        <button class="close-btn" id="closeAccountModalBtn" type="button" aria-label="Fermer">✕</button>
-      </div>
-      <div class="acc-profile" id="accountProfileView" hidden></div>
-      <div id="accountLoginView">
-      <p class="panel-desc" id="accountStatusText"></p>
-      <p class="cloud-status" id="cloudStatusText"></p>
-      <div class="form-stack">
-        <input type="text" class="input-control" id="accountPseudoInput" placeholder="Pseudo" maxlength="24" autocomplete="username" />
-        <input type="password" class="input-control" id="accountPasswordInput" placeholder="Mot de passe (6 caractères min.)" maxlength="48" autocomplete="current-password" />
-        <button class="btn-primary btn-block" id="loginOrRegisterBtn" type="button">Connexion / Créer un compte</button>
-        <button class="btn-secondary btn-block" id="logoutAccountBtn" type="button">Déconnexion</button>
-      </div>
-      <div class="forgot-box">
-        <strong>Mot de passe oublié ?</strong>
-        <p class="panel-desc">Si tu as lié Discord dans ton profil, tu peux en choisir un nouveau. Sinon, demande à Cara25 ou Ronflex.</p>
-        <button class="btn-discord btn-block" id="discordRecoverBtn" type="button">Récupérer avec Discord</button>
-      </div>
-      </div>
-    </div>
-  </div>
-
-  <div class="modal-backdrop" id="cardModal">
-    <div class="modal-box">
-      <div class="modal-head">
-        <strong id="modalCardHeading">#001 • Bulbizarre</strong>
-        <button class="close-btn" id="closeCardModalBtn" type="button" aria-label="Fermer">✕</button>
-      </div>
-      <div id="modalCardPreview"></div>
-      <div id="modalCardDetails" class="card-details"></div>
-    </div>
-  </div>
-
-  <div class="modal-backdrop" id="welcomeModal">
-    <div class="modal-box welcome-box">
-      <div class="welcome-logo">✦</div>
-      <h2>Bienvenue sur Stellaire TCG</h2>
-      <p>Ouvre des boosters, complète ton classeur des 1025 Pokémon et affronte les autres dresseurs.</p>
-      <p class="welcome-tip">Crée un <strong>compte gratuit</strong> (pseudo + mot de passe, <strong>sans e-mail</strong>) pour ne jamais perdre tes cartes.</p>
-      <div class="form-stack">
-        <button class="btn-primary btn-big btn-block" id="welcomeCreateBtn" type="button">Créer un compte / Me connecter</button>
-        <button class="btn-secondary btn-block" id="welcomeGuestBtn" type="button">Continuer en invité</button>
-      </div>
-      <div class="welcome-note">En invité, tes cartes restent seulement sur cet appareil.</div>
-    </div>
-  </div>
-
-  <div class="modal-backdrop" id="recoverModal">
-    <div class="modal-box">
-      <div class="modal-head">
-        <strong>Nouveau mot de passe</strong>
-      </div>
-      <p class="panel-desc">Compte retrouvé grâce à Discord : <strong id="recoverPseudo"></strong>. Choisis un nouveau mot de passe (tes cartes ne changent pas).</p>
-      <div class="form-stack">
-        <input type="password" class="input-control" id="recoverPassword" maxlength="48" placeholder="Nouveau mot de passe (6 caractères min.)" autocomplete="new-password" />
-        <input type="password" class="input-control" id="recoverPassword2" maxlength="48" placeholder="Répète le mot de passe" autocomplete="new-password" />
-        <button class="btn-primary btn-block" type="button" id="recoverSubmitBtn">Valider</button>
-        <button class="btn-secondary btn-block" type="button" id="recoverCancelBtn">Annuler</button>
-      </div>
-    </div>
-  </div>
-
-  <div class="modal-backdrop" id="pickerModal">
-    <div class="modal-box picker-box">
-      <div class="modal-head">
-        <strong id="pickerTitle">Choisis une carte</strong>
-        <button class="close-btn" type="button" id="closePickerBtn" aria-label="Fermer">✕</button>
-      </div>
-      <div id="pickerExtra"></div>
-      <label class="search-field">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <input type="search" id="pickerSearch" placeholder="Nom, numéro ou type…" autocomplete="off" />
-      </label>
-      <p class="panel-desc" id="pickerInfo"></p>
-      <div class="picker-grid" id="pickerGrid"></div>
-    </div>
-  </div>
-
-  <!-- Écran de combat (rempli par js/combat.js) -->
-  <div class="cb-overlay" id="combatOverlay" role="dialog" aria-modal="true" aria-label="Combat"></div>
-
-  <!-- Écran de maintenance -->
-  <div class="maint-overlay" id="maintOverlay">
-    <div class="maint-emoji">🛠️</div>
-    <h2>Maintenance en cours</h2>
-    <p id="maintMessageText">Le site est en maintenance. On revient très vite !</p>
-    <button class="btn-secondary" type="button" id="maintAdminLoginBtn">Connexion admin</button>
-    <div class="maint-credit">Développé par <strong>Cara25</strong> et <strong>Ronflex</strong></div>
-  </div>
-
-  <div class="toast" id="toast"></div>
-
-  <!-- Code du jeu (l'ordre compte : chaque fichier utilise les précédents) -->
-  <!-- Supabase en bas de page : l'écran s'affiche sans l'attendre.
-       Version figée + empreinte : si le fichier du CDN était modifié, le navigateur refuserait de l'exécuter -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.min.js" integrity="sha384-UagCvVPT5XXA0Hx+nJYUAGBFseHT9zBgpJMSebsAxl9lciTwbT+39j5VfRjdP5Tp" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-  <script src="js/config.js"></script>
-  <script src="js/pokemon-data.js"></script>
-  <script src="js/pokedex.js"></script>
-  <script src="js/stats.js"></script>
-  <script src="js/state.js"></script>
-  <script src="js/cards.js"></script>
-  <script src="js/halo-cards.js"></script>
-  <script src="js/mega-cards.js"></script>
-  <script src="js/reveal.js"></script>
-  <script src="js/minigames.js"></script>
-  <script src="js/sons.js"></script>
-  <script src="js/ui.js"></script>
-  <script src="js/ui-kit.js"></script>
-  <script src="js/collection.js"></script>
-  <script src="js/admin.js"></script>
-  <script src="js/accounts.js"></script>
-  <script src="js/cloud.js"></script>
-  <script src="js/gifts.js"></script>
-  <script src="js/leaderboard.js"></script>
-  <script src="js/packs.js"></script>
-  <script src="js/classeur.js"></script>
-  <script src="js/battles.js"></script>
-  <script src="js/combat-fx.js"></script>
-  <script src="js/combat.js"></script>
-  <script src="js/achievements.js"></script>
-  <script src="js/profile.js"></script>
-  <script src="js/etoile.js"></script>
-  <script src="js/social.js"></script>
-  <script src="js/discord.js"></script>
-  <script src="js/demo.js"></script>
-  <script src="js/home.js"></script>
-  <script src="js/pwa.js"></script>
-  <script src="js/main.js"></script>
+  <noscript><p style="padding:40px 20px;text-align:center">Stellaire TCG a besoin de JavaScript pour fonctionner.</p></noscript>
 </body>
 </html>

@@ -8,12 +8,14 @@ la personne qui te parle (Ronflex) n'est pas développeur et suit souvent depuis
 ## Le projet
 
 Site fan de collection de cartes Pokémon (boosters, classeur, missions, mini-jeux, Arène,
-classement), créé par **Cara25** (dépôt `Cara2502/Stellaire.tcg`, public). Ronflex l'aide.
-Admins du jeu : `cara25` et `ronflex` (liste `ADMIN_PSEUDOS` dans `js/admin.js`, doit
-correspondre à la fonction SQL `est_admin`).
+classement, amis et échanges), créé par **Cara25** (dépôt `Cara2502/Stellaire.tcg`, public).
+Ronflex l'aide. Admins du jeu : `cara25` et `ronflex` (liste `ADMIN_PSEUDOS` dans
+`app/net/accounts.js`, doit correspondre à la fonction SQL `est_admin`).
 
 - **Site officiel** : https://stellairetcg.vercel.app → branche `main`
 - **Site de test** : https://stellairetcg-git-demo-nouveautes-cara2502.vercel.app → branche `demo/nouveautes`
+- **Réécriture** : https://stellairetcg-git-reborn-cara2502.vercel.app → branche `reborn`
+  (tout le code réécrit de zéro en décembre 2026, même interface et même style que le site de test)
 - Hébergement **Vercel** (déploiement automatique à chaque push), base **Supabase**
   (projet `fswqpmseixnhsncgvkhx`).
 
@@ -21,10 +23,14 @@ correspondre à la fonction SQL `est_admin`).
 
 1. **Ne modifie rien sans qu'on te le demande.**
 2. **Il n'existe que 2 branches** : `main` (officiel) et `demo/nouveautes` (test). N'en crée pas d'autres.
+   (Exception demandée par Ronflex : la branche `reborn`, la réécriture complète du jeu, tant
+   qu'elle n'a pas remplacé `demo/nouveautes`.)
 3. **Toute modification se fait d'abord sur `demo/nouveautes`.** On ne pousse sur `main` que
    quand Ronflex le dit explicitement pour ce changement.
 4. **Les nouveaux mini-jeux restent sur le site de test** : `main` garde les ANCIENS mini-jeux.
-   Pour mettre `main` à jour (procédure utilisée jusqu'ici) :
+   Depuis la réécriture, chaque mini-jeu est un fichier de `app/games/` : pour garder les anciens
+   sur `main`, garder ces fichiers-là. Ancienne procédure (avant la réécriture, branches
+   `main` / `demo/nouveautes` actuelles) :
    - `main` est un ancêtre de `demo/nouveautes` → `git checkout main && git merge --ff-only demo/nouveautes`
    - puis remettre les anciens mini-jeux depuis le commit `4a0e78e` : le fichier `js/minigames.js`,
      la section `<section id="view-minigames">` de `index.html`, le bloc CSS « Mini-jeux »
@@ -35,128 +41,131 @@ correspondre à la fonction SQL `est_admin`).
 5. **Base de données** : ne jamais demander ni utiliser la clé `service_role`. Expliquer tout
    changement SQL avant de le lancer. Confirmer avant toute suppression définitive.
 6. **Secrets** : la clé PixelLab est dans `../.env` (variable `PixellabAPI`), hors du dépôt.
-   Ne jamais l'afficher ni la committer. La clé Supabase dans `js/cloud.js` est la clé
-   publique « publishable » (normal qu'elle soit visible).
+   Ne jamais l'afficher ni la committer. La clé Supabase dans `app/net/api.js` (avant la
+   réécriture : `js/cloud.js`) est la clé publique « publishable » (normal qu'elle soit visible).
 7. **Vérifier les visuels soi-même** (navigateur intégré, format téléphone) avant de pousser,
-   sans demander à Ronflex de faire des tests. En local, le service worker (`sw.js`) garde
-   d'anciens fichiers : le désactiver pour prévisualiser.
+   sans demander à Ronflex de faire des tests. En local (http), le service worker (`sw.js`)
+   n'est pas installé : rien à désactiver.
 8. Messages de commit en français, clairs.
 
-## Architecture (site statique, sans étape de build)
+## Architecture (branche `reborn`)
 
-`index.html` + `css/style.css` + scripts classiques `js/*.js` chargés **dans l'ordre** (portée
-globale partagée, pas de modules) : config, pokemon-data, pokedex, stats, state, cards,
-minigames, sons, ui, ui-kit, admin, accounts, cloud, leaderboard, packs, battles, achievements,
-profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté dans
-`index.html` ET dans la liste `SITE_FILES` de `sw.js`.
+Site statique en **modules JavaScript natifs** (`import` / `export`), sans outil de compilation.
+`index.html` ne contient que la coquille (barre du haut, menu, barre du bas) : chaque page est un
+fichier de `app/views/`, chargé à la première visite. Aucun script ni style « en ligne » dans le
+HTML (la règle de sécurité CSP l'interdit) : les boutons portent des `data-…` et un seul écouteur
+par page s'en occupe.
 
-- `config.js` : taux de rareté, `DEMO_MODE` (vrai en local ou sur une adresse `-git-…vercel.app`),
-  boosters gratuits (2 toutes les 2 h), `MAX_SHOP_BOOSTERS_PER_DAY = 3`, `BOOSTER_SIZE = 6`,
-  `STANDARD_BOOSTER_PRICE = 150`, constantes des mini-jeux.
-- `pokedex.js` : les 1025 Pokémon, raretés, descriptions (`buildLore`, ~880 textes différents).
-- `stats.js` : stats des cartes (PV/ATQ/DÉF/VIT selon rareté + types), niveaux 1→10 (+12 %/niveau),
-  amélioration avec doublons + pièces (`upgradeCard`), `getCardPower`, `cardKeyToCard`.
-- `state.js` : état du joueur, remises à zéro (2 h / jour / semaine), `sanitizeState` (TOUTE
-  sauvegarde passe par là : chaque nouveau champ doit y être ajouté), `let state` à la fin.
-- `cards.js` : `buildCardElement` (cartes **Obsidienne**), ouverture des boosters (booster qui se
-  déchire, retournement 3D, étoiles Shiny, explosion Légendaire), classeur, missions.
-- `packs.js` : boosters de type / région / Shiny (1 500, 1/semaine) / Légendaire (4 000, 1/semaine),
-  boutique (vitrines `setShowcase`, bandes de choix), atelier, limite 3 achats/jour.
-- `battles.js` : Arène, 4 dresseurs (niveaux 1/3/5/8), 1 essai par dresseur et par jour,
-  duels au tour par tour selon les stats.
-- `minigames.js` : (démo) Étoile Filante avec leurres, Coffre en bonneteau, Séquence à 4 astres,
-  Pluie d'astres avec vies.
-- `accounts.js` / `cloud.js` : comptes pseudo + mot de passe (empreinte PBKDF2 côté client),
-  sauvegarde en ligne via fonctions Supabase `tcg_*`, mode maintenance (`site_config`).
-- `admin.js` : onglet Admin (stats, liste des joueurs triable, **fiche joueur** à onglets :
-  Aperçu, Tirages (une ligne par booster ouvert, champ `openLog` de la sauvegarde ; les
-  anciennes sauvegardes n'ont que `dropLog`), Collection, Donner (colis), Compte ; mot de
-  passe oublié, maintenance, aperçu des styles de cartes, outils de test).
-- `demo.js` : uniquement sur le site de test. Écran d'accès (admins + testeurs, RPC `acces_demo`),
-  on y joue avec un **profil de test séparé** (jamais envoyé en ligne ni au classement),
-  boîte à outils 🧪 (ressources infinies…). La maintenance ne ferme jamais le site de test.
-- `home.js` : écran d'accueil (collection seulement : Pokédex, plus belles cartes, régions,
-  « Aujourd'hui »). Au lancement, le jeu ouvre l'onglet **Ouvrir** (boosters), pas l'accueil.
-- Section **Jouer** : onglets illustrés (icônes `img/icones/`), en-têtes `.play-hero`.
-  **Missions, quêtes de la semaine et succès** sont regroupés dans l'onglet Missions.
-- `profile.js` : profil avec **bannière** (`state.profile.banner`, images `img/bannieres/`),
-  vitrine de 3 cartes favorites, stats. `collection.js` : classeur (tri, recherche avancée « type:feu »,
-  « atq>100 », « shiny »…, revente des doublons, « Tout améliorer »).
-- `reveal.js` : ouverture des boosters (déchirer au doigt, ×1/×5/×10, paquet ou grille,
-  particules, bannière de rareté, jauge). `combat.js` : combats de l'Arène façon jeu de cartes
-  (Pokémon actif + banc, Astres = énergie, objets, IA, coups critiques).
-- `mega-cards.js` (+ `css/mega-cards.css`) : les 94 cartes **Méga** (`MEGA_CARDS`, codes M01…M94,
-  illustrations `img/mega/Mxx.webp`, pas de Shiny). Rangées à part dans `state.megas`
-  ({ "M02": 1 }), jamais dans `state.collection`. Taux dans `config.js` (`MEGA_CHANCE` 2 % par
-  booster, `MEGA_CHANCE_LEGEND` 10 %) : au plus 1 Méga par booster, à la place de la plus petite
-  carte (`addMegaLuck`). Album « Méga » dans le Classeur, Méga-Évolution animée à l'ouverture.
-  **Site de test seulement** pour l'instant : avant `main`, vérifier la sauvegarde en ligne et le
-  classement côté Supabase (champ `megas`).
-- Style des cartes du jeu : **Obsidienne** (`buildCardElement`). Le style « Halo »
-  (`halo-cards.js`, `css/halo-cards.css`) a été rejeté par Ronflex (moche, rareté illisible,
-  3 à 10 fois plus lourd à dessiner) : il ne reste que dans la galerie admin (`style: "halo"`).
-  Nouveau style en cours de choix : `apercu-cartes.html` (Prisme, Nuit d'or, Classique, Méga
-  comprises). Toute carte : pas d'animation permanente dans les listes (voir `css/refonte.css`).
-  Dos des cartes (ouverture) : en CSS, `RV_BACK_HTML` dans `reveal.js` (plus d'image `dos-carte.webp`).
-  La fiche d'une carte s'incline sous le doigt (`attachCardTilt`).
-- `sons.js` : sons de l'ouverture des boosters fabriqués par Web Audio (aucun fichier), même
-  réglage `mgSoundOn` que les mini-jeux ; bouton 🔊 sur l'écran d'ouverture.
-- Classement : podium des 3 premiers construit à partir des lignes affichées (`lbBuildPodium`,
-  fin de `leaderboard.js`).
-- `gifts.js` : boîte aux lettres de colis envoyés par les admins (pièces, boosters, cartes,
-  niveaux, en plus ou en moins), appliqués par le jeu du joueur (`tcg_cadeaux`).
-- `ui-kit.js` : menus et confirmations sur mesure. `pwa.js` + `sw.js` : appli installable.
+Mise en ligne : Vercel lance `node outils/build.mjs`, qui fabrique `public/` (seuls les fichiers
+du jeu), range `app/` et `styles/` dans `public/b/<empreinte>/` (gardés en mémoire par les
+téléphones jusqu'à la mise en ligne suivante) et met à jour `index.html` et `sw.js`.
+**Un nouveau fichier n'a besoin d'être déclaré nulle part.**
+
+- `app/main.js` : démarrage (barre du haut, pastilles, remises à zéro, première page).
+  `app/boot.js` : tout ce qui peut attendre (comptes, sauvegarde en ligne, site de test, colis, amis).
+- `app/core/` : le socle.
+  - `config.js` : tous les réglages (taux de rareté, prix, tailles des boosters, mini-jeux, régions),
+    dates (jour, semaine, créneau de 2 h), `DEMO_MODE` (vrai partout sauf sur l'adresse officielle).
+  - `store.js` : l'état du joueur (`state`), `sanitizeState` (TOUTE sauvegarde passe par là : chaque
+    nouveau champ doit y être ajouté), remises à zéro (`applyResets`), enregistrement différé.
+    **Après une modification : `commit("sujet", …)`** (sujets : `coins`, `boosters`, `collection`,
+    `goals`, `shop`, `teams`, `profile`, `account`, `social`, `site`, `minigames`, `battles`). Les
+    pages abonnées à ces sujets se redessinent seules.
+  - `dom.js` : `html\`…\`` (texte toujours protégé, `raw()` pour du HTML sûr), `render`, `on`
+    (écouteur délégué), `icon("nom")`, `fmt` (nombres), `plural`.
+  - `ui.js` : fenêtres (`openSheet`), questions (`confirmDialog`), plein écran (`openStage`),
+    messages (`toast`), onglets (`seg`, `bindSeg`). Le bouton Retour du téléphone ferme la fenêtre.
+  - `router.js` : les pages (`PAGES`), le menu, les sous-onglets, les pastilles (`setBadges`),
+    les feuilles de style à la demande (`css: ["arena"]`).
+  - `sound.js` : sons fabriqués par Web Audio (aucun fichier), réglage `stellaire_mg_sound`.
+- `app/data/` : `names.js` (noms et types des 1025 Pokémon), `dex.js` (cartes, raretés, images,
+  descriptions, `cardFromKey`), `rarity.js` (raretés, types, couleurs), `megas.js` (les 94 Méga).
+- `app/game/` : les règles, sans affichage.
+  - `stats.js` (PV/ATQ/DÉF/VIT, niveaux 1→10, puissance), `packs.js` (tirages, boosters spéciaux,
+    achats), `economy.js` (pièces, récompenses, missions, quêtes, succès et titres, amélioration,
+    revente), `collection.js` (classeur : recherche « type:feu », « atq>100 », tris, plans
+    d'amélioration et de revente), `battle.js` (moteur des combats de l'Arène).
+- `app/ui/` : les morceaux d'interface partagés.
+  - `card.js` : **la** fabrique de cartes (`cardHTML`, style Obsidienne, Méga comprises).
+    `reveal.js` : ouverture des boosters (déchirer, ×1/×5/×10, récapitulatif).
+    `card-sheet.js` : fiche d'une carte. `atelier.js` : Améliorer / Revendre en lot.
+    `picker.js` : choisir une carte. `avatar.js` : icônes, bannières, titres.
+    `account-sheet.js` : fenêtre Mon compte. `combat.js` + `combat-fx.js` : écran de combat.
+    `demo-tools.js` : boîte à outils du site de test.
+- `app/views/` : une page par fichier, toutes sur le même modèle
+  `export const view = { topics, mount(root), update(), show(), hide(), tick() }`.
+  `home` (Accueil), `open` (Ouvrir), `shop` (Boutique), `binder` (Classeur), `minigames`,
+  `arena`, `missions` (missions, quêtes, succès), `leaderboard`, `friends`, `profile`,
+  `admin` (+ `admin-player`, `admin-shared`).
+- `app/games/` : un mini-jeu par fichier (`star`, `chest`, `sequence`, `rain`, `quiz`) + `common.js`.
+- `app/net/` : tout ce qui parle au serveur.
+  - `api.js` (appels Supabase par `fetch`, ne lève jamais d'erreur), `accounts.js` (comptes pseudo +
+    mot de passe, empreinte PBKDF2 côté client), `session.js` (connexion, déconnexion), `sync.js`
+    (sauvegarde en ligne : on relit toujours avant d'écrire, fusion sans perte), `gifts.js` (colis
+    des admins), `site.js` (maintenance, visites, vérification admin), `demo.js` (site de test :
+    écran d'accès, profil de test séparé jamais envoyé en ligne), `discord.js` (lier / récupérer
+    son compte ; seul endroit qui charge la bibliothèque Supabase), `social.js` (amis, échanges),
+    `star.js` (classement Étoile filante), `pwa.js` (appli installable).
+- `styles/` : `base.css` (variables, polices, coquille), `ui.css` (boutons, fenêtres, onglets…),
+  `card.css` (cartes), `reveal.css` (ouverture), `views.css` (Accueil, Ouvrir, Boutique, Classeur,
+  Missions, Profil) ; chargées à la demande : `play.css` (mini-jeux), `arena.css`, `social.css`,
+  `admin.css`.
+- `sw.js` : jeu disponible hors ligne. Page d'accueil : réseau d'abord. Code (`/b/…`) : copie d'abord.
 - `supabase/*.sql` : historique des mises à jour de la base (fonctions SECURITY DEFINER + RLS).
-  2.6 = sécurité (classement recompté par le serveur, journal des sauvegardes suspectes),
-  2.7 = fiche joueur et colis (`admin_joueur`, `admin_cadeau_envoyer`, `admin_cadeau_annuler`,
-  `tcg_cadeaux`, table `cadeaux`).
-- `img/` : images générées avec PixelLab (pixel art) : `boosters/` (standard, shiny, legend,
-  `type-<type sans accent>`, `region-<1..9>`), `arene/`, `icones/`, `bannieres/` (profil),
-  `fullart/` (décors du style Full Art).
+  Les noms et paramètres des fonctions n'ont pas changé avec la réécriture.
+- `img/` : images générées avec PixelLab (pixel art) : `boosters/`, `arene/`, `icones/`,
+  `bannieres/` (profil), `mega/` (illustrations Méga `Mxx.webp`), `fullart/`.
+- Images des Pokémon : chargées depuis les sprites PokeAPI (jsDelivr), jamais copiées dans le dépôt.
+
+Compatibilité à ne jamais casser : les clés du navigateur (`stellaire_tcg_save_v1`,
+`stellaire_tcg_accounts_v1`, `stellaire_collection_prefs_v1`…), la forme de la sauvegarde
+(300 000 octets max) et le calcul de l'empreinte du mot de passe. Un joueur doit retrouver son
+compte et sa collection à l'identique.
 
 ## Pièges connus
 
-- Dans les cartes, les tailles internes sont en `cqw` (la carte `.tcg-card` est un conteneur).
-  **N'utilise jamais `cqw` sur `.tcg-card` elle-même** (il viserait l'écran → énorme cadre).
-- Les noms de classes CSS sont globaux : vérifier qu'un nom n'existe pas déjà
-  (ex. `.picker-item` appartient au sélecteur du profil, la boutique utilise `.pack-picker`).
-- Une `url()` mise dans une variable CSS depuis le JS doit être une adresse complète.
-- Après un changement, l'appli installée peut garder l'ancienne version : recharger 1-2 fois.
+- Dans les cartes, les tailles internes sont en `cqw` (la carte `.card` est un conteneur).
+  **N'utilise jamais `cqw` sur `.card` elle-même** (il viserait l'écran → énorme cadre).
+- Les noms de classes CSS sont globaux : chaque page a son préfixe (`hm-` Accueil, `op-` Ouvrir,
+  `sh-` Boutique, `bx-` Classeur, `at-` Atelier, `ms-` Missions, `pr-` Profil, `mg-` mini-jeux,
+  `ar-` / `cb-` Arène et combat, `lb-` / `fr-` classement et amis, `ad-` admin).
+- Dans le CSS, les images et polices s'écrivent avec une adresse complète depuis la racine
+  (`/fonts/…`, `/img/…`), car les feuilles de style sont publiées dans `/b/<empreinte>/styles/`.
+- Jamais de `onclick="…"` ni de `<script>` dans le HTML : la règle CSP les bloque.
+- Après une mise en ligne, l'appli installée peut garder l'ancienne version : recharger 1 fois.
 
 ## Décisions de design
 
-- Design du site : sombre, « verre » (variables dans `:root` de `style.css`).
-  Refonte de décembre 2026 dans `css/refonte.css` (chargée en dernier) : polices Gabarito
-  (titres, chiffres, boutons) et Nunito (textes), en-têtes d'écran sans bandeau, Accueil en vitrine.
+- Design du site : sombre, « verre » (variables dans `:root` de `styles/base.css`), polices
+  Gabarito (titres, chiffres, boutons) et Nunito (textes).
   Navigation : Accueil · Boosters · Classeur · Jouer (Mini-jeux, Arène, Missions) · Dresseurs
   (Classement, Amis) ; le Profil s'ouvre par l'avatar. Les récompenses à récupérer s'affichent
-  dans le cadeau de la barre du haut (plus de bandeau qui surgit).
+  dans le cadeau de la barre du haut.
+- **Ronflex a refusé toutes les nouvelles directions artistiques proposées en décembre 2026**
+  (dix directions, puis la maquette « Carbone ») : on garde l'interface et le style du site de test.
 - Cartes : style **Obsidienne** (verre noir, coins coupés, néon de la couleur de la rareté),
-  format 5/7, niveau + stats + description sur la carte.
+  format 5/7, niveau + stats + description sur la carte. Le style « Halo » a été rejeté.
 - **Tous les styles de cartes gardent les coins coupés** (en haut à gauche et en bas à droite).
-- Style **Full Art** codé : `buildCardElement(carte, { style: "fullart" })`. Illustrations = rendus
-  **Pokémon HOME** (`getHomeSpriteUrl`, pokedex.js : les 1025, Shinys compris). Décor choisi par
-  `fullArtBackground()` (cards.js) selon le numéro du Pokémon : `img/fullart/<type>.png` et
-  `<type>-2..4`, `legendaire-1..3`, `mythique-1..3`, `shiny` et `shiny-2..4`. Visible seulement
-  dans Admin → Styles (atelier), pour de futures ressorties.
+- Pas d'animation permanente sur les cartes dans les listes (fluidité sur téléphone).
 - Combats : chaque adversaire a son décor `img/arene/fond-<id>.png` (sinon ciel étoilé).
-- Classeur : 3 albums (Pokédex = normales, Shiny, Méga : `binderAlbum` dans `mega-cards.js`),
-  choix « Toutes / Mes cartes / Manquantes / À améliorer / Doublons », 4 boutons Région, Type,
-  Rareté, Tri. Plus de pages : défilement continu (`binderFeedStart` dans `cards.js`).
-  Taille des cartes (2 ou 3 par ligne) gardée sur l'appareil (`collectionPrefs.dense`).
+- Classeur : 3 albums (Pokédex, Shiny, Méga), défilement continu, région par région ; seules les
+  cartes proches de l'écran sont dessinées.
 - Boutique : vitrine de la semaine, Standard, puis grilles « Par type » et « Par région » ; on
-  touche un booster pour l'acheter (`openShopPackSheet` dans `packs.js`).
+  touche un booster pour voir sa fiche et l'acheter.
 - Designs gardés pour de futures **ressorties** de cartes : **Full Art**, **Aquarelle**,
   **Constellation**. Maquettes et CSS dans `_maquettes/designs-cartes/` (dossier hors Git,
-  sur l'ordinateur de Ronflex).
+  sur l'ordinateur de Ronflex). Le style Full Art n'est pas encore repris dans la réécriture.
 
-## État actuel (3 décembre 2026)
+## État actuel (13 décembre 2026)
 
-- Le site de test (`demo/nouveautes`) a beaucoup d'avance sur l'officiel : accueil, classeur,
-  ouverture des boosters, combats, mini-jeux, interface, fiche joueur admin.
-- Attention : le 1er décembre, une autre session a réécrit l'historique de `demo/nouveautes`
-  (repartie de `main`). Ne jamais réécrire l'historique d'une branche partagée sans prévenir.
+- La branche `reborn` contient la réécriture complète. Elle n'a pas encore remplacé
+  `demo/nouveautes` ni `main` : c'est à Ronflex de le décider après l'avoir essayée.
+- Les connexions aux vrais comptes n'ont pas pu être essayées par l'assistant (il ne saisit
+  jamais de mot de passe) : à vérifier par un admin avant de mettre la réécriture sur `main`.
+- Les Méga restent réservées au site de test : avant `main`, vérifier la sauvegarde en ligne et le
+  classement côté Supabase (champ `megas`).
+- Ne jamais réécrire l'historique d'une branche partagée sans prévenir.
 - Le site officiel a été mis en **maintenance** par un admin le 30/11.
-- Pistes en attente : mise à jour 2.7 de la base à installer, nouveautés à valider avant de les
-  mettre sur l'officiel, remise à zéro de fin de bêta avec récompenses pour les bêta-testeurs,
-  ressorties de cartes avec les designs gardés.
+- Pistes en attente : mise à jour 2.7 de la base à installer, remise à zéro de fin de bêta avec
+  récompenses pour les bêta-testeurs, ressorties de cartes avec les designs gardés, refonte des
+  règles de combat (mise en pause par Ronflex).

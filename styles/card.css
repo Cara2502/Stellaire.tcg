@@ -1,0 +1,393 @@
+/* ============================================================
+   Stellaire TCG — Cartes « Obsidienne »
+   Verre noir, coins coupés (haut-gauche et bas-droit), néon de la
+   couleur de la rareté (--rc), ambiance de la couleur du type (--tc).
+   Tout l'intérieur est en cqw (% de la largeur de la carte).
+   Rien n'est animé en continu dans les grilles : les reflets ne
+   bougent que sur une carte mise en avant (.is-live).
+   ============================================================ */
+.card {
+  --rc: #c79a6b;
+  --tc: #c9c2a6;
+  --cut: 6.4cqw;
+  --clip: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
+  position: relative;
+  container-type: inline-size;
+  aspect-ratio: 5 / 7;
+  width: 100%;
+  color: #f2f6ff;
+  font-family: var(--font-num);
+  user-select: none;
+  -webkit-user-select: none;
+}
+/* Ombre portée (un simple dégradé : pas de filtre à calculer) */
+.card::before {
+  content: "";
+  position: absolute;
+  inset: 5% -3% -6%;
+  z-index: -1;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.6), transparent);
+  pointer-events: none;
+}
+/* Les grosses raretés ont un halo de leur couleur */
+.card:is(.r-ur, .r-l, .r-m, .r-sr3, .r-sr4, .is-mega)::before {
+  inset: -5% -7% -7%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--rc) 34%, transparent), transparent);
+}
+
+.card-face {
+  position: absolute;
+  inset: 0;
+  clip-path: var(--clip);
+  background: linear-gradient(160deg, var(--rc), color-mix(in srgb, var(--rc) 22%, #262a3d) 32%, #262a3d 68%, var(--rc));
+}
+.card-in {
+  position: absolute;
+  inset: max(1px, 0.75cqw);
+  clip-path: var(--clip);
+  display: flex;
+  flex-direction: column;
+  gap: 2.3cqw;
+  padding: 4.4cqw 4.6cqw 3.6cqw;
+  overflow: hidden;
+  background:
+    radial-gradient(130% 55% at 50% 0%, color-mix(in srgb, var(--rc) 24%, transparent), transparent 62%),
+    linear-gradient(180deg, #0b0d18, #06070d);
+}
+
+/* ---- En-tête ---- */
+.card-head { display: flex; align-items: center; gap: 2.2cqw; min-height: 7cqw; }
+.card-no { font-weight: 600; font-size: 3.5cqw; letter-spacing: 0.3cqw; color: var(--rc); font-variant-numeric: tabular-nums; }
+.card-no::before { content: "N° "; opacity: 0.65; }
+.card-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 800;
+  font-size: 5.9cqw;
+  line-height: 1.05;
+  letter-spacing: 0.25cqw;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.card-lv {
+  padding: 0.9cqw 2.1cqw;
+  border: max(1px, 0.36cqw) solid color-mix(in srgb, var(--rc) 70%, transparent);
+  border-radius: 1cqw;
+  background: color-mix(in srgb, var(--rc) 12%, transparent);
+  color: var(--rc);
+  font-weight: 700;
+  font-size: 3.3cqw;
+  white-space: nowrap;
+}
+
+/* ---- Illustration ---- */
+.card-art {
+  position: relative;
+  flex: 0 0 40%;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 1.4cqw;
+  background:
+    radial-gradient(42% 9% at 50% 91%, rgba(0, 0, 0, 0.55), transparent),
+    radial-gradient(60% 62% at 50% 52%, color-mix(in srgb, var(--tc) 42%, transparent), transparent 72%),
+    linear-gradient(180deg, color-mix(in srgb, var(--tc) 10%, #0c0e1a), #090a13);
+  box-shadow: inset 0 0 0 max(1px, 0.3cqw) color-mix(in srgb, var(--rc) 38%, transparent);
+  overflow: hidden;
+}
+.card-art img { width: 84%; height: 94%; object-fit: contain; }
+
+/* ---- Rareté et types ---- */
+.card-meta { display: flex; justify-content: space-between; align-items: center; gap: 2cqw; }
+.card-rar {
+  display: flex;
+  align-items: center;
+  gap: 1.6cqw;
+  color: var(--rc);
+  font-weight: 700;
+  font-size: 3.6cqw;
+  letter-spacing: 0.55cqw;
+  text-transform: uppercase;
+  white-space: nowrap;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.card-rar::before { content: ""; width: 2.2cqw; height: 2.2cqw; flex: none; background: var(--rc); transform: rotate(45deg); }
+.card-types { display: flex; gap: 1.4cqw; min-width: 0; }
+.card-types b {
+  display: flex;
+  align-items: center;
+  gap: 1.2cqw;
+  padding: 0.5cqw 2cqw 0.5cqw 1.6cqw;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--c) 16%, transparent);
+  color: color-mix(in srgb, var(--c) 55%, #fff);
+  font-weight: 600;
+  font-size: 3.4cqw;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.card-types b::before { content: ""; width: 1.7cqw; height: 1.7cqw; border-radius: 50%; background: var(--c); }
+
+/* ---- Stats : 4 colonnes ---- */
+.card-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.8cqw; }
+.card-stats div {
+  display: grid;
+  gap: 0.8cqw;
+  padding: 1.6cqw 1.8cqw 1.7cqw;
+  border-radius: 1.2cqw;
+  background: rgba(255, 255, 255, 0.045);
+  line-height: 1;
+}
+.card-stats span { color: #7f8bab; font-weight: 600; font-size: 3cqw; letter-spacing: 0.2cqw; }
+.card-stats b { font-weight: 700; font-size: 4.9cqw; font-variant-numeric: tabular-nums; }
+.card-stats i { height: 0.8cqw; border-radius: 1cqw; background: linear-gradient(90deg, var(--rc) var(--w), rgba(255, 255, 255, 0.1) 0); }
+
+/* ---- Description et pied ---- */
+.card-lore {
+  flex: 1;
+  min-height: 0;
+  padding-left: 2.6cqw;
+  border-left: max(1px, 0.7cqw) solid color-mix(in srgb, var(--rc) 75%, transparent);
+  color: #9aa6c2;
+  font-family: var(--font);
+  font-weight: 500;
+  font-size: 3.7cqw;
+  line-height: 1.32;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+}
+.card-foot {
+  margin-top: auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 2cqw;
+  color: #525c78;
+  font-weight: 600;
+  font-size: 3.1cqw;
+  letter-spacing: 0.5cqw;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.card-pow { color: var(--rc); font-weight: 800; font-size: 4.4cqw; letter-spacing: 0; }
+.card-pow::before {
+  content: "";
+  display: inline-block;
+  width: 3.3cqw;
+  height: 3.3cqw;
+  margin-right: 1.1cqw;
+  vertical-align: -0.35cqw;
+  background: currentColor;
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+}
+.card-missing { margin: auto 0; text-align: center; color: #58627e; font-weight: 700; font-size: 4cqw; letter-spacing: 0.5cqw; text-transform: uppercase; }
+
+/* ---- Petit texte en coin (« NOUVEAU », « ▲ ») ---- */
+.card-flag {
+  position: absolute;
+  top: -2.5cqw;
+  right: -2.5cqw;
+  z-index: 2;
+  padding: 1.3cqw 3cqw;
+  border-radius: 99px;
+  background: var(--gold-grad);
+  color: var(--ink);
+  font-weight: 800;
+  font-size: max(9px, 3.6cqw);
+  letter-spacing: 0.2cqw;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+}
+.card-flag.up { background: var(--green); color: #04261a; top: 18%; right: auto; left: -3cqw; padding: 1.3cqw 2.2cqw; }
+
+/* ---- Shiny : cadre doré plus épais et sceau ---- */
+.card.is-shiny .card-face {
+  background: linear-gradient(135deg, #fff3b0, #d9a02a 22%, #fff6d0 40%, #b8801a 58%, #ffe28a 76%, #a8701a 92%, #fff3b0);
+}
+.card.is-shiny .card-in { inset: max(2px, 1.9cqw); }
+.card-seal {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  z-index: 2;
+  translate: -50% -38%;
+  padding: 0.7cqw 3.4cqw;
+  background: linear-gradient(135deg, #fff3b0, #ffcf4d);
+  clip-path: polygon(8% 0, 92% 0, 100% 50%, 92% 100%, 8% 100%, 0 50%);
+  color: #3a2604;
+  font-weight: 800;
+  font-size: max(7px, 2.9cqw);
+  letter-spacing: 0.5cqw;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+
+/* ---- Reflet des grosses raretés ---- */
+.card:is(.r-l, .r-m, .r-sr3, .r-sr4, .is-mega) .card-in::after,
+.card.is-live .card-in::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 32%, color-mix(in srgb, var(--rc) 26%, transparent) 45%, rgba(255, 255, 255, 0.14) 50%, transparent 62%) 30% 0 / 260% 100% no-repeat;
+}
+.card.r-sr4 .card-in::after {
+  background-image: linear-gradient(115deg, transparent 28%, rgba(255, 143, 216, 0.24) 40%, rgba(143, 208, 255, 0.24) 52%, rgba(255, 233, 150, 0.2) 60%, transparent 70%);
+}
+/* Carte mise en avant : le reflet suit le doigt */
+.card.is-live {
+  transform: perspective(800px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 0.45s var(--ease);
+  will-change: transform;
+}
+.card.is-live.is-tilting { transition: none; }
+.card.is-live .card-in::after {
+  background:
+    radial-gradient(circle at var(--gx, 50%) var(--gy, 0%), rgba(255, 255, 255, 0.22), transparent 42%),
+    linear-gradient(115deg, transparent 30%, color-mix(in srgb, var(--rc) 22%, transparent) 46%, transparent 62%) var(--gx, 30%) 0 / 260% 100% no-repeat;
+}
+
+/* ---- Pas encore obtenue : silhouette éteinte ---- */
+.card.is-locked { --rc: #4a516b; }
+.card.is-locked::before { display: none; }
+.card.is-locked .card-in { background: linear-gradient(180deg, #0c0e1b, #080911); }
+.card.is-locked .card-art { background: #0a0c17; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05); }
+.card.is-locked .card-art img { filter: brightness(0); opacity: 0.4; }
+.card.is-locked :is(.card-name, .card-rar) { color: #6a7392; }
+.card.is-locked .card-types b { background: rgba(255, 255, 255, 0.05); color: #6a7392; }
+.card.is-locked .card-types b::before { background: #4a516b; }
+.card.is-locked .card-in::after { display: none; }
+
+/* ---- Version légère (grilles) : nom, image, rareté ---- */
+.card.is-mini .card-in { gap: 2.6cqw; padding: 5cqw 5cqw 4.2cqw; }
+.card.is-mini .card-no { display: none; }
+.card.is-mini .card-name { font-size: 7.4cqw; letter-spacing: 0.1cqw; }
+.card.is-mini .card-lv { font-size: 5.2cqw; padding: 0.8cqw 2.2cqw; border-width: 1px; }
+.card.is-mini .card-lv[data-lv="1"] { display: none; }
+.card.is-mini:has(> .card-flag) .card-head { padding-right: 13cqw; }
+.card.is-mini .card-art { flex: 1; }
+.card.is-mini .card-foot { margin-top: 0; }
+.card.is-mini .card-rar { font-size: 5.2cqw; letter-spacing: 0.2cqw; }
+.card.is-mini .card-rar::before { width: 3cqw; height: 3cqw; }
+.card.is-mini .card-pow { font-size: 6.4cqw; }
+.card.is-mini .card-pow::before { width: 4.6cqw; height: 4.6cqw; }
+.card.is-mini .card-seal { font-size: max(7px, 4.2cqw); }
+.card.is-mini .card-flag { font-size: max(9px, 5cqw); }
+
+/* ---- Carte complète affichée en taille moyenne ou petite ---- */
+@container (max-width: 215px) {
+  .card:not(.is-mini) .card-no { display: none; }
+  .card:not(.is-mini) .card-name { font-size: 6.6cqw; }
+  .card:not(.is-mini) .card-lv { font-size: 4.1cqw; }
+  .card:not(.is-mini) .card-art { flex-basis: 37%; }
+  .card:not(.is-mini) .card-rar { font-size: 4.1cqw; letter-spacing: 0.3cqw; }
+  .card:not(.is-mini) .card-types b { font-size: 3.9cqw; }
+  .card:not(.is-mini) .card-stats span { font-size: 3.5cqw; }
+  .card:not(.is-mini) .card-stats b { font-size: 5.5cqw; }
+  .card:not(.is-mini) .card-lore { font-size: 4.3cqw; line-height: 1.26; -webkit-line-clamp: 3; line-clamp: 3; }
+  .card:not(.is-mini) .card-set { display: none; }
+  .card:not(.is-mini) .card-foot { justify-content: flex-end; }
+  .card:not(.is-mini) .card-pow { font-size: 5.2cqw; }
+}
+@container (max-width: 150px) {
+  .card:not(.is-mini) :is(.card-lore, .card-types, .card-stats) { display: none; }
+  .card:not(.is-mini) .card-art { flex: 1; }
+  .card:not(.is-mini) .card-name { font-size: 7.4cqw; }
+  .card:not(.is-mini) .card-rar { font-size: 5.2cqw; }
+  .card:not(.is-mini) .card-foot { display: none; }
+}
+
+/* ============================================================
+   Cartes Méga : l'illustration remplit la carte, cadre nacré
+   ============================================================ */
+.card.is-mega { --cut: 7.2cqw; }
+.card.is-mega .card-face {
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.7) 0%, transparent 18%, rgba(20, 10, 40, 0.3) 45%, transparent 70%, rgba(255, 255, 255, 0.5) 100%),
+    conic-gradient(from 210deg at 50% 50%, #ff9ad5, #ffd98a, #9effc9, #7fd8ff, #b48cff, #ff9ad5);
+}
+.card.is-mega .card-in {
+  inset: max(2px, 1.7cqw);
+  padding: 0;
+  gap: 0;
+  background: radial-gradient(80% 60% at 50% 40%, color-mix(in srgb, var(--tc) 50%, #1a1430), #07060f);
+  box-shadow: inset 0 0 0 max(1px, 0.45cqw) #f2c75c;
+}
+.mega-illu { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; }
+.card.is-mega .card-in::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(6, 4, 16, 0.7) 0%, rgba(6, 4, 16, 0.2) 16%, transparent 28%);
+  pointer-events: none;
+}
+.card.is-mega .card-head { position: relative; padding: 4.6cqw 5cqw 0 7cqw; }
+.card.is-mega .card-no { order: 2; padding: 0.8cqw 2.2cqw; border-radius: 99px; background: rgba(6, 4, 16, 0.6); color: #ffe6a3; }
+.card.is-mega .card-no::before { content: none; }
+.card.is-mega .card-name { display: flex; align-items: baseline; gap: 1.6cqw; text-shadow: 0 0.4cqw 2cqw rgba(0, 0, 0, 0.85); }
+.card.is-mega .card-name small {
+  padding: 0.5cqw 2cqw;
+  border-radius: 1cqw;
+  background: linear-gradient(135deg, #fff6d2, #f2c75c);
+  color: #3a2604;
+  font-size: 0.55em;
+  letter-spacing: 0.3cqw;
+  text-shadow: none;
+}
+.mega-panel {
+  position: relative;
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2.2cqw;
+  padding: 9cqw 5cqw 4.2cqw;
+  background: linear-gradient(180deg, transparent, rgba(7, 5, 18, 0.86) 24%, rgba(7, 5, 18, 0.95));
+}
+.card.is-mega .card-rar { color: #ffe6a3; }
+.card.is-mega .card-rar::before { background: linear-gradient(135deg, var(--tc), var(--tc2)); }
+.card.is-mega .card-stats div { background: rgba(255, 255, 255, 0.08); }
+.card.is-mega .card-stats i { background: linear-gradient(90deg, #f2c75c var(--w), rgba(255, 255, 255, 0.14) 0); }
+.card.is-mega .card-lore { flex: none; color: #c3c9de; border-left-color: #f2c75c; -webkit-line-clamp: 3; line-clamp: 3; }
+.card.is-mega .card-foot { color: #8189a8; margin-top: 0; }
+.card.is-mega .card-pow { color: #ffe6a3; }
+.card.is-mega.is-locked .mega-illu { filter: brightness(0.28) saturate(0.3); }
+.card.is-mega.is-locked .card-face { background: #3a4058; }
+.card.is-mega.is-locked .card-in { box-shadow: none; }
+.card.is-mega.is-mini .card-head { padding: 5cqw 5cqw 0 7.5cqw; }
+.card.is-mega.is-mini .card-no { display: none; }
+@container (max-width: 215px) {
+  .card.is-mega:not(.is-mini) .card-lore { display: none; }
+  .card.is-mega:not(.is-mini) .mega-panel { padding-top: 7cqw; }
+}
+@container (max-width: 150px) {
+  .card.is-mega:not(.is-mini) .mega-panel { display: none; }
+}
+
+/* ============================================================
+   Dos de carte
+   ============================================================ */
+.card-back {
+  --cut: 6.4cqw;
+  container-type: inline-size;
+  aspect-ratio: 5 / 7;
+  width: 100%;
+}
+.card-back img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  clip-path: polygon(6.4cqw 0, 100% 0, 100% calc(100% - 6.4cqw), calc(100% - 6.4cqw) 100%, 0 100%, 0 6.4cqw);
+}
+
+/* Montée de niveau (fiche d'une carte) */
+.card.level-up { animation: levelUp 0.7s var(--ease-spring); }
+@keyframes levelUp {
+  30% { transform: scale(1.06); filter: brightness(1.6); }
+}
