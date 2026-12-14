@@ -1089,3 +1089,30 @@ body { background: var(--bg-0); }
 .bx-sheet h3 { color: var(--faint); }
 
 .hm-slot .vt-up, .ec-slot .vt-up { display: none; }
+
+/* ============================================================
+   Écran d'un mini-jeu : fond de la page, lueur de la couleur du jeu
+   ============================================================ */
+.mg-stage {
+  background:
+    radial-gradient(ellipse at 50% 110%, color-mix(in srgb, var(--mg-color, #f3c45a) 26%, transparent), transparent 62%),
+    var(--bg-0);
+}
+.mg-close { width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--surface); }
+.mg-stage-name { font: 800 18px var(--font-num); }
+.mg-stage-tag { font-size: 12.5px; }
+.mg-hud-chip { border: 0; background: var(--surface); font-family: var(--font-num); }
+.mg-hud-chip.gold { background: rgba(243, 196, 90, 0.14); }
+.mg-intro-icon {
+  border: 0;
+  border-radius: 34px;
+  background: color-mix(in srgb, var(--mg-color) 22%, var(--surface));
+  box-shadow: 0 20px 50px color-mix(in srgb, var(--mg-color) 28%, transparent);
+}
+.mg-intro-name { font: 800 28px var(--font-num); }
+.mg-intro-rules { border: 0; border-radius: 20px; background: var(--surface); padding: 16px 18px 16px 34px; font-size: 14.5px; }
+.mg-intro-medal { flex-wrap: wrap; justify-content: center; gap: 4px 8px; font: 700 14px var(--font-num); color: var(--muted); }
+.mg-intro-medal span { color: var(--text); }
+.mg-intro-medal em { flex-basis: 100%; font-weight: 600; font-size: 13px; }
+.mg-intro-note { font-size: 12.5px; }
+.mg-arena { border: 0; border-radius: 26px; background: rgba(255, 255, 255, 0.03); }

@@ -314,7 +314,7 @@ function showIntro(game) {
       <div class="mg-intro-icon">${game.icon ? `<img src="${game.icon}" alt="" />` : `<span class="mg-tile-q big">?</span>`}</div>
       <h2 class="mg-intro-name">${escapeHTML(game.name)}</h2>
       <ul class="mg-intro-rules">${MG_RULES[game.id].map(r => `<li>${escapeHTML(r)}</li>`).join("")}</ul>
-      <div class="mg-intro-medal">Médaille du jour : ${mgMedalHTML(state.mgMedals[game.id], "sm")} <span>${MG_MEDAL_NAMES[state.mgMedals[game.id]]}</span>${state.mgMedals[game.id] >= 3 ? "" : ` <em>· Or = +${MG_GOLD_BONUS_BOOSTERS} booster et 1 carte qui te manque</em>`}</div>
+      <div class="mg-intro-medal">Médaille du jour : ${mgMedalHTML(state.mgMedals[game.id], "sm")} <span>${MG_MEDAL_NAMES[state.mgMedals[game.id]]}</span>${state.mgMedals[game.id] >= 3 ? "" : ` <em>Or = +${MG_GOLD_BONUS_BOOSTERS} booster et 1 carte qui te manque</em>`}</div>
       <button class="btn-primary btn-block mg-play" type="button">Jouer (${left} essai${left > 1 ? "s" : ""})</button>
       <p class="mg-intro-note">L'essai est compté dès que tu lances la partie.</p>
     </div>`;
@@ -341,8 +341,11 @@ function launchGame(game) {
 
 async function requestCloseStage() {
   if (mgCurrent && !mgCurrent.finished && mgCurrent.api) {
+    // Le jeu s'arrête pendant la question, pour ne rien perdre en hésitant
+    const api = mgCurrent.api;
+    if (api.pause) api.pause();
     const ok = await askConfirm("Quitter la partie ? L'essai est déjà compté, tu garderas ton score actuel.", { confirmLabel: "Quitter" });
-    if (!ok) return;
+    if (!ok) { if (api.resume && mgCurrent && mgCurrent.api === api) api.resume(); return; }
     if (mgCurrent && !mgCurrent.finished && mgCurrent.api) mgCurrent.api.quit();
     return;
   }
@@ -867,8 +870,23 @@ function startRainGame(body, done) {
     timers.push(setTimeout(() => msg.classList.remove("show"), 500));
   }, 2100));
 
+  let pausedAt = 0;
   return {
     quit() { if (running) finish(); else { over = true; done({ score: 0, label: "Partie quittée" }); } },
+    pause() {
+      if (!running || over || pausedAt) return;
+      pausedAt = performance.now();
+      cancelAnimationFrame(raf);
+    },
+    resume() {
+      if (!pausedAt || over) { pausedAt = 0; return; }
+      const gap = performance.now() - pausedAt;
+      pausedAt = 0;
+      started += gap;
+      nextSpawn += gap;
+      last = performance.now();
+      raf = requestAnimationFrame(loop);
+    },
     cleanup() {
       over = true;
       cancelAnimationFrame(raf);
@@ -1159,15 +1177,16 @@ function startQuizGame(body, done) {
     answers.innerHTML = list.map(c => `<button class="mg-quiz-btn" type="button" data-id="${c}">${escapeHTML(quizName(c))}</button>`).join("");
     answering = true;
 
-    const t0 = performance.now();
+    qT0 = performance.now();
     const tick = now => {
-      if (!answering || over) return;
-      const p = (now - t0) / QUIZ_TIME_MS;
+      if (!answering || over || qPausedAt) return;
+      const p = (now - qT0) / QUIZ_TIME_MS;
       timerBar.style.transform = `scaleX(${Math.max(0, 1 - p)})`;
       timerBar.parentNode.classList.toggle("hurry", p > 0.7);
       if (p >= 1) { answer(null, id); return; }
       raf = requestAnimationFrame(tick);
     };
+    qTick = tick;
     raf = requestAnimationFrame(tick);
 
     answers.querySelectorAll(".mg-quiz-btn").forEach(btn => {
@@ -1197,11 +1216,20 @@ function startQuizGame(body, done) {
     timers.push(setTimeout(ask, 1400));
   };
 
+  // Pause pendant la question « Quitter ? » : le temps de la silhouette s'arrête
+  let qT0 = 0, qTick = null, qPausedAt = 0;
   hud();
   ask();
 
   return {
     quit() { end(); },
+    pause() { if (answering && !over && !qPausedAt) { qPausedAt = performance.now(); cancelAnimationFrame(raf); } },
+    resume() {
+      if (!qPausedAt) return;
+      qT0 += performance.now() - qPausedAt;
+      qPausedAt = 0;
+      if (answering && !over && qTick) raf = requestAnimationFrame(qTick);
+    },
     cleanup() { over = true; cancelAnimationFrame(raf); timers.forEach(clearTimeout); }
   };
 }
