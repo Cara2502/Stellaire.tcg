@@ -455,6 +455,25 @@ document.getElementById("cardModal").addEventListener("click", e => {
   if (e.target.id === "cardModal") e.target.classList.remove("open");
 });
 
+// Touche Échap : ferme le volet ou la fenêtre du dessus ; la fiche d'une carte rend
+// ensuite la main à la carte d'où on l'a ouverte (navigation au clavier)
+let ecCardOpener = null;
+document.addEventListener("focusin", e => {
+  const card = e.target.closest && e.target.closest(".tcg-card[role=button], .bx-slot");
+  if (card) ecCardOpener = card;
+});
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape") return;
+  const sheet = [...document.querySelectorAll(".sheet-backdrop.open")].pop();
+  if (sheet) { sheet.dispatchEvent(new MouseEvent("click", { bubbles: true })); return; }
+  const modal = [...document.querySelectorAll(".modal-backdrop.open")].pop();
+  if (!modal) return;
+  const close = modal.querySelector(".close-btn");
+  if (!close) return; // fenêtre qui attend un choix (bienvenue, mot de passe) : Échap ne la ferme pas
+  close.click();
+  if (modal.id === "cardModal" && ecCardOpener && document.contains(ecCardOpener)) ecCardOpener.focus();
+});
+
 // Adresse du site affichée en bas de page
 document.getElementById("footerDomain").textContent = window.location.hostname || "stellairetcg.vercel.app";
 

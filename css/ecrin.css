@@ -1137,3 +1137,10 @@ body { background: var(--bg-0); }
 .pack-tile-art img { filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.5)); }
 .pack-tile-count { background: var(--gold); color: var(--ec-btn-text); box-shadow: none; font-family: var(--font-num); }
 .pack-tile-name { font-family: var(--font-num); }
+
+/* Clavier : la carte ou la case qui a le focus est entourée d'or */
+.tcg-card:focus-visible,
+.bx-slot:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; border-radius: 10px; }
+.tcg-card:focus:not(:focus-visible) { outline: none; }
+.sh-feat-art { max-width: 170px; }
+@media (min-width: 900px) { .sh-week { grid-template-columns: repeat(2, minmax(0, 340px)); } .sh-standard { max-width: 690px; } }

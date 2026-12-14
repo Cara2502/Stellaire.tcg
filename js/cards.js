@@ -126,6 +126,17 @@ function cardTexts(dex) {
   return t;
 }
 
+// Une carte qu'on peut ouvrir : au doigt, à la souris, et au clavier (Tab puis Entrée)
+function makeCardClickable(card, label, open) {
+  card.tabIndex = 0;
+  card.setAttribute("role", "button");
+  card.setAttribute("aria-label", label);
+  card.addEventListener("click", open);
+  card.addEventListener("keydown", e => {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); }
+  });
+}
+
 // Carte au style « Obsidienne » : verre noir, coins coupés, néon de la couleur de la rareté.
 // Toutes les tailles (classeur, révélation, fenêtre) sont proportionnelles à la largeur de la carte.
 function buildCardElement(cardObj, options = {}) {
@@ -168,7 +179,7 @@ function buildCardElement(cardObj, options = {}) {
     card.querySelector(".fa-art").prepend(img);
     // Couleur du type sur la carte elle-même (le cadre et le panneau en dépendent)
     card.style.setProperty("--tc", card.querySelector(".fa-inner").style.getPropertyValue("--tc"));
-    if (!options.noClick) card.addEventListener("click", () => openCardModal(cardObj, ownedCount));
+    if (!options.noClick) makeCardClickable(card, dex.name, () => openCardModal(cardObj, ownedCount));
     return card;
   }
 
@@ -186,7 +197,7 @@ function buildCardElement(cardObj, options = {}) {
     }
     card.innerHTML = buildVitrineInner(cardObj, { locked, level, ownedCount, statCard, tx, upgradable });
     card.querySelector(".vt-art").append(img);
-    if (!options.noClick) card.addEventListener("click", () => openCardModal(cardObj, ownedCount));
+    if (!options.noClick) makeCardClickable(card, dex.name, () => openCardModal(cardObj, ownedCount));
     return card;
   }
 
@@ -224,7 +235,7 @@ function buildCardElement(cardObj, options = {}) {
     card.appendChild(up);
   }
 
-  if (!options.noClick) card.addEventListener("click", () => openCardModal(cardObj, ownedCount));
+  if (!options.noClick) makeCardClickable(card, dex.name, () => openCardModal(cardObj, ownedCount));
   return card;
 }
 

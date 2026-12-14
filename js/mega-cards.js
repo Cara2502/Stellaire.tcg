@@ -342,7 +342,7 @@ function buildMegaCardElement(cardObj, options = {}) {
     // Même règle que buildCardElement : grande image si « big » ou « eager » (ouverture, vitrine)
     big: !!(options.big || options.eager) });
   card.classList.add("is-mega");
-  if (!options.noClick) card.addEventListener("click", () => openMegaModal(m));
+  if (!options.noClick) makeCardClickable(card, megaFullName(m), () => openMegaModal(m));
   return card;
 }
 
