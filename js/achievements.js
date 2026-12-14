@@ -80,15 +80,17 @@ function renderAchievements() {
   const done = ACHIEVEMENTS.filter(isAchievementClaimed).length;
   if (countEl) countEl.textContent = `${done} / ${ACHIEVEMENTS.length}`;
 
-  // Prêts à récupérer d'abord, puis en cours, puis terminés
-  const order = a => (isAchievementClaimed(a) ? 2 : getAchievementProgress(a) >= a.target ? 0 : 1);
-  const sorted = ACHIEVEMENTS.slice().sort((a, b) => order(a) - order(b));
-
-  list.innerHTML = "";
-  for (const a of sorted) {
+  // Prêts à récupérer d'abord, puis en cours, puis terminés (progression calculée une fois par succès)
+  const rows = ACHIEVEMENTS.map(a => {
     const progress = getAchievementProgress(a);
     const claimed = isAchievementClaimed(a);
-    const ready = !claimed && progress >= a.target;
+    return { a, progress, claimed, ready: !claimed && progress >= a.target };
+  });
+  const order = r => (r.claimed ? 2 : r.ready ? 0 : 1);
+  rows.sort((x, y) => order(x) - order(y));
+
+  list.innerHTML = "";
+  for (const { a, progress, claimed, ready } of rows) {
     const pct = Math.round((progress / a.target) * 100);
     const unit = a.unit || "";
     const row = document.createElement("div");

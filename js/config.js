@@ -5,7 +5,6 @@
 
 const STORAGE_KEY = "stellaire_tcg_save_v1";
 const TOTAL_DEX = 1025;
-const CARDS_PER_PAGE = 20; // 4x5 grid
 const MAX_STAR_TRIES_PER_DAY = 3;
 
 // ---- Taux de drop (par carte, boosters standard et boosters de type / région) ----
@@ -145,9 +144,9 @@ const DEMO_MODE = window.location.hostname !== OFFICIAL_HOST;
 
 const HOURLY_BOOSTER_REFILL = 2;
 const BOOSTER_REFILL_HOURS = 2;      // boosters gratuits rendus toutes les 2 heures (0h, 2h, 4h…)
-const MAX_SHOP_BOOSTERS_PER_DAY = 3;
+const MAX_SHOP_BOOSTERS_PER_DAY = 3; // achats de boosters en boutique par jour (standard + type + région)
 const BOOSTER_SIZE = 6;               // cartes par booster (standard, type, région)
-const STANDARD_BOOSTER_PRICE = 150;   // prix d'un booster standard en boutique // achats de boosters en boutique par jour (standard + type + région)
+const STANDARD_BOOSTER_PRICE = 150;   // prix d'un booster standard en boutique
 
 // Clé du créneau en cours : « AAAA-MM-JJ-HH » avec HH = début du créneau de 2 h (00, 02, 04…)
 function getCurrentHourKey() {

@@ -33,13 +33,11 @@ document.addEventListener("error", e => {
 
 // ---------- Lancement ----------
 enhanceAllSelects();    // menus déroulants sur mesure (à la place de ceux du téléphone)
-cloudState.active = !!getActiveCloudCredentials();
+const launchCred = getActiveCloudCredentials();
+cloudState.active = !!launchCred;
 // Déjà connecté sur cet appareil : on relit la sauvegarde en ligne avant d'y écrire
 // (les cartes gagnées sur un autre appareil ne sont plus jamais écrasées).
-if (!DEMO_MODE && cloudState.active && !state.testProfile) {
-  const cred = getActiveCloudCredentials();
-  cloudAfterLogin(cred.key, cred.hash);
-}
+if (!DEMO_MODE && launchCred && !state.testProfile) cloudAfterLogin(launchCred.key, launchCred.hash);
 saveState();
 renderAll();
 switchTab("boosters");  // au lancement, on arrive directement sur l'ouverture des boosters

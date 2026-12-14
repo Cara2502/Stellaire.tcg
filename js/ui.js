@@ -6,34 +6,33 @@
 function renderStats() {
   renderAccountBadge();
   if (isTabActive("leaderboard")) renderLeaderboard();
-  const ownedKeys = Object.keys(state.collection);
-  const shinyOwned = ownedKeys.filter(k => k.endsWith("_S")).length;
 
   document.getElementById("statBoosters").textContent = totalBoosters();
-  const coinEl = document.getElementById("statCoins"); if (coinEl) coinEl.textContent = state.coins;
-  document.getElementById("statOwned").textContent = ownedKeys.length;
-  const freeEl = document.getElementById("freeBoostersCount"); if (freeEl) freeEl.textContent = state.hourlyFree;
-  const bonusEl = document.getElementById("bonusBoostersCount"); if (bonusEl) bonusEl.textContent = state.boosters;
-  const shopCoinsEl = document.getElementById("shopCoins"); if (shopCoinsEl) shopCoinsEl.textContent = state.coins;
-  const timerEl = document.getElementById("hourlyBoosterTimer");
-  if (timerEl) timerEl.textContent = getHourlyBoosterTimerText();
+  document.getElementById("statCoins").textContent = state.coins;
+  document.getElementById("statOwned").textContent = Object.keys(state.collection).length;
+  document.getElementById("freeBoostersCount").textContent = state.hourlyFree;
+  document.getElementById("bonusBoostersCount").textContent = state.boosters;
+  document.getElementById("hourlyBoosterTimer").textContent = getHourlyBoosterTimerText();
   if (typeof renderBinderProgress === "function") renderBinderProgress();
   if (typeof renderOpenButtons === "function") renderOpenButtons();
   document.getElementById("buyBoosterBtn").disabled = state.coins < STANDARD_BOOSTER_PRICE || (Number(state.shopBuys) || 0) >= MAX_SHOP_BOOSTERS_PER_DAY;
-  document.getElementById("adminTabBtn").style.display = state.adminUnlocked ? "" : "none";
   document.querySelectorAll(".admin-only").forEach(el => { el.style.display = state.adminUnlocked ? "" : "none"; });
   // Nombre de boosters à ouvrir sur le bouton central (téléphone) et dans le menu (ordinateur)
   const packCount = totalBoosters() + Object.values(state.packs || {}).reduce((n, v) => n + (Number(v) || 0), 0);
   ["dockBoosterCount", "sideBoosterCount"].forEach(id => {
     const el = document.getElementById(id);
-    if (!el) return;
     el.textContent = packCount > 99 ? "99+" : packCount;
     el.dataset.n = packCount;
   });
   updateSegBars();
   if (!state.adminUnlocked && isTabActive("admin")) switchTab("boosters");
   updateNavDots();
-  renderHeaderAvatar();
+  // Avatar de la barre du haut : redessiné seulement s'il a changé
+  const avatarKey = `${state.profile.avatar}|${state.profile.avatarBg}`;
+  if (avatarKey !== renderStats.avatarKey) {
+    renderStats.avatarKey = avatarKey;
+    renderHeaderAvatar();
+  }
 }
 
 // ---------- Navigation ----------
@@ -78,28 +77,22 @@ function groupOfTab(tab) {
 // Petit point rouge quand une récompense attend d'être récupérée
 function updateNavDots() {
   ensureWeeklyReset(state);
-  const dots = {
-    missions: state.missions.some(isMissionReady) || state.quests.some(isMissionReady) || countClaimableAchievements() > 0,
-    leaderboard: starRewardAvailable(),
-    friends: typeof socialPendingCount === "function" && socialPendingCount() > 0
+  // Nombre de choses à récupérer par onglet (affiché dans la pastille rouge du menu)
+  const counts = {
+    missions: countReadyRewards(),
+    leaderboard: starRewardAvailable() ? 1 : 0,
+    friends: socialPendingCount()
   };
-  // Nombre de récompenses à récupérer (affiché dans la pastille rouge du menu)
-  const counts = { missions: countReadyRewards(), leaderboard: dots.leaderboard ? 1 : 0,
-    friends: typeof socialPendingCount === "function" ? socialPendingCount() : 0 };
   const groupDots = {};
-  for (const [tab, on] of Object.entries(dots)) {
-    document.querySelectorAll(`.seg-btn[data-tab="${tab}"], .nav-sub[data-tab="${tab}"]`).forEach(b => b.classList.toggle("has-dot", on));
-    if (on) groupDots[groupOfTab(tab)] = (groupDots[groupOfTab(tab)] || 0) + (counts[tab] || 1);
+  for (const [tab, n] of Object.entries(counts)) {
+    document.querySelectorAll(`.seg-btn[data-tab="${tab}"], .nav-sub[data-tab="${tab}"]`).forEach(b => b.classList.toggle("has-dot", n > 0));
+    if (n > 0) groupDots[groupOfTab(tab)] = (groupDots[groupOfTab(tab)] || 0) + n;
   }
   // Le cadeau de la barre du haut : les récompenses à récupérer (missions, quêtes, succès)
-  const gift = document.getElementById("appbarGift");
-  if (gift) {
-    const n = counts.missions;
-    gift.hidden = n <= 0;
-    document.getElementById("appbarGiftCount").textContent = n > 9 ? "9+" : String(n);
-  }
-  const claimAll = document.getElementById("claimAllBtn");
-  if (claimAll) claimAll.hidden = counts.missions < 2;
+  const n = counts.missions;
+  document.getElementById("appbarGift").hidden = n <= 0;
+  document.getElementById("appbarGiftCount").textContent = n > 9 ? "9+" : String(n);
+  document.getElementById("claimAllBtn").hidden = n < 2;
   document.querySelectorAll(".bnav-btn, .side-link").forEach(b => {
     const n = groupDots[b.dataset.group] || 0;
     b.classList.toggle("has-dot", n > 0);
@@ -108,9 +101,9 @@ function updateNavDots() {
 }
 
 function countReadyRewards() {
-  return (state.missions || []).filter(isMissionReady).length
-    + (state.quests || []).filter(isMissionReady).length
-    + (typeof countClaimableAchievements === "function" ? countClaimableAchievements() : 0);
+  return state.missions.filter(isMissionReady).length
+    + state.quests.filter(isMissionReady).length
+    + countClaimableAchievements();
 }
 
 function isTabActive(name) {
@@ -323,21 +316,18 @@ document.getElementById("cardModal").addEventListener("click", e => {
 document.getElementById("footerDomain").textContent = window.location.hostname || "stellairetcg.vercel.app";
 
 // ---------- Fluidité : les animations décoratives hors de l'écran sont mises en pause ----------
-// (boosters de la boutique, tuiles des mini-jeux, grande carte de l'accueil…)
+// (tuiles des mini-jeux, dont l'icône flotte sans arrêt)
 (function pauseOffscreenAnimations() {
-  if (!("IntersectionObserver" in window)) return;
+  const grid = document.getElementById("mgGrid");
+  if (!grid || !("IntersectionObserver" in window)) return;
   const io = new IntersectionObserver(entries => {
     entries.forEach(e => e.target.classList.toggle("anim-paused", !e.isIntersecting));
   }, { rootMargin: "120px 0px" });
-  const watched = new Set();
+  // Les tuiles sont recréées à chaque affichage des mini-jeux : on surveille les nouvelles
   const watch = () => {
-    watched.forEach(el => { if (!el.isConnected) { io.unobserve(el); watched.delete(el); } });
-    document.querySelectorAll(".showcase, .mg-tile").forEach(el => {
-      if (!watched.has(el)) { watched.add(el); io.observe(el); }
-    });
+    io.disconnect();
+    grid.querySelectorAll(".mg-tile").forEach(el => io.observe(el));
   };
   watch();
-  // Les cartes et tuiles sont recréées au fil des pages : on surveille les nouvelles
-  new MutationObserver(() => { clearTimeout(watch.t); watch.t = setTimeout(watch, 120); })
-    .observe(document.querySelector("main.container"), { childList: true, subtree: true });
+  new MutationObserver(watch).observe(grid, { childList: true });
 })();

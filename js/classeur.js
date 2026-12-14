@@ -62,6 +62,7 @@ function bxRegionStats() {
 }
 
 // ---------- Résumé de l'album (appelé aussi par renderStats, js/ui.js) ----------
+// Renvoie les comptes par région quand il a dû les calculer (renderBinder les réutilise)
 function renderBinderProgress() {
   const dexN = bxOwnedCount("_N");
   const shinyN = bxOwnedCount("_S");
@@ -85,8 +86,8 @@ function renderBinderProgress() {
 
   // Prochain objectif : la région la plus avancée qui n'est pas finie
   const goal = bxEl("bxGoal");
-  if (!goal) return;
-  let text = "", act = null;
+  if (!goal) return null;
+  let text = "", act = null, stats = null;
   if (!dexN && !shinyN && !megaN) {
     text = "Ouvre ton premier booster";
     act = () => switchTab("boosters");
@@ -97,7 +98,7 @@ function renderBinderProgress() {
       act = () => bxApply({ ownedFilter: "missing" });
     }
   } else {
-    const stats = bxRegionStats();
+    stats = bxRegionStats();
     const open = stats.filter(s => s.n < s.total);
     const best = open.filter(s => s.n > 0).sort((a, b) => b.n / b.total - a.n / a.total)[0] || open[0];
     if (best) {
@@ -111,6 +112,7 @@ function renderBinderProgress() {
     ? `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/></svg><span>${escapeHTML(text)}</span><svg class="bx-goal-go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>`
     : "";
   goal.onclick = act;
+  return stats;
 }
 
 // Applique des filtres d'un coup (objectif, effacer…) puis remonte vers les cartes
@@ -140,7 +142,7 @@ function bxStickyTop() {
 
 // ---------- Rendu ----------
 function renderBinder() {
-  renderBinderProgress();
+  const regionStats = renderBinderProgress();
   const view = bxEl("view-binder");
   if (!view) return;
   view.dataset.album = binderAlbum;
@@ -175,7 +177,7 @@ function renderBinder() {
     }
   }
 
-  bx.regions = isMegaAlbum() ? [] : bxRegionStats();
+  bx.regions = isMegaAlbum() ? [] : (regionStats || bxRegionStats());
   bxRenderControls(count, grouped, items);
   const sig = [binderAlbum, q, collectionPrefs.sort, bxCols(),
     binderFilter.genFilter, binderFilter.ownedFilter, binderFilter.rarityFilter, binderFilter.typeFilter].join("|");

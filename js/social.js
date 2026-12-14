@@ -65,14 +65,10 @@ function socialAdjustCard(key, delta) {
   else { delete state.collection[key]; delete state.cardLevels[key]; }
 }
 
-function socialRarityColor(c) {
-  return (typeof COLL_RARITY_COLORS !== "undefined" && COLL_RARITY_COLORS[c.rarity]) || "#b8bfd8";
-}
-
 function socialTile(key, count, extra = "") {
   const c = cardKeyToCard(key);
   if (!c) return "";
-  return `<button type="button" class="sc-tile${c.shiny ? " is-shiny" : ""}" data-key="${key}" style="--rc:${socialRarityColor(c)}" ${extra}>
+  return `<button type="button" class="sc-tile${c.shiny ? " is-shiny" : ""}" data-key="${key}" style="--rc:${COLL_RARITY_COLORS[c.rarity] || "#b8bfd8"}" ${extra}>
     <img src="${getSmallSprite(c.dex.id, c.shiny)}" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${getSpriteUrl(c.dex.id, c.shiny)}'" />
     <span class="sc-name">${escapeHTML(c.dex.name)}${c.shiny ? " ✨" : ""}</span>
     <span class="sc-rar">${escapeHTML(c.rarity)}</span>
@@ -216,7 +212,7 @@ function socialSeen(iso) {
   if (!iso) return "";
   const min = (Date.now() - new Date(iso).getTime()) / 60000;
   if (min < 15) return '<i class="sc-online"></i> Joue en ce moment';
-  return typeof timeAgo === "function" ? `Vu ${timeAgo(iso)}` : "";
+  return `Vu ${timeAgo(iso)}`;
 }
 
 function tradeCardHTML(e, dir) {
@@ -322,11 +318,9 @@ async function loadFriendCollection(pseudo) {
   return out;
 }
 
+// Par numéro, la version normale avant la Shiny (« 25_N » avant « 25_S »)
 function sortCardKeys(keys) {
-  return keys.sort((a, b) => {
-    const ca = cardKeyToCard(a), cb = cardKeyToCard(b);
-    return (ca.dex.id - cb.dex.id) || (ca.shiny - cb.shiny);
-  });
+  return keys.sort((a, b) => (parseInt(a, 10) - parseInt(b, 10)) || (a.endsWith("_S") - b.endsWith("_S")));
 }
 
 // Grille filtrable de cartes (classeur d'un ami, choix pour un échange)
@@ -341,9 +335,12 @@ function mountCardGrid(host, collection, { onlyDupes, onPick, emptyText, highlig
   const grid = host.querySelector(".sc-grid");
   const more = host.querySelector(".sc-grid-more");
   const all = sortCardKeys(Object.keys(collection).filter(k => collection[k] >= (onlyDupes ? 2 : 1) && cardKeyToCard(k)));
+  // Nom en minuscules de chaque carte, calculé une seule fois (et pas à chaque lettre tapée)
+  const names = new Map(all.map(k => [k, cardKeyToCard(k).dex.name.toLowerCase()]));
   const draw = q => {
     const t = q.trim().toLowerCase();
-    const list = t ? all.filter(k => { const c = cardKeyToCard(k); return c.dex.name.toLowerCase().includes(t) || String(c.dex.id) === t.replace(/^#?0*/, ""); }) : all;
+    const num = t.replace(/^#?0*/, "");
+    const list = t ? all.filter(k => names.get(k).includes(t) || String(parseInt(k, 10)) === num) : all;
     const shown = list.slice(0, 150);
     grid.innerHTML = shown.length ? shown.map(k => socialTile(k, collection[k], highlight && highlight(k) ? 'data-mark="1"' : "")).join("") : `<p class="panel-desc">${emptyText}</p>`;
     more.hidden = list.length <= shown.length;

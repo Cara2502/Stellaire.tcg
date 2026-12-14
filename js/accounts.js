@@ -119,10 +119,10 @@ function loadProfileIntoState(profile, displayPseudo) {
 // ---------- Affichage ----------
 function renderAccountBadge() {
   setCloudStatus();
-  const nameEl = document.getElementById("statAccountName");
-  nameEl.textContent = state.activeAccount || "Se connecter";
-  document.getElementById("openAccountModalBtn").classList.toggle("is-guest", !state.activeAccount);
-  document.getElementById("openAccountModalBtn").setAttribute("aria-label", state.activeAccount ? `Mon compte (${state.activeAccount})` : "Se connecter");
+  document.getElementById("statAccountName").textContent = state.activeAccount || "Se connecter";
+  const btn = document.getElementById("openAccountModalBtn");
+  btn.classList.toggle("is-guest", !state.activeAccount);
+  btn.setAttribute("aria-label", state.activeAccount ? `Mon compte (${state.activeAccount})` : "Se connecter");
   document.getElementById("accountStatusText").innerHTML = DEMO_MODE
     ? (state.activeAccount
       ? `Connecté au site de test en tant que <strong style="color:var(--accent-cyan)">${escapeHTML(state.activeAccount)}</strong>. Tu joues avec un <strong>profil de test</strong> : ta vraie progression n'est jamais touchée.`

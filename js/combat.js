@@ -181,7 +181,7 @@ function battleOwnerTag() {
 function createBattle(opp, myCards, oppCards) {
   return {
     v: 1,
-    sky: typeof getArenaSky === "function" ? getArenaSky().type : null,
+    sky: getArenaSky().type,
     stat: { me: { dmg: 0, ko: 0, best: {} }, foe: { dmg: 0, ko: 0, best: {} } },
     owner: battleOwnerTag(),
     day: getTodayKey(),
@@ -784,9 +784,12 @@ function closeCombatScreen() {
   cb = null;
 }
 
-function cbRenderSpeed() {
-  const b = cbEl('[data-act="speed"]');
-  if (b) b.textContent = cbSpeed === 2 ? "⏩×2" : "▶×1";
+// Ne remplace le contenu que s'il a changé (évite de recharger les images à chaque événement)
+function cbSetHTML(el, html) {
+  if (el && el._cbHtml !== html) {
+    el._cbHtml = html;
+    el.innerHTML = html;
+  }
 }
 
 // Affiche l'état « v » (le combat ou une photo prise pendant les animations)
@@ -798,17 +801,15 @@ function cbRender(v) {
   for (const side of ["me", "foe"]) {
     cbRenderSpot(v, side);
     cbRenderBench(v, side);
-    const ec = cbEl(`.cb-eclats[data-side="${side}"]`);
     let html = "";
     for (let i = 0; i < ECLATS_TO_WIN; i++) html += `<i class="${i < v[side].eclats ? "on" : ""}">✦</i>`;
-    ec.innerHTML = html;
-  }
-  for (const side of ["me", "foe"]) {
+    cbSetHTML(cbEl(`.cb-eclats[data-side="${side}"]`), html);
     const g = cbEl(`.cb-gauge[data-side="${side}"]`);
-    if (!g) continue;
-    const c = Math.max(0, Math.min(ULT_MAX, v[side].charge || 0));
-    g.querySelector("i").style.width = `${c}%`;
-    g.classList.toggle("is-full", c >= ULT_MAX);
+    if (g) {
+      const c = Math.max(0, Math.min(ULT_MAX, v[side].charge || 0));
+      g.querySelector("i").style.width = `${c}%`;
+      g.classList.toggle("is-full", c >= ULT_MAX);
+    }
   }
   const n = v.foe.hand.length;
   cbEl(".cb-foe-hand").textContent = `🎒 ${n} objet${n > 1 ? "s" : ""}`;
@@ -862,15 +863,14 @@ function cbRenderSpot(v, side) {
   const bar = spot.querySelector(".cb-hpbar i");
   bar.style.width = `${Math.max(0, pct * 100)}%`;
   bar.className = hpClass(pct);
-  spot.querySelector(".cb-hp").innerHTML = `<b>${m.hp}</b><span>/ ${inf.maxHp} PV</span>`;
-  spot.querySelector(".cb-pips").innerHTML = astrePips(m);
-  spot.querySelector(".cb-sts").innerHTML = statusBadges(m);
+  cbSetHTML(spot.querySelector(".cb-hp"), `<b>${m.hp}</b><span>/ ${inf.maxHp} PV</span>`);
+  cbSetHTML(spot.querySelector(".cb-pips"), astrePips(m));
+  cbSetHTML(spot.querySelector(".cb-sts"), statusBadges(m));
   spot.classList.toggle("is-par", !!m.st.par);
   spot.classList.toggle("is-shield", !!m.st.shield);
 }
 
 function cbRenderBench(v, side) {
-  const box = cbEl(`.cb-bench[data-side="${side}"]`);
   const s = v[side];
   const html = s.mons.map((m, i) => {
     if (i === s.active) return "";
@@ -883,7 +883,7 @@ function cbRenderBench(v, side) {
       ${m.ko ? '<span class="cb-bko">K.O.</span>' : ""}
     </button>`;
   }).join("");
-  box.innerHTML = html;
+  cbSetHTML(cbEl(`.cb-bench[data-side="${side}"]`), html);
 }
 
 function cbRenderControls(v) {
@@ -911,17 +911,9 @@ function cbRenderControls(v) {
       else if (est.mult < 0.99) eff = '<em class="cb-eff down">Peu efficace</em>';
     }
     const pips = Array.from({ length: mv.cost }, (_, i) => `<i class="${i < m.astres ? "on" : ""}"></i>`).join("");
-    const missing = Math.max(0, mv.cost - m.astres);
-    let state = "";
-    if (cb.current === "me" && cb.phase === "play") {
-      if (chk.ok) state = '<span class="cb-move-state ok">Prête !</span>';
-      else if (missing > 0) state = `<span class="cb-move-state">Manque ${missing} ✦</span>`;
-      else if (chk.why) state = `<span class="cb-move-state">${cb.half === 1 ? "Pas au 1er tour" : "Bloquée"}</span>`;
-    }
-    const effTxt = eff ? (eff.includes("up") ? '<em class="cb-eff up">Super efficace</em>' : '<em class="cb-eff down">Peu efficace</em>') : "";
     return `<button type="button" class="cb-move${chk.ok && myTurn ? " is-ready" : ""}" data-act="attack" data-move="${mi}" style="--tc:${TYPE_COLORS[mv.type] || "#ccc"}" ${myTurn && chk.ok ? "" : "disabled"}>
       <strong>${escapeHTML(mv.name)}</strong>
-      <span class="cb-move-foot"><span class="cb-move-cost" aria-label="Coût : ${mv.cost} Astre${mv.cost > 1 ? "s" : ""}">${pips}</span>${effTxt}<b class="cb-move-dmg">${dmgTxt}</b></span>
+      <span class="cb-move-foot"><span class="cb-move-cost" aria-label="Coût : ${mv.cost} Astre${mv.cost > 1 ? "s" : ""}">${pips}</span>${eff}<b class="cb-move-dmg">${dmgTxt}</b></span>
     </button>`;
   }).join("");
   const charge = me.charge || 0;
@@ -954,7 +946,6 @@ function cbRenderControls(v) {
   cbUpdateHint();
   cbMarkTargets();
 }
-
 
 function cbUpdateHint() {
   const h = cbEl(".cb-hint");
@@ -1000,13 +991,12 @@ function onCombatClick(e) {
   if (act === "speed") {
     cbSpeed = cbSpeed === 2 ? 1 : 2;
     try { localStorage.setItem("stellaire_tcg_combat_speed", String(cbSpeed)); } catch (err) {}
-    cbRenderSpeed();
     btn.textContent = `Animations : ${cbSpeed === 2 ? "rapides ⏩" : "normales ▶"}`;
     return;
   }
   if (act === "quit") return cbAskQuit();
   if (act === "rules") return cbShowRules();
-  if (act === "close") return cbClose(btn);
+  if (act === "close") return cbClose();
   if (act === "again") { closeCombatScreen(); renderAll(); return startBattle("training"); }
   if (act === "starter") return cbPickStarter(Number(btn.dataset.idx));
   if (act === "replace") return cbPickReplacement(Number(btn.dataset.idx));
@@ -1115,7 +1105,7 @@ async function cbRunAI() {
     await cbWait(650);
     if (!cb) return;
     const ev = [];
-    let a = guard++ < 14 ? aiNextAction(cb) : { type: "end" };
+    const a = guard++ < 14 ? aiNextAction(cb) : { type: "end" };
     if (!applyAction(cb, "foe", a, ev)) applyAction(cb, "foe", { type: "end" }, ev);
     saveBattleProgress(cb);
     await cbPlay(ev);
@@ -1147,10 +1137,6 @@ function cbFx(html, x, y, cls, life) {
   fx.appendChild(n);
   setTimeout(() => n.remove(), (life || 1200) / cbSpeed);
   return n;
-}
-
-function cbBurst(x, y, color, count, spread) {
-  CBFX.burst(x, y, color, count, spread);
 }
 
 function cbFloatText(side, idx, snap, text, cls) {
@@ -1185,7 +1171,6 @@ function cbFlash(color) {
   setTimeout(() => f.remove(), 600 / cbSpeed);
 }
 
-// Étoile dorée qui vole (Astre posé, Éclat gagné)
 // Ambiance de l'élément : le terrain se teinte un instant (feu, nuit, orage…)
 function cbMood(type, ms) {
   const f = cbEl(".cb-field");
@@ -1209,10 +1194,6 @@ function cbZoom() {
   void f.offsetWidth;
   f.classList.add("cb-zoom");
   setTimeout(() => f.classList.remove("cb-zoom"), 420 / cbSpeed);
-}
-
-async function cbProjectile(from, to, color, heavy) {
-  await CBFX.star(from, to, color, heavy);
 }
 
 async function cbCoinAnim(heads, why) {
@@ -1246,7 +1227,6 @@ async function cbPlay(events) {
         break;
       case "turn": {
         cbRender(snap);
-        const opp = cbOpp();
         cbBanner(side === "me" ? "À toi de jouer !" : `Tour de ${escapeHTML(cbOppName())}`, side, true);
         await cbWait(1000);
         break;
@@ -1270,9 +1250,9 @@ async function cbPlay(events) {
         const field = cbEl(".cb-field").getBoundingClientRect();
         const to = cbSpotRect(side, e.idx, snap);
         const from = side === "me" ? { x: field.width / 2, y: field.height + 20 } : { x: field.width - 30, y: -10 };
-        await cbProjectile(from, to, "#ffd166", false);
+        await CBFX.star(from, to, "#ffd166", false);
         cbRender(snap);
-        cbBurst(to.x, to.y, "#ffd166", 14, 46);
+        CBFX.burst(to.x, to.y, "#ffd166", 14, 46);
         cbFloatText(side, e.idx, snap, "+1 ✦", "is-astre");
         await cbWait(380);
         break;
@@ -1408,7 +1388,7 @@ async function cbPlay(events) {
         const field = cbEl(".cb-field").getBoundingClientRect();
         if (ec) {
           const r = ec.getBoundingClientRect();
-          await cbProjectile({ x: field.width / 2, y: field.height / 2 }, { x: r.left + r.width / 2 - field.left, y: r.top + r.height / 2 - field.top }, "#ffd166", true);
+          await CBFX.star({ x: field.width / 2, y: field.height / 2 }, { x: r.left + r.width / 2 - field.left, y: r.top + r.height / 2 - field.top }, "#ffd166", true);
         }
         cbRender(snap);
         if (ec) { ec.classList.remove("cb-pop"); void ec.offsetWidth; ec.classList.add("cb-pop"); }
@@ -1444,7 +1424,6 @@ async function cbPlay(events) {
     }
   }
 }
-
 
 // ---------- « Comment jouer » ----------
 const CB_RULES_SEEN = "stellaire_tcg_combat_regles_vues";
@@ -1496,7 +1475,6 @@ function cbShowRules() {
     <section><h4>Fiche des attaques</h4><p>Touche ton Pokémon pour voir l'effet de ses attaques et ses statistiques.</p></section>
     <button type="button" class="btn-secondary btn-block" data-act="speed">Animations : ${cbSpeed === 2 ? "rapides ⏩" : "normales ▶"}</button>
     <button type="button" class="btn-primary btn-block" data-act="rules-close">J'ai compris</button>`;
-  wrap.dataset.prev = "1";
   layer.innerHTML = "";
   layer.appendChild(wrap);
   wrap.querySelector('[data-act="rules-close"]').addEventListener("click", e => {
@@ -1586,8 +1564,7 @@ function cbShowMonSheet(side, idx) {
 }
 
 async function cbAskQuit() {
-  if (!cb) return;
-  if (cb.phase === "over") return;
+  if (!cb || cb.phase === "over") return;
   const msg = cbOpp().training ? "Arrêter l'entraînement ?" : "Abandonner le combat ? Il comptera comme une défaite (ton essai du jour est utilisé).";
   const ok = await askConfirm(msg, { confirmLabel: cbOpp().training ? "Arrêter" : "Abandonner", danger: true });
   if (!ok || !cb || cb.phase === "over") return;
@@ -1649,7 +1626,7 @@ function cbShowEnd() {
   if (win && !cbReduced()) {
     const field = cbEl(".cb-field").getBoundingClientRect();
     const colors = ["#ffd166", "#ff5fa8", "#4fd8ff", "#36e0a0", "#8f7cff"];
-    for (let i = 0; i < 5; i++) setTimeout(() => cbBurst(field.width * (0.2 + Math.random() * 0.6), field.height * (0.2 + Math.random() * 0.5), colors[i], 22, 120), i * 220);
+    for (let i = 0; i < 5; i++) setTimeout(() => CBFX.burst(field.width * (0.2 + Math.random() * 0.6), field.height * (0.2 + Math.random() * 0.5), colors[i], 22, 120), i * 220);
   }
 }
 

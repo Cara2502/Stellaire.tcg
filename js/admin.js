@@ -3,8 +3,9 @@
 // Visible seulement pour les comptes admins (cara25, ronflex), APRÈS
 // confirmation par Supabase (pseudo + mot de passe). La vraie protection
 // est côté base : chaque fonction admin revérifie le compte.
-// Contient : statistiques, liste des joueurs, mot de passe oublié,
-// maintenance (voir cloud.js) et outils de test.
+// Contient : statistiques, liste des joueurs, fiche joueur et colis,
+// mot de passe oublié, maintenance (voir cloud.js), atelier des styles
+// de cartes et outils de test.
 // ============================================================
 
 // Doit correspondre à la liste dans la fonction Supabase est_admin
@@ -372,11 +373,7 @@ document.getElementById("adminResetBtn").addEventListener("click", async () => {
 // Donner, Compte. Les cadeaux / corrections passent par la boîte
 // aux lettres (table cadeaux) et sont appliqués par le jeu du joueur.
 // ============================================================
-const ADMIN_RARITY_COLORS = {
-  "Commune": "#b8bfd8", "Peu commune": "#3ccf8e", "Rare": "#4d8ff0", "Ultra Rare": "#b07cff",
-  "Légendaire": "#ffcf4d", "Mythique": "#ff5f9a", "Shiny R": "#5fe0d0", "Shiny SR": "#7fd3ff",
-  "Shiny UR": "#ffd36e", "Shiny Stellaire": "#ff8fd8"
-};
+// Couleurs des raretés : les mêmes que dans le classeur (COLL_RARITY_COLORS, collection.js)
 // Plus le rang est grand, plus la carte est rare
 const PF_RANK = ["Commune", "Peu commune", "Rare", "Ultra Rare", "Shiny R", "Légendaire", "Shiny SR", "Mythique", "Shiny UR", "Shiny Stellaire"];
 const pfRank = c => Math.max(0, PF_RANK.indexOf(c.rarity)) + (c.shiny ? 0.5 : 0);
@@ -399,7 +396,7 @@ function pfTile(key, opts = {}) {
   const c = cardKeyToCard(k);
   if (!c) return "";
   const sub = opts.sub != null ? `<em>${opts.sub}</em>` : "";
-  return `<button type="button" class="pf-tile${c.shiny ? " is-shiny" : ""}${pfRank(c) >= 5 ? " is-big" : ""}" data-key="${k}" style="--rc:${ADMIN_RARITY_COLORS[c.rarity] || "#ccc"}" title="${escapeHTML(c.dex.name)} • ${escapeHTML(c.rarity)}">
+  return `<button type="button" class="pf-tile${c.shiny ? " is-shiny" : ""}${pfRank(c) >= 5 ? " is-big" : ""}" data-key="${k}" style="--rc:${COLL_RARITY_COLORS[c.rarity] || "#ccc"}" title="${escapeHTML(c.dex.name)} • ${escapeHTML(c.rarity)}">
     ${isNew ? '<span class="pf-new">NEW</span>' : ""}
     <img src="${getSpriteUrl(c.dex.id, c.shiny)}" alt="" loading="lazy" decoding="async" />
     <b>${escapeHTML(c.dex.name)}</b><small>${escapeHTML(c.rarity)}</small>${sub}</button>`;
@@ -454,12 +451,17 @@ function renderAdminPlayer(box, info, close, startTab) {
   const pending = (info.cadeaux || []).filter(g => !g.recu);
   const received = (info.cadeaux || []).filter(g => g.recu);
   const alerts = info.alertes || [];
-  const banner = typeof getBannerStyle === "function" ? getBannerStyle(d.profile.banner) : "";
+  const banner = getBannerStyle(d.profile.banner);
   const avatar = d.profile.avatar && cardKeyToCard(d.profile.avatar);
-  const title = d.profile.title && (typeof isKnownTitle !== "function" || isKnownTitle(d.profile.title)) ? d.profile.title : "Dresseur";
+  const title = d.profile.title && isKnownTitle(d.profile.title) ? d.profile.title : "Dresseur";
+
+  // Cartes de chaque ouverture, de la plus rare à la moins rare (calculées une seule fois)
+  const openCards = openings.map(o => o.c
+    .map(k => ({ k, c: cardKeyToCard(k.replace(/!$/, "")) }))
+    .sort((a, b) => (b.c ? pfRank(b.c) : 0) - (a.c ? pfRank(a.c) : 0)));
 
   // Chance sur les dernières ouvertures
-  const pulled = openings.flatMap(o => o.c.map(k => cardKeyToCard(k.replace(/!$/, ""))).filter(Boolean));
+  const pulled = openCards.flatMap(list => list.map(x => x.c).filter(Boolean));
   const pulledShiny = pulled.filter(c => c.shiny).length;
   const pulledBig = pulled.filter(c => pfRank(c) >= 5).length;
   const best = pulled.slice().sort((a, b) => pfRank(b) - pfRank(a))[0];
@@ -513,7 +515,7 @@ function renderAdminPlayer(box, info, close, startTab) {
           <div><strong>${pulled.length}</strong><span>cartes tirées</span></div>
           <div><strong>${pulledShiny}</strong><span>Shinys (${Math.round((pulledShiny / pulled.length) * 1000) / 10} %)</span></div>
           <div><strong>${pulledBig}</strong><span>Légendaires et +</span></div>
-          ${best ? `<div class="pf-luck-best" style="--rc:${ADMIN_RARITY_COLORS[best.rarity]}"><img src="${getSpriteUrl(best.dex.id, best.shiny)}" alt="" /><span>Meilleur tirage<br /><b>${escapeHTML(best.dex.name)}${best.shiny ? " ✨" : ""}</b></span></div>` : ""}
+          ${best ? `<div class="pf-luck-best" style="--rc:${COLL_RARITY_COLORS[best.rarity]}"><img src="${getSpriteUrl(best.dex.id, best.shiny)}" alt="" /><span>Meilleur tirage<br /><b>${escapeHTML(best.dex.name)}${best.shiny ? " ✨" : ""}</b></span></div>` : ""}
         </div>` : ""}
       <h4 class="pf-h">Ses cartes les plus fortes</h4>
       <div class="pf-best" id="pfBest"></div>
@@ -588,7 +590,7 @@ function renderAdminPlayer(box, info, close, startTab) {
         <li><span>Pièces dépensées</span><b>${formatNumber(d.stats.coinsSpent)}</b></li>
         <li><span>Étoiles filantes attrapées</span><b>${formatNumber(d.stats.starsCaught || 0)}</b></li>
         <li><span>Meilleure étoile</span><b>${d.stats.bestStarMs ? `${d.stats.bestStarMs} ms` : "—"}</b></li>
-        <li><span>Succès obtenus</span><b>${d.achievementsClaimed.length} / ${typeof ACHIEVEMENTS !== "undefined" ? ACHIEVEMENTS.length : "?"}</b></li>
+        <li><span>Succès obtenus</span><b>${d.achievementsClaimed.length} / ${ACHIEVEMENTS.length}</b></li>
         <li><span>Maître Stellaire battu</span><b>${formatNumber(d.stats.masterWins || 0)} fois</b></li>
       </ul>
     </section>`;
@@ -617,29 +619,16 @@ function renderAdminPlayer(box, info, close, startTab) {
   // ---- Tirages ----
   const renderOpenings = f => {
     const wrap = box.querySelector("#pfOpenings");
-    const list = openings.filter(o => {
-      if (f === "all") return true;
-      const cs = o.c.map(k => cardKeyToCard(k.replace(/!$/, ""))).filter(Boolean);
-      if (f === "big") return cs.some(c => pfRank(c) >= 5);
-      if (f === "shiny") return cs.some(c => c.shiny);
-      if (f === "new") return o.c.some(k => /!$/.test(k));
-      return true;
-    });
-    if (!list.length) {
-      wrap.innerHTML = `<p class="panel-desc">${openings.length ? "Aucune ouverture ne correspond." : "Aucun tirage enregistré : l'historique se remplit à chaque booster ouvert depuis la dernière mise à jour du site."}</p>`;
-      return;
-    }
-    wrap.innerHTML = list.map(o => {
-      const sorted = o.c.slice().sort((a, b) => {
-        const ca = cardKeyToCard(a.replace(/!$/, "")), cb = cardKeyToCard(b.replace(/!$/, ""));
-        return (cb ? pfRank(cb) : 0) - (ca ? pfRank(ca) : 0);
-      });
-      const cs = sorted.map(k => cardKeyToCard(k.replace(/!$/, ""))).filter(Boolean);
-      const topC = cs[0];
+    const html = [];
+    openings.forEach((o, i) => {
+      const sorted = openCards[i];
+      const cs = sorted.map(x => x.c).filter(Boolean);
       const nNew = o.c.filter(k => /!$/.test(k)).length;
       const nShiny = cs.filter(c => c.shiny).length;
+      if ((f === "big" && !cs.some(c => pfRank(c) >= 5)) || (f === "shiny" && !nShiny) || (f === "new" && !nNew)) return;
+      const topC = cs[0];
       const img = o.s === "outil" ? "" : `<img class="pf-open-pack" src="${getPackImage(o.s)}" alt="" loading="lazy" />`;
-      return `<article class="pf-open" style="--rc:${topC ? ADMIN_RARITY_COLORS[topC.rarity] : "#ccc"}">
+      html.push(`<article class="pf-open" style="--rc:${topC ? COLL_RARITY_COLORS[topC.rarity] : "#ccc"}">
         <header>
           ${img || '<span class="pf-open-pack pf-open-tool">🛠️</span>'}
           <div class="pf-open-info">
@@ -653,10 +642,12 @@ function renderAdminPlayer(box, info, close, startTab) {
             </span>
           </div>
         </header>
-        <div class="pf-open-cards">${sorted.map(k => pfTile(k)).join("")}</div>
+        <div class="pf-open-cards">${sorted.map(x => pfTile(x.k)).join("")}</div>
         ${o.old ? '<p class="pf-hint">Ancien format : les nouveautés ne sont pas connues.</p>' : ""}
-      </article>`;
-    }).join("");
+      </article>`);
+    });
+    wrap.innerHTML = html.length ? html.join("")
+      : `<p class="panel-desc">${openings.length ? "Aucune ouverture ne correspond." : "Aucun tirage enregistré : l'historique se remplit à chaque booster ouvert depuis la dernière mise à jour du site."}</p>`;
   };
   box.querySelectorAll("#pfOpenFilter [data-f]").forEach(b => b.addEventListener("click", () => {
     box.querySelectorAll("#pfOpenFilter [data-f]").forEach(x => x.classList.toggle("active", x === b));

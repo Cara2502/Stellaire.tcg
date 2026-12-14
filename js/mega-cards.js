@@ -7,13 +7,8 @@
 // state.megas ({ "M02": 1 }), album « Méga » dans le Classeur. Pas de Shiny.
 // ============================================================
 
-const MEGA_TYPE_COLORS = {
-  "Normal": "#c9c2a6", "Feu": "#ff7a3d", "Eau": "#4ea8ff", "Plante": "#52d67a",
-  "Électrik": "#ffd93d", "Glace": "#8ce8ff", "Combat": "#e0573b", "Poison": "#b866e8",
-  "Sol": "#e0b25c", "Vol": "#9db4ff", "Psy": "#ff6fb0", "Insecte": "#a8d13c",
-  "Roche": "#c4a76a", "Spectre": "#8a72d8", "Dragon": "#7a6bff", "Ténèbres": "#8a7363",
-  "Acier": "#a9c0d6", "Fée": "#ff9ee0"
-};
+// Couleurs des types : les mêmes que les lueurs du Classeur (TYPE_GLOW_COLORS, js/cards.js)
+const MEGA_TYPE_COLORS = TYPE_GLOW_COLORS;
 
 const MEGA_TOTAL = 94;
 // Total des 4 stats au niveau 1 (au-dessus de Mythique : 380)
@@ -217,8 +212,7 @@ function getMegaStats(m, level) {
   const [hp, atk, def, spa, spd, spe] = m.base;
   const raw = { pv: hp, atq: Math.max(atk, spa), def: Math.round((def + spd) / 2), vit: spe };
   const sum = raw.pv + raw.atq + raw.def + raw.vit;
-  const bonus = typeof LEVEL_BONUS !== "undefined" ? LEVEL_BONUS : 0.12;
-  const mult = 1 + bonus * ((level || 1) - 1);
+  const mult = 1 + LEVEL_BONUS * ((level || 1) - 1);
   const out = {};
   for (const k of ["pv", "atq", "def", "vit"]) out[k] = Math.round((raw[k] * MEGA_STAT_TOTAL / sum) * mult);
   return out;
@@ -226,7 +220,7 @@ function getMegaStats(m, level) {
 
 function buildMegaCard(m, options = {}) {
   const { ownedCount = 1, level = 1, locked = false } = options;
-  const esc = typeof escapeHTML === "function" ? escapeHTML : (s) => String(s);
+  const esc = escapeHTML;
   const col = (t) => MEGA_TYPE_COLORS[t] || "#b48cff";
   const tc = col(m.types[0]);
   const tc2 = col(m.types[1] || m.types[0]);
@@ -287,7 +281,6 @@ function megaBaseDex(m) {
   return dex;
 }
 
-const megaByCode = code => MEGA_CARDS.find(m => m.code === code) || null;
 const megaFullName = m => `Méga-${m.nom}${m.forme ? ` (${m.forme})` : ""}`;
 
 // Carte Méga au format des autres cartes du jeu (révélation, classeur…)
@@ -316,7 +309,6 @@ function megaPoolFor(packId) {
 }
 
 // Un booster vient d'être tiré : avec un peu de chance, sa plus petite carte devient une Méga
-const MEGA_LOW_FIRST = ["Commune", "Peu commune", "Rare", "Shiny R", "Ultra Rare", "Shiny SR", "Légendaire", "Shiny UR", "Mythique", "Shiny Stellaire"];
 function addMegaLuck(cards, packId) {
   const chance = packId === "legend" ? MEGA_CHANCE_LEGEND : MEGA_CHANCE;
   if (!cards.length || Math.random() >= chance) return cards;
@@ -324,7 +316,7 @@ function addMegaLuck(cards, packId) {
   if (!pool.length) return cards;
   let low = 0;
   cards.forEach((c, i) => {
-    if (MEGA_LOW_FIRST.indexOf(c.rarity) < MEGA_LOW_FIRST.indexOf(cards[low].rarity)) low = i;
+    if (RARITY_LOW_TO_HIGH.indexOf(c.rarity) < RARITY_LOW_TO_HIGH.indexOf(cards[low].rarity)) low = i;
   });
   cards[low] = megaCardObj(pool[Math.floor(Math.random() * pool.length)]);
   return cards;
@@ -378,9 +370,7 @@ function openMegaModal(m) {
   modal.classList.add("open");
 }
 
-// ---------- Album Méga du Classeur ----------
-// Album « Méga » du classeur : voir js/classeur.js
-
+// Recherche dans l'album Méga du Classeur (js/classeur.js)
 function megaMatchesSearch(m, q) {
   if (!q) return true;
   const norm = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();

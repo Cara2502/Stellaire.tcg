@@ -1,7 +1,11 @@
 // ============================================================
-// Stellaire TCG — Cartes et boosters
-// Tirages, affichage des cartes, révélation, classeur, missions.
+// Stellaire TCG — Cartes
+// Tirages, affichage des cartes (Obsidienne, Full Art), missions.
+// L'ouverture des boosters est dans js/reveal.js, le classeur dans js/classeur.js.
 // ============================================================
+
+// Toutes les raretés, de la plus petite à la plus grosse (Shiny comprises)
+const RARITY_LOW_TO_HIGH = ["Commune", "Peu commune", "Rare", "Shiny R", "Ultra Rare", "Shiny SR", "Légendaire", "Shiny UR", "Mythique", "Shiny Stellaire"];
 
 function addCardToCollection(dexId, isShiny) {
   const key = `${dexId}_${isShiny ? "S" : "N"}`;
@@ -44,28 +48,35 @@ function countBoosterOpened() {
   updateMissionProgress("w-2", 1);
 }
 
-function rollStandardCard() {
-  const r = Math.random();
-  let isShiny = false;
-  if (r < SHINY_CHANCE) {
-    isShiny = true;
+// Pokémon d'une rareté dans une liste (DEX ou la liste d'un booster), triés une seule fois :
+// DEX ne change plus après le chargement, inutile de refiltrer 1 025 Pokémon à chaque carte
+const rarityPoolCache = new WeakMap();
+function poolOfRarity(pool, rarity, shiny) {
+  let byRarity = rarityPoolCache.get(pool);
+  if (!byRarity) { byRarity = new Map(); rarityPoolCache.set(pool, byRarity); }
+  const k = (shiny ? "S:" : "N:") + rarity;
+  let list = byRarity.get(k);
+  if (!list) {
+    list = pool.filter(d => (shiny ? getShinyRarity(d) : d.normalRarity) === rarity);
+    byRarity.set(k, list);
   }
+  return list;
+}
 
-  if (isShiny) {
+function rollStandardCard() {
+  if (Math.random() < SHINY_CHANCE) {
     // On tire le palier UNE seule fois, puis un Pokémon de ce palier.
     const tierRoll = Math.random();
     let targetShiny = "Shiny R";
     if (tierRoll < SHINY_TIER_ODDS.stellaire) targetShiny = "Shiny Stellaire";
     else if (tierRoll < SHINY_TIER_ODDS.stellaire + SHINY_TIER_ODDS.ur) targetShiny = "Shiny UR";
     else if (tierRoll < SHINY_TIER_ODDS.stellaire + SHINY_TIER_ODDS.ur + SHINY_TIER_ODDS.sr) targetShiny = "Shiny SR";
-    const pool = DEX.filter(d => getShinyRarity(d) === targetShiny);
+    const pool = poolOfRarity(DEX, targetShiny, true);
     const chosen = pool[Math.floor(Math.random() * pool.length)] || DEX[0];
     return { dex: chosen, shiny: true, rarity: getShinyRarity(chosen) };
   }
 
-  const desiredRarity = rollNormalRarity();
-
-  const candidates = DEX.filter(d => d.normalRarity === desiredRarity);
+  const candidates = poolOfRarity(DEX, rollNormalRarity(), false);
   const chosen = candidates[Math.floor(Math.random() * candidates.length)] || DEX[0];
   return { dex: chosen, shiny: false, rarity: chosen.normalRarity };
 }
@@ -98,7 +109,24 @@ function rollBigPackCard(index) {
   return { dex: d, shiny: true, rarity: getShinyRarity(d) };
 }
 
-// Carte au style « Art Déco Royal » : cadre doré, fenêtre en arche et pierre de rareté.
+// Textes d'une carte qui ne dépendent que du Pokémon (numéro, nom, types, description) :
+// préparés une seule fois, le Classeur construit des centaines de cartes d'affilée
+const cardTextCache = new Map();
+function cardTexts(dex) {
+  let t = cardTextCache.get(dex.id);
+  if (!t) {
+    t = {
+      no: String(dex.id).padStart(3, "0"),
+      name: escapeHTML(dex.name),
+      types: [dex.type1, dex.type2].filter(Boolean).map(x => `<b>${escapeHTML(x)}</b>`).join(""),
+      lore: escapeHTML(dex.lore)
+    };
+    cardTextCache.set(dex.id, t);
+  }
+  return t;
+}
+
+// Carte au style « Obsidienne » : verre noir, coins coupés, néon de la couleur de la rareté.
 // Toutes les tailles (classeur, révélation, fenêtre) sont proportionnelles à la largeur de la carte.
 function buildCardElement(cardObj, options = {}) {
   // Carte Méga : son propre style (js/mega-cards.js)
@@ -107,8 +135,8 @@ function buildCardElement(cardObj, options = {}) {
   const dex = cardObj.dex;
   const key = `${dex.id}_${cardObj.shiny ? "S" : "N"}`;
   const level = options.level || getCardLevel(key);
-  const upgradable = !locked && !options.noClick && (state.collection[key] || 0) > 0
-    && canUpgradeCard({ dex, shiny: cardObj.shiny, rarity: cardObj.rarity, key });
+  const statCard = { dex, shiny: cardObj.shiny, rarity: cardObj.rarity, key };
+  const upgradable = !locked && !options.noClick && (state.collection[key] || 0) > 0 && canUpgradeCard(statCard);
   const card = document.createElement("div");
   card.className = "tcg-card" + (locked ? " locked" : "") + (cardObj.shiny ? " is-shiny" : "") + (upgradable ? " can-upgrade" : "");
   card.setAttribute("data-rarity", cardObj.rarity);
@@ -145,28 +173,28 @@ function buildCardElement(cardObj, options = {}) {
   }
 
   // Style « Obsidienne » : verre noir, coins coupés, néon de la rareté
-  const typeChips = [dex.type1, dex.type2].filter(Boolean).map(t => `<b>${escapeHTML(t)}</b>`).join("");
+  const tx = cardTexts(dex);
   let body;
   if (locked) {
     body = `<div class="ob-missing">Manquante</div>`;
   } else {
-    const st = getCardStats({ dex, shiny: cardObj.shiny, rarity: cardObj.rarity, key }, level);
+    const st = getCardStats(statCard, level);
     const stat = (k, label) => `<div class="ob-s"><span class="k">${label}</span><span class="bar"><i style="width:${Math.min(100, Math.round(st[k] / 3))}%"></i></span><span class="v">${st[k]}</span></div>`;
     body = `
       <div class="ob-stats">${stat("pv", "PV")}${stat("atq", "ATQ")}${stat("def", "DÉF")}${stat("vit", "VIT")}</div>
-      <p class="ob-lore">${escapeHTML(dex.lore)}</p>
-      <footer class="ob-foot"><span class="ob-set">Stellaire//TCG • ×${ownedCount}</span><span class="ob-pow">⚔ ${getCardPower({ dex, shiny: cardObj.shiny, rarity: cardObj.rarity, key }, level)}</span></footer>`;
+      <p class="ob-lore">${tx.lore}</p>
+      <footer class="ob-foot"><span class="ob-set">Stellaire//TCG • ×${ownedCount}</span><span class="ob-pow">⚔ ${getCardPower(statCard, level)}</span></footer>`;
   }
   card.innerHTML = `
     <div class="ob-frame"></div>
     <div class="ob-inner">
       <header class="ob-head">
-        <span class="ob-no">N° ${String(dex.id).padStart(3, "0")}</span>
-        <span class="ob-name">${escapeHTML(dex.name)}</span>
+        <span class="ob-no">N° ${tx.no}</span>
+        <span class="ob-name">${tx.name}</span>
         ${locked ? "" : `<span class="ob-lvl">LV.${level}</span>`}
       </header>
       <div class="ob-art"></div>
-      <div class="ob-meta"><span class="ob-rar">${escapeHTML(cardObj.rarity)}</span><span class="ob-types">${typeChips}</span></div>
+      <div class="ob-meta"><span class="ob-rar">${escapeHTML(cardObj.rarity)}</span><span class="ob-types">${tx.types}</span></div>
       ${body}
     </div>
     <div class="foil-layer" aria-hidden="true"></div>`;
@@ -233,8 +261,6 @@ function buildFullArtInner(cardObj, o) {
     <div class="foil-layer" aria-hidden="true"></div>`;
 }
 
-// La révélation des boosters (ouverture, animations, récapitulatif) est dans js/reveal.js
-
 let binderEntriesCache = null;
 function getAllBinderEntries() {
   if (binderEntriesCache) return binderEntriesCache;
@@ -252,8 +278,6 @@ function getAllBinderEntries() {
 function getFilteredBinderEntries() {
   return filterAndSortBinder(getAllBinderEntries());
 }
-
-// Affichage du classeur : voir js/classeur.js
 
 function describeReward(r) {
   const parts = [];
