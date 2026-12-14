@@ -525,3 +525,9 @@
 @media (prefers-reduced-motion: reduce) {
   .bx-in, .bx-search { animation: none; }
 }
+
+/* Bouton « 2 ou 3 cartes par ligne » : une icône ronde en haut, à côté de la loupe */
+.bx-top .bx-size { height: 44px; padding: 0; border: 0; border-radius: 50%; color: var(--text); font-size: 0; }
+.bx-top .bx-size span { display: none; }
+.bx-top .bx-size svg { width: 19px; height: 19px; stroke-width: 1.9; }
+#view-binder.is-searching .bx-hero { display: none; }

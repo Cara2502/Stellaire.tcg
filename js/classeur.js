@@ -243,6 +243,9 @@ function bxRenderControls(count, grouped, items) {
   if (search) search.placeholder = isMegaAlbum() ? "Chercher une Méga" : "Chercher un Pokémon, un type…";
   const clear = bxEl("bxSearchClear");
   if (clear) clear.hidden = !bxSearch();
+  // Pendant une recherche, le résumé de l'album s'efface : les résultats remontent
+  const view = bxEl("view-binder");
+  if (view) view.classList.toggle("is-searching", !!bxSearch());
 }
 
 // ---------- Cartes au fil du défilement ----------
