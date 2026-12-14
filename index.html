@@ -33,6 +33,7 @@
 <body>
   <!-- Fond étoilé -->
   <div class="space-bg" aria-hidden="true"><div class="stars stars-1"></div><div class="stars stars-2"></div><div class="nebula"></div></div>
+  <div class="cp-glow" id="cpGlow" aria-hidden="true"></div>
 
   <!-- ===================== MENU LATÉRAL (ordinateur) ===================== -->
   <aside class="sidebar" aria-label="Menu">
@@ -189,7 +190,6 @@
     <section class="view" id="view-shop">
       <!-- Boutique « Comptoir » : un booster à la fois, son nom, un bouton. Voir js/boutique.js et css/boutique.css -->
       <div class="cp" id="comptoir">
-        <div class="cp-glow" aria-hidden="true"></div>
         <h1 class="cp-sr">Boutique</h1>
         <div class="cp-tabs" role="tablist" aria-label="Rayons de la boutique">
           <button class="cp-tab" type="button" role="tab" data-cat="week">Semaine<i class="cp-tab-dot" aria-hidden="true"></i></button>
@@ -201,15 +201,8 @@
         <div class="cp-main">
           <div class="cp-stage" id="cpStage" tabindex="0" aria-roledescription="carrousel" aria-label="Booster présenté : glisse pour changer">
             <div class="cp-word" id="cpWord" aria-hidden="true"></div>
-            <img class="cp-side is-prev" id="cpPrevImg" src="img/boosters/standard.webp" alt="" aria-hidden="true" decoding="async" />
-            <img class="cp-side is-next" id="cpNextImg" src="img/boosters/standard.webp" alt="" aria-hidden="true" decoding="async" />
             <div class="cp-floor" aria-hidden="true"></div>
-            <div class="cp-pack" id="cpPack">
-              <div class="cp-pack-tilt" id="cpPackTilt">
-                <img id="cpPackImg" src="img/boosters/standard.webp" alt="" decoding="async" />
-                <i class="cp-sheen" id="cpSheen" aria-hidden="true"></i>
-              </div>
-            </div>
+            <div class="cp-track" id="cpTrack"></div>
           </div>
 
           <div class="cp-title" aria-live="polite">

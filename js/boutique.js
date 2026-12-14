@@ -26,7 +26,10 @@ const cp = {
   qty: 1,
   done: null,                                  // { id, qty } quand l'écran « C'est à toi ! » est affiché
   shownId: null,                               // booster à l'écran (pour animer seulement s'il change)
-  hold: null                                   // appui en cours sur le bouton « Maintiens pour acheter »
+  hold: null,                                  // appui en cours sur le bouton « Maintiens pour acheter »
+  slots: [],                                   // les 5 boosters du carrousel (2 à gauche, le choisi, 2 à droite)
+  offset: 0,                                   // décalage du carrousel pendant qu'on glisse (px)
+  anim: null                                   // glissement automatique en cours
 };
 
 function cpEl(id) { return document.getElementById(id); }
@@ -87,22 +90,23 @@ function renderShopPacks() {
   const root = cpEl("comptoir");
   if (!root) return;
   if (!cp.cat) cp.cat = cpWeeklyBought("legend") && cpWeeklyBought("shiny") ? "standard" : "week";
+  if (!cp.slots.length) { cpBuildTrack(); }
   cpRenderTabs();
-  cpRenderItem(false);
+  cpRenderItem();
+  if (!cp.anim) cpBindAll();
   cpFit();
 }
 
-// Le Comptoir remplit l'écran : le bouton d'achat se pose juste au-dessus du menu du bas
+// Le Comptoir remplit l'écran, sans défiler : le bouton d'achat se pose au-dessus du menu du bas
 function cpFit() {
   const root = cpEl("comptoir");
   if (!root || !root.offsetParent) return;
-  const nav = document.querySelector(".bottom-nav");
-  // Le bouton central du menu dépasse un peu au-dessus de la barre
-  const navTop = nav && getComputedStyle(nav).display !== "none" ? nav.getBoundingClientRect().top : innerHeight;
-  const navH = navTop < innerHeight ? innerHeight - navTop + 16 : 0;
+  const main = root.closest("main");
+  const below = main ? parseFloat(getComputedStyle(main).paddingBottom) || 0 : 0;
   let top = 0; // position dans la page, sans compter l'animation d'arrivée
   for (let el = root; el; el = el.offsetParent) top += el.offsetTop;
-  root.style.setProperty("--cp-h", `${Math.max(520, innerHeight - top - navH - 4)}px`);
+  root.style.setProperty("--cp-h", `${Math.max(500, innerHeight - top - below)}px`);
+  cpLayout(cp.offset);
 }
 
 function cpRenderTabs() {
@@ -117,58 +121,162 @@ function cpRenderTabs() {
   if (dot) dot.hidden = cpWeeklyBought("legend") && cpWeeklyBought("shiny");
 }
 
-function cpRenderItem(animate, dir = 1) {
+// Textes, couleur et bouton du booster choisi
+function cpRenderItem() {
   const id = cpCurrentId();
   const info = cpInfo(id);
   const items = cpItems(cp.cat);
   const root = cpEl("comptoir");
-  root.style.setProperty("--cp-col", info.color);
   root.dataset.cat = cp.cat;
-
-  const apply = () => {
-    const img = cpEl("cpPackImg");
-    const src = getPackImage(id);
-    if (img.getAttribute("src") !== src) img.src = src;
-    img.alt = info.name;
-    cpEl("cpSheen").style.webkitMaskImage = cpEl("cpSheen").style.maskImage = `url("${new URL(src, location.href).href}")`;
+  root.style.setProperty("--cp-col", info.color);
+  cpEl("cpGlow")?.style.setProperty("--cp-col", info.color);
+  if (cp.shownId !== id) {
     const word = cpEl("cpWord");
     word.textContent = info.word;
     word.classList.toggle("is-long", info.word.length > 6);
-    const name = cpEl("cpName");
-    name.textContent = info.name;
-    name.classList.toggle("is-long", info.name.length > 15);
-    cpEl("cpSub").textContent = info.sub;
-    const many = items.length > 1;
-    const i = items.indexOf(id);
-    // À deux (Légendaire / Shiny), on ne montre que l'autre booster, du bon côté
-    cpEl("cpPrevImg").hidden = !many || (items.length === 2 && i === 0);
-    cpEl("cpNextImg").hidden = !many || (items.length === 2 && i === 1);
-    if (many) {
-      cpEl("cpPrevImg").src = getPackImage(items[(i - 1 + items.length) % items.length]);
-      cpEl("cpNextImg").src = getPackImage(items[(i + 1) % items.length]);
-    }
-    cpEl("cpStage").setAttribute("aria-label", many ? `${info.name}, ${i + 1} sur ${items.length}. Glisse ou utilise les flèches du clavier pour changer.` : info.name);
-  };
-
-  const pack = cpEl("cpPack");
-  if (animate && cp.shownId !== id && !prefersReducedMotion()) {
-    pack.classList.remove("cp-in-l", "cp-in-r");
-    pack.classList.add(dir > 0 ? "cp-out-l" : "cp-out-r");
-    clearTimeout(cp._swapT);
-    cp._swapT = setTimeout(() => {
-      apply();
-      pack.classList.remove("cp-out-l", "cp-out-r");
-      void pack.offsetWidth;
-      pack.classList.add(dir > 0 ? "cp-in-r" : "cp-in-l");
-    }, 150);
-  } else {
-    apply();
+    if (cp.shownId && !prefersReducedMotion()) { word.classList.remove("cp-fade"); void word.offsetWidth; word.classList.add("cp-fade"); }
   }
+  const name = cpEl("cpName");
+  name.textContent = info.name;
+  name.classList.toggle("is-long", info.name.length > 15);
+  cpEl("cpSub").textContent = info.sub;
+  const i = items.indexOf(id);
+  cpEl("cpStage").setAttribute("aria-label", items.length > 1
+    ? `${info.name}, ${i + 1} sur ${items.length}. Glisse ou utilise les flèches du clavier pour changer.` : info.name);
   cp.shownId = id;
-
   cpRenderDots(items, id);
   cpRenderBuy(id, info);
-  cpPreload(items, items.indexOf(id));
+}
+
+// ---------- Carrousel ----------
+// 5 boosters posés côte à côte ; celui du milieu est le choisi. Pendant qu'on glisse, tout suit
+// le doigt (taille, inclinaison, transparence calculées selon la distance au centre).
+function cpWrap(items) { return items.length >= 3; }
+
+function cpItemAt(k) {
+  const items = cpItems(cp.cat);
+  const i = items.indexOf(cpCurrentId()) + k;
+  if (cpWrap(items)) return items[((i % items.length) + items.length) % items.length];
+  return i >= 0 && i < items.length ? items[i] : null;
+}
+
+function cpBindSlot(slot, id) {
+  slot.dataset.id = id || "";
+  slot.hidden = !id;
+  if (!id) return;
+  const img = slot.querySelector("img");
+  const src = getPackImage(id);
+  if (img.getAttribute("src") !== src) {
+    img.src = src;
+    slot.querySelector(".cp-sheen").style.setProperty("--mask", `url("${new URL(src, location.href).href}")`);
+  }
+}
+
+function cpBuildTrack() {
+  const track = cpEl("cpTrack");
+  track.innerHTML = "";
+  cp.slots = [];
+  for (let k = -2; k <= 2; k++) {
+    const slot = document.createElement("div");
+    slot.className = "cp-slot";
+    slot.innerHTML = `<div class="cp-slot-in"><img alt="" decoding="async" draggable="false" /><i class="cp-sheen" aria-hidden="true"></i></div>`;
+    track.appendChild(slot);
+    cp.slots.push(slot);
+  }
+}
+
+function cpBindAll() {
+  cp.slots.forEach((slot, j) => cpBindSlot(slot, cpItemAt(j - 2)));
+  cp.offset = 0;
+  cpLayout(0);
+}
+
+function cpGap() {
+  const w = cpEl("cpStage").clientWidth || 375;
+  return Math.min(250, Math.max(170, w * 0.54));
+}
+
+function cpLayout(offset) {
+  const gap = cpGap();
+  cp.slots.forEach((slot, j) => {
+    const x = (j - 2) * gap + offset;
+    const t = x / gap;
+    const a = Math.min(Math.abs(t), 1);
+    const far = Math.min(Math.max(Math.abs(t) - 1, 0), 1);
+    const scale = 1 - 0.5 * a;
+    const rot = Math.sign(t) * 8 * a;
+    slot.style.transform = `translate3d(${x.toFixed(1)}px, ${(a * 6).toFixed(1)}px, 0) scale(${scale.toFixed(3)}) rotate(${rot.toFixed(2)}deg)`;
+    slot.style.opacity = (a < 1 ? 1 - 0.84 * a : 0.16 * (1 - far)).toFixed(3);
+    slot.style.zIndex = String(10 - Math.round(Math.abs(t) * 3));
+    slot.classList.toggle("is-center", Math.abs(t) < 0.5);
+  });
+}
+
+// Fait glisser le carrousel d'un cran (dir = 1 : booster suivant), puis range les boosters
+function cpSlide(dir) {
+  const items = cpItems(cp.cat);
+  const i = items.indexOf(cpCurrentId());
+  if (!dir || !cpItemAt(dir)) { cpSnapBack(); return; }
+  cpFinishAnim();
+  cp.idx[cp.cat] = ((i + dir) % items.length + items.length) % items.length;
+  cpRenderItem();
+  if (prefersReducedMotion()) { cpShift(dir); cpLayout(0); return; }
+  const from = cp.offset;
+  const to = -dir * cpGap();
+  const t0 = performance.now();
+  const dur = 380;
+  const ease = p => 1 - Math.pow(1 - p, 3);
+  const step = now => {
+    const p = Math.min(1, (now - t0) / dur);
+    cp.offset = from + (to - from) * ease(p);
+    cpLayout(cp.offset);
+    if (p < 1) { cp.anim.raf = requestAnimationFrame(step); return; }
+    cp.anim = null;
+    cpShift(dir);
+  };
+  cp.anim = { dir, raf: requestAnimationFrame(step) };
+}
+
+// Fin immédiate d'un glissement en cours (on peut relancer sans attendre)
+function cpFinishAnim() {
+  if (!cp.anim) return;
+  cancelAnimationFrame(cp.anim.raf);
+  const dir = cp.anim.dir;
+  cp.anim = null;
+  if (dir) cpShift(dir); else { cp.offset = 0; cpLayout(0); }
+}
+
+// Le booster suivant devient celui du milieu : on fait tourner les 5 emplacements
+function cpShift(dir) {
+  if (dir > 0) {
+    const s0 = cp.slots.shift();
+    cp.slots.push(s0);
+    cpBindSlot(s0, cpItemAt(2));
+  } else {
+    const s4 = cp.slots.pop();
+    cp.slots.unshift(s4);
+    cpBindSlot(s4, cpItemAt(-2));
+  }
+  // garde l'ordre des éléments dans la page (lecteurs d'écran)
+  cp.slots.forEach(sl => cpEl("cpTrack").appendChild(sl));
+  cp.offset = 0;
+  cpLayout(0);
+  cpPreload();
+}
+
+function cpSnapBack() {
+  cpFinishAnim();
+  const from = cp.offset;
+  if (!from) return;
+  const t0 = performance.now();
+  const step = now => {
+    const p = Math.min(1, (now - t0) / 260);
+    cp.offset = from * Math.pow(1 - p, 3);
+    cpLayout(cp.offset);
+    if (p < 1) { cp.anim.raf = requestAnimationFrame(step); return; }
+    cp.anim = null;
+  };
+  cp.anim = { dir: 0, raf: requestAnimationFrame(step) };
 }
 
 // Pastilles de couleur, une par booster du rayon (pas pour le Standard, seul de son rayon)
@@ -253,37 +361,47 @@ function cpRenderBuy(id, info) {
     : `Encore ${after} achat${after > 1 ? "s" : ""} aujourd'hui après celui-ci`;
 }
 
-// Charge à l'avance les boosters voisins (le changement est instantané)
-function cpPreload(items, i) {
-  if (items.length <= 1) return;
-  [items[(i + 1) % items.length], items[(i - 1 + items.length) % items.length]].forEach(it => {
+// Charge à l'avance les boosters juste derrière ceux du carrousel
+function cpPreload() {
+  [3, -3].forEach(k => {
+    const id = cpItemAt(k);
+    if (!id) return;
     const im = new Image();
     im.decoding = "async";
-    im.src = getPackImage(it);
+    im.src = getPackImage(id);
   });
 }
 
 // ---------- Navigation ----------
 function cpSetCat(cat) {
   if (!CP_CATS.includes(cat) || cat === cp.cat) return;
-  const dir = CP_CATS.indexOf(cat) > CP_CATS.indexOf(cp.cat) ? 1 : -1;
+  cpFinishAnim();
   cp.cat = cat;
   cp.qty = 1;
   cpRenderTabs();
-  cpRenderItem(true, dir);
+  cpRenderItem();
+  cpBindAll();
+  cpPop();
+}
+
+// Le booster du milieu apparaît en douceur (changement de rayon, saut vers une pastille lointaine)
+function cpPop() {
+  if (prefersReducedMotion()) return;
+  const track = cpEl("cpTrack");
+  track.classList.remove("cp-pop");
+  void track.offsetWidth;
+  track.classList.add("cp-pop");
 }
 
 function cpStep(dir) {
-  const items = cpItems(cp.cat);
-  if (items.length <= 1) {
-    const pack = cpEl("cpPack");
-    pack.classList.remove("cp-bump");
-    void pack.offsetWidth;
-    pack.classList.add("cp-bump");
+  if (cpItems(cp.cat).length <= 1 || !cpItemAt(dir)) {
+    const track = cpEl("cpTrack");
+    track.classList.remove("cp-bump");
+    void track.offsetWidth;
+    track.classList.add("cp-bump");
     return;
   }
-  cp.idx[cp.cat] = ((cp.idx[cp.cat] + dir) % items.length + items.length) % items.length;
-  cpRenderItem(true, dir);
+  cpSlide(dir);
 }
 
 function cpGoTo(id) {
@@ -291,8 +409,14 @@ function cpGoTo(id) {
   const i = items.indexOf(id);
   const cur = items.indexOf(cpCurrentId());
   if (i < 0 || i === cur) return;
+  let d = i - cur;
+  if (cpWrap(items)) { if (d > items.length / 2) d -= items.length; if (d < -items.length / 2) d += items.length; }
+  if (Math.abs(d) === 1) { cpSlide(d); return; }
+  cpFinishAnim();
   cp.idx[cp.cat] = i;
-  cpRenderItem(true, i > cur ? 1 : -1);
+  cpRenderItem();
+  cpBindAll();
+  cpPop();
 }
 
 // ---------- Achat ----------
@@ -469,50 +593,84 @@ function cpOpenOdds() {
 // ---------- Glisser, incliner ----------
 function cpInitGestures() {
   const stage = cpEl("cpStage");
-  const pack = cpEl("cpPack");
-  const tilt = cpEl("cpPackTilt");
-  let start = null;
+  let g = null; // geste en cours
+
+  const tiltReset = () => {
+    const c = stage.querySelector(".cp-slot.is-center .cp-slot-in");
+    if (c) { c.style.transform = ""; c.style.removeProperty("--sx"); }
+  };
 
   stage.addEventListener("pointerdown", e => {
-    if (e.button !== 0) return;
-    start = { x: e.clientX, y: e.clientY, id: e.pointerId, drag: false };
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    // Un glissement automatique en cours : on le termine et on repart du doigt
+    if (cp.anim) cpFinishAnim();
+    g = { id: e.pointerId, x0: e.clientX, y0: e.clientY, drag: false, pts: [[e.clientX, performance.now()]] };
   });
+
   stage.addEventListener("pointermove", e => {
-    // Souris : le booster s'incline vers le pointeur
-    if (!start && e.pointerType === "mouse" && !prefersReducedMotion()) {
-      const r = stage.getBoundingClientRect();
-      const nx = (e.clientX - r.left) / r.width - 0.5;
-      const ny = (e.clientY - r.top) / r.height - 0.5;
-      tilt.style.transform = `rotateY(${nx * 16}deg) rotateX(${-ny * 12}deg)`;
-      tilt.style.setProperty("--sx", `${50 + nx * 80}%`);
+    if (!g) {
+      // Souris au-dessus du booster : il s'incline vers elle
+      if (e.pointerType === "mouse" && !prefersReducedMotion()) {
+        const c = stage.querySelector(".cp-slot.is-center .cp-slot-in");
+        if (!c) return;
+        const r = stage.getBoundingClientRect();
+        const nx = (e.clientX - r.left) / r.width - 0.5;
+        const ny = (e.clientY - r.top) / r.height - 0.5;
+        c.style.transform = `perspective(700px) rotateY(${(nx * 18).toFixed(2)}deg) rotateX(${(-ny * 12).toFixed(2)}deg)`;
+        c.style.setProperty("--sx", `${(50 + nx * 90).toFixed(1)}%`);
+      }
       return;
     }
-    if (!start || e.pointerId !== start.id) return;
-    // Bouton de la souris relâché ailleurs : on oublie ce début de geste
-    if (e.pointerType === "mouse" && !(e.buttons & 1)) { start = null; return; }
-    const dx = e.clientX - start.x, dy = e.clientY - start.y;
-    if (!start.drag) {
-      if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(dy)) return;
-      start.drag = true;
+    if (e.pointerId !== g.id) return;
+    if (e.pointerType === "mouse" && !(e.buttons & 1)) { g = null; return; }
+    const dx = e.clientX - g.x0, dy = e.clientY - g.y0;
+    if (!g.drag) {
+      if (Math.abs(dx) < 6 || Math.abs(dx) < Math.abs(dy)) return;
+      g.drag = true;
+      g.x0 = e.clientX; // pas de saut au démarrage
       try { stage.setPointerCapture(e.pointerId); } catch (_) {}
-      pack.classList.add("is-dragging");
+      stage.classList.add("is-dragging");
+      tiltReset();
+      return;
     }
-    pack.style.transform = `translateX(${dx * 0.7}px) rotate(${dx * 0.03}deg)`;
+    let off = dx;
+    // Au bout de la rangée (Semaine) : ça résiste
+    if ((off > 0 && !cpItemAt(-1)) || (off < 0 && !cpItemAt(1))) off *= 0.3;
+    cp.offset = off;
+    cpLayout(off);
+    g.pts.push([e.clientX, performance.now()]);
+    if (g.pts.length > 6) g.pts.shift();
   });
+
   const end = e => {
-    if (!start || (e.pointerId !== undefined && e.pointerId !== start.id)) return;
-    const dx = e.clientX - start.x;
-    const dragged = start.drag;
-    start = null;
-    pack.classList.remove("is-dragging");
-    pack.style.transform = "";
-    if (dragged && Math.abs(dx) > 50) cpStep(dx < 0 ? 1 : -1);
+    if (!g || (e.pointerId !== undefined && e.pointerId !== g.id)) return;
+    const was = g;
+    g = null;
+    stage.classList.remove("is-dragging");
+    if (!was.drag) {
+      // Simple toucher sur un booster voisin : on va vers lui
+      if (e.type === "pointerup") {
+        const r = stage.getBoundingClientRect();
+        const side = (e.clientX - r.left) / r.width;
+        if (side < 0.2 && cpItemAt(-1)) cpSlide(-1);
+        else if (side > 0.8 && cpItemAt(1)) cpSlide(1);
+      }
+      return;
+    }
+    // Vitesse du doigt sur les dernières images : un petit coup rapide suffit
+    const pts = was.pts;
+    const [x1, t1] = pts[pts.length - 1];
+    const [xa, ta] = pts[0];
+    const v = t1 > ta ? (x1 - xa) / (t1 - ta) : 0; // px par ms
+    const gap = cpGap();
+    let dir = 0;
+    if (cp.offset < -gap * 0.2 || v < -0.35) dir = 1;
+    if (cp.offset > gap * 0.2 || v > 0.35) dir = -1;
+    if (dir && cpItemAt(dir)) cpSlide(dir); else cpSnapBack();
   };
   stage.addEventListener("pointerup", end);
   stage.addEventListener("pointercancel", end);
-  stage.addEventListener("pointerleave", e => {
-    if (e.pointerType === "mouse") { tilt.style.transform = ""; tilt.style.removeProperty("--sx"); }
-  });
+  stage.addEventListener("pointerleave", e => { if (e.pointerType === "mouse" && !g) tiltReset(); });
   stage.addEventListener("keydown", e => {
     if (e.key === "ArrowRight") { e.preventDefault(); cpStep(1); }
     if (e.key === "ArrowLeft") { e.preventDefault(); cpStep(-1); }

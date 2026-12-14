@@ -1,7 +1,7 @@
 /* ============================================================
    Boutique « Comptoir » (js/boutique.js)
    Un booster à la fois, en grand, dans la lumière de sa couleur.
-   Chargé après ecrin.css.
+   Chargé après ecrin.css. Mesures reprises de la maquette (Comptoir v3).
    ============================================================ */
 
 /* La couleur du booster glisse d'une teinte à l'autre */
@@ -11,40 +11,65 @@
   initial-value: #9b7bff;
 }
 
+/* ---------- Toute la page prend la couleur du booster ---------- */
+.cp-glow {
+  --cp-col: #9b7bff;
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(80% 46% at 50% 42%, color-mix(in srgb, var(--cp-col) 34%, transparent), transparent 72%),
+    linear-gradient(180deg, color-mix(in srgb, var(--cp-col) 9%, transparent), transparent 32%, transparent 70%, color-mix(in srgb, var(--cp-col) 6%, transparent));
+  transition: --cp-col 0.5s ease;
+}
+body[data-tab="shop"] .cp-glow { display: block; }
+/* Le fond uni de la page s'efface pour laisser voir la lumière (la page garde sa couleur de nuit) */
+body[data-tab="shop"] { background: transparent; }
+body[data-tab="shop"] .space-bg { display: none; }
+/* La barre du haut laisse passer la couleur, le bas de page (mentions) n'est pas affiché ici */
+body[data-tab="shop"] .appbar { background: transparent; border-bottom: 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
+body[data-tab="shop"] .site-footer { display: none; }
+
+/* ---------- « Ouvrir   Boutique » : deux titres, celui de la page en blanc ---------- */
+.seg-wrap { background: transparent; }
+.seg[data-group="boosters"] { gap: 22px; align-items: baseline; }
+.seg[data-group="boosters"] .seg-btn {
+  min-height: 0;
+  padding: 2px 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--faint);
+  font: 800 26px / 1.1 var(--font-num);
+  letter-spacing: -0.01em;
+  transition: color 0.2s ease;
+}
+.seg[data-group="boosters"] .seg-btn:hover { color: var(--muted); }
+.seg[data-group="boosters"] .seg-btn.active { background: none; color: var(--text); }
+.seg[data-group="boosters"] .seg-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
+
 .cp {
   --cp-col: #9b7bff;
   position: relative;
   display: flex;
   flex-direction: column;
-  min-height: var(--cp-h, calc(100dvh - 210px));
-  transition: --cp-col 0.6s ease;
+  height: var(--cp-h, calc(100dvh - 230px));
+  min-height: 500px;
+  transition: --cp-col 0.5s ease;
   -webkit-user-select: none;
   user-select: none;
 }
 .cp-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; }
 
-/* Lumière de fond : sort du cadre de la page jusqu'aux bords de l'écran */
-.cp-glow {
-  position: absolute;
-  inset: -90px -40px -40px;
-  z-index: 0;
-  pointer-events: none;
-  -webkit-mask-image: linear-gradient(180deg, transparent 60px, #000 190px);
-  mask-image: linear-gradient(180deg, transparent 60px, #000 190px);
-  background:
-    radial-gradient(75% 42% at 50% 36%, color-mix(in srgb, var(--cp-col) 40%, transparent), transparent 70%),
-    linear-gradient(180deg, color-mix(in srgb, var(--cp-col) 10%, transparent), transparent 45%, color-mix(in srgb, var(--cp-col) 6%, transparent));
-}
-.cp > :not(.cp-glow) { position: relative; z-index: 1; }
-
 /* ---------- Onglets ---------- */
-.cp-tabs { display: flex; justify-content: center; gap: 26px; margin: 4px 0 0; }
+.cp-tabs { display: flex; gap: 26px; margin: 6px 0 0; }
 .cp-tab {
   position: relative;
-  padding: 8px 0 12px;
+  padding: 6px 0 11px;
   border: 0;
   background: none;
-  color: var(--faint, #6f6d7c);
+  color: var(--faint);
   font: 700 15px var(--font-num);
   cursor: pointer;
   transition: color 0.2s ease;
@@ -53,47 +78,41 @@
 .cp-tab::after {
   content: "";
   position: absolute;
-  left: 50%;
-  bottom: 1px;
-  width: 100%;
+  left: 0;
+  right: 0;
+  bottom: 0;
   height: 2px;
-  border-radius: 2px;
+  border-radius: 1px;
   background: var(--text);
-  transform: translateX(-50%) scaleX(0);
+  transform: scaleX(0);
   transition: transform 0.25s var(--ease);
 }
 .cp-tab.is-on { color: var(--text); font-weight: 800; }
-.cp-tab.is-on::after { transform: translateX(-50%) scaleX(1); }
+.cp-tab.is-on::after { transform: scaleX(1); }
 .cp-tab:not(.is-on):hover { color: var(--muted); }
-.cp-tab-dot {
-  position: absolute;
-  top: 7px;
-  right: -9px;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--gold);
-}
+.cp-tab-dot { position: absolute; top: 6px; right: -9px; width: 6px; height: 6px; border-radius: 50%; background: var(--gold); }
 .cp-tab.is-on .cp-tab-dot, .cp-tab-dot[hidden] { display: none; }
 
-/* ---------- Le booster ---------- */
-.cp-main { display: flex; flex-direction: column; flex: 1; }
+/* ---------- Le carrousel ---------- */
+.cp-main { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 .cp-stage {
-  --stage-h: clamp(200px, 34dvh, 340px);
   position: relative;
-  height: var(--stage-h);
-  margin: 0 calc(-1 * var(--cp-pad, 16px));
+  flex: 1 1 auto;
+  min-height: 210px;
+  max-height: 380px;
+  margin: 4px calc(-1 * var(--cp-pad, 16px)) 0;
   overflow: hidden;
+  container-type: size;
   touch-action: pan-y;
   outline: none;
-  perspective: 800px;
   cursor: grab;
+  -webkit-tap-highlight-color: transparent;
 }
-.cp-stage:active { cursor: grabbing; }
+.cp-stage.is-dragging { cursor: grabbing; }
 .cp-stage:focus-visible::after {
   content: "";
   position: absolute;
-  inset: 8px calc(var(--cp-pad, 16px) + 8px);
+  inset: 6px calc(var(--cp-pad, 16px) + 6px);
   border-radius: 22px;
   outline: 2px solid var(--gold);
   pointer-events: none;
@@ -103,150 +122,133 @@
 .cp-word {
   position: absolute;
   left: 50%;
-  top: 46%;
+  top: 44%;
   transform: translate(-50%, -50%);
-  font: 900 clamp(96px, 31vw, 150px) / 1 var(--font-num);
-  letter-spacing: -0.03em;
+  font: 900 150px / 1 var(--font-num);
+  letter-spacing: -4px;
   white-space: nowrap;
   color: var(--cp-col);
   opacity: 0.09;
   pointer-events: none;
 }
-.cp-word.is-long { font-size: clamp(70px, 21vw, 118px); }
-
-/* Les boosters voisins, à peine visibles sur les bords */
-.cp-side {
-  position: absolute;
-  top: 50%;
-  width: clamp(70px, 23vw, 92px);
-  aspect-ratio: 2 / 3;
-  object-fit: contain;
-  image-rendering: pixelated;
-  opacity: 0.14;
-  pointer-events: none;
-}
-.cp-side.is-prev { left: -30px; transform: translateY(-58%) rotate(-8deg); }
-.cp-side.is-next { right: -30px; transform: translateY(-58%) rotate(8deg); }
-.cp-side[hidden] { display: none; }
+.cp-word.is-long { font-size: 112px; letter-spacing: -3px; }
+.cp-word.cp-fade { animation: cpWord 0.45s ease; }
+@keyframes cpWord { from { opacity: 0; } }
 
 .cp-floor {
   position: absolute;
   left: 50%;
-  bottom: 8%;
+  bottom: 4%;
   width: 200px;
   height: 30px;
   margin-left: -100px;
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.55), transparent);
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.75), transparent);
   animation: cpFloor 4.5s ease-in-out infinite;
 }
 
-.cp-pack {
+/* Les 5 boosters du carrousel flottent ensemble, doucement */
+.cp-track { position: absolute; inset: 0; animation: cpFloat 4.5s ease-in-out infinite; }
+.cp-slot {
+  --pw: min(184px, 56cqh);
   position: absolute;
   left: 50%;
-  top: 50%;
-  width: min(184px, calc(var(--stage-h) * 0.56));
+  top: 47%;
+  width: var(--pw);
   aspect-ratio: 2 / 3;
-  margin: 0;
-  translate: -50% -54%;
-  transition: transform 0.35s var(--ease);
+  margin: calc(var(--pw) * -0.75) 0 0 calc(var(--pw) * -0.5);
+  will-change: transform, opacity;
+  pointer-events: none;
 }
-.cp-pack.is-dragging { transition: none; }
-.cp-pack-tilt {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  transition: transform 0.4s var(--ease);
-  animation: cpFloat 4.5s ease-in-out infinite;
-  transform-style: preserve-3d;
-}
-.cp-pack-tilt img {
+.cp-slot[hidden] { display: none; }
+.cp-slot-in { position: relative; width: 100%; height: 100%; transition: transform 0.4s var(--ease); }
+.cp-stage.is-dragging .cp-slot-in { transition: none; }
+.cp-slot img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: contain;
   image-rendering: pixelated;
   -webkit-user-drag: none;
-  filter: drop-shadow(0 30px 26px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 40px color-mix(in srgb, var(--cp-col) 33%, transparent));
+  filter: drop-shadow(0 26px 22px rgba(0, 0, 0, 0.55));
 }
-/* Déjà acheté cette semaine : le booster s'éteint un peu */
-.cp.is-sold .cp-pack-tilt img { filter: grayscale(0.6) brightness(0.6) drop-shadow(0 30px 26px rgba(0, 0, 0, 0.55)); }
-.cp.is-sold .cp-sheen { display: none; }
-/* Reflet qui passe sur le booster (suit la souris, sinon glisse tout seul) */
+/* Halo de la couleur seulement autour du booster choisi (il s'allume en douceur) */
+.cp-slot-in::before {
+  content: "";
+  position: absolute;
+  inset: -22% -40%;
+  background: radial-gradient(closest-side, var(--cp-col), transparent);
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+.cp-slot.is-center .cp-slot-in::before { opacity: 0.3; }
+.cp-slot img { position: relative; }
+
+/* Reflet qui passe sur le booster choisi (suit la souris, sinon glisse tout seul de temps en temps) */
 .cp-sheen {
   position: absolute;
   inset: 0;
+  display: none;
   pointer-events: none;
-  background: linear-gradient(105deg, transparent calc(var(--sx, 50%) - 22%), rgba(255, 255, 255, 0.22) var(--sx, 50%), transparent calc(var(--sx, 50%) + 22%));
-  -webkit-mask-size: contain;
-  mask-size: contain;
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
-  -webkit-mask-position: center;
-  mask-position: center;
-  mix-blend-mode: soft-light;
-  transition: background-position 0.3s ease;
+  background: linear-gradient(105deg, transparent calc(var(--sx, 50%) - 20%), rgba(255, 255, 255, 0.13) var(--sx, 50%), transparent calc(var(--sx, 50%) + 20%));
+  -webkit-mask: var(--mask) center / contain no-repeat;
+  mask: var(--mask) center / contain no-repeat;
 }
+.cp-slot.is-center .cp-sheen { display: block; }
 @media (hover: none) {
-  .cp-sheen { background-size: 300% 100%; background-image: linear-gradient(105deg, transparent 40%, rgba(255, 255, 255, 0.25) 50%, transparent 60%); animation: cpSheen 6s ease-in-out infinite; }
+  .cp-sheen { background: linear-gradient(105deg, transparent 40%, rgba(255, 255, 255, 0.14) 50%, transparent 60%) 100% 0 / 300% 100%; animation: cpSheen 6s ease-in-out infinite; }
 }
+.cp.is-sold .cp-slot.is-center img { filter: grayscale(0.6) brightness(0.6) drop-shadow(0 26px 22px rgba(0, 0, 0, 0.55)); }
+.cp.is-sold .cp-slot.is-center .cp-slot-in::before, .cp.is-sold .cp-sheen { opacity: 0; display: none; }
 
-@keyframes cpFloat { 50% { translate: 0 -8px; } }
-@keyframes cpFloor { 50% { transform: scale(0.88); opacity: 0.75; } }
+.cp-track.cp-pop .cp-slot.is-center .cp-slot-in { animation: cpPop 0.42s var(--ease); }
+.cp-track.cp-bump { animation: cpBump 0.35s var(--ease); }
+
+@keyframes cpFloat { 50% { translate: 0 -7px; } }
+@keyframes cpFloor { 50% { transform: scale(0.9); opacity: 0.8; } }
 @keyframes cpSheen { 0%, 55% { background-position: 100% 0; } 100% { background-position: 0 0; } }
-
-/* Changement de booster : l'ancien part d'un côté, le nouveau arrive de l'autre */
-.cp-pack.cp-out-l { animation: cpOutL 0.15s ease-in forwards; }
-.cp-pack.cp-out-r { animation: cpOutR 0.15s ease-in forwards; }
-.cp-pack.cp-in-r { animation: cpInR 0.38s var(--ease); }
-.cp-pack.cp-in-l { animation: cpInL 0.38s var(--ease); }
-.cp-pack.cp-bump { animation: cpBump 0.35s var(--ease); }
-@keyframes cpOutL { to { transform: translateX(-60px) rotate(-6deg); opacity: 0; } }
-@keyframes cpOutR { to { transform: translateX(60px) rotate(6deg); opacity: 0; } }
-@keyframes cpInR { from { transform: translateX(70px) rotate(6deg); opacity: 0; } }
-@keyframes cpInL { from { transform: translateX(-70px) rotate(-6deg); opacity: 0; } }
-@keyframes cpBump { 30% { transform: translateX(-8px); } 65% { transform: translateX(6px); } }
+@keyframes cpPop { from { opacity: 0; transform: scale(0.9) translateY(10px); } }
+@keyframes cpBump { 30% { transform: translateX(-10px); } 65% { transform: translateX(7px); } }
 
 /* ---------- Nom ---------- */
-.cp-title { text-align: center; margin-top: -6px; }
+.cp-title { text-align: center; }
 .cp-title h2 { margin: 0; font: 800 30px / 1.1 var(--font-num); letter-spacing: -0.01em; }
-.cp-title h2.is-long { font-size: 26px; }
+.cp-title h2.is-long { font-size: 27px; }
 .cp-title p { margin: 6px 0 0; color: var(--muted); font-size: 14px; font-weight: 600; }
 
-/* ---------- Pastilles de couleur ---------- */
+/* ---------- Pastilles de couleur (comme la maquette) ---------- */
 .cp-dots {
   display: flex;
   gap: 12px;
-  margin: 12px calc(-1 * var(--cp-pad, 16px)) 0;
-  padding: 6px calc(var(--cp-pad, 16px) + 6px);
+  margin: 14px calc(-1 * var(--cp-pad, 16px)) 0;
+  padding: 7px calc(var(--cp-pad, 16px) + 8px);
   overflow-x: auto;
   scrollbar-width: none;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 34px, #000 calc(100% - 34px), transparent);
-  mask-image: linear-gradient(90deg, transparent, #000 34px, #000 calc(100% - 34px), transparent);
+  overscroll-behavior-x: contain;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 40px, #000 calc(100% - 40px), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 40px, #000 calc(100% - 40px), transparent);
 }
 .cp-dots::-webkit-scrollbar { display: none; }
 .cp-dots[hidden] { display: none; }
 .cp-dots::before, .cp-dots::after { content: ""; flex: 1 0 0; }
 .cp-dot {
   flex: none;
-  width: 32px;
-  height: 32px;
+  width: 34px;
+  height: 34px;
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: var(--dc);
-  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.18), inset 0 2px 0 rgba(255, 255, 255, 0.28), 0 0 0 0 var(--bg-0), 0 0 0 0 var(--dc);
-  opacity: 0.55;
+  background: radial-gradient(120% 120% at 30% 22%, color-mix(in srgb, var(--dc) 55%, #fff) 0%, var(--dc) 42%, color-mix(in srgb, var(--dc) 72%, #000) 100%);
+  box-shadow: 0 0 0 0 var(--bg-0), 0 0 0 0 var(--dc);
   cursor: pointer;
-  transition: box-shadow 0.25s var(--ease), opacity 0.2s ease, transform 0.2s var(--ease);
+  transition: box-shadow 0.25s var(--ease), transform 0.2s var(--ease);
   -webkit-tap-highlight-color: transparent;
 }
-.cp-dot:hover { opacity: 1; }
 .cp-dot:active { transform: scale(0.9); }
-.cp-dot.is-on { opacity: 1; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.18), inset 0 2px 0 rgba(255, 255, 255, 0.28), 0 0 0 3px var(--bg-0), 0 0 0 5px var(--dc); }
+.cp-dot.is-on { box-shadow: 0 0 0 3px var(--bg-0), 0 0 0 5px var(--dc); }
 .cp-dot:focus-visible { outline: 2px solid var(--gold); outline-offset: 7px; }
 
-.cp-odds-row { display: flex; justify-content: center; margin-top: 4px; }
+.cp-odds-row { display: flex; justify-content: center; margin-top: 8px; }
 .cp-odds {
   display: inline-flex;
   align-items: center;
@@ -264,7 +266,7 @@
 .cp-odds:focus-visible, .cp-qty:focus-visible, .cp-btn:focus-visible, .cp-tab:focus-visible, .cp-link:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
 
 /* ---------- Achat ---------- */
-.cp-buy { margin-top: auto; padding-top: 12px; padding-bottom: 2px; }
+.cp-buy { padding-top: 14px; padding-bottom: 2px; }
 .cp-buy-row { display: flex; gap: 10px; max-width: 460px; margin: 0 auto; }
 .cp-qty {
   flex: none;
@@ -382,17 +384,13 @@
 
 /* ---------- Ordinateur ---------- */
 @media (min-width: 900px) {
-  .cp-stage { --stage-h: 380px; margin: 0; border-radius: 28px; }
-  .cp-pack { width: 200px; }
-  .cp-side.is-prev { left: calc(50% - 300px); }
-  .cp-side.is-next { right: calc(50% - 300px); }
-  .cp-side { width: 110px; }
-  .cp-dots { margin-inline: auto; max-width: 720px; }
-  .cp-glow { inset: -90px -60px -60px; }
+  .cp-stage { max-height: 400px; margin-inline: 0; }
+  .cp-slot { --pw: min(200px, 56cqh); }
+  .cp-dots { margin-inline: auto; max-width: 760px; }
 }
 
 /* ---------- Moins d'animations ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .cp, .cp-pack, .cp-pack-tilt, .cp-tab::after, .cp-dot { transition: none; }
-  .cp-pack-tilt, .cp-floor, .cp-sheen, .cp-done-packs img, .cp-done-title, .cp-done-text, .cp-done-acts { animation: none; }
+  .cp, .cp-glow, .cp-slot-in, .cp-tab::after, .cp-dot, .cp-slot-in::before { transition: none; }
+  .cp-track, .cp-floor, .cp-sheen, .cp-word, .cp-slot-in, .cp-done-packs img, .cp-done-title, .cp-done-text, .cp-done-acts { animation: none !important; }
 }
