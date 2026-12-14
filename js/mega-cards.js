@@ -351,25 +351,26 @@ function openMegaModal(m) {
   const modal = document.getElementById("cardModal");
   const owned = megaOwned(m.code);
   const base = megaBaseDex(m);
-  document.getElementById("modalCardHeading").textContent = `${m.code} • ${megaFullName(m)}`;
+  document.getElementById("modalCardHeading").textContent = `${m.code} · Méga`;
+  if (typeof setCardAmbient === "function") setCardAmbient(megaThumb(m), "Méga");
+  if (typeof renderCardFav === "function") renderCardFav(megaCardObj(m), 0);
   const preview = document.getElementById("modalCardPreview");
   preview.innerHTML = "";
   const el = buildMegaCardElement(megaCardObj(m), { ownedCount: owned, locked: owned <= 0, noClick: true, big: true });
-  el.style.maxWidth = "320px";
-  el.style.margin = "0 auto";
   preview.appendChild(el);
   if (typeof attachCardTilt === "function") attachCardTilt(el);
   const where = base.category === "legendary" || base.category === "mythical"
     ? "les boosters standard, ses boosters de type et de région, et plus souvent dans le Booster Légendaire"
     : "les boosters standard et ses boosters de type et de région";
   document.getElementById("modalCardDetails").innerHTML = `
+    <p class="cs-status">${owned > 0 ? `${owned} exemplaire${owned > 1 ? "s" : ""}` : "Pas encore dans ton classeur"}</p>
     <div class="mega-sheet">
       <p class="mega-sheet-base"><img src="${getSpriteThumbUrl(base.id, false, 120)}" alt="" loading="lazy" />
-        <span>Méga-Évolution de <b>#${String(base.id).padStart(3, "0")} ${escapeHTML(base.name)}</b></span></p>
-      <p class="upgrade-note">${owned > 0
-        ? `Tu as ${owned} exemplaire${owned > 1 ? "s" : ""} de cette carte Méga.`
-        : `Pas encore trouvée. Elle se cache dans ${where} (environ 1 booster sur ${Math.round(1 / MEGA_CHANCE)} contient une Méga).`}</p>
-    </div>`;
+        <span>Méga-Évolution de <b>N° ${String(base.id).padStart(3, "0")} ${escapeHTML(base.name)}</b></span></p>
+    </div>
+    ${owned > 0 ? "" : `<p class="cs-note">Elle se cache dans ${where}. Environ 1 booster sur ${Math.round(1 / MEGA_CHANCE)} contient une Méga.</p>`}
+    <p class="cs-lore">${escapeHTML(m.lore || "")}</p>`;
+  if (!modal.classList.contains("open")) modal.querySelector(".modal-box").scrollTop = 0;
   modal.classList.add("open");
 }
 

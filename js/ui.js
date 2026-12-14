@@ -204,52 +204,109 @@ function switchTab(tabName) {
 
 function openCardModal(cardObj, ownedCount) {
   const modal = document.getElementById("cardModal");
+  const dex = cardObj.dex;
+  const region = typeof bxRegionName === "function" ? bxRegionName(dex.gen) : "";
   document.getElementById("modalCardHeading").textContent =
-    `#${String(cardObj.dex.id).padStart(3, "0")} • ${cardObj.dex.name}`;
+    `N° ${String(dex.id).padStart(3, "0")}${region ? " · " + region : ""}`;
   const preview = document.getElementById("modalCardPreview");
   preview.innerHTML = "";
-  const el = buildCardElement(cardObj, { ownedCount, locked: ownedCount <= 0, big: true });
-  el.style.maxWidth = "320px";
-  el.style.margin = "0 auto";
+  const el = buildCardElement(cardObj, { ownedCount, locked: ownedCount <= 0, big: true, noClick: true });
   preview.appendChild(el);
   if (typeof attachCardTilt === "function") attachCardTilt(el);
-
+  setCardAmbient(getSpriteThumbUrl(dex.id, cardObj.shiny), el.dataset.rarity);
+  renderCardFav(cardObj, ownedCount);
   renderCardSheet(cardObj, ownedCount);
+  if (!modal.classList.contains("open")) modal.querySelector(".modal-box").scrollTop = 0;
   modal.classList.add("open");
 }
 
-// Sous la carte : seulement l'amélioration (niveau, stats et description sont sur la carte)
+// Fond de la fiche : l'image de la carte, très floue, et la couleur de sa rareté
+function setCardAmbient(src, rarity) {
+  const amb = document.getElementById("cardAmbient");
+  if (!amb) return;
+  amb.style.backgroundImage = src ? `url("${src}")` : "none";
+  document.getElementById("cardModal").dataset.rarity = rarity || "";
+}
+
+// Étoile : met la carte dans la vitrine du profil (3 cartes au plus), ou l'en retire
+function renderCardFav(cardObj, ownedCount) {
+  const btn = document.getElementById("cardFavBtn");
+  if (!btn) return;
+  const key = cardObj.mega ? "" : `${cardObj.dex.id}_${cardObj.shiny ? "S" : "N"}`;
+  btn.hidden = !key || ownedCount <= 0;
+  const favs = state.profile.favorites || [];
+  const on = favs.includes(key);
+  btn.classList.toggle("on", on);
+  btn.setAttribute("aria-pressed", on ? "true" : "false");
+  btn.setAttribute("aria-label", on ? "Retirer de ma vitrine" : "Mettre dans ma vitrine");
+  btn.onclick = () => {
+    const list = (state.profile.favorites || []).slice();
+    const i = list.indexOf(key);
+    if (i >= 0) {
+      list.splice(i, 1);
+      showToast("Retirée de ta vitrine");
+    } else if (list.length >= 3) {
+      showToast("Ta vitrine est pleine : retire d'abord une carte (Profil)");
+      return;
+    } else {
+      list.push(key);
+      showToast("Ajoutée à ta vitrine ✦");
+    }
+    state.profile.favorites = list;
+    saveState();
+    renderCardFav(cardObj, ownedCount);
+    if (isTabActive("home") && typeof renderHome === "function") renderHome();
+    if (isTabActive("profile")) renderProfile();
+  };
+}
+
 function renderCardSheet(cardObj, ownedCount) {
   const box = document.getElementById("modalCardDetails");
   const card = cardKeyToCard(`${cardObj.dex.id}_${cardObj.shiny ? "S" : "N"}`);
   const owned = ownedCount > 0;
   const level = owned ? getCardLevel(card.key) : 1;
+  const st = getCardStats(card, level);
+  const canGrow = owned && level < MAX_CARD_LEVEL;
+  const next = canGrow ? getCardStats(card, level + 1) : null;
+  const statsHTML = [["PV", "pv"], ["ATQ", "atq"], ["DÉF", "def"], ["VIT", "vit"]].map(([label, k]) =>
+    `<div><span>${label}</span><b>${st[k]}</b>${next ? `<small>→ ${next[k]}</small>` : ""}</div>`).join("");
 
-  let upgradeHTML = "";
+  // Ligne d'état : niveau et exemplaires, ou « pas encore trouvée »
+  const status = owned
+    ? `Niveau ${level}${level >= MAX_CARD_LEVEL ? " (max)" : ""} · ${ownedCount} exemplaire${ownedCount > 1 ? "s" : ""}`
+    : "Pas encore dans ton classeur";
+
+  let action = "";
   if (!owned) {
-    upgradeHTML = '<p class="upgrade-note">Obtiens cette carte dans un booster pour pouvoir l\'améliorer.</p>';
+    const row = Array.isArray(DROP_RATES) ? DROP_RATES.find(r => r[0] === card.rarity) : null;
+    const hint = card.shiny
+      ? ` : environ ${formatRate(SHINY_CHANCE)} des cartes sont Shiny`
+      : row ? ` : environ ${formatRate(row[1])} des cartes de booster sont de cette rareté` : "";
+    action = `<p class="cs-note">Carte ${escapeHTML(card.rarity)}${hint}. Ouvre des boosters pour la trouver.</p>`;
   } else if (level >= MAX_CARD_LEVEL) {
-    upgradeHTML = '<p class="upgrade-note upgrade-max">★ Niveau maximum atteint !</p>';
+    action = '<p class="cs-note cs-max">Niveau maximum atteint. Bravo !</p>';
   } else {
     const cost = getUpgradeCost(card);
     const spare = getSpareCopies(card.key);
-    const enoughCopies = spare >= cost.copies;
-    const enoughCoins = state.coins >= cost.coins;
-    upgradeHTML = `
-      <div class="upgrade-box">
-        <p class="upgrade-gain">Niveau ${level} → ${level + 1} : <strong>+${Math.round(LEVEL_BONUS * 100)} %</strong> sur toutes les stats</p>
-        <div class="upgrade-costs">
-          <span class="upgrade-cost ${enoughCopies ? "ok" : "missing"}">${cost.copies} doublon${cost.copies > 1 ? "s" : ""} <small>(tu en as ${spare})</small></span>
-          <span class="upgrade-cost ${enoughCoins ? "ok" : "missing"}"><i class="coin" aria-hidden="true"></i> ${cost.coins}</span>
-        </div>
-        <button class="btn-primary btn-block" type="button" id="upgradeCardBtn" ${enoughCopies && enoughCoins ? "" : "disabled"}>
-          Améliorer au niveau ${level + 1}
-        </button>
-      </div>`;
+    const okCopies = spare >= cost.copies;
+    const okCoins = state.coins >= cost.coins;
+    const why = !okCopies
+      ? `Il te manque ${cost.copies - spare} doublon${cost.copies - spare > 1 ? "s" : ""}`
+      : !okCoins ? `Il te manque ${formatNumber(cost.coins - state.coins)} pièces` : "";
+    action = `
+      <button class="ec-btn cs-up" type="button" id="upgradeCardBtn" ${okCopies && okCoins ? "" : "disabled"}>
+        Améliorer au niveau ${level + 1}
+        <small>${cost.copies} doublon${cost.copies > 1 ? "s" : ""} + ${formatNumber(cost.coins)} pièces · +${Math.round(LEVEL_BONUS * 100)} % sur toutes les stats</small>
+      </button>
+      ${why ? `<p class="cs-why">${why}</p>` : ""}`;
   }
 
-  // Tout (niveau, stats, description) est déjà sur la carte : ici, seulement l'amélioration
-  box.innerHTML = upgradeHTML + (owned ? cardSellHTML(card) : "");
+  box.innerHTML = `
+    <p class="cs-status">${status}</p>
+    <div class="cs-stats">${statsHTML}</div>
+    ${action}
+    <p class="cs-lore">${escapeHTML(card.dex.lore || "")}</p>
+    ${owned ? cardSellHTML(card) : ""}`;
   if (owned) bindCardSell(card, cardObj);
 
   const btn = document.getElementById("upgradeCardBtn");
@@ -261,10 +318,17 @@ function renderCardSheet(cardObj, ownedCount) {
       preview.classList.remove("level-up");
       void preview.offsetWidth;
       preview.classList.add("level-up");
-      showToast(`⬆️ ${card.dex.name} passe au niveau ${getCardLevel(card.key)} !`);
+      if (typeof rvVibrate === "function") rvVibrate(30);
+      showToast(`${card.dex.name} passe au niveau ${getCardLevel(card.key)} !`);
       renderAll();
     });
   }
+}
+
+// 0.035 → « 3,5 % »
+function formatRate(r) {
+  const p = r * 100;
+  return `${p < 1 ? p.toLocaleString("fr-FR", { maximumFractionDigits: 2 }) : p.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} %`;
 }
 
 // Petit message en bas de l'écran

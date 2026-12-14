@@ -81,8 +81,8 @@ function renderBinderProgress() {
   setText("bxTotalN", formatNumber(total));
   setText("bxHeroLabel", label);
   setText("bxPct", `${Math.floor(pct)} %`);
-  const ring = bxEl("bxRing");
-  if (ring) ring.style.setProperty("--p", pct.toFixed(1));
+  const bar = bxEl("bxBar");
+  if (bar) bar.style.width = `${pct.toFixed(1)}%`;
 
   // Prochain objectif : la région la plus avancée qui n'est pas finie
   const goal = bxEl("bxGoal");
@@ -287,6 +287,8 @@ function bxFeedMore(n) {
     }
     const el = bxBuild(it);
     el.dataset.bxi = i;
+    const k = i - bx.shown;
+    if (k < 12) { el.classList.add("bx-in"); el.style.setProperty("--d", `${k * 28}ms`); }
     bx.grid.appendChild(el);
   }
   bx.shown = end;
@@ -310,7 +312,7 @@ function bxSection(gen) {
     <header class="bx-sec-head">
       <img class="bx-sec-pack" src="img/boosters/region-${gen}.webp" alt="" loading="lazy" decoding="async" />
       <div class="bx-sec-title"><h2>${escapeHTML(r.name)}</h2><small>Génération ${BX_ROMAN[gen] || gen}</small></div>
-      <div class="bx-sec-n">${done ? '<span class="bx-done">Complet</span>' : ""}<b>${r.n}</b> / ${r.total}</div>
+      <div class="bx-sec-n">${done ? '<span class="bx-done" aria-label="Complet">✓</span>' : ""}<b>${r.n}</b><span>/ ${r.total}</span></div>
       <span class="bx-sec-bar"><i style="width:${pct.toFixed(1)}%"></i></span>
     </header>
     <div class="bx-grid"></div>`;
@@ -554,6 +556,19 @@ function setBinderAlbum(album) {
     input.value = "";
     renderBinder();
     input.focus();
+  });
+  const sbtn = bxEl("bxSearchBtn");
+  const sbox = bxEl("bxSearchBox");
+  if (sbtn && sbox) sbtn.addEventListener("click", () => {
+    const open = sbox.hidden;
+    if (!open && input && input.value) { input.focus(); return; }
+    sbox.hidden = !open;
+    sbtn.setAttribute("aria-expanded", open ? "true" : "false");
+    sbtn.classList.toggle("on", open);
+    if (open && input) input.focus();
+  });
+  if (input && sbox) input.addEventListener("blur", () => {
+    if (!input.value) { sbox.hidden = true; sbtn.setAttribute("aria-expanded", "false"); sbtn.classList.remove("on"); }
   });
   const fbtn = bxEl("bxFilterBtn");
   if (fbtn) fbtn.addEventListener("click", bxOpenFilters);

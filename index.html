@@ -239,12 +239,23 @@
       <!-- Classeur : voir js/classeur.js et css/classeur.css -->
       <div class="bx-top">
         <h1 class="page-title">Classeur</h1>
-        <span class="coin-badge" hidden><strong id="statOwned">0</strong>&nbsp;/ 2050</span>
+        <button class="bx-icon-btn" id="bxSearchBtn" type="button" aria-label="Chercher une carte" aria-expanded="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        </button>
         <button class="bx-icon-btn" id="bxFilterBtn" type="button" aria-label="Filtres et tri">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg>
           <b id="bxFilterCount" hidden></b>
         </button>
+        <span class="coin-badge" hidden><strong id="statOwned">0</strong>&nbsp;/ 2050</span>
       </div>
+
+      <label class="bx-search" id="bxSearchBox" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="search" id="searchInput" placeholder="Chercher un Pokémon, un type…" autocomplete="off" enterkeyhint="search" />
+        <button type="button" class="bx-search-clear" id="bxSearchClear" aria-label="Effacer la recherche" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>
+        </button>
+      </label>
 
       <div class="bx-albums" id="binderAlbums" role="tablist" aria-label="Album">
         <button type="button" class="active" data-album="pokedex" role="tab" aria-selected="true"><span>Pokédex</span><small id="bxCountDex">0</small></button>
@@ -252,15 +263,15 @@
         <button type="button" data-album="mega" role="tab" aria-selected="false"><span>Méga</span><small id="bxCountMega">0</small></button>
       </div>
 
+      <!-- Résumé de l'album : où tu en es, le prochain objectif, tes doublons -->
       <div class="bx-hero">
         <div class="bx-hero-top">
-          <div class="bx-ring" id="bxRing" style="--p:0"><b id="bxPct">0 %</b></div>
-          <div class="bx-hero-main">
-            <div class="bx-hero-n"><b id="bxOwnedN">0</b><span> / <span id="bxTotalN">1025</span></span></div>
-            <div class="bx-hero-k" id="bxHeroLabel">Pokémon dans ton Pokédex</div>
-            <button class="bx-goal" id="bxGoal" type="button" hidden></button>
-          </div>
+          <div class="bx-hero-n"><b id="bxOwnedN">0</b><span> / <span id="bxTotalN">1025</span></span></div>
+          <b class="bx-hero-pct" id="bxPct">0 %</b>
         </div>
+        <div class="bx-hero-k" id="bxHeroLabel">Pokémon dans ton Pokédex</div>
+        <span class="bx-hero-bar"><i id="bxBar"></i></span>
+        <button class="bx-goal" id="bxGoal" type="button" hidden></button>
         <div class="bx-hero-acts">
           <button class="bx-act is-up" id="autoUpgradeBtn" type="button">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6 11l6-6 6 6"/></svg><span>Améliorer</span><small id="autoUpgradeHint"></small>
@@ -270,14 +281,6 @@
           </button>
         </div>
       </div>
-
-      <label class="bx-search">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <input type="search" id="searchInput" placeholder="Chercher un Pokémon, un type…" autocomplete="off" enterkeyhint="search" />
-        <button type="button" class="bx-search-clear" id="bxSearchClear" aria-label="Effacer la recherche" hidden>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>
-        </button>
-      </label>
 
       <div class="bx-quick" id="binderOwnChips" role="tablist" aria-label="Cartes à afficher">
         <button type="button" data-own="all" class="active">Toutes</button>
@@ -291,7 +294,7 @@
 
       <nav class="bx-regions" id="bxRegions" aria-label="Aller à une région"></nav>
 
-      <div class="bx-results">
+      <div class="bx-results" hidden>
         <span id="binderCount"></span>
         <button class="bx-size" id="binderDensityBtn" type="button"></button>
       </div>
@@ -739,11 +742,18 @@
     </div>
   </div>
 
-  <div class="modal-backdrop" id="cardModal">
+  <!-- Fiche d'une carte : plein écran, fond tiré de l'image de la carte -->
+  <div class="modal-backdrop card-sheet" id="cardModal">
     <div class="modal-box">
-      <div class="modal-head">
-        <strong id="modalCardHeading">#001 • Bulbizarre</strong>
-        <button class="close-btn" id="closeCardModalBtn" type="button" aria-label="Fermer">✕</button>
+      <div class="cs-ambient" id="cardAmbient" aria-hidden="true"></div>
+      <div class="modal-head cs-head">
+        <button class="cs-fav" id="cardFavBtn" type="button" aria-pressed="false" aria-label="Mettre dans ma vitrine" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/></svg>
+        </button>
+        <strong id="modalCardHeading">N° 001</strong>
+        <button class="close-btn" id="closeCardModalBtn" type="button" aria-label="Fermer">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
       </div>
       <div id="modalCardPreview"></div>
       <div id="modalCardDetails" class="card-details"></div>

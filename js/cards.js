@@ -184,15 +184,8 @@ function buildCardElement(cardObj, options = {}) {
       img.src = getSpriteThumbUrl(dex.id, cardObj.shiny);
       if (typeof attachSpriteFallback === "function") attachSpriteFallback(img, dex.id, cardObj.shiny);
     }
-    card.innerHTML = buildVitrineInner(cardObj, { locked, level, ownedCount, statCard, tx });
+    card.innerHTML = buildVitrineInner(cardObj, { locked, level, ownedCount, statCard, tx, upgradable });
     card.querySelector(".vt-art").append(img);
-    if (upgradable) {
-      const up = document.createElement("span");
-      up.className = "upgrade-flag";
-      up.textContent = "▲";
-      up.title = "Amélioration possible";
-      card.appendChild(up);
-    }
     if (!options.noClick) card.addEventListener("click", () => openCardModal(cardObj, ownedCount));
     return card;
   }
@@ -253,6 +246,7 @@ function buildVitrineInner(cardObj, o) {
     if (o.level > 1) chips += `<span class="vt-chip">Niv. ${o.level}</span>`;
     if (o.ownedCount > 1) chips += `<span class="vt-chip">×${o.ownedCount}</span>`;
     chips += `<span class="vt-chip vt-pv">PV ${st.pv}</span>`;
+    if (o.upgradable) chips += '<span class="vt-up" title="Amélioration possible" aria-label="Amélioration possible"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6 11l6-6 6 6"/></svg></span>';
     band = `
       <span class="vt-name">${o.tx.name}</span>
       <div class="vt-row"><span class="vt-types">${typeDots}<em>${typeText}</em></span><span class="vt-rar">${escapeHTML(cardObj.rarity)}</span></div>
