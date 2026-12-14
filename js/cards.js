@@ -103,8 +103,6 @@ function rollBigPackCard(index) {
 function buildCardElement(cardObj, options = {}) {
   // Carte Méga : son propre style (js/mega-cards.js)
   if (cardObj.mega) return buildMegaCardElement(cardObj, options);
-  // Style « Halo » (js/halo-cards.js) : seulement sur demande (galerie admin). Le jeu reste en Obsidienne.
-  if ((options.style || cardObj.style) === "halo") return buildHaloCard(cardObj, options);
   const { ownedCount = 1, locked = false } = options;
   const dex = cardObj.dex;
   const key = `${dex.id}_${cardObj.shiny ? "S" : "N"}`;
@@ -348,3 +346,49 @@ function showMissionsPane(name) {
 
 document.querySelectorAll("#missionsTabs [data-ms]").forEach(b => b.addEventListener("click", () => showMissionsPane(b.dataset.ms)));
 
+// ---------- Couleurs vives des types (lueurs du Classeur) ----------
+const TYPE_GLOW_COLORS = {
+  "Normal": "#c9c2a6", "Feu": "#ff7a3d", "Eau": "#4ea8ff", "Plante": "#52d67a",
+  "Électrik": "#ffd93d", "Glace": "#8ce8ff", "Combat": "#e0573b", "Poison": "#b866e8",
+  "Sol": "#e0b25c", "Vol": "#9db4ff", "Psy": "#ff6fb0", "Insecte": "#a8d13c",
+  "Roche": "#c4a76a", "Spectre": "#8a72d8", "Dragon": "#7a6bff", "Ténèbres": "#8a7363",
+  "Acier": "#a9c0d6", "Fée": "#ff9ee0"
+};
+
+// ---------- Carte qu'on incline du doigt (fiche d'une carte) ----------
+// La carte suit le doigt (ou la souris) en 3D, avec un reflet de lumière qui glisse dessus.
+// Sans contact, elle se balance doucement toute seule.
+function attachCardTilt(card) {
+  if (!card || card.dataset.tilt) return;
+  card.dataset.tilt = "1";
+  card.classList.add("can-tilt");
+  const glare = document.createElement("span");
+  glare.className = "card-glare";
+  glare.setAttribute("aria-hidden", "true");
+  card.appendChild(glare);
+  let raf = 0;
+  const move = e => {
+    const r = card.getBoundingClientRect();
+    const x = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+    const y = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(() => {
+      card.classList.add("is-tilting");
+      card.style.setProperty("--ry", `${(x - 0.5) * 26}deg`);
+      card.style.setProperty("--rx", `${(0.5 - y) * 22}deg`);
+      card.style.setProperty("--mx", `${(x * 100).toFixed(1)}%`);
+      card.style.setProperty("--my", `${(y * 100).toFixed(1)}%`);
+    });
+  };
+  const leave = () => {
+    cancelAnimationFrame(raf);
+    card.classList.remove("is-tilting");
+    card.style.setProperty("--rx", "0deg");
+    card.style.setProperty("--ry", "0deg");
+  };
+  card.addEventListener("pointerdown", move);
+  card.addEventListener("pointermove", move);
+  card.addEventListener("pointerup", leave);
+  card.addEventListener("pointercancel", leave);
+  card.addEventListener("pointerleave", leave);
+}
