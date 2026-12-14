@@ -44,7 +44,6 @@ function renderStats() {
   document.getElementById("hourlyBoosterTimer").textContent = getHourlyBoosterTimerText();
   if (typeof renderBinderProgress === "function") renderBinderProgress();
   if (typeof renderOpenButtons === "function") renderOpenButtons();
-  document.getElementById("buyBoosterBtn").disabled = state.coins < STANDARD_BOOSTER_PRICE || (Number(state.shopBuys) || 0) >= MAX_SHOP_BOOSTERS_PER_DAY;
   document.querySelectorAll(".admin-only").forEach(el => { el.style.display = state.adminUnlocked ? "" : "none"; });
   // Nombre de boosters à ouvrir sur le bouton central (téléphone) et dans le menu (ordinateur)
   const packCount = totalBoosters() + Object.values(state.packs || {}).reduce((n, v) => n + (Number(v) || 0), 0);
@@ -435,17 +434,6 @@ document.querySelectorAll("[data-goto]").forEach(btn => {
 
 // Boutons « Ouvrir ×1 / ×5 / ×10 » : voir js/reveal.js
 
-document.getElementById("buyBoosterBtn").addEventListener("click", () => {
-  if (!useShopBuy()) return;
-  if (!spendCoins(STANDARD_BOOSTER_PRICE)) { state.shopBuys -= 1; return; }
-  state.boosters += 1;
-  saveState();
-  renderAll();
-  showToast("1 Booster ajouté à ton stock !");
-});
-
-// Atelier de la boutique : amélioration automatique (voir js/collection.js)
-document.getElementById("goUpgradeBtn").addEventListener("click", () => openAtelier("upgrade"));
 
 // ---------- Fenêtres de révélation et de carte ----------
 document.getElementById("closeCardModalBtn").addEventListener("click", () => {

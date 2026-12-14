@@ -1994,69 +1994,8 @@ textarea.input-control {
   color: var(--text);
 }
 
-/* ============================================================
-   Boutique
-   ============================================================ */
-.shop-limit {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 14px;
-  border-radius: 999px;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--muted);
-  background: var(--glass);
-  border: 1px solid var(--line);
-}
-
-.shop-limit-dots {
-  display: flex;
-  gap: 5px;
-}
-
-.shop-limit-dots span {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.12);
-}
-
-.shop-limit-dots span.on {
-  background: var(--green);
-  box-shadow: 0 0 10px rgba(54, 224, 160, 0.7);
-}
-
-/* ---- Vitrine de la semaine ---- */
-.vitrine {
-  display: grid;
-  gap: 12px;
-}
-
-@media (min-width: 640px) {
-  .vitrine { grid-template-columns: 1fr 1fr; }
-}
-
 @keyframes holoSlide {
   to { background-position: 300% 0; }
-}
-
-.shop-status {
-  align-self: flex-start;
-  padding: 3px 10px;
-  border-radius: 999px;
-  font-size: 11.5px;
-  font-weight: 600;
-}
-
-.shop-status.ok {
-  color: var(--green);
-  background: rgba(54, 224, 160, 0.12);
-}
-
-.shop-status.off {
-  color: var(--red);
-  background: rgba(255, 92, 122, 0.12);
 }
 
 /* ============================================================

@@ -24,6 +24,7 @@
   <link rel="stylesheet" href="css/refonte.css" />
   <link rel="stylesheet" href="css/classeur.css" />
   <link rel="stylesheet" href="css/ecrin.css" />
+  <link rel="stylesheet" href="css/boutique.css" />
   <!-- Statistiques de visites Vercel (activer « Analytics » dans le projet Vercel) -->
   <script defer src="/_vercel/insights/script.js"></script>
   <!-- Images des Pokémon et Supabase viennent de ce serveur : connexion ouverte en avance -->
@@ -186,51 +187,60 @@
 
     <!-- ===================== BOUTIQUE ===================== -->
     <section class="view" id="view-shop">
-      <div class="page-head sh-head">
-        <h1 class="page-title">Boutique</h1>
-        <div class="shop-limit" title="Achats de boosters du jour">
-          <div class="shop-limit-dots" id="shopLimitDots" aria-hidden="true"></div>
-          <span id="shopLimitStatus">3 achats restants aujourd'hui</span>
+      <!-- Boutique « Comptoir » : un booster à la fois, son nom, un bouton. Voir js/boutique.js et css/boutique.css -->
+      <div class="cp" id="comptoir">
+        <div class="cp-glow" aria-hidden="true"></div>
+        <h1 class="cp-sr">Boutique</h1>
+        <div class="cp-tabs" role="tablist" aria-label="Rayons de la boutique">
+          <button class="cp-tab" type="button" role="tab" data-cat="week">Semaine<i class="cp-tab-dot" aria-hidden="true"></i></button>
+          <button class="cp-tab" type="button" role="tab" data-cat="standard">Standard</button>
+          <button class="cp-tab" type="button" role="tab" data-cat="type">Types</button>
+          <button class="cp-tab" type="button" role="tab" data-cat="region">Régions</button>
         </div>
-      </div>
 
-      <h2 class="sh-sec">Cette semaine <small>1 de chaque · retour lundi</small></h2>
-      <div class="sh-week">
-        <article class="sh-feat is-legend">
-          <img loading="lazy" decoding="async" class="sh-feat-art" src="img/boosters/legend.webp" alt="" />
-          <h3>Légendaire</h3>
-          <p>3 cartes, dont <b>1 Légendaire garantie</b></p>
-          <span class="shop-status" id="legendPackStatus">1 disponible</span>
-          <button class="sh-buy is-gold" id="buyLegendPackBtn" type="button"><i class="coin" aria-hidden="true"></i> 4 000</button>
-        </article>
-        <article class="sh-feat is-shiny">
-          <img loading="lazy" decoding="async" class="sh-feat-art" src="img/boosters/shiny.webp" alt="" />
-          <h3>Shiny</h3>
-          <p>3 cartes, <b>toutes Shiny</b></p>
-          <span class="shop-status" id="shinyPackStatus">1 disponible</span>
-          <button class="sh-buy is-holo" id="buyShinyPackBtn" type="button"><i class="coin" aria-hidden="true"></i> 1 500</button>
-        </article>
-      </div>
+        <div class="cp-main">
+          <div class="cp-stage" id="cpStage" tabindex="0" aria-roledescription="carrousel" aria-label="Booster présenté : glisse pour changer">
+            <div class="cp-word" id="cpWord" aria-hidden="true"></div>
+            <img class="cp-side is-prev" id="cpPrevImg" src="img/boosters/standard.webp" alt="" aria-hidden="true" decoding="async" />
+            <img class="cp-side is-next" id="cpNextImg" src="img/boosters/standard.webp" alt="" aria-hidden="true" decoding="async" />
+            <div class="cp-floor" aria-hidden="true"></div>
+            <div class="cp-pack" id="cpPack">
+              <div class="cp-pack-tilt" id="cpPackTilt">
+                <img id="cpPackImg" src="img/boosters/standard.webp" alt="" decoding="async" />
+                <i class="cp-sheen" id="cpSheen" aria-hidden="true"></i>
+              </div>
+            </div>
+          </div>
 
-      <article class="sh-standard">
-        <img loading="lazy" decoding="async" class="sh-std-art" src="img/boosters/standard.webp" alt="" />
-        <div class="sh-std-body">
-          <h3>Booster Standard</h3>
-          <p>6 cartes de tout le Pokédex. Un Shiny ou une Méga peut s'y cacher.</p>
+          <div class="cp-title" aria-live="polite">
+            <h2 id="cpName">Booster Standard</h2>
+            <p id="cpSub"></p>
+          </div>
+          <!-- Pastilles de couleur : une par booster du rayon (types, régions, semaine) -->
+          <div class="cp-dots" id="cpDots" role="radiogroup" aria-label="Choisir le booster"></div>
+          <div class="cp-odds-row">
+            <button class="cp-odds" id="cpOdds" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5h.01"/></svg>Voir les chances</button>
+          </div>
+
+          <div class="cp-buy">
+            <div class="cp-buy-row">
+              <button class="cp-qty" id="cpQty" type="button">×1</button>
+              <button class="cp-btn" id="cpBuy" type="button"><i class="coin" aria-hidden="true"></i><span id="cpBuyLabel">Acheter</span><i class="cp-fill" aria-hidden="true"></i></button>
+            </div>
+            <p class="cp-note" id="cpNote"></p>
+          </div>
         </div>
-        <button class="sh-buy" id="buyBoosterBtn" type="button"><i class="coin" aria-hidden="true"></i> 150</button>
-      </article>
 
-      <h2 class="sh-sec">Par type <small>6 cartes d'un seul type · <i class="coin" aria-hidden="true"></i> 250</small></h2>
-      <div class="sh-grid" id="shopTypeGrid"></div>
-
-      <h2 class="sh-sec">Par région <small>6 Pokémon d'une seule région · <i class="coin" aria-hidden="true"></i> 250</small></h2>
-      <div class="sh-grid" id="shopRegionGrid"></div>
-
-      <div class="sh-workshop">
-        <span>Trop de doublons ?</span>
-        <button class="bd-act" id="goUpgradeBtn" type="button"><span aria-hidden="true">▲</span> Améliorer<small id="shopUpgradeCount"></small></button>
-        <button class="bd-act" id="goSellBtn" type="button"><i class="coin" aria-hidden="true"></i> Revendre<small id="shopSpareCount"></small></button>
+        <!-- Après l'achat -->
+        <div class="cp-done" id="cpDone" hidden>
+          <div class="cp-done-packs" id="cpDonePacks" aria-hidden="true"></div>
+          <h2 class="cp-done-title" tabindex="-1">C'est à toi !</h2>
+          <p class="cp-done-text" id="cpDoneText"></p>
+          <div class="cp-done-acts">
+            <button class="cp-btn" id="cpOpenNow" type="button">Ouvrir maintenant</button>
+            <button class="cp-link" id="cpContinue" type="button">Continuer mes achats</button>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -842,6 +852,7 @@
   <script src="js/gifts.js"></script>
   <script src="js/leaderboard.js"></script>
   <script src="js/packs.js"></script>
+  <script src="js/boutique.js"></script>
   <script src="js/classeur.js"></script>
   <script src="js/battles.js"></script>
   <script src="js/combat-fx.js"></script>

@@ -669,6 +669,4 @@ function bindCardSell(card, cardObj) {
   if (autoBtn) autoBtn.addEventListener("click", () => openAtelier("upgrade"));
   const sellBtn = document.getElementById("openSellBtn");
   if (sellBtn) sellBtn.addEventListener("click", () => openAtelier("sell"));
-  const shopSell = document.getElementById("goSellBtn");
-  if (shopSell) shopSell.addEventListener("click", () => openAtelier("sell"));
 })();

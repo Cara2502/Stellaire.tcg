@@ -52,7 +52,7 @@ Images des Pokémon dans les listes : miniatures 240 px via wsrv.nl (`getSpriteT
 
 `index.html` + `css/style.css` + scripts classiques `js/*.js` chargés **dans l'ordre** (portée
 globale partagée, pas de modules) : config, pokemon-data, pokedex, stats, state, cards,
-minigames, sons, ui, ui-kit, admin, accounts, cloud, leaderboard, packs, battles, achievements,
+minigames, sons, ui, ui-kit, admin, accounts, cloud, leaderboard, packs, boutique, battles, achievements,
 profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté dans
 `index.html` ET dans la liste `SITE_FILES` de `sw.js`.
 
@@ -68,7 +68,7 @@ profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté
   tirages (`poolOfRarity` : Pokémon de chaque rareté triés une seule fois, `RARITY_LOW_TO_HIGH`),
   missions, style Full Art, `TYPE_GLOW_COLORS` et `attachCardTilt` (carte qu'on incline).
 - `packs.js` : boosters de type / région / Shiny (1 500, 1/semaine) / Légendaire (4 000, 1/semaine),
-  boutique, atelier, limite 3 achats/jour.
+  tirages, stock « Mes boosters », limite 3 achats/jour (`shopBuysLeft`). `boutique.js` : la Boutique.
 - `battles.js` : Arène, 6 dresseurs + Entraînement libre, 1 essai par dresseur et par jour,
   duels au tour par tour selon les stats.
 - `minigames.js` : (démo) Étoile Filante, Pluie de Météores, Constellation, Silhouette Mystère,
@@ -155,8 +155,11 @@ profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté
   choix « Toutes / Mes cartes / Manquantes / À améliorer / Doublons », 4 boutons Région, Type,
   Rareté, Tri. Plus de pages : défilement continu (`bxFeedStart` dans `classeur.js`).
   Taille des cartes (2 ou 3 par ligne) gardée sur l'appareil (`collectionPrefs.cols`).
-- Boutique : vitrine de la semaine, Standard, puis grilles « Par type » et « Par région » ; on
-  touche un booster pour l'acheter (`openShopPackSheet` dans `packs.js`).
+- Boutique **« Comptoir »** (`js/boutique.js`, `css/boutique.css`, choisie par Ronflex le 14/12) :
+  un booster à la fois, en grand, dans la lumière de sa couleur. Onglets Semaine / Standard /
+  Types / Régions, pastilles de couleur (une par booster) et glisser pour changer, ×1 à ×3,
+  Légendaire et Shiny achetés en gardant le doigt appuyé, volet « Voir les chances », écran
+  « C'est à toi ! » avec « Ouvrir maintenant ». Améliorer / Revendre sont dans le Classeur.
 - Designs gardés pour de futures **ressorties** de cartes : **Full Art**, **Aquarelle**,
   **Constellation**. Maquettes et CSS dans `_maquettes/designs-cartes/` (dossier hors Git,
   sur l'ordinateur de Ronflex).

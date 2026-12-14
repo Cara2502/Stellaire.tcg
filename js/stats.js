@@ -109,16 +109,6 @@ function canUpgradeCard(card) {
   return !!cost && getSpareCopies(card.key) >= cost.copies && state.coins >= cost.coins;
 }
 
-// Nombre de cartes qu'on peut améliorer tout de suite
-function countUpgradableCards() {
-  let n = 0;
-  for (const key of Object.keys(state.collection)) {
-    const card = cardKeyToCard(key);
-    if (card && canUpgradeCard(card)) n += 1;
-  }
-  return n;
-}
-
 function upgradeCard(card) {
   const cost = getUpgradeCost(card);
   if (!cost) { showToast("Cette carte est déjà au niveau maximum !"); return false; }

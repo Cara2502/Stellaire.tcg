@@ -1,7 +1,7 @@
 // ============================================================
 // Stellaire TCG — Boosters spéciaux
 // Boosters par type (élément), par région, Shiny et Légendaire (1 par semaine chacun),
-// stock « Mes boosters » et boutique.
+// stock « Mes boosters ». La boutique est dans boutique.js.
 // ============================================================
 
 const SPECIAL_PACK_PRICE = 250;   // booster de type ou de région
@@ -215,139 +215,8 @@ function renderPackInventory() {
   }
 }
 
-// ---- Affichage : boutique ----
-// Rayons « Par type » et « Par région » : une tuile par booster ; on la touche pour voir le détail et acheter
-function buildShopGrid(gridId, ids) {
-  const grid = document.getElementById(gridId);
-  if (!grid || grid.childElementCount) return;
-  for (const id of ids) {
-    const info = getPackInfo(id);
-    const tile = document.createElement("button");
-    tile.type = "button";
-    tile.className = "sh-tile";
-    tile.style.setProperty("--c1", info.colors[0]);
-    tile.style.setProperty("--c2", info.colors[1]);
-    tile.innerHTML = `<img src="${getPackImage(id)}" alt="" loading="lazy" /><span>${escapeHTML(info.name.replace(/^Booster /, ""))}</span>`;
-    tile.addEventListener("click", () => openShopPackSheet(id));
-    grid.appendChild(tile);
-  }
-}
-
-function openShopPackSheet(id) {
-  const info = getPackInfo(id);
-  const [kind] = id.split(":");
-  const box = document.createElement("div");
-  box.className = "sh-sheet";
-  box.style.setProperty("--c1", info.colors[0]);
-  box.style.setProperty("--c2", info.colors[1]);
-  const left = shopBuysLeft();
-  const owned = (state.packs && state.packs[id]) || 0;
-  box.innerHTML = `
-    <img class="sh-sheet-art" src="${getPackImage(id)}" alt="" />
-    <p class="sh-sheet-desc">${escapeHTML(info.desc)}.${kind === "type" ? " Mêmes chances qu'un booster standard." : ""}</p>
-    ${owned ? `<p class="sh-sheet-owned">Tu en as déjà ${owned}.</p>` : ""}
-    <button class="sh-buy sh-sheet-buy" type="button"><i class="coin" aria-hidden="true"></i> ${formatNumber(SPECIAL_PACK_PRICE)}</button>
-    <p class="sh-sheet-left">${left > 0 ? `${left} achat${left > 1 ? "s" : ""} restant${left > 1 ? "s" : ""} aujourd'hui` : "Limite du jour atteinte · reviens demain"}</p>`;
-  const buy = box.querySelector(".sh-sheet-buy");
-  buy.disabled = left <= 0 || state.coins < SPECIAL_PACK_PRICE;
-  const close = openSheet({ title: info.name, content: box });
-  buy.addEventListener("click", () => { buySpecialPack(id); close(); });
-}
-
-function renderShopPacks() {
-  buildShopGrid("shopTypeGrid", TYPES_FR.slice().sort((a, b) => a.localeCompare(b, "fr")).map(t => `type:${t}`));
-  buildShopGrid("shopRegionGrid", REGIONS.map(r => `region:${r.gen}`));
-  renderShopLimit();
-  const price = (id, n) => { const b = document.getElementById(id); if (b) b.innerHTML = `<i class="coin" aria-hidden="true"></i> ${formatNumber(n)}`; };
-  price("buyBoosterBtn", STANDARD_BOOSTER_PRICE);
-  price("buyShinyPackBtn", SHINY_PACK_PRICE);
-  price("buyLegendPackBtn", LEGEND_PACK_PRICE);
-  renderWorkshop();
-
-  const week = getWeekKey();
-  const weekly = (btnId, statusId, bought, cost) => {
-    const btn = document.getElementById(btnId);
-    const status = document.getElementById(statusId);
-    if (!btn || !status) return;
-    btn.disabled = bought || state.coins < cost;
-    status.textContent = bought ? `Revient dans ${getWeekEndText()}` : "1 disponible";
-    status.className = "shop-status " + (bought ? "off" : "ok");
-    btn.closest(".sh-feat")?.classList.toggle("is-bought", bought);
-  };
-  weekly("buyShinyPackBtn", "shinyPackStatus", state.shinyPackWeek === week, SHINY_PACK_PRICE);
-  weekly("buyLegendPackBtn", "legendPackStatus", state.legendPackWeek === week, LEGEND_PACK_PRICE);
-}
-
-// ---------- Atelier (doublons → niveaux) ----------
-function renderWorkshop() {
-  let spare = 0;
-  for (const k of Object.keys(state.collection)) spare += getSpareCopies(k);
-  const ready = countUpgradableCards();
-  const s = document.getElementById("shopSpareCount"); if (s) s.textContent = spare > 0 ? formatNumber(spare) : "";
-  const u = document.getElementById("shopUpgradeCount"); if (u) u.textContent = ready > 0 ? formatNumber(ready) : "";
-  const b = document.getElementById("goUpgradeBtn"); if (b) b.disabled = ready <= 0;
-}
-
 // ---------- Limite d'achats de boosters par jour ----------
 function shopBuysLeft() {
   ensureAllResets(state);
   return Math.max(0, MAX_SHOP_BOOSTERS_PER_DAY - (Number(state.shopBuys) || 0));
 }
-
-// Réserve un achat (renvoie false et prévient le joueur si la limite est atteinte)
-function useShopBuy() {
-  if (shopBuysLeft() <= 0) {
-    showToast(`Limite atteinte : ${MAX_SHOP_BOOSTERS_PER_DAY} boosters achetés aujourd'hui. Reviens demain !`);
-    renderAll();
-    return false;
-  }
-  state.shopBuys = (Number(state.shopBuys) || 0) + 1;
-  return true;
-}
-
-function renderShopLimit() {
-  const left = shopBuysLeft();
-  const el = document.getElementById("shopLimitStatus");
-  if (el) {
-    el.textContent = left > 0
-      ? `${left} achat${left > 1 ? "s" : ""} de booster restant${left > 1 ? "s" : ""} aujourd'hui`
-      : "Limite du jour atteinte • reviens demain";
-  }
-  const dots = document.getElementById("shopLimitDots");
-  if (dots) {
-    dots.innerHTML = Array.from({ length: MAX_SHOP_BOOSTERS_PER_DAY }, (_, i) =>
-      `<span class="${i < left ? "on" : ""}"></span>`).join("");
-  }
-  const buyBtn = document.getElementById("buyBoosterBtn");
-  if (buyBtn) buyBtn.disabled = left <= 0 || state.coins < STANDARD_BOOSTER_PRICE;
-  return left;
-}
-
-function buySpecialPack(id) {
-  if (!isValidPackId(id)) return;
-  const weekly = id === "shiny" || id === "legend"; // 1 par semaine, hors limite du jour
-  const price = id === "shiny" ? SHINY_PACK_PRICE : id === "legend" ? LEGEND_PACK_PRICE : SPECIAL_PACK_PRICE;
-  if (id === "shiny" && state.shinyPackWeek === getWeekKey()) {
-    showToast("Tu as déjà acheté ton Booster Shiny cette semaine !");
-    return;
-  }
-  if (id === "legend" && state.legendPackWeek === getWeekKey()) {
-    showToast("Tu as déjà acheté ton Booster Légendaire cette semaine !");
-    return;
-  }
-  if (!weekly && !useShopBuy()) return;
-  if (!spendCoins(price)) {
-    if (!weekly) state.shopBuys -= 1;
-    showToast("Pas assez de pièces.");
-    return;
-  }
-  if (id === "shiny") state.shinyPackWeek = getWeekKey();
-  if (id === "legend") state.legendPackWeek = getWeekKey();
-  addPacks(id, 1);
-  saveState();
-  renderAll();
-  showToast(`${getPackInfo(id).name} ajouté ! Ouvre-le dans l'onglet Ouvrir.`);
-}
-
-document.getElementById("buyShinyPackBtn").addEventListener("click", () => buySpecialPack("shiny"));
-document.getElementById("buyLegendPackBtn").addEventListener("click", () => buySpecialPack("legend"));

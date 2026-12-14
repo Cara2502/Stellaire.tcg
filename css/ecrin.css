@@ -778,74 +778,6 @@ body { background: var(--bg-0); }
 }
 
 /* ============================================================
-   Boutique
-   ============================================================ */
-.sh-head { margin-bottom: 4px; }
-.sh-head .shop-limit { padding: 0; background: none; border: 0; box-shadow: none; color: var(--muted); font-size: 13.5px; }
-.shop-limit-dots span { width: 8px; height: 8px; background: var(--surface-3); }
-.shop-limit-dots span.on { background: var(--gold); box-shadow: none; }
-.sh-sec { margin: 28px 0 12px; font-size: 20px; }
-.sh-sec small { font: 600 13px var(--font); color: var(--faint); }
-
-.sh-buy {
-  min-height: 44px;
-  border-radius: 14px;
-  background: var(--gold);
-  color: var(--ec-btn-text);
-  box-shadow: none;
-  transition: transform 0.15s ease;
-}
-.sh-buy:not(:disabled):active { transform: scale(0.96); }
-.sh-buy:disabled { background: var(--surface-3); color: var(--faint); }
-.sh-buy.is-holo:not(:disabled) { box-shadow: none; }
-
-.sh-week { gap: 10px; }
-.sh-feat {
-  padding: 18px 12px 12px;
-  border: 0;
-  border-radius: 22px;
-  background: radial-gradient(90% 60% at 50% 30%, var(--g1), transparent 70%), var(--surface);
-}
-.sh-feat h3 { font-size: 18px; }
-.sh-feat p { color: var(--muted); font-size: 13px; }
-.sh-feat .shop-status { background: none; padding: 0; font-weight: 700; }
-.sh-feat .shop-status.ok { color: var(--gold); }
-.sh-feat .shop-status.off { color: var(--faint); }
-
-.sh-standard {
-  margin-top: 10px;
-  padding: 14px 14px 14px 12px;
-  border: 0;
-  border-radius: 22px;
-  background: var(--surface);
-}
-.sh-std-body p { color: var(--muted); font-size: 13px; }
-
-.sh-grid { gap: 10px 8px; }
-.sh-tile {
-  gap: 6px;
-  padding: 10px 4px 9px;
-  border: 0;
-  border-radius: 18px;
-  background: radial-gradient(circle at 50% 36%, color-mix(in srgb, var(--c2) 30%, transparent), transparent 68%), var(--surface);
-  color: var(--text);
-  font: 700 12.5px var(--font-num);
-  transition: transform 0.15s ease;
-}
-
-.sh-workshop {
-  margin: 30px 0 6px;
-  padding: 16px;
-  border: 0;
-  border-radius: 22px;
-  background: var(--surface);
-  gap: 8px;
-}
-.sh-workshop > span { font: 700 15px var(--font-num); color: var(--text); margin-bottom: 4px; }
-.sh-workshop .bd-act { flex: 1; justify-content: center; height: 44px; border: 0; border-radius: 14px; background: var(--bg-0); color: var(--text); font: 700 14px var(--font-num); }
-.sh-workshop .bd-act small { background: var(--surface-3); color: var(--muted); }
-
-/* ============================================================
    Missions, quêtes et succès
    ============================================================ */
 .ms-tabs {
@@ -1049,12 +981,12 @@ body { background: var(--bg-0); }
 @keyframes ecRise { from { opacity: 0; transform: translateY(14px); } }
 
 /* Tout ce qui se touche s'enfonce un peu */
-.ec-tile, .ec-row, .sh-tile, .sh-feat, .sh-standard, .mg-tile, .arena-card, .sc-row, .list-row[data-pseudo],
+.ec-tile, .ec-row, .mg-tile, .arena-card, .sc-row, .list-row[data-pseudo],
 .ec-hero, .ec-todo, .bx-goal, .bnav-btn, .currency, .ec-back, .seg-btn, .chip-btn, .btn-primary, .btn-secondary, .btn-ghost {
   -webkit-tap-highlight-color: transparent;
   transition: transform 0.18s var(--ease), background 0.2s ease, color 0.2s ease, opacity 0.2s ease;
 }
-.ec-tile:active, .ec-row:active, .sh-tile:active, .sh-feat:active, .mg-tile:active, .sc-row:active, .list-row[data-pseudo]:active,
+.ec-tile:active, .ec-row:active, .mg-tile:active, .sc-row:active, .list-row[data-pseudo]:active,
 .ec-todo:active, .currency:active, .ec-back:active, .seg-btn:active, .chip-btn:active,
 .btn-primary:active:not(:disabled), .btn-secondary:active:not(:disabled), .btn-ghost:active:not(:disabled) {
   transform: scale(0.97);
@@ -1066,9 +998,9 @@ body { background: var(--bg-0); }
 
 /* Cartes du Classeur : sur ordinateur, elles se soulèvent au survol */
 @media (hover: hover) and (pointer: fine) {
-  .bx-grid > .tcg-card, .bx-grid > .bx-slot, .mg-tile, .sh-tile, .ec-tile { transition: transform 0.25s var(--ease), filter 0.25s ease; }
+  .bx-grid > .tcg-card, .bx-grid > .bx-slot, .mg-tile, .ec-tile { transition: transform 0.25s var(--ease), filter 0.25s ease; }
   .bx-grid > .tcg-card:hover { transform: translateY(-4px); filter: brightness(1.06); }
-  .bx-grid > .bx-slot:hover, .sh-tile:hover, .ec-tile:hover { transform: translateY(-3px); }
+  .bx-grid > .bx-slot:hover, .ec-tile:hover { transform: translateY(-3px); }
 }
 
 /* Un chiffre qui monte saute un peu */
@@ -1142,5 +1074,3 @@ body { background: var(--bg-0); }
 .tcg-card:focus-visible,
 .bx-slot:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; border-radius: 10px; }
 .tcg-card:focus:not(:focus-visible) { outline: none; }
-.sh-feat-art { max-width: 170px; }
-@media (min-width: 900px) { .sh-week { grid-template-columns: repeat(2, minmax(0, 340px)); } .sh-standard { max-width: 690px; } }
