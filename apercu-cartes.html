@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="robots" content="noindex" />
+<title>Stellaire TCG · Directions des cartes</title>
+<style>
+@font-face { font-family: "Gabarito"; font-weight: 400 900; font-display: swap; src: url("fonts/gabarito-400-900-latin.woff2") format("woff2"); }
+@font-face { font-family: "Nunito"; font-weight: 400 900; font-display: swap; src: url("fonts/nunito-400-900-latin.woff2") format("woff2"); }
+@font-face { font-family: "Nunito"; font-style: italic; font-weight: 400 800; font-display: swap; src: url("fonts/nunito-italic-400-800-latin.woff2") format("woff2"); }
+
+* { box-sizing: border-box; margin: 0; }
+html { background: #0a0c16; color: #eef1f8; font-family: "Nunito", system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
+body { max-width: 980px; margin: 0 auto; padding: 18px 14px 60px; }
+h1 { font-family: "Gabarito"; font-size: 26px; font-weight: 800; letter-spacing: -0.01em; }
+.intro { color: #a9b0c4; font-size: 14.5px; margin: 6px 0 16px; line-height: 1.45; }
+.tabs { position: sticky; top: 0; z-index: 5; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 8px 0; background: #0a0c16; }
+.tabs button { font: 800 14px "Gabarito"; color: #c9cee0; background: #161a2b; border: 1px solid #262c45; border-radius: 12px; padding: 11px 6px; }
+.tabs button small { display: block; font: 600 11px "Nunito"; color: #8890a8; margin-top: 2px; }
+.tabs button.on { background: linear-gradient(180deg, #ffe3a1, #f2b845); color: #2a1d05; border-color: transparent; }
+.tabs button.on small { color: #5c4210; }
+.dir { display: none; }
+.dir.on { display: block; }
+.dir h2 { font-family: "Gabarito"; font-size: 21px; margin: 14px 0 4px; }
+.dir .pitch { color: #b6bdd2; font-size: 14px; line-height: 1.45; margin-bottom: 14px; }
+.sec { font: 800 12px "Gabarito"; letter-spacing: 0.06em; text-transform: uppercase; color: #7f88a3; margin: 22px 0 10px; }
+.grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px 12px; }
+.small { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+@media (min-width: 700px) { .grid { grid-template-columns: repeat(4, 1fr); } .small { grid-template-columns: repeat(8, 1fr); } }
+.cap { text-align: center; font-size: 12px; color: #8d95ad; margin-top: 6px; }
+.legend { display: grid; gap: 6px; background: #121526; border: 1px solid #22283f; border-radius: 14px; padding: 12px 14px; font-size: 13.5px; }
+.legend .lg { display: flex; align-items: center; gap: 10px; }
+.legend i { flex: 0 0 64px; height: 14px; border-radius: 4px; }
+.legend b { font-family: "Gabarito"; min-width: 96px; }
+.legend span { color: #9aa2b9; }
+
+/* ======================== Base commune ======================== */
+.card {
+  --cut: 7cqw;
+  position: relative;
+  container-type: inline-size;
+  aspect-ratio: 5 / 7;
+  width: 100%;
+  font-family: "Gabarito", sans-serif;
+  color: #fff;
+}
+/* Coins coupés : sur le cadre (dans la carte, « cqw » vise bien la carte) */
+.card > .frame { clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut)); }
+.card .art { position: absolute; background-repeat: no-repeat; background-size: contain; background-position: center; }
+
+/* Métaux de rareté */
+.card, .lg { --m1: #6f4526; --m2: #e0a06a; --m3: #8a5532; --rk: #d79a62; }
+[data-t="2"] { --m1: #5d6b74; --m2: #e9f3ef; --m3: #6c7c84; --rk: #8fd6b4; }
+[data-t="3"] { --m1: #1d4a92; --m2: #9fd2ff; --m3: #2a5db0; --rk: #6fb8ff; }
+[data-t="4"] { --m1: #4b2287; --m2: #e0b8ff; --m3: #6a35b5; --rk: #c48cff; }
+[data-t="5"] { --m1: #9a6a12; --m2: #fff0b8; --m3: #b8861a; --rk: #ffd45a; }
+[data-t="6"] { --m1: #a0457c; --m2: #ffe0f1; --m3: #7d45c9; --rk: #ff8fd0; }
+[data-t="s"] { --m1: #5aa7c9; --m2: #fff6d8; --m3: #c27ad8; --rk: #9ff0ff; }
+[data-t="m"] { --m1: #1a1430; --m2: #ffe9a8; --m3: #2b1f52; --rk: #ffcf5a; }
+.metal { background: linear-gradient(135deg, var(--m1) 0%, var(--m2) 22%, var(--m3) 45%, var(--m2) 68%, var(--m1) 100%); }
+[data-t="s"] .metal, [data-t="s"].metal { background: linear-gradient(125deg, #9fe6ff, #fff3c4 18%, #ffb3e6 36%, #b7a6ff 54%, #9fffd9 72%, #fff3c4 88%, #9fe6ff); }
+[data-t="6"] .metal, [data-t="6"].metal { background: linear-gradient(135deg, #a0457c, #ffe0f1 20%, #c58cff 42%, #ffd6a8 62%, #ff9fd6 80%, #7d45c9); }
+[data-t="m"] .metal, [data-t="m"].metal { background: linear-gradient(135deg, #ffcf5a, #fff2c2 14%, #ff7ad9 30%, #8fd0ff 46%, #b28cff 62%, #fff2c2 80%, #ffb347); }
+
+/* ============ Direction 1 : PRISME (vitrine holo, Pokémon en grand) ============ */
+.d1 { padding: 3.2cqw; }
+.d1 .frame { position: absolute; inset: 0; }
+.d1 .body {
+  position: absolute; inset: 3.2cqw;
+  clip-path: polygon(calc(var(--cut) - 1.4cqw) 0, 100% 0, 100% calc(100% - var(--cut) + 1.4cqw), calc(100% - var(--cut) + 1.4cqw) 100%, 0 100%, 0 calc(var(--cut) - 1.4cqw));
+  background:
+    radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--tc) 30%, #fff) 0%, var(--tc) 28%, color-mix(in srgb, var(--tc) 55%, #000) 62%, color-mix(in srgb, var(--tc2) 30%, #050510) 100%);
+}
+.d1 .rays { position: absolute; inset: 0; background: repeating-conic-gradient(from 0deg at 50% 40%, rgba(255,255,255,0.13) 0 5deg, transparent 5deg 15deg); -webkit-mask: radial-gradient(circle at 50% 40%, #000 10%, transparent 62%); mask: radial-gradient(circle at 50% 40%, #000 10%, transparent 62%); }
+.d1 .shards { position: absolute; inset: 0; background:
+  linear-gradient(115deg, transparent 58%, rgba(255,255,255,0.10) 58% 66%, transparent 66%),
+  linear-gradient(245deg, transparent 62%, rgba(255,255,255,0.08) 62% 69%, transparent 69%),
+  linear-gradient(160deg, transparent 18%, rgba(255,255,255,0.07) 18% 24%, transparent 24%); }
+.d1 .art { left: 4%; right: 4%; top: 13%; bottom: 35%; filter: drop-shadow(0 2cqw 2.4cqw rgba(0,0,0,0.45)); }
+.d1 .top { position: absolute; left: 6cqw; right: 4cqw; top: 3cqw; display: flex; align-items: baseline; justify-content: space-between; gap: 2cqw; }
+.d1 .name { font-size: 8.6cqw; font-weight: 900; letter-spacing: -0.01em; line-height: 1; text-shadow: 0 0.5cqw 1.6cqw rgba(0,0,0,0.55); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.d1 .name small { display: block; font-size: 3.8cqw; font-weight: 800; opacity: 0.85; letter-spacing: 0.04em; margin-bottom: 0.6cqw; }
+.d1 .pv { font-size: 8cqw; font-weight: 900; line-height: 1; text-shadow: 0 0.5cqw 1.6cqw rgba(0,0,0,0.55); white-space: nowrap; }
+.d1 .pv small { font-size: 3.6cqw; font-weight: 800; margin-right: 0.6cqw; }
+.d1 .panel { position: absolute; left: 0; right: 0; bottom: 0; height: 33%; padding: 5cqw 5cqw 4.4cqw; background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--tc) 18%, rgba(8,8,20,0.86)) 26%, rgba(8,8,20,0.95)); display: flex; flex-direction: column; justify-content: flex-end; gap: 2.6cqw; }
+.d1 .stats { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; }
+.d1 .stats div { border-left: 0.3cqw solid rgba(255,255,255,0.14); }
+.d1 .stats div:first-child { border: 0; }
+.d1 .stats b { display: block; font-size: 7cqw; font-weight: 900; line-height: 1; }
+.d1 .stats span { display: block; font-size: 3.3cqw; font-weight: 700; color: rgba(255,255,255,0.65); letter-spacing: 0.06em; margin-top: 0.8cqw; }
+.d1 .foot { display: flex; align-items: center; justify-content: space-between; gap: 2cqw; }
+.d1 .rar { display: inline-flex; align-items: center; gap: 1.4cqw; font-size: 4.4cqw; font-weight: 900; letter-spacing: 0.03em; color: #1b1206; padding: 1cqw 2.6cqw; border-radius: 99cqw; text-transform: uppercase; white-space: nowrap; }
+.d1 .types { display: flex; gap: 1cqw; }
+.d1 .types b { font-size: 3.4cqw; font-weight: 800; padding: 0.8cqw 2cqw; border-radius: 99cqw; background: color-mix(in srgb, var(--c) 30%, rgba(0,0,0,0.3)); border: 0.3cqw solid color-mix(in srgb, var(--c) 75%, #fff); }
+.d1 .holo { position: absolute; inset: 0; background: linear-gradient(120deg, transparent 20%, rgba(255,255,255,0.0) 30%, rgba(160,240,255,0.16) 40%, rgba(255,190,240,0.18) 48%, rgba(255,245,190,0.14) 56%, transparent 68%); }
+.d1[data-t="1"] .holo, .d1[data-t="2"] .holo { display: none; }
+.d1.mega .body { background: #120d22; }
+.d1.mega .art { inset: 0; background-size: cover; filter: none; }
+.d1.mega .top .name small { color: var(--rk); }
+
+/* ============ Direction 2 : NUIT D'OR (fond de nuit, dorure, rareté en étoiles) ============ */
+.d2 .frame { position: absolute; inset: 0; }
+.d2 .body { position: absolute; inset: 1.6cqw; clip-path: polygon(calc(var(--cut) - 0.7cqw) 0, 100% 0, 100% calc(100% - var(--cut) + 0.7cqw), calc(100% - var(--cut) + 0.7cqw) 100%, 0 100%, 0 calc(var(--cut) - 0.7cqw));
+  background:
+    radial-gradient(ellipse 60% 22% at 50% 62%, color-mix(in srgb, var(--tc) 55%, transparent), transparent 70%),
+    radial-gradient(circle at 50% 38%, color-mix(in srgb, var(--tc) 38%, #0b1030) 0%, #0b1030 52%, #060818 100%); }
+.d2 .stars { position: absolute; inset: 0; background-image:
+  radial-gradient(0.5cqw 0.5cqw at 12% 18%, #fff 50%, transparent 51%), radial-gradient(0.4cqw 0.4cqw at 84% 12%, #fff 50%, transparent 51%),
+  radial-gradient(0.6cqw 0.6cqw at 74% 30%, #ffe9b0 50%, transparent 51%), radial-gradient(0.35cqw 0.35cqw at 22% 44%, #fff 50%, transparent 51%),
+  radial-gradient(0.45cqw 0.45cqw at 90% 50%, #fff 50%, transparent 51%), radial-gradient(0.35cqw 0.35cqw at 8% 60%, #ffe9b0 50%, transparent 51%),
+  radial-gradient(0.4cqw 0.4cqw at 32% 9%, #fff 50%, transparent 51%), radial-gradient(0.3cqw 0.3cqw at 62% 8%, #fff 50%, transparent 51%);
+  opacity: 0.8; }
+.d2 .line { position: absolute; inset: 3.6cqw; padding: 0.45cqw; -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); clip-path: polygon(calc(var(--cut) - 2.4cqw) 0, 100% 0, 100% calc(100% - var(--cut) + 2.4cqw), calc(100% - var(--cut) + 2.4cqw) 100%, 0 100%, 0 calc(var(--cut) - 2.4cqw));
+  background: linear-gradient(135deg, var(--m1), var(--m2), var(--m3), var(--m2), var(--m1)); opacity: 0.9; }
+.d2 .tier { position: absolute; top: 6.2cqw; left: 0; right: 0; text-align: center; font-size: 4.6cqw; letter-spacing: 1.1cqw; line-height: 1; }
+.d2 .tier .on { color: var(--rk); text-shadow: 0 0 1.6cqw color-mix(in srgb, var(--rk) 70%, transparent); }
+.d2 .tier .off { color: rgba(255,255,255,0.16); }
+.d2 .art { left: 8%; right: 8%; top: 13%; bottom: 37%; filter: drop-shadow(0 1.4cqw 2cqw rgba(0,0,0,0.6)); }
+.d2 .name { position: absolute; left: 6cqw; right: 6cqw; top: 63%; text-align: center; font-size: 7.6cqw; font-weight: 900; letter-spacing: 0.02em; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  background: linear-gradient(180deg, #fff7dc 20%, var(--rk) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.d2 .sub { position: absolute; left: 0; right: 0; top: 72.5%; text-align: center; font: 800 3.4cqw "Gabarito"; letter-spacing: 0.16em; text-transform: uppercase; color: var(--rk); }
+.d2 .sub em { font-style: normal; color: rgba(255,255,255,0.55); }
+.d2 .stats { position: absolute; left: 7cqw; right: 7cqw; bottom: 9cqw; display: grid; grid-template-columns: repeat(4, 1fr); text-align: center; border-top: 0.3cqw solid color-mix(in srgb, var(--rk) 45%, transparent); padding-top: 2.4cqw; }
+.d2 .stats b { display: block; font-size: 6cqw; font-weight: 900; line-height: 1; color: #fff; }
+.d2 .stats span { display: block; font-size: 2.9cqw; font-weight: 800; letter-spacing: 0.1em; color: rgba(255,255,255,0.5); margin-top: 0.8cqw; }
+.d2 .num { position: absolute; left: 0; right: 0; bottom: 4.4cqw; text-align: center; font: 700 2.7cqw "Gabarito"; letter-spacing: 0.12em; color: rgba(255,255,255,0.38); }
+.d2.mega .body { background: #070a1c; }
+.d2.mega .art { inset: 0; background-size: cover; filter: none; }
+.d2.mega .veil { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(6,8,24,0.55) 0%, transparent 18%, transparent 52%, rgba(6,8,24,0.92) 70%, #060818 100%); }
+.d2 .typesrow { position: absolute; left: 0; right: 0; top: 77.5%; display: flex; justify-content: center; gap: 1.2cqw; }
+.d2 .typesrow b { font: 800 3cqw "Gabarito"; padding: 0.5cqw 1.8cqw; border-radius: 99cqw; color: var(--c); border: 0.3cqw solid color-mix(in srgb, var(--c) 60%, transparent); }
+
+/* ============ Direction 3 : CLASSIQUE (vraie carte à collectionner, panneau clair) ============ */
+.d3 .frame { position: absolute; inset: 0; }
+.d3 .body { position: absolute; inset: 2.6cqw; clip-path: polygon(calc(var(--cut) - 1.1cqw) 0, 100% 0, 100% calc(100% - var(--cut) + 1.1cqw), calc(100% - var(--cut) + 1.1cqw) 100%, 0 100%, 0 calc(var(--cut) - 1.1cqw));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--tc) 22%, #fff6e6) 0%, color-mix(in srgb, var(--tc) 12%, #fbf3e4) 100%); color: #20160e; }
+.d3 .top { position: absolute; left: 5cqw; right: 4cqw; top: 2.6cqw; height: 9cqw; display: flex; align-items: center; justify-content: space-between; }
+.d3 .name { font-size: 7.4cqw; font-weight: 900; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.d3 .pv { font-size: 7cqw; font-weight: 900; color: #b8261b; white-space: nowrap; }
+.d3 .pv small { font-size: 3.4cqw; margin-right: 0.5cqw; }
+.d3 .win { position: absolute; left: 4cqw; right: 4cqw; top: 12cqw; height: 55%; padding: 0.9cqw; }
+.d3 .win .scene { position: absolute; inset: 0.9cqw; overflow: hidden;
+  background:
+    radial-gradient(ellipse 80% 26% at 50% 100%, color-mix(in srgb, var(--tc2) 45%, #1a1a1a) 0 60%, transparent 61%), repeating-conic-gradient(from 0deg at 50% 45%, rgba(255,255,255,0.12) 0 6deg, transparent 6deg 18deg),
+    linear-gradient(180deg, color-mix(in srgb, var(--tc) 55%, #fff) 0%, color-mix(in srgb, var(--tc) 80%, #222) 100%); }
+.d3 .win .art { inset: 6% 6% 4%; filter: drop-shadow(0 1cqw 1.2cqw rgba(0,0,0,0.35)); }
+.d3 .win .foil { position: absolute; inset: 0.9cqw; background: linear-gradient(120deg, transparent 30%, rgba(255,255,255,0.16) 40%, rgba(255,200,240,0.12) 47%, rgba(190,240,255,0.12) 54%, transparent 64%); }
+.d3[data-t="1"] .win .foil, .d3[data-t="2"] .win .foil { display: none; }
+.d3 .strip { position: absolute; left: 6cqw; right: 6cqw; top: calc(12cqw + 55% + 0.8cqw); text-align: center; font: italic 700 3cqw "Nunito"; color: #6b5a48; }
+.d3 .stats { position: absolute; left: 5cqw; right: 5cqw; top: calc(12cqw + 55% + 5.6cqw); display: grid; grid-template-columns: 1fr 1fr; gap: 1.8cqw 5cqw; }
+.d3 .s { display: grid; grid-template-columns: 7.4cqw 1fr 6.4cqw; align-items: center; gap: 1.2cqw; font-size: 3.8cqw; font-weight: 800; }
+.d3 .s .k { color: #6b5a48; }
+.d3 .s .bar { height: 1.4cqw; border-radius: 1cqw; background: rgba(60,40,20,0.15); overflow: hidden; }
+.d3 .s .bar i { display: block; height: 100%; background: color-mix(in srgb, var(--tc) 85%, #000); }
+.d3 .s .v { text-align: right; font-weight: 900; }
+.d3 .lore { position: absolute; left: 5cqw; right: 5cqw; bottom: 9cqw; font: italic 600 3cqw/1.3 "Nunito"; color: #4a3b2c; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; border-top: 0.3cqw solid rgba(80,50,20,0.18); padding-top: 1.6cqw; }
+.d3 .foot { position: absolute; left: 4.6cqw; right: 6cqw; bottom: 3.4cqw; display: flex; align-items: center; justify-content: space-between; font-size: 3cqw; font-weight: 800; color: #6b5a48; }
+.d3 .rar { display: inline-flex; align-items: center; gap: 1cqw; color: #20160e; font-weight: 900; text-transform: uppercase; letter-spacing: 0.04em; }
+.d3 .rar i { font-style: normal; display: inline-grid; place-items: center; min-width: 5cqw; height: 5cqw; padding: 0 1cqw; border-radius: 1.2cqw; color: #1b1206; font-size: 3cqw; }
+.d3 .types { display: flex; gap: 0.8cqw; }
+.d3 .types b { font-size: 3cqw; font-weight: 900; padding: 0.4cqw 1.6cqw; border-radius: 99cqw; color: #fff; background: color-mix(in srgb, var(--c) 85%, #000); }
+.d3.mega .body { background: linear-gradient(180deg, #1c1433, #120c24); color: #fff; }
+.d3.mega .pv { color: #ffcf5a; }
+.d3.mega .win .scene { background: #000; }
+.d3.mega .win .art { inset: 0; background-size: cover; filter: none; }
+.d3.mega .strip, .d3.mega .s .k, .d3.mega .foot { color: #b9aee0; }
+.d3.mega .lore { color: #d9d2f2; border-color: rgba(255,255,255,0.15); }
+.d3.mega .s .bar { background: rgba(255,255,255,0.12); }
+.d3.mega .rar { color: #fff; }
+.d3.mega .name small { font-size: 4cqw; color: #ffcf5a; margin-right: 0.4cqw; }
+
+/* Shiny : petites étoiles nacrées */
+.sparkles { position: absolute; inset: 0; pointer-events: none; background-image:
+  radial-gradient(0.9cqw 0.9cqw at 18% 22%, #fff 40%, transparent 60%), radial-gradient(0.7cqw 0.7cqw at 80% 18%, #fff 40%, transparent 60%),
+  radial-gradient(1.1cqw 1.1cqw at 86% 48%, #fff7c8 40%, transparent 60%), radial-gradient(0.7cqw 0.7cqw at 12% 52%, #fff 40%, transparent 60%),
+  radial-gradient(0.8cqw 0.8cqw at 64% 10%, #c9f6ff 40%, transparent 60%); }
+</style>
+</head>
+<body>
+<h1>Cartes : 3 directions</h1>
+<p class="intro">Trois styles complets, Méga comprises. Chaque rareté a sa couleur de métal et son symbole, pour la reconnaître d'un coup d'œil, même en petit dans le Classeur. Les cartes sont dessinées sans animation permanente, pour rester fluides sur téléphone.</p>
+<nav class="tabs">
+  <button data-d="1" class="on">1 · Prisme<small>holo, en grand</small></button>
+  <button data-d="2">2 · Nuit d'or<small>sombre et doré</small></button>
+  <button data-d="3">3 · Classique<small>vraie carte</small></button>
+</nav>
+<main id="dirs"></main>
+<script>
+const SAMPLES = {"cards": [{"id": 4, "name": "Salamèche", "shiny": false, "rarity": "Commune", "types": ["Feu"], "lore": "La chaleur qu'il dégage suffit à sécher la rosée sur plusieurs mètres. Il grandit vite lorsqu'on lui donne beaucoup d'attention. Les habitants de Kanto le connaissent bien.", "st": {"pv": 40, "atq": 43, "def": 41, "vit": 36}}, {"id": 2, "name": "Herbizarre", "shiny": false, "rarity": "Peu commune", "types": ["Plante", "Poison"], "lore": "Les feuilles qui l'entourent frémissent à son approche, même sans vent. Il a déjà beaucoup appris, mais son évolution n'est pas terminée.", "st": {"pv": 63, "atq": 40, "def": 48, "vit": 49}}, {"id": 26, "name": "Raichu", "shiny": false, "rarity": "Rare", "types": ["Électrik"], "lore": "Un simple frisson de sa part peut faire clignoter toutes les lumières d'une maison. Arrivé au sommet de son évolution, il impose le respect par son calme.", "st": {"pv": 62, "atq": 57, "def": 51, "vit": 79}}, {"id": 6, "name": "Dracaufeu", "shiny": false, "rarity": "Ultra Rare", "types": ["Feu", "Vol"], "lore": "Il connaît par cœur la direction de tous les vents de sa région. Arrivé au sommet de son évolution, il impose le respect par son calme. Il a été observé pour la première fois à Kanto.", "st": {"pv": 69, "atq": 101, "def": 56, "vit": 74}}, {"id": 249, "name": "Lugia", "shiny": false, "rarity": "Légendaire", "types": ["Psy", "Vol"], "lore": "On le voit souvent tracer de grands cercles au-dessus des falaises. Les récits anciens lui attribuent la naissance de paysages entiers.", "st": {"pv": 85, "atq": 75, "def": 70, "vit": 130}}, {"id": 151, "name": "Mew", "shiny": false, "rarity": "Mythique", "types": ["Psy"], "lore": "Il fixe parfois un point vide pendant des minutes, comme s'il voyait l'avenir. Très peu de personnes peuvent affirmer l'avoir déjà vu de leurs propres yeux.", "st": {"pv": 84, "atq": 82, "def": 93, "vit": 121}}, {"id": 6, "name": "Dracaufeu", "shiny": true, "rarity": "Shiny SR", "types": ["Feu", "Vol"], "lore": "Il connaît par cœur la direction de tous les vents de sa région. Arrivé au sommet de son évolution, il impose le respect par son calme. Il a été observé pour la première fois à Kanto.", "st": {"pv": 76, "atq": 111, "def": 62, "vit": 82}}, {"id": 384, "name": "Rayquaza", "shiny": true, "rarity": "Shiny UR", "types": ["Dragon", "Vol"], "lore": "Il plane des heures durant en profitant des courants chauds. Les récits anciens lui attribuent la naissance de paysages entiers.", "st": {"pv": 78, "atq": 113, "def": 104, "vit": 102}}, {"id": 25, "name": "Pikachu", "shiny": true, "rarity": "Shiny SR", "types": ["Électrik"], "lore": "Il recharge son énergie en se blottissant près des lignes électriques. Il a déjà beaucoup appris, mais son évolution n'est pas terminée. On le croise surtout dans la région de Kanto.", "st": {"pv": 83, "atq": 76, "def": 80, "vit": 91}}], "megas": [{"code": "M02", "nom": "Dracaufeu X", "types": ["Feu", "Dragon"], "lore": "Ses flammes deviennent bleues et si chaudes qu'il laisse un sillage de braises dans la nuit.", "st": {"pv": 81, "atq": 134, "def": 101, "vit": 103}}, {"code": "M15", "nom": "Mewtwo Y", "types": ["Psy"], "lore": "Plus petit mais bien plus puissant, il libère une énergie psychique capable de plier l'espace.", "st": {"pv": 83, "atq": 152, "def": 75, "vit": 110}}, {"code": "M09", "nom": "Ectoplasma", "types": ["Spectre", "Poison"], "lore": "Son troisième œil voit à travers les murs. Il se glisse dans les ombres pour surprendre ses proies.", "st": {"pv": 56, "atq": 159, "def": 83, "vit": 122}}]};
+const TYPE_COLORS = {
+  "Normal": "#c9c2a6", "Feu": "#ff7a3d", "Eau": "#4ea8ff", "Plante": "#52d67a", "Électrik": "#ffd93d", "Glace": "#8ce8ff",
+  "Combat": "#e0573b", "Poison": "#b866e8", "Sol": "#e0b25c", "Vol": "#9db4ff", "Psy": "#ff6fb0", "Insecte": "#a8d13c",
+  "Roche": "#c4a76a", "Spectre": "#8a72d8", "Dragon": "#7a6bff", "Ténèbres": "#8a7363", "Acier": "#a9c0d6", "Fée": "#ff9ee0"
+};
+const col = t => TYPE_COLORS[t] || "#9fb3d1";
+// Rareté : palier (couleur du métal), symbole, nombre d'étoiles (direction 2)
+const RAR = {
+  "Commune": { t: "1", sym: "●", n: 1 }, "Peu commune": { t: "2", sym: "●●", n: 2 }, "Rare": { t: "3", sym: "◆", n: 3 },
+  "Ultra Rare": { t: "4", sym: "◆◆", n: 4 }, "Légendaire": { t: "5", sym: "★", n: 5 }, "Mythique": { t: "6", sym: "★★", n: 6 },
+  "Shiny R": { t: "s", sym: "✦", n: 3 }, "Shiny SR": { t: "s", sym: "✦✦", n: 4 }, "Shiny UR": { t: "s", sym: "✦✦✦", n: 5 },
+  "Shiny Stellaire": { t: "s", sym: "✦✦✦✦", n: 6 }, "Méga": { t: "m", sym: "M", n: 6 }
+};
+const SPR = "https://cdn.jsdelivr.net/gh/PokeAPI/sprites@master/sprites/pokemon/other/official-artwork/";
+const pad = n => String(n).padStart(3, "0");
+
+function norm(c) {
+  if (c.code) return { mega: true, name: c.nom, pre: "Méga-", types: c.types, st: c.st, lore: c.lore, rarity: "Méga", num: c.code + "/94", img: `img/mega/${c.code}.webp` };
+  return { mega: false, name: c.name, pre: "", types: c.types, st: c.st, lore: c.lore, rarity: c.rarity, shiny: c.shiny, num: pad(c.id) + "/1025", id: c.id, img: SPR + (c.shiny ? "shiny/" : "") + c.id + ".png" };
+}
+function shell(dir, c) {
+  const r = RAR[c.rarity];
+  const el = document.createElement("div");
+  el.className = `card d${dir}${c.mega ? " mega" : ""}`;
+  el.dataset.t = r.t;
+  el.style.setProperty("--tc", col(c.types[0]));
+  el.style.setProperty("--tc2", col(c.types[1] || c.types[0]));
+  return [el, r];
+}
+const art = c => `<div class="art" style="background-image:url('${c.img}')"></div>`;
+const typeChips = c => c.types.map(t => `<b style="--c:${col(t)}">${t}</b>`).join("");
+const rarName = c => c.rarity === "Méga" ? "Méga" : c.rarity;
+
+function d1(c) {
+  const [el, r] = shell(1, c);
+  el.innerHTML = `<div class="frame metal"></div><div class="body">${c.mega ? "" : '<div class="rays"></div><div class="shards"></div>'}${art(c)}<div class="holo"></div>${c.shiny || c.mega ? '<div class="sparkles"></div>' : ""}
+    <div class="top"><div class="name"><small>${c.mega ? "MÉGA-ÉVOLUTION" : "N°" + pad(c.id)}</small>${c.name}</div><div class="pv"><small>PV</small>${c.st.pv}</div></div>
+    <div class="panel"><div class="stats"><div><b>${c.st.atq}</b><span>ATTAQUE</span></div><div><b>${c.st.def}</b><span>DÉFENSE</span></div><div><b>${c.st.vit}</b><span>VITESSE</span></div></div>
+    <div class="foot"><span class="rar metal">${r.sym} ${rarName(c)}</span><span class="types">${typeChips(c)}</span></div></div></div>`;
+  return el;
+}
+function d2(c) {
+  const [el, r] = shell(2, c);
+  let stars = "";
+  for (let i = 0; i < 6; i++) stars += `<span class="${i < r.n ? "on" : "off"}">★</span>`;
+  el.innerHTML = `<div class="frame metal"></div><div class="body"><div class="stars"></div>${art(c)}${c.mega ? '<div class="veil"></div>' : ""}${c.shiny || c.mega ? '<div class="sparkles"></div>' : ""}</div><div class="line"></div>
+    <div class="tier">${stars}</div>
+    <div class="name">${c.mega ? "Méga-" : ""}${c.name}</div>
+    <div class="sub">${rarName(c)}</div>
+    <div class="typesrow">${typeChips(c)}</div>
+    <div class="stats"><div><b>${c.st.pv}</b><span>PV</span></div><div><b>${c.st.atq}</b><span>ATQ</span></div><div><b>${c.st.def}</b><span>DÉF</span></div><div><b>${c.st.vit}</b><span>VIT</span></div></div>
+    <div class="num">STELLAIRE · ${c.num}</div>`;
+  return el;
+}
+function d3(c) {
+  const [el, r] = shell(3, c);
+  const s = (k, l) => `<div class="s"><span class="k">${l}</span><span class="bar"><i style="width:${Math.min(100, Math.round(c.st[k] / 1.6))}%"></i></span><span class="v">${c.st[k]}</span></div>`;
+  el.innerHTML = `<div class="frame metal"></div><div class="body">
+    <div class="top"><div class="name">${c.mega ? "<small>Méga-</small>" : ""}${c.name}</div><div class="pv"><small>PV</small>${c.st.pv}</div></div>
+    <div class="win metal"><div class="scene">${art(c)}</div><div class="foil"></div>${c.shiny || c.mega ? '<div class="sparkles"></div>' : ""}</div>
+    <div class="strip">${c.mega ? "Méga-Évolution" : "N°" + pad(c.id)} · ${c.types.join(" / ")}</div>
+    <div class="stats">${s("atq", "ATQ")}${s("def", "DÉF")}${s("vit", "VIT")}${s("pv", "PV")}</div>
+    <p class="lore">${c.lore}</p>
+    <div class="foot"><span class="rar"><i class="metal">${r.sym}</i>${rarName(c)}</span><span class="types">${typeChips(c)}</span></div></div>`;
+  return el;
+}
+
+const PITCH = {
+  1: ["Prisme", "Le Pokémon en très grand sur un fond de la couleur de son type, avec des rayons et des éclats de cristal. Cadre en métal selon la rareté, chiffres en gros, effet holo à partir de Rare. Le plus spectaculaire."],
+  2: ["Nuit d'or", "Dans l'esprit du dos des cartes : ciel de nuit, liseré et nom en dorure. La rareté se lit à ses étoiles allumées en haut (1 à 6). Le plus élégant, et le plus proche de l'ambiance actuelle du jeu."],
+  3: ["Classique", "Comme une vraie carte à collectionner : nom et PV en haut, illustration dans une fenêtre, panneau clair avec les stats et l'histoire, symbole de rareté en bas. Le plus lisible, il tranche avec l'interface sombre."]
+};
+const BUILD = { 1: d1, 2: d2, 3: d3 };
+const ALL = [...SAMPLES.cards.map(norm), ...SAMPLES.megas.map(norm)];
+const ORDER = [0, 1, 2, 3, 4, 5, 6, 7, 9, 10];
+const SMALL = [0, 1, 2, 3, 4, 5, 6, 9];
+const LEG = [["Commune", "●"], ["Peu commune", "●●"], ["Rare", "◆"], ["Ultra Rare", "◆◆"], ["Légendaire", "★"], ["Mythique", "★★"], ["Shiny", "✦ à ✦✦✦✦"], ["Méga", "M"]];
+const LEGT = ["1", "2", "3", "4", "5", "6", "s", "m"];
+
+const root = document.getElementById("dirs");
+for (const d of [1, 2, 3]) {
+  const sec = document.createElement("section");
+  sec.className = "dir" + (d === 1 ? " on" : "");
+  sec.id = "d" + d;
+  sec.innerHTML = `<h2>${d} · ${PITCH[d][0]}</h2><p class="pitch">${PITCH[d][1]}</p><div class="sec">Les raretés, puis les Shiny et les Méga</div><div class="grid"></div><div class="sec">En petit, comme dans le Classeur</div><div class="small"></div><div class="sec">Lire la rareté</div><div class="legend"></div>`;
+  const g = sec.querySelector(".grid");
+  ORDER.forEach(i => { const w = document.createElement("div"); w.appendChild(BUILD[d](ALL[i])); w.insertAdjacentHTML("beforeend", `<div class="cap">${ALL[i].mega ? "Méga" : ALL[i].rarity}</div>`); g.appendChild(w); });
+  const sm = sec.querySelector(".small");
+  SMALL.forEach(i => sm.appendChild(BUILD[d](ALL[i])));
+  sec.querySelector(".legend").innerHTML = LEG.map(([n, s], k) => `<div class="lg" data-t="${LEGT[k]}"><i class="metal"></i><b>${s}</b><span>${n}</span></div>`).join("");
+  root.appendChild(sec);
+}
+document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
+  document.querySelectorAll(".dir").forEach(x => x.classList.toggle("on", x.id === "d" + b.dataset.d));
+  window.scrollTo({ top: 0 });
+}));
+const q = new URLSearchParams(location.search).get("d");
+if (q) document.querySelector(`.tabs button[data-d="${q}"]`)?.click();
+</script>
+</body>
+</html>

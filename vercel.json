@@ -1,5 +1,5 @@
 {
-  "buildCommand": "node outils/build.mjs",
+  "buildCommand": "node outils/versionner.mjs",
   "outputDirectory": "public",
   "headers": [
     {
@@ -50,7 +50,13 @@
       ]
     },
     {
-      "source": "/b/(.*)",
+      "source": "/(js|css)/(.*)",
+      "has": [
+        {
+          "type": "query",
+          "key": "v"
+        }
+      ],
       "headers": [
         {
           "key": "Cache-Control",
