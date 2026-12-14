@@ -238,8 +238,10 @@ function renderOpenButtons() {
   const have = packsAvailable(id);
   const main = document.getElementById("openBoosterBtn");
   if (main) {
-    main.disabled = have <= 0;
-    main.textContent = have > 0 ? "Ouvrir un booster" : (id === "standard" ? "Plus de booster" : "Plus de ce booster");
+    // Plus de booster : le bouton mène à la Boutique au lieu de rester grisé
+    main.disabled = false;
+    main.classList.toggle("is-empty", have <= 0);
+    main.textContent = have > 0 ? "Ouvrir un booster" : "Obtenir des boosters";
   }
   [5, 10].forEach(n => {
     const b = document.getElementById(`openBooster${n}Btn`);
@@ -1679,10 +1681,13 @@ function closeReveal(options = {}) {
 
   // Ouvre le booster mis en vitrine dans « Mes boosters »
   const pick = () => (typeof selectedPackId === "string" ? selectedPackId : "standard");
-  document.getElementById("openBoosterBtn").addEventListener("click", () => openPacks(pick(), 1));
+  document.getElementById("openBoosterBtn").addEventListener("click", () => {
+    if (packsAvailable(pick()) <= 0) switchTab("shop");
+    else openPacks(pick(), 1);
+  });
   // Toucher le booster de la vitrine l'ouvre aussi
   document.getElementById("heroPackBtn").addEventListener("click", () => {
-    if (!document.getElementById("openBoosterBtn").disabled) openPacks(pick(), 1);
+    if (packsAvailable(pick()) > 0) openPacks(pick(), 1);
   });
   [5, 10].forEach(n => {
     const b = document.getElementById(`openBooster${n}Btn`);
