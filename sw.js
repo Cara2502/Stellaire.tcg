@@ -25,7 +25,6 @@ const SITE_FILES = [
   "/manifest.webmanifest", "/favicon.svg", "/icons/icon-192.png",
   "/css/style.css", "/css/mega-cards.css", "/css/refonte.css", "/css/classeur.css",
   "/fonts/nunito-400-900-latin.woff2", "/fonts/nunito-italic-400-800-latin.woff2", "/fonts/gabarito-400-900-latin.woff2",
-  "/img/dos-carte.webp",
   // Même ordre que dans index.html
   "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.min.js",
   "/js/config.js", "/js/pokemon-data.js", "/js/pokedex.js", "/js/stats.js", "/js/state.js", "/js/cards.js",

@@ -57,10 +57,9 @@
   .tcg-card.can-tilt { animation: none; }
 }
 
-
 /* ---------- Typographie ---------- */
 h1, h2, h3, h4,
-.page-title, .block-title, .shop-item-name, .shop-section-title,
+.page-title, .block-title,
 .btn-primary, .btn-secondary, .btn-big, .seg-btn, .bnav-btn span,
 .currency, .coin-badge, .tag, .pill {
   font-family: var(--font-num);
@@ -117,9 +116,6 @@ h1, h2, h3, h4,
   90% { rotate: 9deg; }
   94% { rotate: -5deg; }
 }
-
-/* L'ancien bandeau qui surgissait n'existe plus */
-.mission-reminder { display: none !important; }
 
 /* ============================================================
    Accueil : une vitrine
@@ -228,18 +224,6 @@ h1, h2, h3, h4,
   letter-spacing: 0.02em;
   color: var(--faint);
 }
-
-.hm-empty {
-  display: grid;
-  gap: 4px;
-  padding: 40px 24px;
-  text-align: center;
-  border-radius: 20px;
-  border: 1.5px dashed rgba(255, 255, 255, 0.15);
-}
-
-.hm-empty strong { font: 800 18px/1.2 var(--font-num); }
-.hm-empty span { color: var(--muted); font-size: 14px; }
 
 /* Le booster à ouvrir : le geste principal du jeu */
 .hm-open {
@@ -457,7 +441,6 @@ h1, h2, h3, h4,
 .seg[data-active]::before { top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / var(--n, 2)); border-radius: 11px; }
 .seg-wrap { padding-top: 8px; padding-bottom: 8px; }
 
-
 /* ============================================================
    Mini-jeux : la carte offerte avec l'Or
    ============================================================ */
@@ -482,9 +465,6 @@ h1, h2, h3, h4,
 }
 
 .mg-rules { font-size: 13px; }
-
-/* Boutique : le titre suffit */
-.shop-hero-sub { display: none; }
 
 /* ============================================================
    Ouvrir : une scène, le booster en grand
@@ -695,8 +675,6 @@ h1, h2, h3, h4,
   font-style: normal;
 }
 
-.shop-buy .coin { margin-right: 4px; }
-
 /* ---------- Profil : statistiques au trait ---------- */
 .pr-stat-ic { display: grid; place-items: center; color: var(--gold); }
 .pr-stat-ic svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
@@ -745,7 +723,7 @@ h1, h2, h3, h4,
    ============================================================ */
 .arena-card { gap: 10px; padding: 14px; border-radius: 20px; }
 .arena-head { align-items: center; }
-.arena-id { display: grid; gap: 2px; min-width: 0; }
+.arena-id { gap: 2px; min-width: 0; }
 .arena-id strong { font: 800 17px/1.2 var(--font-num); }
 .arena-id small { font-size: 12.5px; font-weight: 600; color: var(--muted); }
 .arena-id small b { color: var(--gold); font-family: var(--font-num); }
@@ -804,16 +782,12 @@ h1, h2, h3, h4,
    Fluidité : dans les listes (Classeur, album Méga, profil…), les cartes restent immobiles.
    Les reflets animés ne vivent que sur la carte en grand, à l'ouverture et dans la vitrine.
    ============================================================ */
-.style-halo .hl-sweep,
 .tcg-card.style-mega,
 .style-mega .mg-holo,
 .style-mega .mg-spark,
 .style-mega .mg-sweep { animation-play-state: paused; }
 
 /* Seulement la carte qu'on regarde en grand : fiche d'une carte, carte du dessus à l'ouverture */
-#modalCardPreview .tcg-card .hl-sweep,
-.rv-card.is-top .tcg-card .hl-sweep,
-.rv-spot-card .tcg-card .hl-sweep,
 #modalCardPreview .style-mega, #modalCardPreview .style-mega .mg-holo, #modalCardPreview .style-mega .mg-spark, #modalCardPreview .style-mega .mg-sweep,
 .rv-card.is-top .style-mega, .rv-card.is-top .style-mega .mg-holo, .rv-card.is-top .style-mega .mg-spark, .rv-card.is-top .style-mega .mg-sweep { animation-play-state: running; }
 
@@ -1021,7 +995,7 @@ h1, h2, h3, h4,
 }
 
 .pr-fav:not(.filled):hover { color: var(--gold); box-shadow: inset 0 0 0 1.5px rgba(255, 226, 150, 0.6); }
-.pr-fav:not(.filled) .pr-fav-plus { margin-top: -10%; font: 300 34px/1 var(--font-num); }
+.pr-fav:not(.filled) .pr-fav-plus { font: 300 34px/1 var(--font-num); }
 .pr-fav:not(.filled) .pr-fav-label { font: 700 11px/1.2 var(--font-num); }
 .pr-fav:not(.filled) .pr-fav-plus { margin-top: -12%; }
 .pr-fav:not(.filled) .pr-fav-label { position: absolute; left: 0; right: 0; bottom: 10%; }

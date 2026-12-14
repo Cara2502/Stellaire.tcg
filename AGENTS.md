@@ -58,14 +58,15 @@ profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté
   amélioration avec doublons + pièces (`upgradeCard`), `getCardPower`, `cardKeyToCard`.
 - `state.js` : état du joueur, remises à zéro (2 h / jour / semaine), `sanitizeState` (TOUTE
   sauvegarde passe par là : chaque nouveau champ doit y être ajouté), `let state` à la fin.
-- `cards.js` : `buildCardElement` (cartes **Obsidienne**), ouverture des boosters (booster qui se
-  déchire, retournement 3D, étoiles Shiny, explosion Légendaire), classeur, missions.
+- `cards.js` : `buildCardElement` (cartes **Obsidienne**, textes préparés une fois par Pokémon),
+  tirages (`poolOfRarity` : Pokémon de chaque rareté triés une seule fois, `RARITY_LOW_TO_HIGH`),
+  missions, style Full Art, `TYPE_GLOW_COLORS` et `attachCardTilt` (carte qu'on incline).
 - `packs.js` : boosters de type / région / Shiny (1 500, 1/semaine) / Légendaire (4 000, 1/semaine),
-  boutique (vitrines `setShowcase`, bandes de choix), atelier, limite 3 achats/jour.
-- `battles.js` : Arène, 4 dresseurs (niveaux 1/3/5/8), 1 essai par dresseur et par jour,
+  boutique, atelier, limite 3 achats/jour.
+- `battles.js` : Arène, 6 dresseurs + Entraînement libre, 1 essai par dresseur et par jour,
   duels au tour par tour selon les stats.
-- `minigames.js` : (démo) Étoile Filante avec leurres, Coffre en bonneteau, Séquence à 4 astres,
-  Pluie d'astres avec vies.
+- `minigames.js` : (démo) Étoile Filante, Pluie de Météores, Constellation, Silhouette Mystère,
+  Coffre Astral.
 - `accounts.js` / `cloud.js` : comptes pseudo + mot de passe (empreinte PBKDF2 côté client),
   sauvegarde en ligne via fonctions Supabase `tcg_*`, mode maintenance (`site_config`).
 - `admin.js` : onglet Admin (stats, liste des joueurs triable, **fiche joueur** à onglets :
@@ -92,12 +93,10 @@ profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté
   carte (`addMegaLuck`). Album « Méga » dans le Classeur, Méga-Évolution animée à l'ouverture.
   **Site de test seulement** pour l'instant : avant `main`, vérifier la sauvegarde en ligne et le
   classement côté Supabase (champ `megas`).
-- Style des cartes du jeu : **Obsidienne** (`buildCardElement`). Le style « Halo »
-  (`halo-cards.js`, `css/halo-cards.css`) a été rejeté par Ronflex (moche, rareté illisible,
-  3 à 10 fois plus lourd à dessiner) : il ne reste que dans la galerie admin (`style: "halo"`).
-  Nouveau style en cours de choix : `apercu-cartes.html` (Prisme, Nuit d'or, Classique, Méga
-  comprises). Toute carte : pas d'animation permanente dans les listes (voir `css/refonte.css`).
-  Dos des cartes (ouverture) : en CSS, `RV_BACK_HTML` dans `reveal.js` (plus d'image `dos-carte.webp`).
+- Style des cartes du jeu : **Obsidienne** (`buildCardElement`). Le style « Halo », rejeté par
+  Ronflex, a été supprimé (14/12). L'atelier des styles de l'Admin ne montre plus qu'Obsidienne et
+  Full Art. Toute carte : pas d'animation permanente dans les listes (voir `css/refonte.css`).
+  Dos des cartes (ouverture) : en CSS, `RV_BACK_HTML` dans `reveal.js` (aucune image).
   La fiche d'une carte s'incline sous le doigt (`attachCardTilt`).
 - `sons.js` : sons de l'ouverture des boosters fabriqués par Web Audio (aucun fichier), même
   réglage `mgSoundOn` que les mini-jeux ; bouton 🔊 sur l'écran d'ouverture.
@@ -142,15 +141,20 @@ profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté
 - Combats : chaque adversaire a son décor `img/arene/fond-<id>.png` (sinon ciel étoilé).
 - Classeur : 3 albums (Pokédex = normales, Shiny, Méga : `binderAlbum` dans `mega-cards.js`),
   choix « Toutes / Mes cartes / Manquantes / À améliorer / Doublons », 4 boutons Région, Type,
-  Rareté, Tri. Plus de pages : défilement continu (`binderFeedStart` dans `cards.js`).
-  Taille des cartes (2 ou 3 par ligne) gardée sur l'appareil (`collectionPrefs.dense`).
+  Rareté, Tri. Plus de pages : défilement continu (`bxFeedStart` dans `classeur.js`).
+  Taille des cartes (2 ou 3 par ligne) gardée sur l'appareil (`collectionPrefs.cols`).
 - Boutique : vitrine de la semaine, Standard, puis grilles « Par type » et « Par région » ; on
   touche un booster pour l'acheter (`openShopPackSheet` dans `packs.js`).
 - Designs gardés pour de futures **ressorties** de cartes : **Full Art**, **Aquarelle**,
   **Constellation**. Maquettes et CSS dans `_maquettes/designs-cartes/` (dossier hors Git,
   sur l'ordinateur de Ronflex).
 
-## État actuel (3 décembre 2026)
+## État actuel (14 décembre 2026)
+
+- Branche `reborn` (exception aux 2 branches, demandée par Ronflex) : copie du site de test,
+  repartie de zéro le 14/12 après le rejet de la réécriture, puis grand nettoyage du code (code
+  mort, Halo, page d'aperçu, polices et image inutilisées, ~1 800 lignes de CSS mortes ou écrasées).
+  C'est la base de la future version officielle : https://stellairetcg-git-reborn-cara2502.vercel.app
 
 - Le site de test (`demo/nouveautes`) a beaucoup d'avance sur l'officiel : accueil, classeur,
   ouverture des boosters, combats, mini-jeux, interface, fiche joueur admin.

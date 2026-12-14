@@ -22,10 +22,10 @@
     drop-shadow(0 0 1.6cqw color-mix(in srgb, var(--tc) 55%, transparent))
     drop-shadow(0 0 4cqw rgba(180, 140, 255, 0.35))
     drop-shadow(0 3cqw 4cqw rgba(0, 0, 0, 0.6));
-  animation: mgSpin 12s linear infinite;
+  animation: megaSpin 12s linear infinite;
 }
 
-@keyframes mgSpin { to { --mg-a: 360deg; } }
+@keyframes megaSpin { to { --mg-a: 360deg; } }
 
 .mg-frame,
 .mg-bezel,
@@ -335,68 +335,9 @@
    Les Méga dans le jeu : Classeur, ouverture des boosters, fenêtre
    ============================================================ */
 
-/* Classeur : choix de l'album (Pokédex / Méga) */
-.bd-albums {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4px;
-  margin: 0 0 14px;
-  padding: 4px;
-  border-radius: 16px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-}
-
-.bd-albums button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  min-height: 40px;
-  border-radius: 12px;
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--muted);
-  transition: color 0.2s ease, background 0.2s ease;
-}
-
-.bd-albums button small {
-  padding: 2px 7px;
-  border-radius: 99px;
-  font-size: 10.5px;
-  font-weight: 800;
-  color: #241040;
-  background: linear-gradient(100deg, #ffd6f2, #e2c8ff 45%, #bfe9ff);
-}
-
-.bd-albums button.active {
-  color: #331a00;
-  background: var(--gold-grad);
-  box-shadow: 0 4px 14px rgba(255, 157, 74, 0.3);
-}
-
-.bd-albums button[data-album="mega"].active {
-  color: #1d0d33;
-  background: linear-gradient(120deg, #ffd9f1 0%, #dcc5ff 40%, #b9e6ff 75%, #fff0c2 100%);
-  box-shadow: 0 4px 16px rgba(180, 140, 255, 0.35);
-}
-
-.bd-albums button[data-album="mega"].active small { background: rgba(255, 255, 255, 0.7); }
-
 /* Album Méga : pas de tri ni de filtres (94 cartes, dans l'ordre) */
-.album-mega .binder-toolbar,
-.album-mega #binderFilters,
-.album-mega #searchHelpBtn,
-.album-mega #searchHelp,
 .album-mega #searchUnderstood,
-.album-mega .atelier-bar,
 .album-mega #binderCount { display: none !important; }
-
-/* Barre « Méga » de la progression du classeur */
-.bd-bar.is-mega .bd-bar-track i {
-  background: linear-gradient(90deg, #ffb3e6, #c79bff 45%, #8fd8ff 80%, #ffe08a);
-  box-shadow: 0 0 10px rgba(199, 155, 255, 0.5);
-}
 
 /* Taux d'apparition sous le booster */
 .odds-mega span { color: #d9c2ff; font-weight: 700; }
