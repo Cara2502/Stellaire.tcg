@@ -48,6 +48,7 @@ export function start(ctx) {
 
   let phase = "wait";            // wait → live → over
   let appearedAt = 0;
+  const startedAt = performance.now();
 
   const say = (big, small = "", kind = "") => {
     msg.classList.remove("is-off");
@@ -64,6 +65,8 @@ export function start(ctx) {
     if (scope.paused || phase === "over") return;
     const onStar = !!e.target.closest(".mg-star");
     if (phase === "wait") {
+      // La 2e tape d'un double appui sur « Jouer » n'est pas un faux départ
+      if (performance.now() - startedAt < 350) return;
       // Faux départ : le ciel a été touché avant l'étoile
       arena.classList.add("is-shaking");
       say("Faux départ !", "Il fallait attendre l'étoile.", "bad");

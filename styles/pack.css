@@ -51,42 +51,14 @@
     conic-gradient(from 135deg at 50% 0%, #000 90deg, transparent 0) 50% 100% / var(--tooth) calc(var(--tooth) / 2) repeat-x;
 }
 
-/* L'illustration : le soleil de la couleur du booster, la mer, trois Pokémon */
+/* L'illustration : trois cases de manga en biais (dessin SVG de pack.js) */
 .pack-art {
   position: absolute;
   inset: -3%;
   transform: translate(calc((var(--mx) - 0.5) * -10px), calc((var(--my) - 0.5) * -10px));
   transition: transform 0.5s var(--ease);
 }
-.pack-sun {
-  position: absolute;
-  left: 50%;
-  top: 30%;
-  width: 78cqw;
-  aspect-ratio: 1;
-  translate: -50% -50%;
-  border-radius: 50%;
-  background: color-mix(in oklab, var(--c) 70%, #f3eadc);
-}
-.pack-sea {
-  position: absolute;
-  inset: 40% 0 0;
-  background: url("/img/vagues.svg") center top / 14cqw auto repeat-x;
-  opacity: 0.85;
-  -webkit-mask-image: linear-gradient(#000 30%, transparent 75%);
-  mask-image: linear-gradient(#000 30%, transparent 75%);
-}
-.pack-mon {
-  position: absolute;
-  width: 64cqw;
-  height: auto;
-  aspect-ratio: 1;
-  object-fit: contain;
-  filter: drop-shadow(0 2cqw 2.4cqw rgba(0, 0, 0, 0.45));
-}
-.pack-mon.p0 { left: -8cqw; top: 22%; width: 54cqw; filter: drop-shadow(0 2cqw 2.4cqw rgba(0, 0, 0, 0.45)) brightness(0.82); }
-.pack-mon.p2 { right: -8cqw; top: 22%; width: 54cqw; filter: drop-shadow(0 2cqw 2.4cqw rgba(0, 0, 0, 0.45)) brightness(0.82); }
-.pack-mon.p1 { left: 50%; top: 9%; translate: -50% 0; z-index: 1; width: 74cqw; }
+.pack-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 /* Le bas de l'emballage s'assombrit vers la soudure */
 .pack-art::after {
   content: "";
@@ -258,8 +230,9 @@
    le nom, puis « Ouvrir » et « ×N » posés en bas de l'écran.
    ============================================================ */
 .op {
-  --pw: clamp(140px, calc((100svh - 520px - var(--safe-t) - var(--safe-b)) * 0.61), min(56vw, 250px));
-  padding-bottom: 92px;
+  --pw: clamp(150px, calc((100svh - 468px - var(--safe-t) - var(--safe-b)) * 0.61), min(58vw, 260px));
+  /* juste la place de la barre « Ouvrir » : la page tient dans l'écran sans défiler */
+  padding-bottom: 52px;
 }
 /* La scène : le soleil, la mer, et le carrousel par-dessus */
 .op-scene {
@@ -341,6 +314,10 @@
 .op-seals > button > b { display: none; font: 800 14px var(--font); }
 .op-seals > button[aria-pressed="true"] { padding: 0 16px 0 14px; border-color: var(--vermilion); background: var(--vermilion); color: var(--ink); }
 .op-seals > button[aria-pressed="true"] > b { display: block; }
+.op-many[hidden] { display: none; }
+/* Au bout du rail : la Boutique */
+.op-seals > .op-shop { padding: 0 16px 0 14px; border-style: dashed; color: var(--paper); }
+.op-seals > .op-shop > b { display: block; }
 /* Ce qu'est le booster choisi */
 .op-details { margin-top: 16px; animation: opIn 0.16s var(--ease) both; }
 @keyframes opIn { from { opacity: 0; transform: translateY(6px); } }

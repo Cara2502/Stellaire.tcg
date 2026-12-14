@@ -342,7 +342,7 @@ function showCell(cell, card) {
 function paintGridDock(rv) {
   render(rv.dock, rv.hitsLeft > 0
     ? html`<p class="rv-dock-note">${plural(rv.hitsLeft, "belle carte cachée", "belles cartes cachées")} : touche-les</p>
-           <button class="btn btn-gold" type="button" data-act="all">Tout retourner</button>`
+           <button class="btn btn-gold" type="button" data-act="all"><span>Tout retourner</span></button>`
     : "");
 }
 
@@ -351,6 +351,8 @@ async function cellTap(rv, cell) {
   const card = rv.gridCards[Number(cell.dataset.i)];
   if (rv.busy || rv.phase !== "grid" || !card) return;
   if (cell.classList.contains("is-open")) return;
+  // Une carte ordinaire se retourne sur place (elle ne compte pas parmi les belles cartes cachées)
+  if (!isHit(card)) { showCell(cell, card); return; }
   rv.busy = true;
   const spot = el(html`
     <div class="rv-spot">
@@ -424,7 +426,7 @@ function showRecap(rv) {
   render(rv.dock, html`
     <button class="btn" type="button" data-act="close">Retour</button>
     ${have > 0 ? html`
-      <button class="btn btn-gold" type="button" data-act="again" data-n="${n}"><span>Rouvrir ${info.short}${n > 1 ? ` ×${n}` : ""}</span></button>
+      <button class="btn btn-gold" type="button" data-act="again" data-n="${n}"><span>Rouvrir${n > 1 ? ` ×${n}` : ""}</span></button>
       ${many > n ? html`<button class="btn rv-many" type="button" data-act="again" data-n="${many}">×${many}</button>` : ""}`
     : ""}`);
 }

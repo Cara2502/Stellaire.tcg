@@ -23,7 +23,7 @@ function ctx() {
   if (!enabled) return null;
   try {
     if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
-    if (audio.state === "suspended") audio.resume();
+    if (audio.state !== "running") audio.resume();
     return audio;
   } catch (e) { return null; }
 }

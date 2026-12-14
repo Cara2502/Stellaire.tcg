@@ -130,6 +130,10 @@ export function parseQuery(text) {
       tests.push(c => state.collection[c.key] > 0); labels.push("Possédées");
     } else if (/^(ameliorables?|upgrade)$/.test(tok)) {
       tests.push(c => state.collection[c.key] > 0 && canUpgrade(c)); labels.push("Améliorables");
+    } else if (/^(shinys?|chromatiques?)$/.test(tok)) {
+      tests.push(c => !!c.shiny); labels.push("Shiny");
+    } else if (/^normales?$/.test(tok)) {
+      tests.push(c => !c.shiny); labels.push("Normales");
     } else if (tok === "max") {
       tests.push(c => state.collection[c.key] > 0 && getCardLevel(c.key) >= MAX_CARD_LEVEL); labels.push("Niveau max");
     } else if (/^(equipe|team|favoris?)$/.test(tok)) {

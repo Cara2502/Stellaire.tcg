@@ -226,4 +226,4 @@ function update() {
   render($(".pr-security", root), securityHTML());
 }
 
-export const view = { topics: ["profile", "account", "collection", "goals", "site"], mount, update };
+export const view = { topics: ["profile", "account", "collection", "goals", "site", "battles", "minigames"], mount, update };

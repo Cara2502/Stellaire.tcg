@@ -354,6 +354,10 @@ textarea.input { height: auto; min-height: 90px; padding: 14px 18px; border-radi
   position: fixed;
   inset: 0;
   z-index: var(--z-sheet);
+}
+/* Une fenêtre ouverte après un écran plein (combat, ouverture, mini-jeu) passe devant lui */
+.stage ~ .sheet-layer { z-index: calc(var(--z-stage) + 1); }
+.sheet-layer {
   display: flex;
   align-items: flex-end;
   justify-content: center;

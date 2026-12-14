@@ -121,7 +121,7 @@ function bestText(game) {
 function tileHTML(game) {
   const left = triesLeft(game);
   return html`
-    <button class="mg-tile ${left <= 0 ? "is-spent" : ""}" type="button" data-game="${game.id}" style="--c:${game.color}">
+    <button class="mg-tile ${left <= 0 ? "is-spent" : ""}" type="button" data-game="${game.id}" style="--game-c:${game.color}">
       <span class="mg-tile-icon">${iconHTML(game, 44)}</span>
       <span class="mg-tile-text">
         <b class="mg-tile-name">${game.name}</b>
@@ -140,7 +140,7 @@ function chestTileHTML() {
   const opened = chestOpened();
   const won = opened ? state.chestRewards[state.chestOpenedIndex] : null;
   return html`
-    <button class="mg-tile mg-tile-chest ${opened ? "is-spent" : ""}" type="button" data-game="chest" style="--c:${CHEST.color}">
+    <button class="mg-tile mg-tile-chest ${opened ? "is-spent" : ""}" type="button" data-game="chest" style="--game-c:${CHEST.color}">
       <span class="mg-tile-icon">${iconHTML(CHEST, 44)}</span>
       <span class="mg-tile-text">
         <b class="mg-tile-name">${CHEST.name}</b>
@@ -276,14 +276,19 @@ function canClose(s) {
     pause(s, "quit");
     confirmDialog({
       title: "Quitter la partie ?",
-      text: "Ton essai est déjà compté et tu ne gagneras rien pour cette partie.",
+      text: "Ton essai est déjà compté : la partie compte pour les missions, mais tu ne gagneras rien.",
       ok: "Quitter",
       cancel: "Continuer",
       danger: true
     }).then(yes => {
       s.asking = false;
       if (session !== s) return;
-      if (yes) { s.force = true; s.stage.close(); }
+      if (yes) {
+        recordMinigamePlayed();
+        commit("goals");
+        s.force = true;
+        s.stage.close();
+      }
       else resume(s, "quit");
     });
   }

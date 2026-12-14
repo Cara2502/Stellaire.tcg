@@ -20,7 +20,7 @@ const css = name => new URL(`../../styles/${name}.css`, import.meta.url).href;
 const PAGES = {
   home:        { group: "home",     label: "Accueil",    load: () => import("../views/home.js") },
   boosters:    { group: "boosters", label: "Ouvrir",     load: () => import("../views/open.js") },
-  shop:        { group: "boosters", label: "Boutique",   load: () => import("../views/shop.js") },
+  shop:        { group: "shop",     label: "Boutique",   load: () => import("../views/shop.js") },
   binder:      { group: "binder",   label: "Classeur",   load: () => import("../views/binder.js") },
   minigames:   { group: "play",     label: "Mini-jeux",  load: () => import("../views/minigames.js"), css: ["play"] },
   battles:     { group: "play",     label: "Arène",      load: () => import("../views/arena.js"), css: ["arena"] },
@@ -35,12 +35,14 @@ const GROUPS = [
   { id: "home",     label: "Accueil",   kanji: "家" },
   { id: "binder",   label: "Classeur",  kanji: "集" },
   { id: "boosters", label: "Boosters",  kanji: "開" },
+  // Comme le Marché de Kirameki : une page à part, ouverte depuis Boosters et l'Accueil (menu du haut sur ordinateur)
+  { id: "shop",     label: "Boutique",  kanji: "市", desktopOnly: true },
   { id: "play",     label: "Jouer",     kanji: "遊" },
   { id: "social",   label: "Dresseurs", kanji: "友" },
   { id: "me",       label: "Profil",    kanji: "我", desktopOnly: true }
 ];
 // Ordre des liens sur ordinateur (Boosters en deuxième)
-const TOP_ORDER = ["home", "boosters", "binder", "play", "social", "me"];
+const TOP_ORDER = ["home", "boosters", "shop", "binder", "play", "social", "me"];
 
 const pagesOf = group => Object.keys(PAGES).filter(id => PAGES[id].group === group && (!PAGES[id].adminOnly || state.adminUnlocked));
 
@@ -93,7 +95,8 @@ function buildChrome() {
 function paintChrome() {
   const page = PAGES[current];
   const group = page.group;
-  for (const b of $$(".top-link, .nav-btn")) b.classList.toggle("active", b.dataset.group === group);
+  // Sur téléphone, la Boutique n'a pas de bouton : c'est Boosters qui reste allumé
+  for (const b of $$(".top-link, .nav-btn")) b.classList.toggle("active", b.dataset.group === (group === "shop" && b.classList.contains("nav-btn") ? "boosters" : group));
 
   // Sous-onglets de la section (téléphone et ordinateur)
   const pages = pagesOf(group);
@@ -169,6 +172,7 @@ export async function go(id) {
       }
     } catch (error) {
       console.error(error);
+      page.view = null;
       render(page.root, html`<div class="empty"><h3>Cette page n'a pas pu se charger</h3><p>Vérifie ta connexion, puis réessaie.</p><button class="btn" type="button" data-reload>Recharger</button></div>`);
       return;
     }

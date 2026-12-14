@@ -137,7 +137,11 @@ export async function logout() {
   // On envoie d'abord la sauvegarde (4 secondes au plus), puis on vide l'appareil
   persistNow();
   saveToVault();
-  await Promise.race([pushSave(true), new Promise(resolve => setTimeout(resolve, 4000))]);
+  const flush = async () => {
+    while (cloud.busy) await new Promise(resolve => setTimeout(resolve, 100));
+    await pushSave(true);
+  };
+  await Promise.race([flush(), new Promise(resolve => setTimeout(resolve, 4000))]);
   // Le compte reste enregistré (appareil + en ligne) ; on repart d'un invité vide
   // pour que cartes, boosters et pièces ne soient pas dupliqués.
   const guest = createDefaultState();

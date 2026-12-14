@@ -440,7 +440,10 @@ export function onSaved(hook) { afterSaveHooks.add(hook); }
 
 // Remplace tout l'état (connexion, déconnexion, profil de test…)
 export function replaceState(next) {
+  // L'accès admin vient du serveur, pas de la sauvegarde : on le garde si le compte ne change pas
+  const admin = state.adminUnlocked && next && next.activeAccount === state.activeAccount;
   state = sanitizeState(next);
+  if (admin) state.adminUnlocked = true;
   persistNow();
   notify("all");
   return state;

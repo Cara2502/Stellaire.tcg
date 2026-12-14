@@ -18,6 +18,7 @@ import { NORMAL_RARITIES, SHINY_RARITIES, TYPES, REGION_KANJI, rarityColor, type
 import { collectionStats, countUpgradable, countSpareCopies } from "../game/economy.js";
 import { prefs, savePrefs, SORTS, binderList, megaList } from "../game/collection.js";
 import { cardHTML } from "../ui/card.js";
+import { canUpgrade } from "../game/stats.js";
 import { openCardSheet } from "../ui/card-sheet.js";
 
 const ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX"];
@@ -355,7 +356,8 @@ function fill(block) {
     }
     const n = state.collection[card.key] || 0;
     if (n <= 0) return slotHTML(card);
-    return cardHTML(card, { mini: !big, count: n, flag: n > 1 ? `×${n}` : "" });
+    // ▲ : la carte peut monter de niveau tout de suite (assez de doubles et de pièces)
+    return cardHTML(card, { mini: !big, count: n, flag: n > 1 ? `${canUpgrade(card) ? "▲ " : ""}×${n}` : "" });
   }));
 }
 function empty(block) {

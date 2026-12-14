@@ -50,6 +50,7 @@
 }
 .mg-tile:active { transform: scale(0.98); }
 /* Plus d'essai : la tuile perd sa couleur (sans filtre) */
+.mg-tile { --c: var(--game-c); }
 .mg-tile.is-spent { --c: #7c83a8; opacity: 0.62; }
 .mg-tile-icon {
   display: grid;
@@ -115,7 +116,6 @@
     var(--bg);
 }
 /* La question « Quitter la partie ? » passe devant l'écran de jeu */
-.mg-stage ~ .sheet-layer { z-index: calc(var(--z-stage) + 1); }
 
 .mg-stage-in {
   flex: 1;
@@ -538,7 +538,7 @@
   height: 84px;
   animation: mgPrize 0.55s var(--ease-spring) backwards;
 }
-.mg-chest-prize img { width: auto; height: 80px; }
+.mg-chest-prize .ch-pack { display: block; width: 52px; }
 .mg-chest-prize b { position: absolute; right: 2px; bottom: 0; color: var(--gold); font: 700 16px var(--font-num); text-shadow: 0 1px 4px #000; }
 .mg-chest-prize .mg-chest-coin { width: 54px; height: 54px; }
 .mg-chest.is-open .mg-chest-label { color: var(--gold); }

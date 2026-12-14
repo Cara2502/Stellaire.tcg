@@ -13,7 +13,7 @@ import { toast, openSheet } from "../core/ui.js";
 import { RARITY, rarityKanji } from "../data/rarity.js";
 import { packInfo, packsAvailable, ownedPackIds, oddsRows, openPacks } from "../game/packs.js";
 import { packHTML } from "../ui/pack.js";
-import { startReveal } from "../ui/reveal.js";
+import { startReveal, revealActive } from "../ui/reveal.js";
 
 let root;
 let selected = "standard";
@@ -24,6 +24,8 @@ const percent = n => `${(n * 100).toLocaleString("fr-FR", { maximumFractionDigit
 const $ = sel => root.querySelector(sel);
 
 function open(n) {
+  // Double tape sur « Ouvrir » (iPhone) : la 2e ne doit pas dépenser un booster sans l'ouvrir
+  if (revealActive()) return;
   const result = openPacks(selected, n);
   if (result.error) { toast(result.error, "bad"); return; }
   startReveal(result);
@@ -91,7 +93,7 @@ function paintCarousel() {
     render($(".op-seals"), list.map(id => {
       const info = packInfo(id);
       return html`<button type="button" data-seal="${id}" tabindex="-1">${info.kanji}<b>${info.short}</b></button>`;
-    }));
+    }).concat(html`<button type="button" class="op-shop" data-goto="shop">市<b>Boutique</b></button>`));
     requestAnimationFrame(() => centre(selected, false));
   }
   for (const btn of root.querySelectorAll(".op-carousel > button")) btn.classList.toggle("is-empty", packsAvailable(btn.dataset.pack) <= 0);
@@ -99,7 +101,7 @@ function paintCarousel() {
 
 function paintSeals() {
   const box = $(".op-seals");
-  for (const b of box.children) b.setAttribute("aria-pressed", b.dataset.seal === selected);
+  for (const b of box.querySelectorAll("[data-seal]")) b.setAttribute("aria-pressed", b.dataset.seal === selected);
   const on = box.querySelector('[aria-pressed="true"]');
   if (on && box.offsetParent && box.scrollWidth > box.clientWidth) box.scrollTo({ left: on.offsetLeft - (box.clientWidth - on.offsetWidth) / 2, behavior: REDUCED_MOTION ? "auto" : "smooth" });
 }
@@ -130,6 +132,7 @@ function paintDetails() {
   render(main, html`<span>${have > 0 ? "Ouvrir" : standard ? `Prochain booster dans ${getRefillTimerText()}` : "Plus de ce booster"}</span>`);
   const multi = $('[data-open="many"]');
   multi.disabled = many < 2;
+  multi.hidden = many < 2;
   multi.textContent = `×${Math.max(2, many)}`;
   multi.setAttribute("aria-label", `Ouvrir ${plural(Math.max(2, many), "booster")} d'un coup`);
 }
@@ -183,6 +186,10 @@ export const view = {
     paintDetails();
   },
   show() {
+    // On peut arriver ici avec un autre booster choisi (boutique, récompense) : on redessine tout
+    paintCarousel();
+    paintSeals();
+    paintDetails();
     requestAnimationFrame(() => centre(selected, false));
   },
   tick() {

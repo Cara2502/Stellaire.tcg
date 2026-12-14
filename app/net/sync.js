@@ -105,7 +105,7 @@ export async function pushSave(now = false, leaving = false) {
   } finally {
     cloud.busy = false;
     notify("account");
-    if (cloud.again && !leaving) pushSave();
+    if (cloud.again) pushSave();
   }
 }
 

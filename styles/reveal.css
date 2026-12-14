@@ -69,7 +69,8 @@
 .rv-dock .btn-gold { flex: 1; max-width: 320px; min-width: 0; }
 .rv-dock .btn-gold span { overflow: hidden; text-overflow: ellipsis; }
 .rv-dock .rv-many { flex: none; width: 72px; padding: 0; }
-.rv-dock-note { color: var(--muted); font-weight: 600; font-size: 14px; }
+.rv-dock-note { flex: 1; min-width: 0; color: var(--muted); font-weight: 600; font-size: 14px; }
+.rv-dock-note + .btn-gold { flex: none; padding: 0 22px; }
 .rv-hint, .rv-tap { color: rgba(243, 234, 220, 0.55); font-size: 14px; font-weight: 600; animation: rvPulse 1.6s ease-in-out infinite; }
 @keyframes rvPulse {
   50% { opacity: 0.45; }

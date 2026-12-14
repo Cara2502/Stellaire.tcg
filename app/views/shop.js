@@ -96,6 +96,7 @@ function feature(id, title, text, cls) {
 function mount(node) {
   root = node;
   render(root, html`
+    <button class="sh-back" type="button" data-goto="boosters">‹ Boosters</button>
     <header class="page-head sh-head">
       <h1 class="page-title" data-jp="市">Boutique</h1>
       <div class="sh-limit" title="Achats de boosters du jour"><span class="sh-dots" aria-hidden="true"></span><span data-limit></span></div>

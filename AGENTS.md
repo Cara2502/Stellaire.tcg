@@ -89,8 +89,9 @@ téléphones jusqu'à la mise en ligne suivante) et met à jour `index.html` et 
 - `app/ui/` : les morceaux d'interface partagés.
   - `card.js` : **la** fabrique de cartes (`cardHTML`, style Néon, Méga comprises ;
     `cardDetailsHTML` = stats et description, affichées sous la carte dans sa fiche ;
-    `cardBackHTML` = le dos, en CSS). `pack.js` : **l'**emballage d'un booster (`packHTML`, en CSS :
-    trois Pokémon du booster sur un soleil, bande crème avec kanji et nom).
+    `cardBackHTML` = le dos, en CSS). `pack.js` : **l'**emballage d'un booster (`packHTML` : illustration
+    en petit dessin SVG façon page de manga de Kirameki, trois cases en biais avec un Pokémon du
+    booster en grand dans chacune, bande crème avec kanji et nom).
     `reveal.js` : ouverture des boosters (déchirer, carte par carte ou en grille, récapitulatif).
     `card-sheet.js` : fiche d'une carte. `atelier.js` : Améliorer / Revendre en lot.
     `picker.js` : choisir une carte. `avatar.js` : icônes, bannières, titres.
@@ -98,7 +99,9 @@ téléphones jusqu'à la mise en ligne suivante) et met à jour `index.html` et 
     `demo-tools.js` : boîte à outils du site de test.
 - `app/views/` : une page par fichier, toutes sur le même modèle
   `export const view = { topics, mount(root), update(), show(), hide(), tick() }`.
-  `home` (Accueil), `open` (Boosters : carrousel, sceaux, Ouvrir / ×N), `shop` (Boutique), `binder` (Classeur), `minigames`,
+  `home` (Accueil : vitrine puis lignes numérotées 一 二 三 comme Kirameki), `open` (Boosters :
+  carrousel, sceaux, Ouvrir / ×N), `shop` (Boutique : page à part comme le Marché de Kirameki,
+  ouverte par le sceau 市 au bout du rail de Boosters ; menu du haut sur ordinateur), `binder` (Classeur), `minigames`,
   `arena`, `missions` (missions, quêtes, succès), `leaderboard`, `friends`, `profile`,
   `admin` (+ `admin-player`, `admin-shared`).
 - `app/games/` : un mini-jeu par fichier (`star`, `chest`, `sequence`, `rain`, `quiz`) + `common.js`.
@@ -154,9 +157,10 @@ compte et sa collection à l'identique.
   suivis de leur kanji en vermillon (`data-jp`) ; soleil rouge + vagues (`.sun`, `.waves`) derrière
   les scènes ; sceaux kanji ronds (barre du bas 家 集 開 遊 友, raretés, types, régions,
   mini-jeux). Tables des kanji dans `app/data/rarity.js`.
-  Navigation : Accueil · Boosters · Classeur · Jouer (Mini-jeux, Arène, Missions) · Dresseurs
-  (Classement, Amis) ; le Profil s'ouvre par l'avatar. Les récompenses à récupérer s'affichent
-  dans le cadeau de la barre du haut.
+  Navigation : Accueil · Classeur · Boosters · Jouer (Mini-jeux, Arène, Missions) · Dresseurs
+  (Classement, Amis) ; la Boutique est une page à part (pas d'onglets « Ouvrir / Boutique ») ;
+  le Profil s'ouvre par l'avatar. Les récompenses à récupérer s'affichent dans le cadeau de la
+  barre du haut. **Pour tout choix visuel, regarder d'abord comment Kirameki le fait.**
 - Avant ça, Ronflex avait refusé toutes les directions proposées par l'assistant (dix directions,
   puis la maquette « Carbone ») : ne pas en inventer d'autres, rester sur Kirameki.
 - Cartes (`reborn`) : style **Néon** de Kirameki (illustration pleine carte : le Pokémon devant un

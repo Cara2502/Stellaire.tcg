@@ -20,6 +20,7 @@ export function openCardSheet(key, options = {}) {
   if (!card) return;
   const list = options.list && options.list.length > 1 ? options.list : null;
   let untilt = null;
+  let unkeys = null;
 
   const sheet = openSheet({
     title: "",
@@ -32,7 +33,10 @@ export function openCardSheet(key, options = {}) {
       </div>
       <div class="cs-details"></div>
       <div class="cs-actions"></div>`,
-    onClose: () => { if (untilt) untilt(); }
+    onClose: () => {
+      if (untilt) untilt();
+      if (unkeys) unkeys();
+    }
   });
   const holder = sheet.body.querySelector(".cs-card");
   const details = sheet.body.querySelector(".cs-details");
@@ -138,11 +142,21 @@ export function openCardSheet(key, options = {}) {
   // Flèches du clavier (ordinateur)
   if (list) {
     const keys = e => {
-      if (!sheet.node.isConnected) { removeEventListener("keydown", keys); return; }
       if (e.key === "ArrowLeft") sheet.body.querySelector(".cs-nav.prev").click();
       if (e.key === "ArrowRight") sheet.body.querySelector(".cs-nav.next").click();
     };
     addEventListener("keydown", keys);
+    unkeys = () => removeEventListener("keydown", keys);
+    // Téléphone : glisser la carte vers la gauche ou la droite
+    let x0 = null, y0 = 0;
+    holder.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+    holder.addEventListener("touchend", e => {
+      if (x0 == null) return;
+      const dx = e.changedTouches[0].clientX - x0;
+      const dy = e.changedTouches[0].clientY - y0;
+      x0 = null;
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) sheet.body.querySelector(dx < 0 ? ".cs-nav.next" : ".cs-nav.prev").click();
+    }, { passive: true });
   }
 
   paintCard();

@@ -27,7 +27,6 @@ export function toast(message, kind = "") {
 
 // ---------- Pile des fenêtres ----------
 const layers = [];
-let ignorePop = 0;
 
 function removeLayer(layer, result) {
   const i = layers.indexOf(layer);
@@ -43,22 +42,24 @@ function removeLayer(layer, result) {
 function closeLayer(layer, result) {
   if (!layers.includes(layer)) return;
   if (layer.canClose && layer.canClose() === false) return;
-  // On retire aussi son entrée dans l'historique (sans redéclencher la fermeture)
-  ignorePop += 1;
-  history.back();
   removeLayer(layer, result);
+  // On retire aussi son entrée dans l'historique : le « popstate » qui suit ne ferme rien
+  // de plus, car il ne reste déjà plus que les fenêtres que cette entrée compte
+  history.back();
 }
 
+// Retour du téléphone : on ferme les fenêtres en trop, du haut vers le bas
 addEventListener("popstate", () => {
-  if (ignorePop > 0) { ignorePop -= 1; return; }
-  const top = layers[layers.length - 1];
-  if (!top) return;
-  if (top.canClose && top.canClose() === false) {
-    // Fenêtre qu'on ne peut pas quitter maintenant : on remet l'entrée
-    history.pushState({ layer: true }, "");
-    return;
+  const keep = (history.state && history.state.layers) || 0;
+  while (layers.length > keep) {
+    const top = layers[layers.length - 1];
+    if (top.canClose && top.canClose() === false) {
+      // Fenêtre qu'on ne peut pas quitter maintenant : on remet son entrée
+      history.pushState({ layers: layers.length }, "");
+      return;
+    }
+    removeLayer(top);
   }
-  removeLayer(top);
 });
 
 addEventListener("keydown", e => {
@@ -75,7 +76,7 @@ function pushLayer(node, options) {
     restoreFocus: document.activeElement instanceof HTMLElement ? document.activeElement : null
   };
   layers.push(layer);
-  history.pushState({ layer: true }, "");
+  history.pushState({ layers: layers.length }, "");
   document.documentElement.style.overflow = "hidden";
   document.body.append(node);
   layer.close = result => closeLayer(layer, result);

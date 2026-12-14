@@ -210,7 +210,7 @@
 .cb-float.is-status { font-size: 15px; }
 .cb-banner { position: absolute; left: 0; right: 0; top: 50%; z-index: 5; display: flex; justify-content: center; margin-top: -18px; opacity: 0; pointer-events: none; }
 .cb-banner span { max-width: 94%; padding: 7px 16px; border-radius: 99px; background: rgba(15, 13, 16, 0.92); border: 1px solid var(--line-2); font: 700 13.5px var(--font-num); text-align: center; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); }
-.cb-banner.side-me span { border-color: rgba(233, 69, 42, 0.6); }
+.cb-banner.side-me span { border-color: rgba(243, 234, 220, 0.7); }
 .cb-banner.side-foe span { border-color: rgba(233, 69, 42, 0.6); }
 .cb-banner.is-big span { padding: 10px 20px; font-size: 16px; }
 .cb-gold { color: var(--gold); letter-spacing: 0.04em; }

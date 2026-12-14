@@ -13,8 +13,7 @@ import { MEGA_CARDS, makeMega } from "../data/megas.js";
 import { getCardPower } from "../game/stats.js";
 import { collectionStats, specialPackCount, isGoalReady, ACHIEVEMENTS, isAchievementReady, countUpgradable } from "../game/economy.js";
 import { cardHTML, cardBackHTML } from "../ui/card.js";
-import { packHTML } from "../ui/pack.js";
-import { myAvatarHTML, displayTitle } from "../ui/avatar.js";
+import { displayTitle } from "../ui/avatar.js";
 import { starRewardAvailable } from "../net/star.js";
 
 let root;
@@ -91,8 +90,7 @@ function mount(node) {
   root = node;
   render(root, html`
     <header class="hm-head">
-      <button class="hm-avatar" type="button" data-go="profile" aria-label="Mon profil"></button>
-      <div class="hm-hello"><span></span><strong></strong><small></small></div>
+      <div class="hm-hello"><p class="kicker" data-date></p><h1><span data-greet></span> <em data-name></em></h1><small data-title></small></div>
       <button class="btn btn-sm btn-gold" type="button" data-login hidden>Se connecter</button>
     </header>
 
@@ -103,22 +101,7 @@ function mount(node) {
       <p class="hm-caption hint"></p>
     </section>
 
-    <button class="hm-open" type="button" data-go="boosters">
-      <span class="hm-pack">${packHTML("standard", { still: true, eager: true })}</span>
-      <span class="hm-open-text"><strong></strong><small></small></span>
-      <span class="btn btn-gold btn-sm">Ouvrir</span>
-    </button>
-
-    <button class="panel hm-coll" type="button" data-go="binder">
-      <span class="ring hm-ring" style="--size:66px"><b></b></span>
-      <span class="hm-coll-main"><strong></strong><small>Ton Pokédex</small></span>
-      <span class="hm-coll-side"><b data-shiny></b><small>Shiny</small></span>
-      <span class="hm-coll-side"><b data-mega></b><small>Méga</small></span>
-      ${icon("next")}
-    </button>
-
-    <div class="sec-head"><h2 class="sec-title" data-jp="今日">Aujourd'hui</h2></div>
-    <div class="hm-today"></div>
+    <div class="hm-list"></div>
 
     <div class="hm-last" hidden>
       <div class="sec-head"><h2 class="sec-title" data-jp="開">Ton dernier booster</h2><button class="sec-note" type="button" data-go="binder">Voir le classeur</button></div>
@@ -136,45 +119,43 @@ function mount(node) {
   });
 }
 
-function drawOpen() {
-  const all = totalBoosters() + specialPackCount();
-  $(".hm-open-text strong", root).textContent = all > 0 ? `${fmt(all)} booster${all > 1 ? "s" : ""} à ouvrir` : "Plus de booster pour l'instant";
-  $(".hm-open-text small", root).textContent = state.hourlyFree >= HOURLY_BOOSTER_REFILL
-    ? `${state.hourlyFree} gratuits prêts`
-    : `Prochains gratuits dans ${getRefillTimerText()}`;
-  $(".hm-open", root).classList.toggle("is-empty", all <= 0);
+// La ligne des boosters : son texte change chaque seconde (compte à rebours)
+function openSub() {
+  return state.hourlyFree >= HOURLY_BOOSTER_REFILL ? `${state.hourlyFree} gratuits prêts` : `Prochains gratuits dans ${getRefillTimerText()}`;
 }
+function drawOpen() {
+  const sub = $("[data-open-sub]", root);
+  if (sub) sub.textContent = openSub();
+}
+
+const KANJI_NUM = ["一", "二", "三", "四", "五", "六", "七", "八", "九", "十"];
+const DATE = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" });
 
 function update() {
   const name = state.testProfile ? (state.activeAccount || "Testeur") : (state.activeAccount || "Dresseur");
-  render($(".hm-avatar", root), myAvatarHTML(52));
-  const hello = $(".hm-hello", root);
-  hello.children[0].textContent = greeting();
-  hello.children[1].textContent = name;
-  hello.children[2].textContent = displayTitle() + (DEMO_MODE ? " · profil de test" : "");
+  const date = DATE.format(new Date());
+  $("[data-date]", root).textContent = date.charAt(0).toUpperCase() + date.slice(1);
+  $("[data-greet]", root).textContent = greeting();
+  $("[data-name]", root).textContent = name;
+  $("[data-title]", root).textContent = displayTitle() + (DEMO_MODE ? " · profil de test" : "");
   $("[data-login]", root).hidden = !!state.activeAccount;
 
   drawShowcase();
-  drawOpen();
 
+  // Comme l'accueil de Kirameki : des lignes numérotées 一 二 三…, séparées d'un filet.
+  // Le sceau d'une ligne qui a une récompense à prendre est frappé en vermillon.
+  const all = totalBoosters() + specialPackCount();
   const stats = collectionStats();
-  const pct = (stats.unique / TOTAL_DEX) * 100;
-  const ring = $(".hm-ring", root);
-  ring.style.setProperty("--p", pct.toFixed(1));
-  ring.firstElementChild.textContent = `${Math.floor(pct)} %`;
-  $(".hm-coll-main strong", root).textContent = `${fmt(stats.unique)} / ${fmt(TOTAL_DEX)}`;
-  $("[data-shiny]", root).textContent = fmt(stats.shinies);
-  $("[data-mega]", root).textContent = `${stats.megas} / ${MEGA_COUNT}`;
-
-  render($(".hm-today", root), todayItems().map(item => {
-    const pct = typeof item.progress === "number" ? Math.round(Math.min(1, item.progress) * 100) : null;
-    return html`<button class="row hm-task${item.ready ? " is-ready" : ""}" type="button" data-task data-page="${item.page}" data-pane="${item.pane || ""}">
-      <span class="hm-task-ic">${icon(item.icon)}</span>
-      <span class="row-main"><span class="row-title">${item.title}</span><span class="row-sub">${item.detail}</span></span>
-      ${item.ready ? html`<span class="tag gold">À récupérer</span>`
-        : pct != null ? html`<span class="ring hm-task-ring" style="--p:${pct};--size:38px"><b>${pct}%</b></span>` : icon("next")}
-    </button>`;
-  }));
+  const rows = [
+    { page: "boosters", ready: all > 0, title: all > 0 ? `${fmt(all)} booster${all > 1 ? "s" : ""} à ouvrir` : "Plus de booster", sub: openSub(), action: "Ouvrir", openRow: true },
+    { page: "binder", title: `${fmt(stats.unique)} / ${fmt(TOTAL_DEX)} Pokémon`, sub: `${fmt(stats.shinies)} Shiny · ${stats.megas} / ${MEGA_COUNT} Méga`, action: "Classeur" },
+    ...todayItems().map(item => ({ ...item, task: true, sub: item.detail, action: item.ready ? "Récupérer" : "Voir" }))
+  ];
+  render($(".hm-list", root), rows.map((row, i) => html`<button class="hm-row${row.ready ? " is-ready" : ""}" type="button" ${row.task ? html`data-task data-page="${row.page}" data-pane="${row.pane || ""}"` : html`data-go="${row.page}"`}>
+      <span class="seal hm-num" aria-hidden="true">${KANJI_NUM[i] || "・"}</span>
+      <span class="hm-row-main"><strong>${row.title}</strong><small ${row.openRow ? html`data-open-sub` : ""}>${row.sub}</small></span>
+      <span class="hm-row-go">${row.action}${icon("next")}</span>
+    </button>`));
 
   // Dernier booster ouvert : un rappel de ce qu'on vient de tirer
   const last = state.lastPack.slice(0, 6);
@@ -183,7 +164,7 @@ function update() {
 }
 
 export const view = {
-  topics: ["collection", "boosters", "goals", "profile", "account", "teams", "battles", "social"],
+  topics: ["collection", "boosters", "goals", "profile", "account", "teams", "battles", "social", "coins", "shop"],
   mount,
   update,
   tick() { drawOpen(); }

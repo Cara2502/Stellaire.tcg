@@ -162,6 +162,8 @@
    Boutique
    ============================================================ */
 .sh-head { flex-wrap: wrap; }
+.sh-back { margin: 0 0 4px; padding: 6px 0; color: var(--muted); font-weight: 700; font-size: 14px; }
+@media (min-width: 900px) { .sh-back { display: none; } }
 .sh-limit { display: flex; align-items: center; gap: 8px; color: var(--muted); font: 700 12.5px var(--font-num); }
 .sh-dots { display: flex; gap: 4px; }
 .sh-dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--glass-3); }
@@ -214,14 +216,13 @@
 /* ============================================================
    Accueil
    ============================================================ */
-.hm-head { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
-.hm-avatar { flex: none; border-radius: 50%; }
-.hm-hello { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.15; }
-.hm-hello span { color: var(--muted); font-size: 13px; font-weight: 600; }
-.hm-hello strong { font: 800 30px/1.05 var(--font-num); letter-spacing: -0.035em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hm-hello small { color: var(--vermilion); font: 700 13px var(--font-num); }
+.hm-head { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 4px; }
+.hm-hello { flex: 1; min-width: 0; }
+.hm-hello h1 { margin-top: 6px; font: 800 38px/1.02 var(--font-num); letter-spacing: -0.04em; }
+.hm-hello h1 em { display: block; font-style: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hm-hello small { display: block; margin-top: 6px; color: var(--muted); font-size: 13px; font-weight: 600; }
 
-/* Vitrine : 3 cartes en éventail */
+/* Vitrine : la plus belle carte au centre, devant le soleil */
 .hm-showcase { position: relative; padding: 14px 0 4px; text-align: center; margin: 0 calc(var(--gutter) * -1); overflow: hidden; overflow: clip; isolation: isolate; }
 .hm-showcase > .sun { z-index: -1; left: 50%; top: 18px; width: clamp(220px, 62vw, 300px); aspect-ratio: 1; translate: -50% 0; }
 .hm-showcase > .waves { z-index: -1; inset: auto 0 34px; height: 110px; }
@@ -239,35 +240,18 @@
 .hm-slot .card-back { width: 100%; }
 .hm-caption { margin-top: 2px; padding: 0 var(--gutter); }
 
-.hm-open {
-  display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 14px; padding: 10px 14px; text-align: left;
-  border-radius: var(--r-lg); border: 1px solid color-mix(in oklab, var(--vermilion) 60%, transparent);
-  background: var(--surface);
-}
-.hm-pack { display: block; width: 40px; flex: none; }
-.hm-open-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.hm-open-text strong { font: 800 16px var(--font-num); }
-.hm-open-text small { color: var(--muted); font-size: 12.5px; }
-.hm-open.is-empty { border-color: var(--line); background: var(--glass); }
-.hm-open.is-empty .hm-pack { filter: grayscale(1) brightness(0.6); }
-
-.hm-coll { display: flex; align-items: center; gap: 14px; width: 100%; margin-top: 12px; text-align: left; }
-.hm-coll-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.hm-coll-main strong { font: 800 18px var(--font-num); letter-spacing: -0.01em; white-space: nowrap; }
-.hm-coll small { color: var(--muted); font-size: 12px; font-weight: 600; }
-.hm-coll-side { display: flex; flex-direction: column; align-items: center; padding-left: 12px; border-left: 1px solid var(--line); }
-.hm-coll-side b { font: 800 15px var(--font-num); white-space: nowrap; }
-.hm-coll > .ico { width: 16px; height: 16px; color: var(--faint); flex: none; }
-
-.hm-task { width: 100%; text-align: left; }
-.hm-task-ic { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: 50%; border: 1px solid var(--line-2); color: var(--muted); }
-.hm-task-ic .ico { width: 19px; height: 19px; }
-.hm-task .row-main { display: flex; flex-direction: column; }
-.hm-task.is-ready { border-color: color-mix(in oklab, var(--vermilion) 55%, transparent); }
-.hm-task.is-ready .hm-task-ic { background: var(--vermilion); color: var(--ink); border-radius: 50%; }
-.hm-task > .ico { width: 16px; height: 16px; color: var(--faint); }
-.hm-task-ring { font-size: 10px; }
-.hm-task-ring::before { inset: 4px; }
+/* Les lignes numérotées (comme l'accueil de Kirameki) */
+.hm-list { margin-top: 18px; border-top: 1px solid var(--line); }
+.hm-row { display: flex; align-items: center; gap: 16px; width: 100%; padding: 18px 0; border-bottom: 1px solid var(--line); text-align: left; }
+.hm-num { flex: none; width: 44px; height: 44px; border: 1px solid var(--line-2); color: var(--muted); font-size: 19px; }
+.hm-row.is-ready .hm-num { border-color: var(--vermilion); background: var(--vermilion); color: var(--ink); }
+.hm-row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.hm-row-main strong { font: 800 20px/1.15 var(--font-num); letter-spacing: -0.02em; }
+.hm-row-main small { color: var(--muted); font-size: 13.5px; line-height: 1.35; }
+.hm-row-go { flex: none; display: flex; align-items: center; gap: 2px; color: var(--paper); font-weight: 700; font-size: 14px; }
+.hm-row-go .ico { width: 16px; height: 16px; color: var(--muted); }
+.hm-row:active .hm-num { transform: scale(0.92); }
+.hm-last { margin-top: 26px; }
 .hm-last-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
 .hm-last-row button { padding: 0; }
 @media (max-width: 520px) { .hm-last-row { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } }
