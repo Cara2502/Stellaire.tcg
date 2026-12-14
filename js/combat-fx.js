@@ -182,7 +182,7 @@ const CBFX = (() => {
 
   function frame(t) {
     raf = 0;
-    if (!cv || !cv.isConnected) { parts.length = 0; tasks.length = 0; return; }
+    if (!cv || !cv.isConnected) { clear(); return; }
     inFrame = true;
     const dt = last ? Math.min(0.05, (t - last) / 1000) * speed() : 0;
     last = t;
@@ -860,10 +860,10 @@ const CBFX = (() => {
     burst(to.x, to.y, { n: 24, kind: "star", speed: 300, life: 0.9, size: 7, size1: 2, color: ["#ffd166", "#fff3b0"], spin: 8 });
   }
 
-  // Ancien effet simple (confettis de victoire, etc.)
+  // Petite gerbe simple (Astre posé, confettis de victoire)
   function simpleBurst(x, y, color, count, spread) {
     burst(x, y, { n: count, speed: spread * 2.6, life: 0.8, size: 5, size1: 0.8, color });
   }
 
-  return { mount, clear, attack, charge, impact, heal, status, ko, star, ultimate, burst: simpleBurst, ring, pal };
+  return { mount, clear, attack, charge, impact, heal, status, ko, star, ultimate, burst: simpleBurst };
 })();

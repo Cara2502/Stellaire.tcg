@@ -207,6 +207,7 @@ const DEMO_TOOLS = [
     state.megas = {};
     state.lastPack = [];
   } },
+  { section: "Cartes", label: "💎 Toutes les cartes Méga", run: () => { for (const m of MEGA_CARDS) state.megas[m.code] = (state.megas[m.code] || 0) + 1; } },
 
   { section: "Tirages (animations)", label: "🌟 Pack 4 Mythiques", run: () => demoPack(d => d.category === "mythical", false), noSave: true },
   { section: "Tirages (animations)", label: "👑 Pack 4 Légendaires", run: () => demoPack(d => d.category === "legendary", false), noSave: true },
@@ -216,7 +217,6 @@ const DEMO_TOOLS = [
     cards.push(megaCardObj(pickRandom(MEGA_CARDS)));
     startFullscreenReveal(cards, "standard");
   } },
-  { section: "Cartes", label: "💎 Toutes les cartes Méga", run: () => { for (const m of MEGA_CARDS) state.megas[m.code] = (state.megas[m.code] || 0) + 1; } },
   { section: "Tirages (animations)", label: "💖 Pack 4 Shiny Stellaire", run: () => demoPack(d => getShinyRarity(d) === "Shiny Stellaire", true), noSave: true },
 
   { section: "Temps", label: "🌅 Passer au jour suivant", run: () => { state.minigameDay = null; state.missionDay = null; state.battleDay = null; } },
@@ -238,8 +238,7 @@ const DEMO_TOOLS = [
   } },
   { section: "Progression", label: "⚔️ Équipe avec les plus forts", run: autoFillTeam },
 
-  { section: "Aperçus", label: "🛠️ Écran de maintenance", run: () => previewOverlay("maintOverlay"), free: true, noSave: true },
-
+  { section: "Aperçus", label: "🛠️ Écran de maintenance", run: () => previewOverlay("maintOverlay"), free: true, noSave: true }
 ];
 
 async function runDemoTool(tool) {
@@ -456,7 +455,7 @@ if (DEMO_MODE) {
 
   // « Infini » : pièces et boosters du profil de test complet se rechargent tout seuls
   setInterval(() => {
-    if (!isInfiniteTestProfile()) return;
+    if (document.hidden || !isInfiniteTestProfile()) return;
     let changed = false;
     if (state.coins < 900000) { state.coins = 999999; changed = true; }
     if (state.boosters < 900) { state.boosters = 999; changed = true; }

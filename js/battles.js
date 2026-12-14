@@ -5,7 +5,7 @@
 // Le combat lui-même (règles, IA, écran animé) est dans combat.js.
 // ============================================================
 
-// Table des types (attaquant → défenseur) : fort ×1,35 • peu efficace ×0,8 • sans effet ×0,6
+// Table des types (attaquant → défenseur) : fort ×1,4 • peu efficace ×0,75 • sans effet ×0,5 (moveTypeMult dans combat.js)
 const TYPE_CHART = {
   "Normal":   { strong: [], weak: ["Roche", "Acier"], immune: ["Spectre"] },
   "Feu":      { strong: ["Plante", "Glace", "Insecte", "Acier"], weak: ["Feu", "Eau", "Roche", "Dragon"], immune: [] },
@@ -300,7 +300,7 @@ function renderArena() {
   const teamCards = getTeamCards(state.teams[state.activeTeam]);
   const ongoing = loadBattleProgress();
   const sky = getArenaSky();
-  const skyColor = (typeof TYPE_COLORS !== "undefined" && TYPE_COLORS[sky.type]) || "#ffd166";
+  const skyColor = TYPE_COLORS[sky.type] || "#ffd166";
   list.innerHTML = "";
 
   // Ciel du jour

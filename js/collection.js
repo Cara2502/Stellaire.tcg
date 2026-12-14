@@ -13,8 +13,6 @@ const SELL_VALUE = {
   "Shiny R": 30, "Shiny SR": 60, "Shiny UR": 120, "Shiny Stellaire": 200
 };
 
-// De la plus commune à la plus rare
-const COLL_RARITY_ORDER = ["Commune", "Peu commune", "Rare", "Shiny R", "Ultra Rare", "Shiny SR", "Légendaire", "Shiny UR", "Mythique", "Shiny Stellaire"];
 const COLL_RARITIES = ["Commune", "Peu commune", "Rare", "Ultra Rare", "Légendaire", "Mythique", "Shiny R", "Shiny SR", "Shiny UR", "Shiny Stellaire"];
 const COLL_RARITY_COLORS = {
   "Commune": "#b8bfd8", "Peu commune": "#3ccf8e", "Rare": "#4d8ff0", "Ultra Rare": "#b07cff",
@@ -23,7 +21,7 @@ const COLL_RARITY_COLORS = {
 };
 
 function collRarityRank(rarity) {
-  const i = COLL_RARITY_ORDER.indexOf(rarity);
+  const i = RARITY_LOW_TO_HIGH.indexOf(rarity);
   return i === -1 ? 0 : i;
 }
 
@@ -83,6 +81,15 @@ function getProtectedKeys() {
 // ============================================================
 function collNorm(s) {
   return String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+}
+
+// Nom d'un Pokémon sans accents ni majuscules, calculé une seule fois
+// (la recherche du Classeur passe sur 2 050 cartes à chaque lettre tapée)
+const collNameCache = new Map();
+function collName(dex) {
+  let n = collNameCache.get(dex.id);
+  if (n === undefined) { n = collNorm(dex.name); collNameCache.set(dex.id, n); }
+  return n;
 }
 
 const COLL_TYPE_WORDS = {};
@@ -185,14 +192,15 @@ function parseCollectionQuery(raw) {
       tests.push(e => state.collection[e.key] > 0 && getCardLevel(e.key) >= MAX_CARD_LEVEL); labels.push("Niveau max"); continue;
     }
     if (/^(equipe|team)$/.test(tok)) {
-      tests.push(e => getProtectedKeys().has(e.key)); labels.push("Équipe / favoris"); continue;
+      const prot = getProtectedKeys();
+      tests.push(e => prot.has(e.key)); labels.push("Équipe / favoris"); continue;
     }
     // Sinon : morceau du nom ou du numéro
     const word = tok.replace(/^#/, "");
     if (/^\d+$/.test(word)) {
       tests.push(e => String(e.dex.id).includes(word) || String(e.dex.id).padStart(3, "0").includes(word));
     } else {
-      tests.push(e => collNorm(e.dex.name).includes(word));
+      tests.push(e => collName(e.dex).includes(word));
     }
   }
   return { full, tests, labels };
@@ -220,7 +228,7 @@ function collStatOf(entry, stat) {
 function entryMatchesQuery(entry, parsed) {
   if (!parsed) return true;
   // Le nom complet tapé tel quel (ex. « M. Mime ») marche toujours
-  if (collNorm(entry.dex.name).includes(parsed.full)) return true;
+  if (collName(entry.dex).includes(parsed.full)) return true;
   return parsed.tests.every(t => t(entry));
 }
 
@@ -261,6 +269,9 @@ function filterAndSortBinder(entries) {
   return sortBinderEntries(list, collectionPrefs.sort, collectionPrefs.desc);
 }
 
+// Comparateur de noms en français, créé une seule fois (plus rapide que localeCompare à chaque comparaison)
+const COLL_COLLATOR = new Intl.Collator("fr");
+
 // Sens « naturel » de chaque tri (les stats : les plus fortes d'abord)
 const COLL_SORT_DESC = { power: true, atq: true, def: true, pv: true, vit: true, rarity: true, level: true, count: true };
 
@@ -273,7 +284,7 @@ function sortBinderEntries(list, sort, reversed) {
   // Calculé une seule fois par carte (plus rapide sur téléphone)
   const keyed = list.map(e => {
     let v;
-    if (sort === "name") v = collNorm(e.dex.name);
+    if (sort === "name") v = collName(e.dex);
     else if (sort === "rarity") v = collRarityRank(e.rarity);
     else if (sort === "type") v = TYPES_FR.indexOf(e.dex.type1) * 100 + (e.dex.type2 ? TYPES_FR.indexOf(e.dex.type2) + 1 : 0);
     else v = collStatOf(e, sort);
@@ -284,7 +295,7 @@ function sortBinderEntries(list, sort, reversed) {
     // Pour les stats, les cartes possédées passent avant les manquantes
     if (statSort && a.owned !== b.owned) return a.owned ? -1 : 1;
     let c;
-    if (typeof a.v === "string") c = a.v.localeCompare(b.v, "fr");
+    if (typeof a.v === "string") c = COLL_COLLATOR.compare(a.v, b.v);
     else c = a.v - b.v;
     if (c !== 0) return c * dir;
     return byId(a.e, b.e);
@@ -299,15 +310,6 @@ function renderSearchUnderstood(parsed) {
   if (!parsed || !parsed.labels.length) { box.hidden = true; box.innerHTML = ""; return; }
   box.hidden = false;
   box.innerHTML = `<span class="su-label">Filtre :</span>` + parsed.labels.map(l => `<span class="su-chip">${escapeHTML(l)}</span>`).join("");
-}
-
-function updateSortDirButton() {
-  const btn = document.getElementById("sortDirBtn");
-  if (!btn) return;
-  const desc = !!COLL_SORT_DESC[collectionPrefs.sort] !== collectionPrefs.desc;
-  btn.textContent = desc ? "↓" : "↑";
-  btn.title = desc ? "Ordre décroissant" : "Ordre croissant";
-  btn.classList.toggle("is-set", collectionPrefs.desc);
 }
 
 // Boutons « Améliorer / Revendre » du classeur : nombre de niveaux possibles et de doublons

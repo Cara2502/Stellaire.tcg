@@ -256,13 +256,12 @@ const GEN_RANGES = [
   { gen: 9, start: 906, end: 1025, label: "Gen IX" }
 ];
 
-
 const DEX = [];
 for (let id = 1; id <= TOTAL_DEX; id++) {
   const genObj = GEN_RANGES.find(g => id >= g.start && id <= g.end) || GEN_RANGES[0];
   const officialPair = OFFICIAL_TYPES_1025[id - 1] || ["Normal", null];
   const primaryType = officialPair[0];
-  const secondaryType = officialPair[1] || null;
+  const secondaryType = officialPair[1] && officialPair[1] !== primaryType ? officialPair[1] : null;
   let category = "standard";
   let normalRarity = "Commune";
 
@@ -291,17 +290,15 @@ for (let id = 1; id <= TOTAL_DEX; id++) {
     else normalRarity = "Peu commune"; // M (intermédiaire) ou S (sans évolution)
   }
 
-  const lore = buildLore(id, primaryType, secondaryType && secondaryType !== primaryType ? secondaryType : null,
-    category, EVO_STAGES.charAt(id - 1), genObj.gen);
+  const lore = buildLore(id, primaryType, secondaryType, category, EVO_STAGES.charAt(id - 1), genObj.gen);
   const frName = FR_POKEMON_NAMES[id - 1] || ("Pokémon #" + String(id).padStart(3, "0"));
 
   DEX.push({
     id,
     name: frName,
     gen: genObj.gen,
-    genLabel: genObj.label,
     type1: primaryType,
-    type2: secondaryType && secondaryType !== primaryType ? secondaryType : null,
+    type2: secondaryType,
     category,
     normalRarity,
     lore

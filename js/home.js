@@ -5,19 +5,14 @@
 // Ne fait qu'afficher : tous les boutons renvoient vers les vrais onglets.
 // ============================================================
 
-// Petites icônes (même style que la barre du bas)
+// Petites icônes (même style que la barre du bas), utilisées aussi par le profil (js/profile.js)
 const HOME_ICONS = {
   binder: '<path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H20v16H7.5A2.5 2.5 0 0 0 5 20.5z"/><path d="M5 20.5A1.5 1.5 0 0 0 6.5 22H20"/><path d="M9 7h7"/>',
   missions: '<rect x="4" y="3" width="16" height="18" rx="3"/><path d="m8 9 1.5 1.5L12 8M8 15l1.5 1.5L12 14M14.5 9.5H17M14.5 15.5H17"/>',
   quests: '<path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',
-  games: '<rect x="2" y="7" width="20" height="11" rx="5.5"/><path d="M7 10.5v4M5 12.5h4"/><circle cx="15.5" cy="11.5" r="1"/><circle cx="18" cy="14" r="1"/>',
   arena: '<path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="m13 19 6-6M16 16l4 4M19 21l2-2"/><path d="M9.5 6.5 14 2h3v3l-4.5 4.5"/><path d="M5 14l-2 2 2 2 2-2"/>',
-  ranking: '<path d="M8 3h8v6a4 4 0 0 1-8 0z"/><path d="M8 5H5a3 3 0 0 0 3 4.5M16 5h3a3 3 0 0 1-3 4.5"/><path d="M12 13v4M8 21h8M9.5 17h5"/>',
-  shop: '<path d="M4 8h16l-1.2 11.2A2 2 0 0 1 16.8 21H7.2a2 2 0 0 1-2-1.8z"/><path d="M8.5 8V6.5a3.5 3.5 0 0 1 7 0V8"/>',
-  profile: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
   trophy: '<circle cx="12" cy="9" r="6"/><path d="m8.5 14-1.5 7 5-2.5 5 2.5-1.5-7"/>',
   star: '<path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l2.5 2.5M16.5 16.5 19 19M5 19l2.5-2.5M16.5 7.5 19 5"/><circle cx="12" cy="12" r="2.5"/>',
-  upgrade: '<path d="M12 19V5M6 11l6-6 6 6"/><path d="M5 21h14"/>',
   pack: '<path d="M6 3h12l-1 3 1 3v9l-1 3H7l-1-3V9l1-3z"/><path d="m12 9 1.2 2.6 2.8.4-2 2 .5 2.8-2.5-1.4-2.5 1.4.5-2.8-2-2 2.8-.4z"/>',
   chevron: '<path d="m9 6 6 6-6 6"/>'
 };
@@ -39,18 +34,15 @@ function homePlural(n, word, plural) {
 
 // ---------- Les chiffres affichés ----------
 function getHomeCollectionStats() {
-  const keys = Object.keys(state.collection).filter(k => state.collection[k] > 0);
   const dexOwned = new Set();
-  let normal = 0;
   let shiny = 0;
-  for (const k of keys) {
+  for (const k in state.collection) {
+    if (!(state.collection[k] > 0)) continue;
     const [id, variant] = k.split("_");
     dexOwned.add(id);
-    if (variant === "S") shiny += 1; else normal += 1;
+    if (variant === "S") shiny += 1;
   }
-  let upgradable = 0;
-  try { upgradable = typeof countUpgradableCards === "function" ? countUpgradableCards() : 0; } catch (e) { upgradable = 0; }
-  return { dex: dexOwned.size, normal, shiny, upgradable };
+  return { dex: dexOwned.size, shiny };
 }
 
 function getHomeTodayItems() {
@@ -223,54 +215,3 @@ document.getElementById("homeLoginBtn").addEventListener("click", () => {
   document.getElementById("openAccountModalBtn").click();
 });
 document.getElementById("homeAvatarBtn").addEventListener("click", () => switchTab("profile"));
-
-// ---------- Rappel des missions ----------
-// À l'ouverture du jeu (et au retour sur la page), au plus une fois toutes les
-// 3 heures : un petit bandeau rappelle les récompenses à récupérer, ou les
-// missions du jour pas finies quand la journée se termine bientôt.
-const REMINDER_KEY = "stellaire_rappel";
-const REMINDER_EVERY_MS = 3 * 60 * 60 * 1000;
-
-function getMissionReminder() {
-  const ready = countReadyRewards();
-  if (ready > 0) {
-    return { icon: "🎁", text: `${homePlural(ready, "récompense")} à récupérer`, sub: "Missions, quêtes et succès", pane: null };
-  }
-  const missions = state.missions || [];
-  const left = missions.filter(m => m.progress < m.target).length;
-  const end = new Date(); end.setHours(24, 0, 0, 0);
-  const hours = (end - Date.now()) / 3600000;
-  if (left > 0 && hours <= 4) {
-    const h = Math.max(1, Math.round(hours));
-    return { icon: "⏳", text: `${homePlural(left, "mission")} du jour à finir`, sub: `Elles se renouvellent dans ${h} h`, pane: "day" };
-  }
-  return null;
-}
-
-function showMissionReminder(force) {
-  if (revealActive || document.hidden) return;
-  if (!force && document.querySelector(".modal-backdrop.open, .sheet-backdrop, #demoGate.open")) return;
-  let last = 0;
-  try { last = Number(localStorage.getItem(REMINDER_KEY)) || 0; } catch (e) {}
-  if (!force && Date.now() - last < REMINDER_EVERY_MS) return;
-  const r = getMissionReminder();
-  if (!r || isTabActive("missions")) return;
-  try { localStorage.setItem(REMINDER_KEY, String(Date.now())); } catch (e) {}
-  document.querySelectorAll(".mission-reminder").forEach(el => el.remove());
-  const el = document.createElement("button");
-  el.type = "button";
-  el.className = "mission-reminder";
-  el.innerHTML = `<span class="mr-icon">${r.icon}</span><span class="mr-text"><strong>${escapeHTML(r.text)}</strong><small>${escapeHTML(r.sub)}</small></span><span class="mr-go">Voir</span>`;
-  const hide = () => { el.classList.remove("show"); setTimeout(() => el.remove(), 400); };
-  el.addEventListener("click", () => {
-    hide();
-    switchTab("missions");
-    if (r.pane && typeof showMissionsPane === "function") showMissionsPane(r.pane);
-  });
-  document.body.appendChild(el);
-  requestAnimationFrame(() => el.classList.add("show"));
-  setTimeout(hide, 7000);
-}
-
-// Plus de bandeau qui surgit : le cadeau de la barre du haut montre les récompenses en attente.
-

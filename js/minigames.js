@@ -204,6 +204,7 @@ function buildStage() {
 
 // Ciel étoilé animé derrière chaque jeu
 function startSky() {
+  stopSky(); // jamais deux boucles ni deux écouteurs à la fois
   const canvas = mgStageEl.querySelector(".mg-sky");
   const ctx = canvas.getContext("2d");
   const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -224,12 +225,11 @@ function startSky() {
   window.addEventListener("resize", resize);
   const loop = t => {
     ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = "#fff";
     for (const s of stars) {
       s.y += s.sp;
       if (s.y > h) s.y = 0;
-      const a = 0.35 + 0.65 * Math.abs(Math.sin(s.ph + t / 1000 * s.tw));
-      ctx.globalAlpha = a;
-      ctx.fillStyle = "#fff";
+      ctx.globalAlpha = 0.35 + 0.65 * Math.abs(Math.sin(s.ph + t / 1000 * s.tw));
       ctx.beginPath();
       ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
       ctx.fill();
@@ -237,15 +237,16 @@ function startSky() {
     ctx.globalAlpha = 1;
     mgSkyRaf = requestAnimationFrame(loop);
   };
-  cancelAnimationFrame(mgSkyRaf);
   mgSkyRaf = requestAnimationFrame(loop);
 }
 
 function stopSky() {
   cancelAnimationFrame(mgSkyRaf);
+  mgSkyRaf = 0;
   if (mgStageEl) {
     const canvas = mgStageEl.querySelector(".mg-sky");
     if (canvas._resize) window.removeEventListener("resize", canvas._resize);
+    canvas._resize = null;
   }
 }
 
@@ -522,7 +523,7 @@ function startStarGame(body, done) {
     if (phase === "over") return;
     phase = "over";
     timers.forEach(clearTimeout);
-    setTimeout(() => done(result), result.score ? 650 : 900);
+    timers.push(setTimeout(() => done(result), result.score ? 650 : 900));
   };
 
   // Faux départ : toucher le ciel avant l'étoile

@@ -309,7 +309,9 @@ function renderPickerGrid() {
     .filter(c => !q || c.dex.name.toLowerCase().includes(q) || String(c.dex.id).includes(q) || c.dex.type1.toLowerCase().includes(q) || (c.dex.type2 || "").toLowerCase().includes(q));
 
   if (pickerOptions.sortByPower) {
-    cards.sort((a, b) => getCardPower(b) - getCardPower(a));
+    // Puissance calculée une fois par carte (et non à chaque comparaison du tri)
+    cards.forEach(c => { c.power = getCardPower(c); });
+    cards.sort((a, b) => b.power - a.power);
   } else {
     cards.sort((a, b) => a.dex.id - b.dex.id || (a.shiny ? 1 : -1));
   }
@@ -332,7 +334,7 @@ function renderPickerGrid() {
     b.type = "button";
     b.className = "picker-item";
     b.setAttribute("data-rarity", c.rarity);
-    const power = pickerOptions.sortByPower ? `<span class="picker-power">⚔ ${getCardPower(c)}</span>` : "";
+    const power = pickerOptions.sortByPower ? `<span class="picker-power">⚔ ${c.power}</span>` : "";
     // Petites images (quelques Ko) : la liste s'affiche tout de suite
     b.innerHTML = `<img src="${getSmallSprite(c.dex.id, c.shiny)}" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${getSpriteUrl(c.dex.id, c.shiny)}'" /><span class="picker-name">${escapeHTML(c.dex.name)}${c.shiny ? " ✨" : ""}</span><span class="picker-rarity">${escapeHTML(c.rarity)}</span>${power}`;
     b.addEventListener("click", () => {

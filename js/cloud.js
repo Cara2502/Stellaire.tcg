@@ -64,7 +64,7 @@ function setCloudStatus() {
   }
 }
 
-// Envoie la sauvegarde (au plus une fois toutes les 8 secondes)
+// Envoie la sauvegarde (au plus une fois toutes les 12 secondes)
 // now = true : envoi immédiat (le joueur quitte la page)
 async function cloudPushSave(now) {
   const cred = getActiveCloudCredentials();
@@ -76,7 +76,6 @@ async function cloudPushSave(now) {
   const wait = now ? 0 : 12000 - (Date.now() - cloudState.lastPush);
   clearTimeout(cloudState.retry);
   if (wait > 0) {
-    clearTimeout(cloudState.retry);
     cloudState.retry = setTimeout(cloudPushSave, wait);
     return;
   }
@@ -87,10 +86,12 @@ async function cloudPushSave(now) {
       r = await cloudCall("tcg_register", { p_key: cred.key, p_pseudo: state.activeAccount, p_hash: cred.hash, p_data: snap });
     }
     cloudState.lastPush = Date.now();
-    if (r.ok && r.data === "ok") cloudState.lastSig = sig;
-    // Le serveur recompte le classement depuis la sauvegarde en ligne :
-    // on envoie donc le score seulement une fois la sauvegarde enregistrée.
-    if (r.ok && r.data === "ok") syncScoreToSupabase();
+    if (r.ok && r.data === "ok") {
+      cloudState.lastSig = sig;
+      // Le serveur recompte le classement depuis la sauvegarde en ligne :
+      // on envoie donc le score seulement une fois la sauvegarde enregistrée.
+      syncScoreToSupabase();
+    }
     // Le compte a été remis à zéro entre-temps : on relit la sauvegarde en ligne
     if (r.ok && r.data === "reset") {
       cloudState.pulled = false;

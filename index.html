@@ -109,7 +109,7 @@
       </div>
       <div class="seg" data-group="me" hidden>
         <button class="seg-btn" type="button" data-tab="profile">Profil</button>
-        <button class="seg-btn" type="button" data-tab="admin" id="adminTabBtn" style="display:none;">Admin</button>
+        <button class="seg-btn admin-only" type="button" data-tab="admin" style="display:none;">Admin</button>
       </div>
     </div>
 
@@ -187,15 +187,14 @@
       </div>
 
       <div class="boosters-side">
-      <section class="block" id="packInventoryWrap">
-        <div class="block-head">
-          <h3 class="block-title">Mes boosters</h3>
-          <span class="tag" id="packInventoryCount">0</span>
-        </div>
-        <p class="block-sub">Touche un booster pour le mettre en vitrine et l'ouvrir.</p>
-        <div class="pack-grid" id="packInventoryGrid"></div>
-      </section>
-
+        <section class="block" id="packInventoryWrap">
+          <div class="block-head">
+            <h3 class="block-title">Mes boosters</h3>
+            <span class="tag" id="packInventoryCount">0</span>
+          </div>
+          <p class="block-sub">Touche un booster pour le mettre en vitrine et l'ouvrir.</p>
+          <div class="pack-grid" id="packInventoryGrid"></div>
+        </section>
       </div>
     </section>
 
@@ -527,7 +526,6 @@
       </div>
     </section>
 
-    <!-- ===================== ADMIN (cara25 et ronflex, confirmé par Supabase) ===================== -->
     <!-- ===================== AMIS ===================== -->
     <section class="view" id="view-friends">
       <div class="play-hero" style="--c1:#6fd3ff;--c2:#7a5cff">
@@ -540,6 +538,7 @@
       <div id="friendsRoot"></div>
     </section>
 
+    <!-- ===================== ADMIN (cara25 et ronflex, confirmé par Supabase) ===================== -->
     <section class="view" id="view-admin">
       <div class="play-hero adm-hero" style="--c1:#ffcf4d;--c2:#8f7cff">
         <span class="adm-hero-ic" aria-hidden="true">🛠️</span>

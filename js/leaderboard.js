@@ -12,11 +12,7 @@ let lastScoreSent = "";
 
 function computeCurrentPlayerStats() {
   const keys = Object.keys(state.collection);
-  return {
-    uniqueCount: keys.length,
-    shinyCount: keys.filter(k => k.endsWith("_S")).length,
-    totalCopies: keys.reduce((sum, k) => sum + (Number(state.collection[k]) || 0), 0)
-  };
+  return { uniqueCount: keys.length, shinyCount: keys.filter(k => k.endsWith("_S")).length };
 }
 
 // Envoie le score du joueur connecté (seulement s'il a changé)
@@ -102,25 +98,23 @@ function renderLeaderboard() {
   const yourIndex = entries.findIndex(e => e.isYou);
   document.getElementById("leaderboardPlayerRankPill").textContent = `Ton rang : #${yourIndex + 1} / ${entries.length}`;
 
-  listEl.innerHTML = "";
-  entries.forEach((entry, idx) => {
-    const medal = idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : `#${idx + 1}`;
-    const row = document.createElement("div");
-    row.className = "list-row" + (entry.isYou ? " is-you" : "");
-    if (!entry.isYou) { row.dataset.pseudo = entry.name; if (entry.avatar) row.dataset.avatar = entry.avatar; }
-    row.innerHTML = `
+  // Toute la liste d'un coup (une seule mise à jour de la page)
+  listEl.innerHTML = entries.map((entry, idx) => `
+    <div class="list-row${entry.isYou ? " is-you" : ""}"${entry.isYou ? "" : ` data-pseudo="${escapeHTML(entry.name)}"${entry.avatar ? ` data-avatar="${entry.avatar}"` : ""}`}>
       <div class="lb-player">
         ${avatarHTML(entry.avatar, 38)}
         <div>
-          <strong>${medal} ${escapeHTML(entry.name)}${entry.isYou && state.activeAccount ? " <span class=\"lb-you\">(toi)</span>" : ""}</strong>
+          <strong>${lbMedal(idx)} ${escapeHTML(entry.name)}${entry.isYou && state.activeAccount ? ' <span class="lb-you">(toi)</span>' : ""}</strong>
           ${entry.title ? `<div class="lb-title">${escapeHTML(entry.title)}</div>` : ""}
           <div class="panel-desc"><strong class="lb-cards">${entry.uniqueCount}</strong> cartes différentes / 2050 • <strong>${entry.shinyCount}</strong> Shinys</div>
         </div>
       </div>
       <span class="pill ${idx === 0 ? "pill-gold" : "pill-cyan"}">${entry.uniqueCount} cartes</span>
-    `;
-    listEl.appendChild(row);
-  });
+    </div>`).join("");
+}
+
+function lbMedal(idx) {
+  return idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : `#${idx + 1}`;
 }
 
 // ============================================================
@@ -209,13 +203,12 @@ function renderDexBoard() {
   const you = entries.findIndex(e => e.isYou);
   document.getElementById("dexRankPill").textContent = `Ton rang : #${you + 1} / ${entries.length}`;
   list.innerHTML = entries.map((e, idx) => {
-    const medal = idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : `#${idx + 1}`;
     const pct = Math.round((e.n / total) * 100);
     return `<div class="list-row${e.isYou ? " is-you" : ""}"${e.isYou ? "" : ` data-pseudo="${escapeHTML(e.name)}"${e.avatar ? ` data-avatar="${e.avatar}"` : ""}`}>
       <div class="lb-player">
         ${avatarHTML(e.avatar, 38)}
         <div>
-          <strong>${medal} ${escapeHTML(e.name)}${e.isYou && state.activeAccount ? ' <span class="lb-you">(toi)</span>' : ""}</strong>
+          <strong>${lbMedal(idx)} ${escapeHTML(e.name)}${e.isYou && state.activeAccount ? ' <span class="lb-you">(toi)</span>' : ""}</strong>
           ${e.title ? `<div class="lb-title">${escapeHTML(e.title)}</div>` : ""}
           <div class="panel-desc"><strong class="lb-cards">${e.n}</strong> / ${total} Pokémon • ${pct} %</div>
           <span class="dex-bar"><i style="width:${pct}%"></i></span>
@@ -225,7 +218,6 @@ function renderDexBoard() {
     </div>`;
   }).join("");
 }
-
 
 // ============================================================
 // Podium : les 3 premiers de chaque classement (Collection, Pokédex, Étoile)

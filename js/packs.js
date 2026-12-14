@@ -1,6 +1,7 @@
 // ============================================================
 // Stellaire TCG — Boosters spéciaux
-// Boosters par type (élément), par région, et Booster Shiny (1 par semaine).
+// Boosters par type (élément), par région, Shiny et Légendaire (1 par semaine chacun),
+// stock « Mes boosters » et boutique.
 // ============================================================
 
 const SPECIAL_PACK_PRICE = 250;   // booster de type ou de région
@@ -94,7 +95,7 @@ function rollPoolCard(pool) {
   const start = RARITY_ORDER.indexOf(desired);
   const order = RARITY_ORDER.slice(start).concat(RARITY_ORDER.slice(0, start).reverse());
   for (const rarity of order) {
-    const candidates = pool.filter(d => d.normalRarity === rarity);
+    const candidates = poolOfRarity(pool, rarity, false);
     if (candidates.length) {
       const chosen = pickRandom(candidates);
       return { dex: chosen, shiny: false, rarity: chosen.normalRarity };
@@ -117,7 +118,7 @@ function rollShinyFromPool(pool, atLeastSR) {
   const start = SHINY_TIERS.indexOf(target);
   const order = SHINY_TIERS.slice(start).concat(SHINY_TIERS.slice(0, start).reverse());
   for (const tier of order) {
-    const candidates = pool.filter(d => getShinyRarity(d) === tier);
+    const candidates = poolOfRarity(pool, tier, true);
     if (candidates.length) {
       const chosen = pickRandom(candidates);
       return { dex: chosen, shiny: true, rarity: tier };

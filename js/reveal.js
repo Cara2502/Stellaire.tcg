@@ -28,7 +28,7 @@ const REVEAL_COLORS = {
 };
 
 // De la plus petite à la plus grosse rareté
-const SUMMARY_ORDER = ["Commune", "Peu commune", "Rare", "Shiny R", "Ultra Rare", "Shiny SR", "Légendaire", "Shiny UR", "Mythique", "Shiny Stellaire", "Méga"];
+const SUMMARY_ORDER = RARITY_LOW_TO_HIGH.concat("Méga");
 
 // Palier d'effets : "mythic" > "legendary" > "epic" > "rare" > ""
 function rvTier(item) {
@@ -144,6 +144,15 @@ function preloadCardImages(cards, onProgress) {
   }
   // On attend toutes les images (15 s au maximum si le réseau est vraiment lent)
   return Promise.race([Promise.all(jobs), new Promise(r => setTimeout(r, 15000))]);
+}
+
+// Décode à l'avance les images des cartes déjà construites (cachées sous leur dos) :
+// sans ça, le téléphone décode l'image du Pokémon au moment même du retournement (saccade).
+function rvDecodeImages(root) {
+  if (!root) return;
+  root.querySelectorAll(".tcg-card img").forEach(img => {
+    if (img.decode) img.decode().catch(() => {});
+  });
 }
 
 function renderCounters() {
@@ -497,6 +506,8 @@ function rvTearPack() {
 
   // Le paquet de cartes est déjà là, caché dans le booster
   if (!rv.multi && !scene.querySelector(".rv-deck")) rvBuildDeck(scene);
+  // Pendant la déchirure : on s'assure que les images des cartes sont prêtes à s'afficher
+  rvDecodeImages(rvStage());
 
   const tearAt = fast ? 0 : fromSwipe ? 120 : 340;
   rvLater(() => {
@@ -531,8 +542,7 @@ function rvDeckReady(scene) {
   scene.classList.add("deck-ready");
   rv.phase = "deck";
   rvSetMode("deck");
-  rvLayoutDeck();
-  rvDeckFaceUp();
+  rvDeckFaceUp(); // place aussi le paquet (rvLayoutDeck)
 }
 
 // Le paquet se retourne d'un coup : toutes les cartes sont face visible, dans l'ordre
@@ -690,6 +700,7 @@ function rvBuildDeck(scene) {
   });
   scene.appendChild(trail);
   rvLayoutDeck();
+  rvDecodeImages(scene);
 }
 
 function rvTrailMark(i, item) {
@@ -944,6 +955,7 @@ function rvBuildGridScene(chunked) {
       if (item.isNew) cell.appendChild(rvEl("span", "rv-new-tag", "Nouveau"));
       frag.appendChild(cell);
     }
+    rvDecodeImages(frag);
     grid.appendChild(frag);
   };
   // Construite par petits morceaux (6 cartes par image) pour que le booster reste fluide
@@ -1336,8 +1348,11 @@ function rvFxResize() {
   rvFx.canvas = canvas;
   rvFx.ctx = canvas.getContext("2d");
   rvFx.dpr = Math.min(RV_LOW ? 1.25 : 2, window.devicePixelRatio || 1);
-  canvas.width = Math.round(window.innerWidth * rvFx.dpr);
-  canvas.height = Math.round(window.innerHeight * rvFx.dpr);
+  const w = Math.round(window.innerWidth * rvFx.dpr);
+  const h = Math.round(window.innerHeight * rvFx.dpr);
+  // Changer la taille d'une toile la réalloue : seulement si elle a vraiment changé
+  if (canvas.width !== w) canvas.width = w;
+  if (canvas.height !== h) canvas.height = h;
 }
 
 function rvFxBurst(x, y, o) {
@@ -1405,8 +1420,12 @@ function rvFxLoop(now) {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.globalCompositeOperation = "lighter";
+  ctx.lineCap = "round";
   const parts = rvFx.parts;
-  for (let i = parts.length - 1; i >= 0; i--) {
+  // Les particules finies sont retirées en tassant le tableau en un seul passage
+  // (un « splice » par particule recopiait tout le tableau à chaque fois)
+  let alive = 0;
+  for (let i = 0; i < parts.length; i++) {
     const p = parts[i];
     const dragF = Math.pow(p.drag, dt);
     p.vx *= dragF;
@@ -1415,14 +1434,13 @@ function rvFxLoop(now) {
     p.y += p.vy * dt;
     p.rot += p.vr * dt;
     p.life -= dt;
-    if (p.life <= 0) { parts.splice(i, 1); continue; }
+    if (p.life <= 0) continue;
+    parts[alive++] = p;
     const t = p.life / p.max;
     ctx.globalAlpha = Math.min(1, t * 1.6);
-    ctx.fillStyle = p.color;
-    ctx.strokeStyle = p.color;
     if (p.shape === "spark") {
+      ctx.strokeStyle = p.color;
       ctx.lineWidth = p.size;
-      ctx.lineCap = "round";
       ctx.beginPath();
       ctx.moveTo(p.x, p.y);
       ctx.lineTo(p.x - p.vx * 2.4, p.y - p.vy * 2.4);
@@ -1431,14 +1449,17 @@ function rvFxLoop(now) {
       ctx.save();
       ctx.translate(p.x, p.y);
       ctx.rotate(p.rot);
+      ctx.fillStyle = p.color;
       rvDrawStar(ctx, p.size * (0.6 + 0.4 * Math.sin(t * Math.PI)));
       ctx.restore();
     } else {
+      ctx.fillStyle = p.color;
       ctx.beginPath();
       ctx.arc(p.x, p.y, p.size * (0.5 + t * 0.5), 0, Math.PI * 2);
       ctx.fill();
     }
   }
+  parts.length = alive;
   ctx.globalAlpha = 1;
   if (parts.length) requestAnimationFrame(rvFxLoop);
   else {
@@ -1510,7 +1531,7 @@ function rvOnUp(e) {
   if (rv.phase === "deck") {
     if (rv.busy) return;
     if (p.moved && rv.flipped) {
-      if (Math.abs(dx) > 80) { rvNextCard(Math.sign(dx), { dy }); return; }
+      if (Math.abs(dx) > 80) { rvNextCard(Math.sign(dx)); return; }
       rvDragCancel();
       return;
     }
@@ -1563,7 +1584,7 @@ function closeReveal(options = {}) {
   revealActive = false;
   revealToken++;
   const overlay = document.getElementById("revealOverlay");
-  overlay.querySelectorAll(".rv-spot, .rv-ring, .rv-flash").forEach(n => n.remove());
+  overlay.querySelectorAll(".rv-spot, .rv-ring, .rv-flash, .rv-banner").forEach(n => n.remove());
   overlay.classList.remove("spotting");
   rvStage().innerHTML = "";
   rvSetDock("");
