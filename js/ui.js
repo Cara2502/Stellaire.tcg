@@ -3,12 +3,41 @@
 // Compteurs, onglets, boutique, classeur, fenêtre de carte.
 // ============================================================
 
+const ecReducedMotion = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
+
+// Un chiffre qui change défile jusqu'à sa nouvelle valeur (pièces, collection).
+// La première fois, ou si l'élément n'est pas à l'écran, il s'affiche directement.
+function setCount(el, to, fmt = formatNumber) {
+  if (!el) return;
+  const from = Number(el.dataset.n);
+  el.dataset.n = to;
+  cancelAnimationFrame(el._cu);
+  if (!Number.isFinite(from) || from === to || ecReducedMotion.matches || document.hidden || !el.offsetParent) {
+    el.textContent = fmt(to);
+    return;
+  }
+  const t0 = performance.now();
+  const dur = Math.min(900, 380 + Math.abs(to - from) * 3);
+  const step = now => {
+    const k = Math.min(1, (now - t0) / dur);
+    const e = 1 - Math.pow(1 - k, 3);
+    el.textContent = fmt(Math.round(from + (to - from) * e));
+    if (k < 1) el._cu = requestAnimationFrame(step);
+  };
+  el._cu = requestAnimationFrame(step);
+  if (to > from) {
+    el.classList.remove("ec-bump");
+    void el.offsetWidth;
+    el.classList.add("ec-bump");
+  }
+}
+
 function renderStats() {
   renderAccountBadge();
   if (isTabActive("leaderboard")) renderLeaderboard();
 
   document.getElementById("statBoosters").textContent = totalBoosters();
-  document.getElementById("statCoins").textContent = state.coins;
+  setCount(document.getElementById("statCoins"), state.coins);
   document.getElementById("statOwned").textContent = Object.keys(state.collection).length;
   document.getElementById("freeBoostersCount").textContent = state.hourlyFree;
   document.getElementById("bonusBoostersCount").textContent = state.boosters;
@@ -168,7 +197,15 @@ function switchTab(tabName) {
     titleEl.innerHTML = `<span>${GROUP_TITLES[group] || ""}</span>${sub ? `<b>${sub}</b>` : ""}`;
   }
   document.querySelectorAll(".view").forEach(v => {
-    v.classList.toggle("active", v.id === `view-${tabName}`);
+    const on = v.id === `view-${tabName}`;
+    // Nouvelle page : ses blocs arrivent en cascade (pendant 0,7 s seulement,
+    // pour que les listes redessinées plus tard ne clignotent pas)
+    if (on && !v.classList.contains("active")) {
+      v.classList.add("ec-enter");
+      clearTimeout(v._enterT);
+      v._enterT = setTimeout(() => v.classList.remove("ec-enter"), 700);
+    }
+    v.classList.toggle("active", on);
   });
   updateSegBars(group);
   if (tabName === "home") {

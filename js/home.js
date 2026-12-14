@@ -130,7 +130,7 @@ function renderHomeOpen() {
 function renderHomeCollection() {
   const s = getHomeCollectionStats();
   const pct = TOTAL_DEX ? s.dex / TOTAL_DEX : 0;
-  document.getElementById("homeDexN").textContent = s.dex;
+  setCount(document.getElementById("homeDexN"), s.dex);
   document.getElementById("homeDexTotal").textContent = TOTAL_DEX;
   document.getElementById("homeDexBar").style.width = `${(pct * 100).toFixed(1)}%`;
   const megas = typeof countOwnedMegas === "function" ? countOwnedMegas() : 0;

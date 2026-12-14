@@ -1025,3 +1025,57 @@ body { background: var(--bg-0); }
 .sc-trade-cards small { letter-spacing: 0; text-transform: none; font: 700 12.5px var(--font-num); }
 .sc-trade-arrow { color: var(--gold); }
 .sc-tile { border: 0; border-radius: 14px; background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--rc) 22%, transparent), transparent 70%), var(--surface-2); box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--rc) 70%, transparent); }
+
+/* ============================================================
+   Mouvement : arrivée des pages, retour au toucher, chiffres
+   ============================================================ */
+/* La page entière glisse à peine ; ses blocs arrivent l'un après l'autre */
+.view.active { animation: ecView 0.32s var(--ease) both; }
+@keyframes ecView { from { opacity: 0; } }
+.view.ec-enter > *,
+.view.ec-enter .list-stack > *,
+.view.ec-enter .mg-grid > *,
+.view.ec-enter .ec-tiles > * {
+  animation: ecRise 0.46s var(--ease) both;
+}
+.view.ec-enter > :nth-child(2), .view.ec-enter .list-stack > :nth-child(2), .view.ec-enter .mg-grid > :nth-child(2), .view.ec-enter .ec-tiles > :nth-child(2) { animation-delay: 40ms; }
+.view.ec-enter > :nth-child(3), .view.ec-enter .list-stack > :nth-child(3), .view.ec-enter .mg-grid > :nth-child(3), .view.ec-enter .ec-tiles > :nth-child(3) { animation-delay: 80ms; }
+.view.ec-enter > :nth-child(4), .view.ec-enter .list-stack > :nth-child(4), .view.ec-enter .mg-grid > :nth-child(4), .view.ec-enter .ec-tiles > :nth-child(4) { animation-delay: 120ms; }
+.view.ec-enter > :nth-child(5), .view.ec-enter .list-stack > :nth-child(5), .view.ec-enter .mg-grid > :nth-child(5) { animation-delay: 160ms; }
+.view.ec-enter > :nth-child(n+6), .view.ec-enter .list-stack > :nth-child(n+6), .view.ec-enter .mg-grid > :nth-child(n+6) { animation-delay: 200ms; }
+/* Le Classeur a sa propre arrivée de cartes ; la barre des régions reste collée */
+.view.ec-enter .bx-list,
+.view.ec-enter .bx-regions { animation: none; }
+@keyframes ecRise { from { opacity: 0; transform: translateY(14px); } }
+
+/* Tout ce qui se touche s'enfonce un peu */
+.ec-tile, .ec-row, .sh-tile, .sh-feat, .sh-standard, .mg-tile, .arena-card, .sc-row, .list-row[data-pseudo],
+.ec-hero, .ec-todo, .bx-goal, .bnav-btn, .currency, .ec-back, .seg-btn, .chip-btn, .btn-primary, .btn-secondary, .btn-ghost {
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.18s var(--ease), background 0.2s ease, color 0.2s ease, opacity 0.2s ease;
+}
+.ec-tile:active, .ec-row:active, .sh-tile:active, .sh-feat:active, .mg-tile:active, .sc-row:active, .list-row[data-pseudo]:active,
+.ec-todo:active, .currency:active, .ec-back:active, .seg-btn:active, .chip-btn:active,
+.btn-primary:active:not(:disabled), .btn-secondary:active:not(:disabled), .btn-ghost:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.bnav-btn:active svg { transform: scale(0.88); }
+.bnav-btn svg { transition: transform 0.2s var(--ease); }
+.bnav-btn.active:not(.bnav-main) svg { animation: ecNavPop 0.4s var(--ease); }
+@keyframes ecNavPop { 40% { transform: scale(1.18) translateY(-2px); } }
+
+/* Cartes du Classeur : sur ordinateur, elles se soulèvent au survol */
+@media (hover: hover) and (pointer: fine) {
+  .bx-grid > .tcg-card, .bx-grid > .bx-slot, .mg-tile, .sh-tile, .ec-tile { transition: transform 0.25s var(--ease), filter 0.25s ease; }
+  .bx-grid > .tcg-card:hover { transform: translateY(-4px); filter: brightness(1.06); }
+  .bx-grid > .bx-slot:hover, .sh-tile:hover, .ec-tile:hover { transform: translateY(-3px); }
+}
+
+/* Un chiffre qui monte saute un peu */
+.ec-bump { display: inline-block; animation: ecBump 0.5s var(--ease); }
+@keyframes ecBump { 30% { transform: scale(1.16); color: var(--gold); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .view.active, .view.ec-enter > *, .view.ec-enter .list-stack > *, .view.ec-enter .mg-grid > *, .view.ec-enter .ec-tiles > *,
+  .bnav-btn.active svg, .ec-bump, .card-sheet .modal-box { animation: none; }
+}
