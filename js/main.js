@@ -21,14 +21,13 @@ document.getElementById("welcomeCreateBtn").addEventListener("click", () => {
 });
 
 // ---------- Image de secours ----------
-// Si une illustration n'existe pas (certains Shinys), on prend le petit sprite
+// Si une illustration n'existe pas (certains Shinys) ou si la miniature ne vient pas :
+// miniature → grande image → petit sprite (spriteFallbackStep, pokedex.js).
+// Une image qui a son propre secours (onerror) s'en occupe elle-même.
 document.addEventListener("error", e => {
   const img = e.target;
-  if (!img || img.tagName !== "IMG" || img.dataset.fb) return;
-  const m = /official-artwork\/(?:shiny\/)?(\d+)\.png$/.exec(img.src || "");
-  if (!m) return;
-  img.dataset.fb = "1";
-  img.src = getFallbackSprite(m[1]);
+  if (!img || img.tagName !== "IMG" || img.onerror) return;
+  spriteFallbackFromSrc(img);
 }, true);
 
 // ---------- Lancement ----------
@@ -40,7 +39,7 @@ cloudState.active = !!launchCred;
 if (!DEMO_MODE && launchCred && !state.testProfile) cloudAfterLogin(launchCred.key, launchCred.hash);
 saveState();
 renderAll();
-switchTab("boosters");  // au lancement, on arrive directement sur l'ouverture des boosters
+switchTab("home");  // au lancement : l'accueil Écrin, avec le gros bouton « Ouvrir un booster »
 renderOddsList();
 applyMaintenance();
 // Sur la démo, l'écran d'accès (testeurs) remplace la fenêtre de bienvenue

@@ -172,8 +172,32 @@ function buildCardElement(cardObj, options = {}) {
     return card;
   }
 
-  // Style « Obsidienne » : verre noir, coins coupés, néon de la rareté
+  // Style « Vitrine » (style actuel) : l'illustration remplit toute la carte
   const tx = cardTexts(dex);
+  if (style !== "obsidienne") {
+    card.classList.add("style-vitrine");
+    const tc = (t) => TYPE_GLOW_COLORS[t] || "#9fb3d1";
+    card.style.setProperty("--t1", tc(dex.type1));
+    card.style.setProperty("--t2", tc(dex.type2 || dex.type1));
+    // Petite image (miniature) dans les listes, grande image au tirage et dans la fiche
+    if (!options.eager && !options.big && typeof getSpriteThumbUrl === "function") {
+      img.src = getSpriteThumbUrl(dex.id, cardObj.shiny);
+      if (typeof attachSpriteFallback === "function") attachSpriteFallback(img, dex.id, cardObj.shiny);
+    }
+    card.innerHTML = buildVitrineInner(cardObj, { locked, level, ownedCount, statCard, tx });
+    card.querySelector(".vt-art").append(img);
+    if (upgradable) {
+      const up = document.createElement("span");
+      up.className = "upgrade-flag";
+      up.textContent = "▲";
+      up.title = "Amélioration possible";
+      card.appendChild(up);
+    }
+    if (!options.noClick) card.addEventListener("click", () => openCardModal(cardObj, ownedCount));
+    return card;
+  }
+
+  // Style « Obsidienne » (ancien) : verre noir, coins coupés, néon de la rareté
   let body;
   if (locked) {
     body = `<div class="ob-missing">Manquante</div>`;
@@ -209,6 +233,38 @@ function buildCardElement(cardObj, options = {}) {
 
   if (!options.noClick) card.addEventListener("click", () => openCardModal(cardObj, ownedCount));
   return card;
+}
+
+// ---------- Style « Vitrine » ----------
+// Le Pokémon est posé sur un décor dessiné en CSS aux couleurs de ses types (--t1, --t2) :
+// aucune illustration à fabriquer, ça marche pour les 1025. Nom, types, rareté et stats
+// sur un bandeau sombre en bas ; la rareté se lit au cadre (--rf) et à sa couleur (--ra).
+function buildVitrineInner(cardObj, o) {
+  const dex = cardObj.dex;
+  const typeDots = [dex.type1, dex.type2].filter(Boolean)
+    .map(t => `<i style="background:${TYPE_GLOW_COLORS[t] || "#9fb3d1"}"></i>`).join("");
+  const typeText = [dex.type1, dex.type2].filter(Boolean).map(escapeHTML).join(" · ");
+  let chips = `<span class="vt-chip">N° ${o.tx.no}</span>`;
+  let band;
+  if (o.locked) {
+    band = `<span class="vt-name">${o.tx.name}</span><span class="vt-missing">À trouver</span>`;
+  } else {
+    const st = getCardStats(o.statCard, o.level);
+    if (o.level > 1) chips += `<span class="vt-chip">Niv. ${o.level}</span>`;
+    if (o.ownedCount > 1) chips += `<span class="vt-chip">×${o.ownedCount}</span>`;
+    chips += `<span class="vt-chip vt-pv">PV ${st.pv}</span>`;
+    band = `
+      <span class="vt-name">${o.tx.name}</span>
+      <div class="vt-row"><span class="vt-types">${typeDots}<em>${typeText}</em></span><span class="vt-rar">${escapeHTML(cardObj.rarity)}</span></div>
+      <div class="vt-stats"><span>ATQ <b>${st.atq}</b></span><span>DÉF <b>${st.def}</b></span><span>VIT <b>${st.vit}</b></span></div>`;
+  }
+  return `
+    <div class="vt-frame"></div>
+    <div class="vt-inner">
+      <div class="vt-art"></div>
+      <div class="vt-top">${chips}</div>
+      <div class="vt-band">${band}</div>
+    </div>`;
 }
 
 // ---------- Style « Full Art » ----------

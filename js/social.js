@@ -478,7 +478,7 @@ function showTradeReceived(key, from) {
   box.className = "sc-sheet sc-received";
   box.innerHTML = `<h3 class="sc-sheet-title">🎉 Échange réussi !</h3><p class="panel-desc">${escapeHTML(from)} t'a donné :</p><div class="sc-big"></div>
     <button type="button" class="btn-primary btn-block" data-close>Super !</button>`;
-  box.querySelector(".sc-big").appendChild(buildCardElement(c, { ownedCount: state.collection[key] || 1, noClick: true }));
+  box.querySelector(".sc-big").appendChild(buildCardElement(c, { ownedCount: state.collection[key] || 1, noClick: true, big: true }));
   const close = openSheet({ content: box });
   box.querySelector("[data-close]").addEventListener("click", close);
 }

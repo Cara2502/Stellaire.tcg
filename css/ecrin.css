@@ -1,0 +1,725 @@
+/* ============================================================
+   Stellaire TCG — interface « Écrin »
+   Chargée en dernier : elle repeint tout le site.
+   Règles : 1 écran = 1 chose à faire, un seul bouton or par écran,
+   3 couleurs pour l'interface (nuit, blanc cassé, or) : la couleur
+   vient des cartes. Pas de lueurs, pas d'étoiles qui bougent.
+   ============================================================ */
+:root {
+  --bg-0: #0a0b12;
+  --bg-1: #0a0b12;
+  --surface: #14151e;
+  --surface-2: #1a1b26;
+  --surface-3: #23242f;
+  --surface-grad: none;
+  --glass: rgba(255, 255, 255, 0.04);
+  --glass-2: rgba(255, 255, 255, 0.07);
+  --glass-3: rgba(255, 255, 255, 0.11);
+  --line: #1d1e29;
+  --line-2: #2a2b37;
+  --highlight: none;
+  --text: #f5f3ee;
+  --muted: #9a98a6;
+  --faint: #5f5d6b;
+  --gold: #f3c45a;
+  --gold-2: #e0a93a;
+  --gold-grad: #f3c45a;
+  --shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+  --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.3);
+  --r-xl: 26px;
+  --r-lg: 22px;
+  --r-md: 16px;
+  --ec-btn-text: #1a1300;
+}
+
+html,
+body { background: var(--bg-0); }
+
+/* Fond : uni, sans étoiles ni nébuleuse */
+.space-bg { background: var(--bg-0); }
+.space-bg .stars,
+.space-bg .nebula { display: none; }
+
+/* ---------- Titres et textes ---------- */
+.page-title,
+.ec-title {
+  margin: 0;
+  font-family: var(--font-num);
+  font-weight: 800;
+  font-size: 30px;
+  line-height: 1.1;
+  letter-spacing: 0;
+  color: var(--text);
+  background: none;
+  -webkit-text-fill-color: currentColor;
+  text-shadow: none;
+}
+
+/* ---------- Boutons ---------- */
+.btn-primary,
+.ec-btn {
+  border: 0;
+  border-radius: 16px;
+  background: var(--gold);
+  color: var(--ec-btn-text);
+  font-family: var(--font-num);
+  font-weight: 800;
+  box-shadow: none;
+  text-shadow: none;
+}
+.btn-primary:hover:not(:disabled) { background: #f7cf72; box-shadow: none; transform: none; }
+.btn-primary::before,
+.btn-primary::after { display: none; }
+.btn-secondary,
+.btn-ghost,
+.btn-glass {
+  border: 0;
+  border-radius: 16px;
+  background: var(--surface-2);
+  color: var(--text);
+  box-shadow: none;
+}
+.ec-btn {
+  display: block;
+  width: 100%;
+  padding: 16px;
+  font-size: 17px;
+  text-align: center;
+  cursor: pointer;
+}
+.ec-btn small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.7;
+}
+.ec-btn:active { transform: scale(0.98); }
+.ec-btn:disabled { opacity: 0.45; }
+
+/* ---------- Barre du haut (téléphone) ----------
+   Seulement les pièces et l'avatar ; le titre de l'écran est dans la page. */
+.appbar {
+  background: rgba(10, 11, 18, 0.92);
+  border-bottom: 0;
+}
+.appbar .brand-logo {
+  background: var(--gold);
+  box-shadow: none;
+}
+.appbar .brand-name small { color: var(--gold); }
+.currency,
+.account-btn {
+  height: 36px;
+  border: 0;
+  background: var(--surface);
+  box-shadow: none;
+}
+.currency-coins .currency-icon {
+  width: 18px;
+  height: 18px;
+  background: radial-gradient(circle at 35% 35%, #ffe7a3, var(--gold) 55%, #a8741c);
+  box-shadow: none;
+}
+.currency-coins .currency-icon::before { display: none; }
+/* Le nombre de boosters est déjà sur le bouton du milieu en bas */
+.currency-packs { display: none; }
+.appbar-gift {
+  background: var(--surface);
+  border: 0;
+  box-shadow: none;
+}
+
+/* ---------- Barre du bas ---------- */
+.bottom-nav {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-width: none;
+  height: calc(70px + var(--safe-b));
+  padding: 0 6px var(--safe-b);
+  border-radius: 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: #0d0e16;
+  box-shadow: none;
+}
+.bottom-nav::before { display: none; }
+.bnav-btn {
+  gap: 4px;
+  color: #6f6d7c;
+  font-family: var(--font-num);
+  font-size: 11px;
+  font-weight: 700;
+}
+.bnav-btn.active { color: var(--gold); }
+.bnav-btn.active svg {
+  stroke: var(--gold);
+  transform: none;
+  filter: none;
+}
+.bnav-btn:not(.bnav-main).active::before { display: none; }
+.bnav-btn:not(.bnav-main).active span { opacity: 1; }
+.bnav-main {
+  width: 58px;
+  height: 58px;
+  margin-top: -24px;
+  border-radius: 20px;
+  background: var(--gold);
+  color: var(--ec-btn-text);
+  box-shadow: 0 0 0 5px var(--bg-0);
+}
+.bnav-main.active { box-shadow: 0 0 0 5px var(--bg-0), 0 0 0 7px rgba(243, 196, 90, 0.35); }
+.bnav-main:active { transform: scale(0.94); }
+.bnav-count {
+  top: -5px;
+  right: -5px;
+  background: var(--text);
+  color: var(--bg-0);
+  box-shadow: 0 0 0 3px var(--bg-0);
+  font-weight: 800;
+}
+/* Un seul chiffre là où il y a quelque chose à faire, en or et non en rouge */
+.has-dot::after,
+.bnav-btn.has-dot::after { background: var(--gold); box-shadow: 0 0 0 2px #0d0e16; }
+.bnav-btn.has-dot[data-dot]::after { color: var(--ec-btn-text); }
+
+.container { padding-bottom: calc(70px + var(--safe-b) + 30px); }
+
+/* ---------- Menu sur le côté (ordinateur) ---------- */
+.sidebar {
+  background: #0d0e16;
+  border-right: 1px solid var(--line);
+  box-shadow: none;
+}
+.side-link.active {
+  background: var(--surface);
+  color: var(--gold);
+  box-shadow: none;
+}
+.side-link.active svg { stroke: var(--gold); filter: none; }
+
+/* ---------- Sous-onglets : de simples pastilles ---------- */
+.seg {
+  display: flex;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.seg[data-active]::before { display: none; }
+.seg-btn {
+  flex: none;
+  min-height: 36px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font: 700 14px/1 var(--font-num);
+}
+.seg-btn.active {
+  background: var(--text);
+  color: var(--bg-0);
+}
+
+/* ---------- Panneaux ---------- */
+.block,
+.panel,
+.card-panel {
+  background: var(--surface);
+  border: 0;
+  box-shadow: none;
+}
+
+/* ---------- Fenêtres qui montent du bas ---------- */
+.modal-backdrop { background: rgba(5, 5, 10, 0.72); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.modal-box {
+  background: var(--bg-0);
+  border: 0;
+  border-top: 1px solid var(--line);
+  box-shadow: none;
+}
+.close-btn {
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface-2);
+  box-shadow: none;
+}
+
+/* ============================================================
+   Accueil
+   ============================================================ */
+#view-home { max-width: 560px; margin: 0 auto; }
+.ec-hello {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 4px 0;
+}
+.ec-me { flex: none; border-radius: 50%; }
+.ec-hello-text { flex: 1; min-width: 0; }
+.ec-hello-text span { color: var(--muted); font-size: 14px; }
+.ec-hello-text h1 {
+  margin: 2px 0 0;
+  font: 800 26px/1.1 var(--font-num);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ec-hello .home-login { padding: 9px 14px; font-weight: 700; }
+.ec-hello .home-login[hidden] { display: none; }
+
+.ec-hero {
+  margin-top: 20px;
+  padding: 20px;
+  border-radius: 26px;
+  background:
+    radial-gradient(120% 70% at 50% 0%, rgba(243, 196, 90, 0.15), transparent 65%),
+    var(--surface);
+}
+.ec-hero-top {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.ec-hero-pack {
+  flex: none;
+  width: 88px;
+  height: 132px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.ec-hero-text strong {
+  display: block;
+  font: 800 22px/1.15 var(--font-num);
+}
+.ec-hero-text small {
+  display: block;
+  margin-top: 8px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.ec-hero .ec-btn { margin-top: 18px; }
+.ec-hero.is-empty { background: var(--surface); }
+.ec-hero.is-empty .ec-hero-pack { opacity: 0.4; filter: grayscale(1); }
+.ec-hero.is-empty .ec-btn { background: var(--surface-3); color: var(--text); }
+
+.ec-coll {
+  display: block;
+  width: 100%;
+  margin-top: 26px;
+  padding: 0 4px;
+  text-align: left;
+  color: var(--text);
+}
+.ec-coll-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.ec-coll-head > span { font: 800 19px var(--font-num); }
+.ec-coll-head b { font: 800 15px var(--font-num); }
+.ec-coll-head i { font-style: normal; color: var(--faint); }
+.ec-bar {
+  display: block;
+  height: 6px;
+  margin-top: 10px;
+  border-radius: 3px;
+  background: #1d1e29;
+  overflow: hidden;
+}
+.ec-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--gold);
+}
+.ec-coll small {
+  display: block;
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.ec-todo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-top: 20px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--text);
+  font: 700 15px var(--font-num);
+  text-align: left;
+}
+.ec-todo[hidden] { display: none; }
+.ec-todo b {
+  min-width: 28px;
+  height: 28px;
+  padding: 0 8px;
+  display: grid;
+  place-items: center;
+  border-radius: 99px;
+  background: var(--gold);
+  color: var(--ec-btn-text);
+  font-weight: 800;
+}
+.ec-todo span { flex: 1; }
+.ec-todo svg,
+.ec-row svg.ec-chev {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: var(--faint);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ec-show { margin-top: 26px; }
+.ec-sec-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 0 4px 12px;
+}
+.ec-sec-head h2 { margin: 0; font: 800 19px var(--font-num); }
+.ec-sec-head button { color: var(--gold); font: 700 14px var(--font-num); }
+.ec-row3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.ec-slot { min-width: 0; }
+.ec-empty-slot {
+  aspect-ratio: 5 / 7;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: #0f1018;
+  box-shadow: inset 0 0 0 1px #23232f;
+  font: 800 26px var(--font-num);
+  color: #2c2c3a;
+}
+
+/* ============================================================
+   Bouton retour (pages de Jouer et de Profil) et titres de page
+   ============================================================ */
+.seg-wrap { display: flex; align-items: center; gap: 8px; }
+.seg-wrap[hidden] { display: none; }
+.ec-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 38px;
+  padding: 0 14px 0 8px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font: 700 14px var(--font-num);
+}
+.ec-back[hidden] { display: none; }
+.ec-back svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ec-page-head { padding: 8px 4px 18px; }
+.ec-h2 {
+  margin: 30px 4px 12px;
+  font: 800 19px var(--font-num);
+}
+.ec-narrow,
+#view-play { max-width: 560px; margin: 0 auto; }
+
+/* En-têtes des pages Missions, Mini-jeux, Arène, Classement, Amis : sobres */
+.play-hero {
+  padding: 4px 4px 18px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.play-hero::before,
+.play-hero::after { display: none; }
+.play-hero-ic { width: 44px; height: 44px; filter: none; }
+.play-hero-text h1 {
+  font: 800 30px/1.1 var(--font-num);
+  color: var(--text);
+  background: none;
+  -webkit-text-fill-color: currentColor;
+  text-shadow: none;
+}
+.play-hero-text p { color: var(--muted); }
+
+/* ============================================================
+   Jouer : 4 grandes tuiles
+   ============================================================ */
+.ec-tiles { display: grid; gap: 12px; }
+@media (min-width: 700px) { .ec-tiles { grid-template-columns: 1fr 1fr; } }
+.ec-tile {
+  position: relative;
+  display: block;
+  min-height: 128px;
+  border-radius: 22px;
+  overflow: hidden;
+  background: var(--surface);
+  color: var(--text);
+  text-align: left;
+}
+.ec-tile img {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 46%;
+  height: 100%;
+  object-fit: cover;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 55%);
+  mask-image: linear-gradient(90deg, transparent, #000 55%);
+}
+.ec-tile-text {
+  position: relative;
+  display: block;
+  width: 62%;
+  padding: 22px 0 20px 22px;
+}
+.ec-tile strong { display: block; font: 800 21px var(--font-num); }
+.ec-tile small {
+  display: block;
+  margin-top: 5px;
+  font-size: 14px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+.ec-tile em {
+  display: inline-block;
+  margin-top: 10px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(243, 196, 90, 0.14);
+  color: var(--gold);
+  font: 800 12px var(--font-num);
+  font-style: normal;
+}
+.ec-tile em[hidden] { display: none; }
+.ec-tile:active { transform: scale(0.985); }
+
+/* ============================================================
+   Profil
+   ============================================================ */
+#view-profile .pr-hero {
+  border: 0;
+  border-radius: 24px;
+  background: var(--surface);
+  box-shadow: none;
+}
+#view-profile .profile-name { font: 800 24px var(--font-num); }
+#view-profile .profile-title { color: var(--muted); }
+.ec-big3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: 20px;
+  text-align: center;
+}
+.ec-big3 b { display: block; font: 800 24px var(--font-num); }
+.ec-big3 span { font-size: 13px; color: var(--muted); }
+.ec-sec-note { font-size: 13px; color: var(--faint); }
+#view-profile .pr-fav {
+  min-height: 0;
+  aspect-ratio: 5 / 7;
+  border: 0;
+  border-radius: 10px;
+  background: #0f1018;
+  box-shadow: inset 0 0 0 1px #23232f;
+}
+#view-profile .pr-fav.filled { background: none; box-shadow: none; }
+
+.ec-list { margin-top: 24px; }
+.ec-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 15px 4px;
+  border-top: 1px solid var(--line);
+  color: var(--text);
+  text-align: left;
+}
+.ec-row > svg:first-child {
+  flex: none;
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ec-row span { flex: 1; font: 700 16px var(--font-num); }
+.ec-row em { font-style: normal; font-size: 14px; color: var(--faint); }
+.ec-figures {
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 4px 16px;
+}
+.ec-figures div {
+  display: flex;
+  justify-content: space-between;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  font-size: 15px;
+}
+.ec-figures div:first-child { border-top: 0; }
+.ec-figures span { color: var(--muted); }
+.ec-figures b { font-family: var(--font-num); }
+
+/* Le bouton central garde son icône foncée sur l'or */
+.bnav-main svg,
+.bnav-main.active svg { stroke: var(--ec-btn-text); }
+.appbar-gift b { background: var(--gold); color: var(--ec-btn-text); box-shadow: 0 0 0 2px var(--bg-0); }
+
+/* ============================================================
+   Boosters : le paquet au centre, sans rayons ni étincelles
+   ============================================================ */
+.pack-hero.open-stage {
+  border: 0;
+  border-radius: 26px;
+  background:
+    radial-gradient(80% 55% at 50% 30%, rgba(243, 196, 90, 0.13), transparent 70%),
+    var(--surface);
+  box-shadow: none;
+}
+.pack-hero.open-stage::before,
+.pack-hero.open-stage::after,
+.open-stage-rays,
+.open-stage-sparks { display: none; }
+.open-stage-glow { opacity: 0.35; animation: none; }
+.open-stage-art img { animation: none; filter: none; }
+.open-stage-name {
+  font: 800 26px var(--font-num);
+  color: var(--text);
+  background: none;
+  -webkit-text-fill-color: currentColor;
+  text-shadow: none;
+}
+.open-stage-chips span {
+  border: 0;
+  background: var(--bg-0);
+  box-shadow: none;
+}
+.btn-open-multi {
+  border: 0;
+  border-radius: 16px;
+  background: var(--surface-2);
+  color: var(--text);
+  box-shadow: none;
+}
+.odds-box { border: 0; background: none; }
+
+/* ============================================================
+   Classeur : titre + chiffre, albums en onglets soulignés,
+   moins de boîtes, la grille de cartes prend la place
+   ============================================================ */
+.bx-albums {
+  display: flex;
+  gap: 22px;
+  margin: 4px 0 14px;
+  padding: 0 4px;
+  border-radius: 0;
+  background: none;
+  box-shadow: inset 0 -1px 0 var(--line);
+}
+.bx-albums button,
+.bx-albums button.active,
+.bx-albums button[data-album="shiny"].active,
+.bx-albums button[data-album="mega"].active {
+  flex: none;
+  height: 40px;
+  padding: 0;
+  gap: 6px;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--faint);
+  font: 700 15px var(--font-num);
+}
+.bx-albums button.active,
+.bx-albums button[data-album="shiny"].active,
+.bx-albums button[data-album="mega"].active {
+  color: var(--text);
+  box-shadow: inset 0 -2px 0 var(--gold);
+}
+.bx-albums button small,
+.bx-albums button.active small {
+  padding: 0;
+  background: none;
+  color: var(--faint);
+  font: 700 13px var(--font-num);
+}
+
+.bx-hero {
+  margin-bottom: 14px;
+  padding: 0 4px;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.bx-ring { display: none; }
+.bx-hero-n { font: 700 15px var(--font-num); color: var(--faint); }
+.bx-hero-n b { font: 800 15px var(--font-num); color: var(--text); }
+.bx-hero-k { display: inline; margin-left: 4px; }
+.bx-goal {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--gold);
+}
+.bx-hero-acts { display: flex; gap: 8px; margin-top: 12px; }
+.bx-act,
+.bx-act.is-up.has-work,
+.bx-act.is-sell.has-work {
+  height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font: 700 14px var(--font-num);
+}
+.bx-act small,
+.bx-act.is-up.has-work small,
+.bx-act.is-sell.has-work small { background: var(--gold); color: var(--ec-btn-text); }
+
+.bx-search {
+  border: 0;
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: none;
+}
+.bx-quick button {
+  height: 34px;
+  border: 0;
+  background: var(--surface);
+  color: var(--muted);
+}
+.bx-quick button.active {
+  border: 0;
+  background: var(--text);
+  color: var(--bg-0);
+}
+.bx-regions {
+  background: rgba(10, 11, 18, 0.97);
+  box-shadow: 0 1px 0 var(--line);
+}
+.bx-regions button.active { background: none; color: var(--text); box-shadow: inset 0 -2px 0 var(--gold); border-radius: 0; }
+.bx-regions button.active small { color: var(--gold); }
+.bx-hero-k { display: block; margin: 2px 0 0; }

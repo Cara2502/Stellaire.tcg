@@ -1145,3 +1145,226 @@ h1, h2, h3, h4,
 .rv-card.is-top .tcg-card .foil-layer { animation-play-state: running; }
 /* Reflet holo de l'ouverture : immobile (son animation repeignait la carte en continu) */
 .rv-glare.holo { animation: none; background-position: 0 0, 50% 50%; }
+
+/* ============================================================
+   Cartes Pokémon — style « Vitrine » (style par défaut)
+   L'illustration remplit la carte, posée sur un décor CSS aux couleurs
+   de ses types (--t1, --t2, posés par buildCardElement). Bandeau sombre
+   en bas. Rareté : couleur du cadre (--rf) et du texte (--ra).
+   Tout l'intérieur est en cqw (% de la largeur de la carte).
+   Aucun effet permanent : rien ne bouge dans les listes.
+   ============================================================ */
+.tcg-card.style-vitrine {
+  --cut: 6.5cqw;
+  --rf: #6b7285;
+  --ra: #b8bfd0;
+  filter: none;
+  font-family: var(--font-num);
+}
+.tcg-card.style-vitrine[data-rarity="Peu commune"] { --rf: #3fae7a; --ra: #7fe0ad; }
+.tcg-card.style-vitrine[data-rarity="Rare"] { --rf: #4a8cff; --ra: #9cc2ff; }
+.tcg-card.style-vitrine[data-rarity="Ultra Rare"] { --rf: linear-gradient(150deg, #d9c8ff, #8a5cff 50%, #47289e); --ra: #c9b2ff; }
+.tcg-card.style-vitrine[data-rarity="Légendaire"] { --rf: linear-gradient(150deg, #fff1c2, #f3c45a 40%, #a8741c); --ra: #f3c45a; }
+.tcg-card.style-vitrine[data-rarity="Mythique"] { --rf: linear-gradient(150deg, #ffe0f2, #ff7ac3 45%, #9c2c6e); --ra: #ff9ed2; }
+.tcg-card.style-vitrine[data-rarity="Shiny R"] { --rf: linear-gradient(150deg, #e6fffb, #5fe0d0 45%, #2a8f86); --ra: #8ff0e4; }
+.tcg-card.style-vitrine[data-rarity="Shiny SR"] { --rf: linear-gradient(150deg, #e8fbff, #8ce8ff 40%, #3a7fa8 70%, #d8f6ff); --ra: #8ce8ff; }
+.tcg-card.style-vitrine[data-rarity="Shiny UR"] { --rf: linear-gradient(135deg, #fff1c2, #ff9ed2 30%, #8ce8ff 60%, #c9b2ff 85%, #fff1c2); --ra: #ffe7a3; }
+.tcg-card.style-vitrine[data-rarity="Shiny Stellaire"] { --rf: linear-gradient(135deg, #ffd1f0, #ff8fd8 20%, #c9b2ff 40%, #8ce8ff 60%, #fff1c2 80%, #ff8fd8); --ra: #ffb8e8; }
+
+.vt-frame,
+.vt-inner {
+  position: absolute;
+  clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut));
+}
+.vt-frame {
+  inset: 0;
+  background: var(--rf);
+}
+.vt-inner {
+  inset: max(2px, 1.3cqw);
+  overflow: hidden;
+  /* Décor : halo du 1er type derrière le Pokémon, lueur du 2nd type en haut,
+     sol sombre, et quelques points de lumière fixes */
+  background:
+    radial-gradient(ellipse 34% 4.5% at 50% 66%, rgba(0, 0, 0, 0.45), transparent),
+    radial-gradient(circle at 22% 18%, rgba(255, 255, 255, 0.55) 0 0.45cqw, transparent 0.7cqw),
+    radial-gradient(circle at 78% 30%, rgba(255, 255, 255, 0.4) 0 0.35cqw, transparent 0.6cqw),
+    radial-gradient(circle at 64% 12%, rgba(255, 255, 255, 0.35) 0 0.3cqw, transparent 0.55cqw),
+    radial-gradient(circle at 12% 46%, rgba(255, 255, 255, 0.3) 0 0.3cqw, transparent 0.55cqw),
+    radial-gradient(30% 22% at 50% 40%, color-mix(in srgb, var(--t1) 55%, rgba(255, 255, 255, 0.5)), transparent 100%),
+    radial-gradient(66% 46% at 50% 40%, color-mix(in srgb, var(--t1) 78%, transparent), transparent 74%),
+    radial-gradient(80% 50% at 90% -5%, color-mix(in srgb, var(--t2) 50%, transparent), transparent 70%),
+    radial-gradient(110% 55% at 50% 105%, color-mix(in srgb, var(--t1) 40%, #04050a), transparent 75%),
+    linear-gradient(180deg, color-mix(in srgb, var(--t1) 46%, #0b0d18), #07080f 84%);
+}
+.vt-art {
+  position: absolute;
+  left: 7%;
+  right: 7%;
+  top: 11%;
+  height: 58%;
+  display: grid;
+  place-items: center;
+}
+.vt-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.vt-top {
+  position: absolute;
+  left: 4.5cqw;
+  right: 4.5cqw;
+  top: 4.5cqw;
+  display: flex;
+  gap: 1.6cqw;
+}
+.vt-chip {
+  padding: 1cqw 2.6cqw;
+  border-radius: 2.6cqw;
+  background: rgba(8, 8, 16, 0.72);
+  font-weight: 800;
+  font-size: 3.9cqw;
+  line-height: 1.2;
+  color: #dcd9f0;
+  white-space: nowrap;
+}
+.vt-pv {
+  margin-left: auto;
+  color: var(--ra);
+}
+.vt-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.8cqw;
+  padding: 12cqw 5cqw 4.6cqw;
+  background: linear-gradient(180deg, rgba(8, 8, 16, 0), rgba(8, 8, 16, 0.88) 34%, rgba(8, 8, 16, 0.96));
+}
+.vt-name {
+  font-weight: 800;
+  font-size: 9.2cqw;
+  line-height: 1;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.vt-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 2cqw;
+}
+.vt-types {
+  display: flex;
+  align-items: center;
+  gap: 1.6cqw;
+  min-width: 0;
+}
+.vt-types i {
+  flex: none;
+  width: 3.6cqw;
+  height: 3.6cqw;
+  border-radius: 50%;
+}
+.vt-types em {
+  font-style: normal;
+  font-size: 4.4cqw;
+  color: #b3b0c8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.vt-rar {
+  flex: none;
+  font-weight: 800;
+  font-size: 3.9cqw;
+  letter-spacing: 0.25cqw;
+  text-transform: uppercase;
+  color: var(--ra);
+}
+.vt-stats {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.6cqw;
+  padding-top: 2.6cqw;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 4.4cqw;
+  color: #8f8ca8;
+}
+.vt-stats b {
+  font-size: 5.6cqw;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+.vt-missing {
+  font-weight: 800;
+  font-size: 4.4cqw;
+  letter-spacing: 0.4cqw;
+  text-transform: uppercase;
+  color: #6f6c86;
+}
+.tcg-card.style-vitrine.locked .vt-art img {
+  filter: brightness(0);
+  opacity: 0.55;
+}
+/* Sceau « SHINY » : posé dans le cadre, pas au-dessus */
+.tcg-card.style-vitrine.is-shiny::before {
+  translate: -50% 0;
+  top: max(2px, 1.3cqw);
+}
+
+/* Petites cartes (classeur sur téléphone) : on garde l'image, le nom, la rareté */
+@container (max-width: 190px) {
+  .vt-chip { font-size: 5cqw; padding: 1cqw 2.8cqw; }
+  .vt-chip:not(.vt-pv):not(:first-child) { display: none; }
+  .vt-name { font-size: 10.5cqw; }
+  .vt-types em { display: none; }
+  .vt-types i { width: 4.6cqw; height: 4.6cqw; }
+  .vt-rar { font-size: 5cqw; letter-spacing: 0; }
+  .vt-band { gap: 2.4cqw; padding-top: 14cqw; }
+  .vt-stats { font-size: 5cqw; }
+  .vt-stats b { font-size: 6.6cqw; }
+}
+@container (max-width: 125px) {
+  .vt-stats { display: none; }
+  .vt-chip:not(:first-child) { display: none; }
+  .vt-art { height: 64%; }
+}
+
+/* Grandes cartes (fiche, tirage) : un peu de relief, et l'image un peu plus haute */
+#modalCardPreview .tcg-card.style-vitrine,
+.rv-card .tcg-card.style-vitrine,
+.rv-spot-card .tcg-card.style-vitrine {
+  filter: drop-shadow(0 12px 26px rgba(0, 0, 0, 0.55));
+}
+#modalCardPreview .vt-art img,
+.rv-card .vt-art img {
+  filter: drop-shadow(0 2cqw 3cqw rgba(0, 0, 0, 0.45));
+}
+
+/* ---- Méga en style Vitrine : cadre prisme et fil prisme au-dessus du nom ---- */
+.tcg-card.style-vitrine.is-mega {
+  --rf: linear-gradient(135deg, #ffe7a3, #ff7ac3 25%, #9b6bff 50%, #5ec8ff 75%, #7fffd4);
+  --ra: #ff9ed2;
+}
+.mv-illu {
+  position: absolute;
+  inset: 0;
+  background: #14101f center / cover no-repeat;
+}
+.mv-line {
+  display: block;
+  height: max(1px, 0.7cqw);
+  margin-bottom: 1.4cqw;
+  background: var(--rf);
+}
+.tcg-card.style-vitrine.is-mega .vt-band { padding-top: 14cqw; }
+.tcg-card.style-vitrine.is-mega.locked .mv-illu { filter: brightness(0.15) grayscale(1); }
+@container (max-width: 190px) {
+  .is-mega .vt-name { font-size: 8.6cqw; }
+}

@@ -1,2 +1,5 @@
 # Site prêt à publier, fabriqué par outils/versionner.mjs
 public/
+
+# Outils de mise en ligne installés par « npm install »
+node_modules/

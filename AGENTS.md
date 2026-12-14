@@ -42,7 +42,13 @@ correspondre à la fonction SQL `est_admin`).
    d'anciens fichiers : le désactiver pour prévisualiser.
 8. Messages de commit en français, clairs.
 
-## Architecture (site statique, sans étape de build)
+## Architecture (site statique ; au déploiement, `outils/versionner.mjs` minifie avec esbuild)
+
+Sur Vercel : `npm install` puis `node outils/versionner.mjs`, qui copie le site dans `public/`,
+minifie chaque js/css **séparément** (noms globaux gardés) et ajoute les `?v=`. Les sources ne
+changent pas. Miniatures des Méga (`img/mega/mini/`) : `python3 outils/miniatures-mega.py`.
+Images des Pokémon dans les listes : miniatures 240 px via wsrv.nl (`getSpriteThumbUrl`,
+`attachSpriteFallback` dans `pokedex.js`), grande image à l'ouverture et dans la fiche.
 
 `index.html` + `css/style.css` + scripts classiques `js/*.js` chargés **dans l'ordre** (portée
 globale partagée, pas de modules) : config, pokemon-data, pokedex, stats, state, cards,
@@ -58,7 +64,7 @@ profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté
   amélioration avec doublons + pièces (`upgradeCard`), `getCardPower`, `cardKeyToCard`.
 - `state.js` : état du joueur, remises à zéro (2 h / jour / semaine), `sanitizeState` (TOUTE
   sauvegarde passe par là : chaque nouveau champ doit y être ajouté), `let state` à la fin.
-- `cards.js` : `buildCardElement` (cartes **Obsidienne**, textes préparés une fois par Pokémon),
+- `cards.js` : `buildCardElement` (cartes **Vitrine**, textes préparés une fois par Pokémon),
   tirages (`poolOfRarity` : Pokémon de chaque rareté triés une seule fois, `RARITY_LOW_TO_HIGH`),
   missions, style Full Art, `TYPE_GLOW_COLORS` et `attachCardTilt` (carte qu'on incline).
 - `packs.js` : boosters de type / région / Shiny (1 500, 1/semaine) / Légendaire (4 000, 1/semaine),
@@ -76,9 +82,13 @@ profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté
 - `demo.js` : uniquement sur le site de test. Écran d'accès (admins + testeurs, RPC `acces_demo`),
   on y joue avec un **profil de test séparé** (jamais envoyé en ligne ni au classement),
   boîte à outils 🧪 (ressources infinies…). La maintenance ne ferme jamais le site de test.
-- `home.js` : écran d'accueil (collection seulement : Pokédex, plus belles cartes, régions,
-  « Aujourd'hui »). Au lancement, le jeu ouvre l'onglet **Ouvrir** (boosters), pas l'accueil.
-- Section **Jouer** : onglets illustrés (icônes `img/icones/`), en-têtes `.play-hero`.
+- **Interface « Écrin »** (`css/ecrin.css`, chargé en dernier) : 1 écran = 1 chose à faire, un
+  seul bouton or, couleurs nuit / blanc cassé / or. Menu : Accueil, Classeur, Booster (centre),
+  Jouer, Profil (`NAV_GROUPS` dans `ui.js`). Jouer (`view-play`) et Profil sont des sommaires
+  (`HUB_GROUPS`) : leurs pages ont un bouton retour (`#ecBack`) au lieu d'onglets.
+- `home.js` : accueil Écrin (bonjour, booster à ouvrir, collection, rappel des récompenses,
+  vitrine). Au lancement, le jeu ouvre l'**accueil**.
+- Section **Jouer** : sommaire à 4 tuiles (Missions, Mini-jeux, Arène, Classement), en-têtes `.play-hero`.
   **Missions, quêtes de la semaine et succès** sont regroupés dans l'onglet Missions.
 - `profile.js` : profil avec **bannière** (`state.profile.banner`, images `img/bannieres/`),
   vitrine de 3 cartes favorites, stats. `collection.js` : classeur (tri, recherche avancée « type:feu »,
@@ -93,9 +103,11 @@ profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté
   carte (`addMegaLuck`). Album « Méga » dans le Classeur, Méga-Évolution animée à l'ouverture.
   **Site de test seulement** pour l'instant : avant `main`, vérifier la sauvegarde en ligne et le
   classement côté Supabase (champ `megas`).
-- Style des cartes du jeu : **Obsidienne** (`buildCardElement`). Le style « Halo », rejeté par
-  Ronflex, a été supprimé (14/12). L'atelier des styles de l'Admin ne montre plus qu'Obsidienne et
-  Full Art. Toute carte : pas d'animation permanente dans les listes (voir `css/refonte.css`).
+- Style des cartes du jeu : **Vitrine** (choisi par Ronflex le 14/12) : le Pokémon sur un décor
+  CSS aux couleurs de ses types, bandeau sombre en bas, cadre de la couleur de la rareté
+  (`buildVitrineInner`, CSS en fin de `css/refonte.css`). Méga au même style (cadre prisme,
+  fil prisme au-dessus du nom, pas de sceau). Obsidienne et Full Art restent dans l'atelier
+  des styles de l'Admin. Toute carte : pas d'animation permanente dans les listes (voir `css/refonte.css`).
   Dos des cartes (ouverture) : en CSS, `RV_BACK_HTML` dans `reveal.js` (aucune image).
   La fiche d'une carte s'incline sous le doigt (`attachCardTilt`).
 - `sons.js` : sons de l'ouverture des boosters fabriqués par Web Audio (aucun fichier), même

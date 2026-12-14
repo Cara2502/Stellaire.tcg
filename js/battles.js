@@ -256,7 +256,7 @@ function renderTeamEditor() {
     if (card) {
       slot.setAttribute("data-rarity", card.rarity);
       slot.innerHTML = `
-        <img src="${getSpriteUrl(card.dex.id, card.shiny)}" alt="" loading="lazy" />
+        <img src="${getSpriteThumbUrl(card.dex.id, card.shiny)}" alt="" loading="lazy" />
         <span class="team-slot-name">${escapeHTML(card.dex.name)}${card.shiny ? " ✨" : ""}</span>
         <span class="team-slot-power">⚔ ${getCardPower(card)}</span>
         <span class="team-slot-remove" aria-label="Retirer">✕</span>`;
@@ -357,7 +357,7 @@ function renderArena() {
           <small>Niveau ${lvl} · Puissance <b>${getTeamPower(oppCards, false)}</b></small>
         </div>
       </div>
-      <div class="arena-team">${oppCards.map(c => `<figure><img src="${getSpriteUrl(c.dex.id, c.shiny)}" alt="${escapeHTML(c.dex.name)}" loading="lazy" /><figcaption>${escapeHTML(c.dex.type1)}</figcaption></figure>`).join("")}</div>
+      <div class="arena-team">${oppCards.map(c => `<figure><img src="${getSpriteThumbUrl(c.dex.id, c.shiny)}" alt="${escapeHTML(c.dex.name)}" loading="lazy" /><figcaption>${escapeHTML(c.dex.type1)}</figcaption></figure>`).join("")}</div>
       ${extra ? `<p class="arena-extra">${extra}</p>` : ""}
       <div class="arena-foot">
         <span class="arena-reward"><small>Récompense</small>${escapeHTML(opp.rewardText)}</span>

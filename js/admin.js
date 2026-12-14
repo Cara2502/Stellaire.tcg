@@ -209,7 +209,7 @@ function renderStyleLab() {
   const card = styleLabCard(STYLE_LAB.id, STYLE_LAB.shiny);
   box.innerHTML = "";
   if (card) {
-    for (const [style, label] of [["", "Obsidienne (actuel)"], ["fullart", "Full Art"]]) {
+    for (const [style, label] of [["", "Vitrine (actuel)"], ["obsidienne", "Obsidienne (ancien)"], ["fullart", "Full Art"]]) {
       const col = document.createElement("figure");
       col.className = "style-lab-col";
       col.appendChild(buildCardElement(card, { ownedCount: 1, level: STYLE_LAB.level, noClick: true, eager: true, style }));
@@ -398,7 +398,7 @@ function pfTile(key, opts = {}) {
   const sub = opts.sub != null ? `<em>${opts.sub}</em>` : "";
   return `<button type="button" class="pf-tile${c.shiny ? " is-shiny" : ""}${pfRank(c) >= 5 ? " is-big" : ""}" data-key="${k}" style="--rc:${COLL_RARITY_COLORS[c.rarity] || "#ccc"}" title="${escapeHTML(c.dex.name)} • ${escapeHTML(c.rarity)}">
     ${isNew ? '<span class="pf-new">NEW</span>' : ""}
-    <img src="${getSpriteUrl(c.dex.id, c.shiny)}" alt="" loading="lazy" decoding="async" />
+    <img src="${getSpriteThumbUrl(c.dex.id, c.shiny)}" alt="" loading="lazy" decoding="async" />
     <b>${escapeHTML(c.dex.name)}</b><small>${escapeHTML(c.rarity)}</small>${sub}</button>`;
 }
 
@@ -479,7 +479,7 @@ function renderAdminPlayer(box, info, close, startTab) {
       <div class="pf-banner" style="${banner}"></div>
       <button type="button" class="pf-close" aria-label="Fermer">✕</button>
       <div class="pf-id">
-        <span class="pf-avatar">${avatar ? `<img src="${getSpriteUrl(avatar.dex.id, avatar.shiny)}" alt="" />` : escapeHTML(pseudo.slice(0, 1).toUpperCase())}</span>
+        <span class="pf-avatar">${avatar ? `<img src="${getSpriteThumbUrl(avatar.dex.id, avatar.shiny)}" alt="" />` : escapeHTML(pseudo.slice(0, 1).toUpperCase())}</span>
         <div class="pf-id-text">
           <h2>${escapeHTML(pseudo)}</h2>
           <span class="pf-title">${escapeHTML(title)}</span>
@@ -515,7 +515,7 @@ function renderAdminPlayer(box, info, close, startTab) {
           <div><strong>${pulled.length}</strong><span>cartes tirées</span></div>
           <div><strong>${pulledShiny}</strong><span>Shinys (${Math.round((pulledShiny / pulled.length) * 1000) / 10} %)</span></div>
           <div><strong>${pulledBig}</strong><span>Légendaires et +</span></div>
-          ${best ? `<div class="pf-luck-best" style="--rc:${COLL_RARITY_COLORS[best.rarity]}"><img src="${getSpriteUrl(best.dex.id, best.shiny)}" alt="" /><span>Meilleur tirage<br /><b>${escapeHTML(best.dex.name)}${best.shiny ? " ✨" : ""}</b></span></div>` : ""}
+          ${best ? `<div class="pf-luck-best" style="--rc:${COLL_RARITY_COLORS[best.rarity]}"><img src="${getSpriteThumbUrl(best.dex.id, best.shiny)}" alt="" /><span>Meilleur tirage<br /><b>${escapeHTML(best.dex.name)}${best.shiny ? " ✨" : ""}</b></span></div>` : ""}
         </div>` : ""}
       <h4 class="pf-h">Ses cartes les plus fortes</h4>
       <div class="pf-best" id="pfBest"></div>

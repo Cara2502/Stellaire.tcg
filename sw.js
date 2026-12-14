@@ -9,21 +9,21 @@
 //  - Code et style avec « ?v=… » (ajouté par outils/versionner.mjs à chaque mise
 //    en ligne) : copie d'abord. Le « ?v= » change dès que le fichier change, donc
 //    la copie est toujours la bonne et le téléphone ne redemande rien au serveur.
-//  - Images des Pokémon : copie d'abord (elles ne changent jamais)
+//  - Images des Pokémon (et leurs miniatures wsrv.nl) : copie d'abord (elles ne changent jamais)
 //  - Supabase (comptes, classement) et statistiques : jamais mis en copie
 // ============================================================
 
 const BUILD = "dev"; // remplacé à chaque mise en ligne (outils/versionner.mjs)
-const SITE_CACHE = "stellaire-site-v4";
+const SITE_CACHE = "stellaire-site-v5";
 const IMAGE_CACHE = "stellaire-images-v1";
-const MAX_IMAGES = 1500;
+const MAX_IMAGES = 2500; // surtout des miniatures (~15 Ko) : de quoi garder tout le classeur
 const NETWORK_TIMEOUT_MS = 4000;
 
 // Copiés dès l'installation pour que le jeu s'ouvre même hors ligne
 const SITE_FILES = [
   "/",
   "/manifest.webmanifest", "/favicon.svg", "/icons/icon-192.png",
-  "/css/style.css", "/css/mega-cards.css", "/css/refonte.css", "/css/classeur.css",
+  "/css/style.css", "/css/mega-cards.css", "/css/refonte.css", "/css/classeur.css", "/css/ecrin.css",
   "/fonts/nunito-400-900-latin.woff2", "/fonts/nunito-italic-400-800-latin.woff2", "/fonts/gabarito-400-900-latin.woff2",
   // Même ordre que dans index.html
   "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.min.js",
@@ -67,6 +67,8 @@ self.addEventListener("activate", event => {
 
 function isPokemonImage(url) {
   if (url.hostname === "cdn.jsdelivr.net") return url.pathname.indexOf("/gh/PokeAPI/sprites@") === 0;
+  // Miniatures (getSpriteThumbUrl, pokedex.js) : wsrv.nl réduit les images de jsDelivr
+  if (url.hostname === "wsrv.nl") return (url.searchParams.get("url") || "").indexOf("cdn.jsdelivr.net/gh/PokeAPI/sprites@") === 0;
   return url.hostname === "raw.githubusercontent.com" && url.pathname.indexOf("/PokeAPI/sprites/") === 0;
 }
 

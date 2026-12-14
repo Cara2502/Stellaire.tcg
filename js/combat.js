@@ -709,7 +709,8 @@ const cbOppName = () => (cbOpp().typed && cb.sky ? `Spécialiste ${cb.sky}` : cb
 
 function monSprite(m, cls) {
   const c = cbInfo(m).card;
-  return `<img class="${cls || ""}" src="${getSpriteUrl(c.dex.id, c.shiny)}" alt="${escapeHTML(c.dex.name)}" draggable="false" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='${getFallbackSprite(c.dex.id)}'}" />`;
+  // Petite image (banc, choix, récap) : miniature ; image de secours gérée par js/main.js
+  return `<img class="${cls || ""}" src="${getSpriteThumbUrl(c.dex.id, c.shiny)}" alt="${escapeHTML(c.dex.name)}" draggable="false" />`;
 }
 
 function hpClass(p) {

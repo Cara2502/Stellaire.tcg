@@ -31,7 +31,13 @@ function avatarHTML(key, size = 28, bg = null) {
   const t1 = bg || AVATAR_TYPE_COLORS[card.dex.type1] || "#8f7cff";
   const t2 = bg || AVATAR_TYPE_COLORS[card.dex.type2] || t1;
   const tier = avatarTier(card);
-  return `<span class="avatar avatar-pk${tier ? " tier-" + tier : ""}${card.shiny ? " is-shiny" : ""}" style="width:${size}px;height:${size}px;--t1:${t1};--t2:${t2};--rw:${ring}px"><img src="${getSpriteUrl(card.dex.id, card.shiny)}" alt="" loading="lazy" decoding="async" /></span>`;
+  return `<span class="avatar avatar-pk${tier ? " tier-" + tier : ""}${card.shiny ? " is-shiny" : ""}" style="width:${size}px;height:${size}px;--t1:${t1};--t2:${t2};--rw:${ring}px"><img src="${avatarImageUrl(card, size)}" alt="" loading="lazy" decoding="async" /></span>`;
+}
+
+// Image d'une icône ronde : miniature à la bonne taille (le Pokémon y est zoomé ×1,32,
+// et un écran de téléphone a jusqu'à 3 pixels par point)
+function avatarImageUrl(card, size) {
+  return getSpriteThumbUrl(card.dex.id, card.shiny, size <= 30 ? 120 : size <= 64 ? 240 : 360);
 }
 
 // ---------- Bannières de profil (images dans img/bannieres/) ----------
@@ -153,18 +159,31 @@ function renderProfile() {
     favRow.appendChild(slot);
   }
 
-  // Statistiques
+  // Les 3 grands chiffres
+  const megas = typeof countOwnedMegas === "function" ? countOwnedMegas() : 0;
+  const ownedCards = Object.keys(state.collection).filter(k => state.collection[k] > 0).length + megas;
+  document.getElementById("profileBig").innerHTML = [
+    [formatNumber(ownedCards), ownedCards > 1 ? "cartes" : "carte"],
+    [formatNumber(countShinies()), "shiny"],
+    [formatNumber(megas), "Méga"]
+  ].map(([v, k]) => `<div><b>${escapeHTML(String(v))}</b><span>${k}</span></div>`).join("");
+
+  // Les lignes du menu
+  const pending = typeof socialPendingCount === "function" ? socialPendingCount() : 0;
+  document.getElementById("profileFriendsNote").textContent = pending ? `${pending} en attente` : "";
+  document.getElementById("profileAchNote").textContent = `${state.achievementsClaimed.length} / ${ACHIEVEMENTS.length}`;
+  document.getElementById("profileAccountNote").textContent = state.activeAccount ? "Connecté" : "Se connecter";
+
+  // Tes chiffres : une liste calme
   const best = state.stats.bestStarMs;
   const stats = [
-    ["pack", "Boosters ouverts", formatNumber(state.stats.boostersOpened)],
-    ["binder", "Pokédex", `${countUniquePokemon()} / ${TOTAL_DEX}`],
-    ["star", "Shinys", formatNumber(countShinies())],
-    ["trophy", "Succès", `${state.achievementsClaimed.length} / ${ACHIEVEMENTS.length}`],
-    ["arena", "Combats gagnés", formatNumber(state.stats.battlesWon)],
-    ["quests", "Meilleure étoile", best ? `${best} ms` : "—"]
+    ["Boosters ouverts", formatNumber(state.stats.boostersOpened)],
+    ["Pokédex", `${countUniquePokemon()} / ${TOTAL_DEX}`],
+    ["Combats gagnés", formatNumber(state.stats.battlesWon)],
+    ["Meilleure étoile", best ? `${best} ms` : "—"]
   ];
   document.getElementById("profileStats").innerHTML = stats
-    .map(([icon, label, value]) => `<div class="stat-tile pr-stat"><span class="pr-stat-ic">${typeof homeIcon === "function" ? homeIcon(icon) : ""}</span><strong>${escapeHTML(String(value))}</strong><span>${escapeHTML(label)}</span></div>`)
+    .map(([label, value]) => `<div><span>${escapeHTML(label)}</span><b>${escapeHTML(String(value))}</b></div>`)
     .join("");
 
   renderDiscordBox();
@@ -172,6 +191,11 @@ function renderProfile() {
 }
 
 document.getElementById("profileBannerBtn").addEventListener("click", openBannerPicker);
+document.getElementById("profileAccountBtn").addEventListener("click", () => document.getElementById("openAccountModalBtn").click());
+document.getElementById("profileAchBtn").addEventListener("click", () => {
+  switchTab("missions");
+  if (typeof showMissionsPane === "function") showMissionsPane("ach");
+});
 
 document.getElementById("profileAvatarBtn").addEventListener("click", () => {
   openCardPicker({
@@ -180,7 +204,7 @@ document.getElementById("profileAvatarBtn").addEventListener("click", () => {
     onPick: key => {
       state.profile.avatar = key;
       saveState();
-      // On attend que la grande image soit là (3 s max) : pas d'icône vide
+      // On attend que l'image soit là (3 s max) : pas d'icône vide
       const card = cardKeyToCard(key);
       const show = () => {
         document.getElementById("profileAvatar").innerHTML = avatarHTML(key, 88, state.profile.avatarBg);
@@ -190,7 +214,7 @@ document.getElementById("profileAvatarBtn").addEventListener("click", () => {
       const img = new Image();
       const t = setTimeout(show, 3000);
       img.onload = img.onerror = () => { clearTimeout(t); show(); };
-      img.src = getSpriteUrl(card.dex.id, card.shiny);
+      img.src = avatarImageUrl(card, 88);
       showToast("Icône de profil mise à jour !");
     }
   });

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#080a1a" />
   <!-- Sécurité : seules les sources nécessaires sont autorisées (en cas de changement de projet Supabase, mettre à jour connect-src) -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://raw.githubusercontent.com https://cdn.jsdelivr.net; connect-src 'self' https://fswqpmseixnhsncgvkhx.supabase.co wss://fswqpmseixnhsncgvkhx.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://raw.githubusercontent.com https://cdn.jsdelivr.net https://wsrv.nl; connect-src 'self' https://fswqpmseixnhsncgvkhx.supabase.co wss://fswqpmseixnhsncgvkhx.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
   <title>Stellaire TCG</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
@@ -23,6 +23,7 @@
   <link rel="stylesheet" href="css/mega-cards.css" />
   <link rel="stylesheet" href="css/refonte.css" />
   <link rel="stylesheet" href="css/classeur.css" />
+  <link rel="stylesheet" href="css/ecrin.css" />
   <!-- Statistiques de visites Vercel (activer « Analytics » dans le projet Vercel) -->
   <script defer src="/_vercel/insights/script.js"></script>
   <!-- Images des Pokémon et Supabase viennent de ce serveur : connexion ouverte en avance -->
@@ -48,18 +49,15 @@
       <button class="side-link" type="button" data-group="binder"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H20v16H7.5A2.5 2.5 0 0 0 5 20.5z"/><path d="M5 20.5A1.5 1.5 0 0 0 6.5 22H20"/><path d="M9 7h7"/></svg><span>Classeur</span></button>
       <button class="side-link" type="button" data-group="play"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="20" height="11" rx="5.5"/><path d="M7 10.5v4M5 12.5h4"/><circle cx="15.5" cy="11.5" r="1"/><circle cx="18" cy="14" r="1"/></svg><span>Jouer</span></button>
       <div class="side-subs" data-group="play">
+        <button class="nav-sub" type="button" data-tab="missions">Missions</button>
         <button class="nav-sub" type="button" data-tab="minigames">Mini-jeux</button>
         <button class="nav-sub" type="button" data-tab="battles">Arène</button>
-        <button class="nav-sub" type="button" data-tab="missions">Missions</button>
-      </div>
-      <button class="side-link" type="button" data-group="social"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M15.5 4.6a3.5 3.5 0 0 1 0 6.8M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/></svg><span>Dresseurs</span></button>
-      <div class="side-subs" data-group="social">
         <button class="nav-sub" type="button" data-tab="leaderboard">Classement</button>
-        <button class="nav-sub" type="button" data-tab="friends">Amis</button>
       </div>
       <button class="side-link" type="button" data-group="me"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Profil</span></button>
       <div class="side-subs" data-group="me">
         <button class="nav-sub" type="button" data-tab="profile">Mon profil</button>
+        <button class="nav-sub" type="button" data-tab="friends">Amis</button>
         <button class="nav-sub admin-only" type="button" data-tab="admin" style="display:none;">Admin</button>
       </div>
     </nav>
@@ -97,58 +95,47 @@
         <button class="seg-btn" type="button" data-tab="boosters">Ouvrir</button>
         <button class="seg-btn" type="button" data-tab="shop">Boutique</button>
       </div>
-      <div class="seg" data-group="play" hidden>
-        <button class="seg-btn" type="button" data-tab="minigames">Mini-jeux</button>
-        <button class="seg-btn" type="button" data-tab="battles">Arène</button>
-        <button class="seg-btn" type="button" data-tab="missions">Missions</button>
-      </div>
-      <div class="seg" data-group="social" hidden>
-        <button class="seg-btn" type="button" data-tab="leaderboard">Classement</button>
-        <button class="seg-btn" type="button" data-tab="friends">Amis</button>
-      </div>
-      <div class="seg" data-group="me" hidden>
-        <button class="seg-btn" type="button" data-tab="profile">Profil</button>
-        <button class="seg-btn admin-only" type="button" data-tab="admin" style="display:none;">Admin</button>
-      </div>
+      <button class="ec-back" id="ecBack" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg><span id="ecBackLabel">Retour</span></button>
     </div>
 
     <!-- ===================== ACCUEIL ===================== -->
     <!-- Une vitrine : tes plus belles cartes, le booster à ouvrir, ta collection, ta journée -->
     <section class="view active" id="view-home">
-      <div class="hm-top">
-        <button class="hm-me" id="homeAvatarBtn" type="button" aria-label="Mon profil"><span id="homeAvatar"></span></button>
-        <div class="hm-hello">
+      <div class="ec-hello">
+        <button class="ec-me" id="homeAvatarBtn" type="button" aria-label="Mon profil"><span id="homeAvatar"></span></button>
+        <div class="ec-hello-text">
           <span id="homeGreeting">Bonjour</span>
           <h1 id="homeName">Dresseur</h1>
         </div>
-        <span class="hm-title" id="homeTitle">Dresseur</span>
         <button class="btn-ghost home-login" id="homeLoginBtn" type="button">Se connecter</button>
       </div>
 
-      <section class="hm-showcase" aria-label="Ta vitrine">
-        <div class="hm-halo" aria-hidden="true"></div>
-        <div class="hm-fan" id="homeBestCards"></div>
-        <p class="hm-showcase-cap" id="homeShowcaseCap"></p>
+      <!-- La seule grosse action de l'écran : ouvrir un booster -->
+      <section class="ec-hero" id="homeOpen">
+        <div class="ec-hero-top">
+          <img class="ec-hero-pack" id="homeOpenPack" src="img/boosters/standard.webp" alt="" />
+          <div class="ec-hero-text">
+            <strong id="homeOpenTitle">Boosters prêts</strong>
+            <small id="homeOpenSub"></small>
+          </div>
+        </div>
+        <button class="ec-btn" id="homeOpenBtn" type="button">Ouvrir un booster</button>
       </section>
 
-      <button class="hm-open" id="homeOpenBtn" type="button">
-        <img class="hm-open-pack" id="homeOpenPack" src="img/boosters/standard.webp" alt="" />
-        <span class="hm-open-text"><strong id="homeOpenTitle">Boosters prêts</strong><small id="homeOpenSub"></small></span>
-        <span class="hm-open-go">Ouvrir</span>
+      <button class="ec-coll" id="homeBinderBtn" type="button">
+        <span class="ec-coll-head"><span>Ta collection</span><b><span id="homeDexN">0</span> <i>/ <span id="homeDexTotal">1025</span></i></b></span>
+        <span class="ec-bar"><i id="homeDexBar"></i></span>
+        <small id="homeCollHint"></small>
       </button>
 
-      <button class="hm-coll" id="homeBinderBtn" type="button">
-        <span class="hm-ring" id="homeRing" style="--p:0"><b id="homeRingPct">0 %</b></span>
-        <span class="hm-coll-text"><strong>Pokédex</strong><small id="homeDexCount">0 / 1025 Pokémon</small></span>
-        <span class="hm-coll-stats">
-          <span><b id="homeShinyCount">0</b>Shinys</span>
-          <span class="is-mega"><b id="homeMegaCount">0</b>Méga</span>
-        </span>
+      <button class="ec-todo" id="homeTodo" type="button" hidden>
+        <b id="homeTodoN">0</b><span id="homeTodoText">récompenses à récupérer</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
       </button>
 
-      <section class="hm-today">
-        <h2 class="hm-h2">Aujourd'hui</h2>
-        <div class="hm-tasks" id="homeTodayList"></div>
+      <section class="ec-show">
+        <div class="ec-sec-head"><h2 id="homeShowTitle">Ta vitrine</h2><button type="button" id="homeShowAll">Tout voir</button></div>
+        <div class="ec-row3" id="homeBestCards"></div>
       </section>
     </section>
 
@@ -319,6 +306,29 @@
       <div class="bd-more" id="binderMore" aria-hidden="true"></div>
     </section>
 
+    <!-- ===================== JOUER (choix du jeu) ===================== -->
+    <section class="view" id="view-play">
+      <div class="ec-page-head"><h1 class="page-title">Jouer</h1></div>
+      <div class="ec-tiles">
+        <button class="ec-tile" type="button" data-goto-tab="missions">
+          <img src="img/mega/mini/M02.webp" alt="" loading="lazy" decoding="async" />
+          <span class="ec-tile-text"><strong>Missions</strong><small>Petits objectifs du jour et de la semaine, avec des récompenses.</small><em id="playTagMissions" hidden></em></span>
+        </button>
+        <button class="ec-tile" type="button" data-goto-tab="minigames">
+          <img src="img/mega/mini/M41.webp" alt="" loading="lazy" decoding="async" />
+          <span class="ec-tile-text"><strong>Mini-jeux</strong><small>Des jeux rapides pour gagner des pièces.</small><em id="playTagGames" hidden></em></span>
+        </button>
+        <button class="ec-tile" type="button" data-goto-tab="battles">
+          <img src="img/mega/mini/M15.webp" alt="" loading="lazy" decoding="async" />
+          <span class="ec-tile-text"><strong>Arène</strong><small>Affronte des dresseurs avec tes cartes.</small><em id="playTagArena" hidden></em></span>
+        </button>
+        <button class="ec-tile" type="button" data-goto-tab="leaderboard">
+          <img src="img/mega/mini/M48.webp" alt="" loading="lazy" decoding="async" />
+          <span class="ec-tile-text"><strong>Classement</strong><small>Les plus belles collections et les meilleurs réflexes.</small><em id="playTagRank" hidden></em></span>
+        </button>
+      </div>
+    </section>
+
     <!-- ===================== CLASSEMENT ===================== -->
     <section class="view" id="view-leaderboard">
       <div class="play-hero" style="--c1:#ffcf4d;--c2:#c96a1a">
@@ -462,7 +472,7 @@
 
     <!-- ===================== PROFIL ===================== -->
     <section class="view" id="view-profile">
-      <div class="profile-col">
+      <div class="ec-narrow">
       <div class="pr-hero">
         <div class="pr-banner" id="profileBanner">
           <button class="pr-banner-edit" type="button" id="profileBannerBtn">Bannière</button>
@@ -480,32 +490,31 @@
         <p class="pr-bio" id="profileBioView"></p>
       </div>
 
-      <section class="block pr-showcase">
-        <div class="block-head">
-          <h3 class="block-title">Ma vitrine</h3>
-          <span class="tag">3 cartes favorites</span>
-        </div>
-        <div class="pr-fav-cards" id="favoritesRow"></div>
+      <div class="ec-big3" id="profileBig"></div>
+
+      <section class="ec-show">
+        <div class="ec-sec-head"><h2>Ma vitrine</h2><span class="ec-sec-note">Touche pour changer</span></div>
+        <div class="ec-row3 pr-fav-cards" id="favoritesRow"></div>
       </section>
 
-      <div class="stats-grid" id="profileStats"></div>
-
-      </div>
-
-      <div class="profile-col">
-      <section class="block">
-        <div class="block-head"><h3 class="block-title">Personnaliser</h3></div>
-        <div class="profile-fields">
-          <label class="field">
-            <span>Titre affiché</span>
-            <select class="select-control" id="profileTitleSelect"></select>
-          </label>
-          <label class="field">
-            <span>Bio <em id="profileBioCount"></em></span>
-            <textarea class="input-control" id="profileBio" maxlength="120" rows="2" placeholder="Quelques mots sur toi…"></textarea>
-          </label>
-        </div>
-      </section>
+      <nav class="ec-list" aria-label="Mon espace">
+        <button class="ec-row" type="button" data-goto-tab="friends">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M15.5 4.6a3.5 3.5 0 0 1 0 6.8M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/></svg>
+          <span>Amis et échanges</span><em id="profileFriendsNote"></em><svg class="ec-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+        </button>
+        <button class="ec-row" type="button" id="profileAchBtn">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="6"/><path d="m8.5 14-1.5 7 5-2.5 5 2.5-1.5-7"/></svg>
+          <span>Succès</span><em id="profileAchNote"></em><svg class="ec-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+        </button>
+        <button class="ec-row" type="button" id="profileAccountBtn">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+          <span>Mon compte</span><em id="profileAccountNote"></em><svg class="ec-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+        </button>
+        <button class="ec-row admin-only" type="button" data-goto-tab="admin" style="display:none;">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>
+          <span>Admin</span><em></em><svg class="ec-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+        </button>
+      </nav>
 
       <section class="block install-block" id="installPanel" style="display:none;">
         <div class="install-row">
@@ -518,8 +527,25 @@
         <button class="btn-primary btn-block" type="button" id="installAppBtn">Installer</button>
       </section>
 
+      <h2 class="ec-h2">Tes chiffres</h2>
+      <div class="ec-figures" id="profileStats"></div>
+
+      <h2 class="ec-h2">Personnaliser</h2>
       <section class="block">
-        <div class="block-head"><h3 class="block-title">Sécurité du compte</h3></div>
+        <div class="profile-fields">
+          <label class="field">
+            <span>Titre affiché</span>
+            <select class="select-control" id="profileTitleSelect"></select>
+          </label>
+          <label class="field">
+            <span>Bio <em id="profileBioCount"></em></span>
+            <textarea class="input-control" id="profileBio" maxlength="120" rows="2" placeholder="Quelques mots sur toi…"></textarea>
+          </label>
+        </div>
+      </section>
+
+      <h2 class="ec-h2">Sécurité du compte</h2>
+      <section class="block">
         <div class="discord-box" id="discordBox"></div>
       </section>
       </div>
@@ -640,6 +666,7 @@
             <h3 class="block-title">Galerie</h3>
             <div class="pf-filter style-lab-tabs" id="stylePreviewTabs">
               <button type="button" data-style="fullart" class="active">Full Art</button>
+              <button type="button" data-style="vitrine">Vitrine</button>
               <button type="button" data-style="obsidienne">Obsidienne</button>
             </div>
           </div>
@@ -667,7 +694,7 @@
     <button class="bnav-btn" type="button" data-group="binder"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H20v16H7.5A2.5 2.5 0 0 0 5 20.5z"/><path d="M5 20.5A1.5 1.5 0 0 0 6.5 22H20"/><path d="M9 7h7"/></svg><span>Classeur</span></button>
     <button class="bnav-btn bnav-main" type="button" data-group="boosters" aria-label="Boosters"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12l-1 2 1 2v12l-1 2H7l-1-2V7l1-2z"/><path d="m12 8.5 1.2 2.6 2.8.3-2.1 1.9.6 2.8L12 14.7l-2.5 1.4.6-2.8L8 11.4l2.8-.3z"/></svg><span>Boosters</span><b class="bnav-count" id="dockBoosterCount" data-n="0"></b></button>
     <button class="bnav-btn" type="button" data-group="play"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="20" height="11" rx="5.5"/><path d="M7 10.5v4M5 12.5h4"/><circle cx="15.5" cy="11.5" r="1"/><circle cx="18" cy="14" r="1"/></svg><span>Jouer</span></button>
-    <button class="bnav-btn" type="button" data-group="social"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M15.5 4.6a3.5 3.5 0 0 1 0 6.8M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/></svg><span>Dresseurs</span></button>
+    <button class="bnav-btn" type="button" data-group="me"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Profil</span></button>
   </nav>
 
   <!-- ===================== RÉVÉLATION DES CARTES ===================== -->

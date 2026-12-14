@@ -356,6 +356,19 @@
 }
 .bx-list[data-cols="3"] .upgrade-flag { width: 18px; height: 18px; font-size: 9px; left: -4px; }
 
+/* Le téléphone ne dessine que les cartes à l'écran (les autres gardent leur place).
+   Hauteur de secours volontairement un peu courte : c'est le format 5/7 des cartes
+   (aspect-ratio) qui donne la vraie hauteur, puis le navigateur retient la taille vue.
+   Pas sur les cartes à améliorer (leur flèche dépasse du bord) ni sur les Méga (pierres
+   aux coins et halo qui débordent) : ce qui dépasse serait coupé. */
+.bx-grid > .bx-slot,
+.bx-grid > .tcg-card:not(.can-upgrade):not(.is-mega) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 100px auto 130px;
+}
+.bx-list[data-cols="2"] .bx-grid > .bx-slot,
+.bx-list[data-cols="2"] .bx-grid > .tcg-card:not(.can-upgrade):not(.is-mega) { contain-intrinsic-size: auto 150px auto 200px; }
+
 /* Carte manquante : emplacement vide, l'ombre du Pokémon et son numéro */
 .bx-slot {
   position: relative;

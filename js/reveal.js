@@ -146,6 +146,22 @@ function preloadCardImages(cards, onProgress) {
   return Promise.race([Promise.all(jobs), new Promise(r => setTimeout(r, 15000))]);
 }
 
+// Miniatures des cartes tirées (celles du classeur et de l'accueil), en tâche de fond
+// pendant l'animation : elles s'affichent tout de suite une fois l'ouverture finie.
+function rvPrefetchThumbs(cards) {
+  const seen = new Set();
+  for (const c of cards) {
+    const src = c.mega ? megaThumb(c.mega) : getSpriteThumbUrl(c.dex.id, c.shiny);
+    if (seen.has(src)) continue;
+    seen.add(src);
+    const img = new Image();
+    img.fetchPriority = "low";
+    img.decoding = "async";
+    img.src = src;
+    rvImageKeep.push(img);
+  }
+}
+
 // Décode à l'avance les images des cartes déjà construites (cachées sous leur dos) :
 // sans ça, le téléphone décode l'image du Pokémon au moment même du retournement (saccade).
 function rvDecodeImages(root) {
@@ -310,6 +326,14 @@ function startFullscreenReveal(cards, packId, opts = {}) {
     spot: null
   };
 
+  // Téléchargement des images lancé tout de suite, avant même d'afficher le booster
+  const preload = preloadCardImages(drawn, (n, total) => {
+    // Si le joueur a déjà ouvert le booster, il voit où en est le chargement
+    if (!rv || rv.token !== token || !rv.wantOpen) return;
+    const hint = rvStage().querySelector(".rv-hint");
+    if (hint) hint.innerHTML = `<strong>Préparation des cartes… ${n} / ${total}</strong>`;
+  });
+
   const overlay = document.getElementById("revealOverlay");
   document.body.classList.add("no-scroll");
   overlay.classList.add("open");
@@ -322,12 +346,7 @@ function startFullscreenReveal(cards, packId, opts = {}) {
   rvSetCounter(packs > 1 ? `${packs} boosters · ${drawn.length} cartes` : rvPackName(rv.packId).replace(/^Booster /, ""));
 
   rvShowPack();
-  preloadCardImages(drawn, (n, total) => {
-    // Si le joueur a déjà ouvert le booster, il voit où en est le chargement
-    if (!rv || rv.token !== token || !rv.wantOpen) return;
-    const hint = rvStage().querySelector(".rv-hint");
-    if (hint) hint.innerHTML = `<strong>Préparation des cartes… ${n} / ${total}</strong>`;
-  }).then(() => {
+  preload.then(() => {
     if (!rv || rv.token !== token) return;
     rv.ready = true;
     if (rv.wantOpen) rvTearPack();
@@ -508,6 +527,8 @@ function rvTearPack() {
   if (!rv.multi && !scene.querySelector(".rv-deck")) rvBuildDeck(scene);
   // Pendant la déchirure : on s'assure que les images des cartes sont prêtes à s'afficher
   rvDecodeImages(rvStage());
+  // … et on télécharge déjà leurs miniatures (classeur, accueil, profil après l'ouverture)
+  rvPrefetchThumbs(rv.cards);
 
   const tearAt = fast ? 0 : fromSwipe ? 120 : 340;
   rvLater(() => {

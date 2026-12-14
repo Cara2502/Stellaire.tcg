@@ -1,0 +1,11 @@
+{
+  "name": "stellaire-tcg",
+  "private": true,
+  "description": "Outils de mise en ligne (compactage du JS et du CSS dans public/) : voir outils/versionner.mjs",
+  "scripts": {
+    "build": "node outils/versionner.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}
