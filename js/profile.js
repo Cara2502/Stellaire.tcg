@@ -193,7 +193,7 @@ function renderProfile() {
 document.getElementById("profileBannerBtn").addEventListener("click", openBannerPicker);
 document.getElementById("profileAccountBtn").addEventListener("click", () => document.getElementById("openAccountModalBtn").click());
 document.getElementById("profileAchBtn").addEventListener("click", () => {
-  switchTab("missions");
+  switchTab("missions", { returnTo: "profile", returnLabel: "Profil" });
   if (typeof showMissionsPane === "function") showMissionsPane("ach");
 });
 

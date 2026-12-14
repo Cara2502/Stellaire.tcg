@@ -159,7 +159,7 @@ document.getElementById("homeOpenBtn").addEventListener("click", () => {
   switchTab(all > 0 ? "boosters" : "shop");
 });
 document.getElementById("homeTodo").addEventListener("click", () => {
-  switchTab("missions");
+  switchTab("missions", { returnTo: "home", returnLabel: "Accueil" });
   if (typeof showMissionsPane === "function") showMissionsPane("day");
 });
 document.getElementById("homeLoginBtn").addEventListener("click", () => {

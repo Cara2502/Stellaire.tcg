@@ -102,9 +102,11 @@ function updateSegBars(group = groupOfTab(document.querySelector(".view.active")
   const tab = document.querySelector(".view.active").id.replace("view-", "");
   const hub = HUB_GROUPS[group];
   if (back) {
-    back.hidden = !hub || tab === hub;
-    back.dataset.tab = hub || "";
-    document.getElementById("ecBackLabel").textContent = GROUP_TITLES[group] || "Retour";
+    // Page ouverte depuis une autre section (ex. Succès depuis le Profil) : on y revient
+    const from = ecReturnTo && ecReturnTo.tab === tab ? ecReturnTo : null;
+    back.hidden = from ? false : (!hub || tab === hub);
+    back.dataset.tab = from ? from.to : (hub || "");
+    document.getElementById("ecBackLabel").textContent = from ? from.label : (GROUP_TITLES[group] || "Retour");
   }
   const wrap = document.querySelector(".seg-wrap");
   if (wrap) wrap.hidden = !wrap.querySelector(".seg:not([hidden])") && (!back || back.hidden);
@@ -182,7 +184,11 @@ function renderAll() {
   if (isTabActive("friends") && typeof renderFriends === "function") renderFriends();
 }
 
-function switchTab(tabName) {
+// Retour vers la page d'où l'on vient, quand ce n'est pas le sommaire de la section
+let ecReturnTo = null; // { tab, to, label }
+
+function switchTab(tabName, opts = {}) {
+  ecReturnTo = opts.returnTo ? { tab: tabName, to: opts.returnTo, label: opts.returnLabel || "Retour" } : null;
   const group = groupOfTab(tabName);
   lastTabOfGroup[group] = tabName;
   document.querySelectorAll(".bnav-btn, .side-link").forEach(btn => btn.classList.toggle("active", btn.dataset.group === group));

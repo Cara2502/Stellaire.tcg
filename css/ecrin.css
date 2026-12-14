@@ -1116,3 +1116,24 @@ body { background: var(--bg-0); }
 .mg-intro-medal em { flex-basis: 100%; font-weight: 600; font-size: 13px; }
 .mg-intro-note { font-size: 12.5px; }
 .mg-arena { border: 0; border-radius: 26px; background: rgba(255, 255, 255, 0.03); }
+
+/* Médailles : bronze, argent, or (argent et or n'avaient pas leurs couleurs) */
+.mg-medal.m2 { --m1: #ffffff; --m2: #c3cad6; --m3: #56606f; }
+.mg-medal.m3 { --m1: #fff4c2; --m2: #f3c45a; --m3: #8a5a00; }
+.mg-result-medal-name { text-transform: none; letter-spacing: 0; font: 700 16px var(--font-num); }
+.mg-result-score { font: 800 44px/1.1 var(--font-num); }
+.mg-tier { border: 0; background: var(--surface); font-family: var(--font-num); }
+.mg-gain { border: 0; font-family: var(--font-num); }
+.mg-gain.zero { background: var(--surface); color: var(--muted); }
+
+/* Mes boosters : tuiles plates, le booster choisi entouré d'or */
+#packInventoryWrap { padding: 18px; }
+.pack-tile {
+  border: 0;
+  border-radius: 18px;
+  background: radial-gradient(80% 60% at 50% 35%, color-mix(in srgb, var(--c1) 22%, transparent), transparent 75%), var(--bg-0);
+}
+.pack-tile.is-on { box-shadow: inset 0 0 0 2px var(--gold); }
+.pack-tile-art img { filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.5)); }
+.pack-tile-count { background: var(--gold); color: var(--ec-btn-text); box-shadow: none; font-family: var(--font-num); }
+.pack-tile-name { font-family: var(--font-num); }
