@@ -93,6 +93,9 @@ téléphones jusqu'à la mise en ligne suivante) et met à jour `index.html` et 
     en petit dessin SVG façon page de manga de Kirameki, trois cases en biais avec un Pokémon du
     booster en grand dans chacune, bande crème avec kanji et nom).
     `reveal.js` : ouverture des boosters (déchirer, carte par carte ou en grille, récapitulatif).
+    Comme Kirameki : cartes ordinaires déjà face visible, belles cartes de dos qui se retournent en
+    deux temps (une seule face à la fois, animation de `transform` seulement : pas de vraie 3D) ;
+    images décodées pendant qu'on déchire ; site caché sous l'écran plein.
     `card-sheet.js` : fiche d'une carte. `atelier.js` : Améliorer / Revendre en lot.
     `picker.js` : choisir une carte. `avatar.js` : icônes, bannières, titres.
     `account-sheet.js` : fenêtre Mon compte. `combat.js` + `combat-fx.js` : écran de combat.
@@ -100,8 +103,9 @@ téléphones jusqu'à la mise en ligne suivante) et met à jour `index.html` et 
 - `app/views/` : une page par fichier, toutes sur le même modèle
   `export const view = { topics, mount(root), update(), show(), hide(), tick() }`.
   `home` (Accueil : vitrine puis lignes numérotées 一 二 三 comme Kirameki), `open` (Boosters :
-  carrousel, sceaux, Ouvrir / ×N), `shop` (Boutique : page à part comme le Marché de Kirameki,
-  ouverte par le sceau 市 au bout du rail de Boosters ; menu du haut sur ordinateur), `binder` (Classeur), `minigames`,
+  carrousel de TOUS les boosters du jeu, sceaux, prix, Ouvrir / ×N ou « Acheter et ouvrir » ;
+  plus de page Boutique), `inventory` (Inventaire, 2e onglet de Boosters : les boosters gagnés
+  ou achetés, à ouvrir), `binder` (Classeur), `minigames`,
   `arena`, `missions` (missions, quêtes, succès), `leaderboard`, `friends`, `profile`,
   `admin` (+ `admin-player`, `admin-shared`).
 - `app/games/` : un mini-jeu par fichier (`star`, `chest`, `sequence`, `rain`, `quiz`) + `common.js`.
@@ -115,7 +119,7 @@ téléphones jusqu'à la mise en ligne suivante) et met à jour `index.html` et 
     `star.js` (classement Étoile filante), `pwa.js` (appli installable).
 - `styles/` : `base.css` (variables, police, coquille), `ui.css` (boutons, fenêtres, onglets,
   sceaux, soleil et vagues…), `card.css` (cartes), `pack.css` (emballage des boosters et page
-  Boosters), `reveal.css` (ouverture), `views.css` (Accueil, Boutique, Classeur, Missions, Profil) ; chargées à la demande : `play.css` (mini-jeux), `arena.css`, `social.css`,
+  Boosters), `reveal.css` (ouverture), `views.css` (Accueil, Inventaire, Classeur, Missions, Profil) ; chargées à la demande : `play.css` (mini-jeux), `arena.css`, `social.css`,
   `admin.css`.
 - `sw.js` : jeu disponible hors ligne. Page d'accueil : réseau d'abord. Code (`/b/…`) : copie d'abord.
 - `supabase/*.sql` : historique des mises à jour de la base (fonctions SECURITY DEFINER + RLS).
@@ -138,7 +142,7 @@ compte et sa collection à l'identique.
 - Dans les cartes, les tailles internes sont en `cqw` (la carte `.card` est un conteneur).
   **N'utilise jamais `cqw` sur `.card` elle-même** (il viserait l'écran → énorme cadre).
 - Les noms de classes CSS sont globaux : chaque page a son préfixe (`hm-` Accueil, `op-` Ouvrir,
-  `sh-` Boutique, `bx-` Classeur, `at-` Atelier, `ms-` Missions, `pr-` Profil, `mg-` mini-jeux,
+  `iv-` Inventaire, `bx-` Classeur, `at-` Atelier, `ms-` Missions, `pr-` Profil, `mg-` mini-jeux,
   `ar-` / `cb-` Arène et combat, `lb-` / `fr-` classement et amis, `ad-` admin).
 - Dans le CSS, les images et polices s'écrivent avec une adresse complète depuis la racine
   (`/fonts/…`, `/img/…`), car les feuilles de style sont publiées dans `/b/<empreinte>/styles/`.
@@ -158,8 +162,9 @@ compte et sa collection à l'identique.
   les scènes ; sceaux kanji ronds (barre du bas 家 集 開 遊 友, raretés, types, régions,
   mini-jeux). Tables des kanji dans `app/data/rarity.js`.
   Navigation : Accueil · Classeur · Boosters · Jouer (Mini-jeux, Arène, Missions) · Dresseurs
-  (Classement, Amis) ; la Boutique est une page à part (pas d'onglets « Ouvrir / Boutique ») ;
-  le Profil s'ouvre par l'avatar. Les récompenses à récupérer s'affichent dans le cadeau de la
+  (Classement, Amis). Boosters a deux onglets : « Boosters » (carrousel de tous les boosters,
+  achat et ouverture au même endroit, comme demandé par Ronflex le 14/12) et « Inventaire ».
+  Plus de page Boutique. Le Profil s'ouvre par l'avatar. Les récompenses à récupérer s'affichent dans le cadeau de la
   barre du haut. **Pour tout choix visuel, regarder d'abord comment Kirameki le fait.**
 - Avant ça, Ronflex avait refusé toutes les directions proposées par l'assistant (dix directions,
   puis la maquette « Carbone ») : ne pas en inventer d'autres, rester sur Kirameki.
@@ -174,8 +179,9 @@ compte et sa collection à l'identique.
 - Combats : chaque adversaire a son décor `img/arene/fond-<id>.png` (sinon ciel étoilé).
 - Classeur : 3 albums (Pokédex, Shiny, Méga), défilement continu, région par région ; seules les
   cartes proches de l'écran sont dessinées.
-- Boutique : vitrine de la semaine, Standard, puis grilles « Par type » et « Par région » ; on
-  touche un booster pour voir sa fiche et l'acheter.
+- Boosters : ordre du carrousel Légendaire, Standard (choisi au départ), Shiny, 18 types, 9 régions ;
+  seuls les boosters proches du milieu sont dessinés. Pastille ×N sur ceux qu'on a en stock.
+- Petites cartes (≤ 200 px : Classeur, grilles) : sans flou ni reflets (trop lourd sur téléphone).
 - Designs gardés pour de futures **ressorties** de cartes : **Full Art**, **Aquarelle**,
   **Constellation**. Maquettes et CSS dans `_maquettes/designs-cartes/` (dossier hors Git,
   sur l'ordinateur de Ronflex). Le style Full Art n'est pas encore repris dans la réécriture.

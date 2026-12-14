@@ -402,6 +402,10 @@
 
 /* ---------- Petites cartes (grilles) : le nom, l'image, le sceau, le néon ---------- */
 @container (max-width: 200px) {
+  /* Petites cartes (Classeur, grilles) : pas de flou ni de mélange de couleurs.
+     Ce sont les effets les plus lourds pour un téléphone, et on ne les voit pas à cette taille. */
+  .card-body, .card-glow, .card-art img { filter: none; }
+  .card-foil, .card-glare { display: none; }
   .card-head { padding: 7.5cqw 19cqw 14cqw 8.5cqw; }
   .card-kind, .card-foot { display: none; }
   .card-rar { padding: 1.2cqw 3.2cqw 1cqw; font-size: 5cqw; letter-spacing: 0.08em; box-shadow: inset 0 0 0 0.5cqw var(--tube), 0 0 2.2cqw var(--bloom); }

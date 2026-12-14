@@ -1,9 +1,13 @@
 // ============================================================
 // Stellaire TCG — Ouverture d'un booster (plein écran)
 // 1. Le booster : on le déchire en glissant le doigt (ou en touchant).
-// 2. Un seul booster : les cartes se retournent une à une, la meilleure
-//    en dernier. Plusieurs boosters : grille, les belles cartes restent
-//    cachées jusqu'à ce qu'on les touche.
+// 2. Un seul booster : les cartes arrivent une à une, la meilleure en
+//    dernier. Comme sur Kirameki, les cartes ordinaires arrivent déjà
+//    face visible (une tape et on passe) ; seules les belles arrivent de
+//    dos et se retournent, en deux temps (le dos pivote sur la tranche,
+//    la face arrive de l'autre côté). Pas de vraie 3D : c'est fluide.
+//    Plusieurs boosters : grille, les belles cartes restent cachées
+//    jusqu'à ce qu'on les touche.
 // 3. Le récapitulatif, avec « Encore un ».
 // Les cartes sont déjà dans la collection quand cet écran s'ouvre :
 // le fermer à n'importe quel moment ne fait rien perdre.
@@ -174,15 +178,20 @@ function begin(rv, result) {
   pack.addEventListener("pointercancel", () => { startX = null; pack.classList.remove("is-held"); setProgress(0); });
 }
 
-// Les images sont chargées pendant qu'on regarde le booster (4 s au plus)
+// Les images sont téléchargées et décodées pendant qu'on déchire le booster :
+// quand une carte se retourne, son Pokémon est déjà prêt (plus d'image qui saute).
+// On garde les images du dernier booster pour que le navigateur ne les jette pas.
+let kept = [];
 function preload(cards) {
   const urls = [...new Set(cards.map(c => c.mega ? megaImage(c.mega) : artUrl(c.dex.id, c.shiny)))];
-  const loads = urls.map(url => new Promise(resolve => {
+  kept = urls.map(url => {
     const img = new Image();
-    img.onload = img.onerror = resolve;
+    img.decoding = "async";
     img.src = url;
-  }));
-  return Promise.race([Promise.all(loads), wait(4000)]);
+    return img;
+  });
+  const loads = kept.map(img => img.decode().catch(() => {}));
+  return Promise.race([Promise.all(loads), wait(3000)]);
 }
 
 // ---------- 2a. Un booster : carte par carte ----------
@@ -206,14 +215,23 @@ function dealCard(rv) {
   setCount(rv, `${rv.index + 1}/${rv.order.length}`);
   setTint(rv, "");
   render(rv.center.querySelector(".rv-caption"), html`<span class="rv-tap">Touche la carte pour la retourner</span>`);
+  const faceUp = !isHit(card);
   render(slot, html`
     ${left > 0 ? html`<div class="rv-under" style="--n:${Math.min(3, left)}">${cardBackHTML()}</div>` : ""}
-    <div class="rv-flip ${isHit(card) ? "is-hot" : ""}" style="--rc:${colorOf(card)}">
-      <div class="rv-face rv-back">${cardBackHTML()}</div>
-      <div class="rv-face rv-front">${cardHTML(card, { eager: true, count: 0 })}</div>
-    </div>`);
-  rv.flipped = false;
+    <div class="rv-flip ${faceUp ? "" : "is-down is-hot"}" style="--rc:${colorOf(card)}">${faceUp ? cardHTML(card, { eager: true, count: 0 }) : cardBackHTML()}</div>`);
+  rv.flipped = faceUp;
   rv.busy = false;
+  if (faceUp) shown(rv, card, slot.querySelector(".rv-flip"));
+}
+
+// Une carte face visible : son trait dans la frise, sa légende, le reflet au doigt
+function shown(rv, card, flip) {
+  const dot = rv.center.querySelectorAll(".rv-trail i")[rv.index];
+  if (dot) { dot.classList.add("on"); dot.style.setProperty("--c", colorOf(card)); }
+  render(rv.center.querySelector(".rv-caption"), html`${captionHTML(card)}<span class="rv-tap">Touche pour continuer</span>`);
+  if (!isHit(card)) sfx.reveal(card, true);
+  if (rv.untilt) rv.untilt();
+  rv.untilt = attachTilt(flip.querySelector(".card"));
 }
 
 async function deckTap(rv) {
@@ -226,11 +244,7 @@ async function deckTap(rv) {
     if (!rv.alive || rv.phase !== "deck") return;
     rv.flipped = true;
     rv.busy = false;
-    const dot = rv.center.querySelectorAll(".rv-trail i")[rv.index];
-    if (dot) { dot.classList.add("on"); dot.style.setProperty("--c", colorOf(card)); }
-    render(rv.center.querySelector(".rv-caption"), html`${captionHTML(card)}<span class="rv-tap">Touche pour continuer</span>`);
-    if (rv.untilt) rv.untilt();
-    rv.untilt = attachTilt(flip.querySelector(".card"));
+    shown(rv, card, flip);
     return;
   }
   // Carte déjà vue : elle part, la suivante arrive
@@ -238,7 +252,7 @@ async function deckTap(rv) {
   if (rv.untilt) { rv.untilt(); rv.untilt = null; }
   sfx.flip(0.05);
   flip.classList.add("is-leaving");
-  await wait(REDUCED_MOTION ? 0 : 230);
+  await wait(REDUCED_MOTION ? 0 : 200);
   if (!rv.alive || rv.phase !== "deck") return;
   rv.index += 1;
   if (rv.index >= rv.order.length) showRecap(rv);
@@ -265,7 +279,16 @@ async function revealCard(rv, flip, card, small = false) {
     flip.classList.remove("is-charging");
     if (!rv.alive) return;
   }
-  flip.classList.add("is-flipped");
+  // 1. le dos pivote sur la tranche ; 2. la face arrive de l'autre côté et se pose
+  if (!REDUCED_MOTION) {
+    flip.classList.add("is-turning");
+    sfx.flip(0.05);
+    await wait(170);
+    if (!rv.alive) return;
+  }
+  render(flip, cardHTML(card, { eager: true, count: 0 }));
+  flip.classList.remove("is-turning", "is-down", "is-hot");
+  flip.classList.add("is-landing");
   sfx.reveal(card, small);
   if (power >= 1) {
     const r = flip.getBoundingClientRect();
@@ -278,9 +301,9 @@ async function revealCard(rv, flip, card, small = false) {
     }
     if (!REDUCED_MOTION) {
       const colors = card.mega ? ["#ff9ad5", "#ffd98a", "#9effc9", "#7fd8ff", "#b48cff"] : card.shiny ? [color, "#fff3b0", "#ffffff"] : [color, "#ffffff"];
-      rv.fx.burst(x, y, { colors, count: small ? 10 + power * 6 : [0, 14, 34, 70, 100, 130][power], speed: 3 + power * 1.6 });
+      rv.fx.burst(x, y, { colors, count: small ? 8 + power * 5 : [0, 12, 28, 54, 76, 96][power], speed: 3 + power * 1.6 });
       if (power >= 3) rv.node.classList.add("is-shaking");
-      if (power >= 4) rv.fx.rain(colors, power >= 5 ? 90 : 60);
+      if (power >= 4) rv.fx.rain(colors, power >= 5 ? 70 : 46);
     }
   }
   await wait(REDUCED_MOTION ? 0 : 420);
@@ -356,10 +379,7 @@ async function cellTap(rv, cell) {
   rv.busy = true;
   const spot = el(html`
     <div class="rv-spot">
-      <div class="rv-flip is-hot" style="--rc:${colorOf(card)}">
-        <div class="rv-face rv-back">${cardBackHTML()}</div>
-        <div class="rv-face rv-front">${cardHTML(card, { eager: true, count: 0 })}</div>
-      </div>
+      <div class="rv-flip is-down is-hot" style="--rc:${colorOf(card)}">${cardBackHTML()}</div>
       <div class="rv-caption"></div>
     </div>`);
   rv.node.append(spot);
@@ -440,7 +460,7 @@ function again(rv, n) {
 // ---------- Particules (un seul canevas, à l'arrêt quand il est vide) ----------
 function makeFx(canvas) {
   const ctx = canvas.getContext("2d");
-  const ratio = Math.min(2, devicePixelRatio || 1);
+  const ratio = Math.min(1.5, devicePixelRatio || 1);
   let particles = [];
   let frame = 0;
   let width = 0;

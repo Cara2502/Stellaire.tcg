@@ -29,7 +29,7 @@
   0% { opacity: 0.75; }
   100% { opacity: 0; }
 }
-.rv.is-shaking .rv-center { animation: rvShake 0.4s linear; }
+.rv.is-shaking .rv-slot, .rv.is-shaking .rv-spot { animation: rvShake 0.4s linear; }
 @keyframes rvShake {
   20% { transform: translate(-5px, 3px); }
   40% { transform: translate(5px, -3px); }
@@ -140,29 +140,41 @@
 .rv-deck { position: relative; cursor: pointer; }
 .rv-slot, .rv-spot .rv-flip { position: relative; width: min(74vw, 330px, calc((100dvh - 300px) * 5 / 7)); aspect-ratio: 5 / 7; }
 .rv-under { position: absolute; inset: 0; transform: translateY(calc(var(--n) * 6px)) scale(calc(1 - var(--n) * 0.03)); opacity: 0.6; }
+/* La carte du dessus : une seule face à la fois (le dos, puis la face), sur son propre calque.
+   Le retournement ne bouge que transform : rien n'est redessiné pendant l'animation. */
 .rv-flip {
   position: absolute;
   inset: 0;
-  transform-style: preserve-3d;
-  transition: transform 0.5s var(--ease-spring);
-  animation: rvDeal 0.3s var(--ease);
+  container-type: inline-size;
+  will-change: transform;
+  animation: rvDeal 0.28s var(--ease);
 }
 @keyframes rvDeal {
   from { transform: translateY(14px) scale(0.96); opacity: 0; }
 }
-.rv-flip.is-flipped { transform: rotateY(180deg); }
-.rv-flip.is-leaving { transition: transform 0.24s cubic-bezier(0.5, 0, 0.75, 0), opacity 0.24s ease-in; transform: rotateY(180deg) translate(-75vw, -8vh) rotate(-22deg); opacity: 0; }
-.rv-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
-.rv-front { transform: rotateY(180deg); }
-/* Belle carte : le dos laisse deviner sa couleur */
-.rv-flip.is-hot .rv-back::before, .rv-cell.is-hot:not(.is-open)::before {
+.rv-flip > .card, .rv-flip > .card-back { position: absolute; inset: 0; }
+.rv-flip.is-turning { animation: rvTurn 0.17s cubic-bezier(0.5, 0, 0.9, 0.5) both; }
+@keyframes rvTurn {
+  from { transform: perspective(1100px) rotateY(0deg) scale(1.02); }
+  to { transform: perspective(1100px) rotateY(88deg) scale(1.08); }
+}
+.rv-flip.is-landing { animation: rvLand 0.62s cubic-bezier(0.2, 0.85, 0.25, 1) both; }
+@keyframes rvLand {
+  0% { transform: perspective(1100px) rotateY(-88deg) scale(1.08); }
+  46% { transform: perspective(1100px) rotateY(7deg) scale(1.04); }
+  74% { transform: perspective(1100px) rotateY(-2.5deg) scale(1.01); }
+  100% { transform: none; }
+}
+.rv-flip.is-leaving { animation: none; transition: transform 0.2s cubic-bezier(0.5, 0, 0.75, 0), opacity 0.2s ease-in; transform: translate(-75vw, -8vh) rotate(-22deg); opacity: 0; }
+/* Belle carte encore de dos : sa couleur se devine derrière */
+.rv-flip.is-hot::before, .rv-cell.is-hot:not(.is-open)::before {
   content: "";
   position: absolute;
   inset: -12%;
   background: radial-gradient(closest-side, color-mix(in srgb, var(--rc) 70%, transparent), transparent 70%);
   animation: rvAura 1.3s ease-in-out infinite;
 }
-.rv-back .card-back, .rv-cell .card-back { position: relative; }
+.rv-cell .card-back { position: relative; }
 .rv-flip.is-charging { animation: rvCharge 0.12s linear infinite; }
 @keyframes rvCharge {
   0% { transform: translate(-2px, 1px) rotate(-1deg) scale(1.04); }

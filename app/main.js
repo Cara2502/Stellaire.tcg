@@ -38,7 +38,9 @@ function paintBadges() {
   const rewards = countReadyRewards();
   $("#giftBtn").hidden = rewards <= 0;
   $("#giftCount").textContent = rewards > 9 ? "9+" : rewards;
-  setBadges({ missions: rewards });
+  // Inventaire : les boosters gagnés ou achetés qui attendent d'être ouverts
+  const stock = state.boosters + Object.values(state.packs).reduce((a, n) => a + n, 0);
+  setBadges({ missions: rewards, inventory: stock });
 }
 
 // ---------- Remises à zéro ----------

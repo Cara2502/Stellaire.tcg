@@ -496,6 +496,8 @@ textarea.input { height: auto; min-height: 90px; padding: 14px 18px; border-radi
   padding: var(--safe-t) 0 var(--safe-b);
 }
 .stage.closing { animation: fadeOut 0.18s ease forwards; }
+/* Sous un écran plein, le site n'est plus dessiné : le téléphone ne s'occupe que de l'ouverture (ou du jeu) */
+body:has(> .stage:not(.closing)) > :is(.appbar, .container, .bottom-nav) { visibility: hidden; }
 .stage-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 60px; padding: 8px 16px; }
 
 /* Récompense qui s'envole vers le compteur */

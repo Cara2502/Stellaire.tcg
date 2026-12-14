@@ -230,7 +230,7 @@
    le nom, puis « Ouvrir » et « ×N » posés en bas de l'écran.
    ============================================================ */
 .op {
-  --pw: clamp(150px, calc((100svh - 468px - var(--safe-t) - var(--safe-b)) * 0.61), min(58vw, 260px));
+  --pw: clamp(150px, calc((100svh - 520px - var(--safe-t) - var(--safe-b)) * 0.61), min(58vw, 260px));
   /* juste la place de la barre « Ouvrir » : la page tient dans l'écran sans défiler */
   padding-bottom: 52px;
 }
@@ -278,13 +278,22 @@
 }
 /* Le booster choisi est droit et en couleur ; ses voisins s'écartent, plus petits, imprimés à l'encre.
    --k : distance au milieu (0 à 1) ; --s : la même avec son côté (-1 gauche, 1 droite). */
-.op-slot { display: block; }
+/* Une case vide garde la taille d'un booster : il n'est dessiné que quand il approche du milieu */
+.op-slot { display: block; aspect-ratio: 5 / 8.2; }
+/* Combien on en a en stock */
+.op-have {
+  position: absolute; top: 8%; right: 6%; z-index: 3;
+  padding: 3px 9px; border-radius: 999px;
+  background: var(--vermilion); color: var(--ink); font: 800 13px var(--font); font-variant-numeric: tabular-nums;
+  box-shadow: 0 0 0 2px var(--bg);
+  transform: scale(calc(1 - var(--k, 1) * 0.3)); transition: opacity 0.2s ease;
+}
+.op-carousel > button:not([data-near]) > .op-have { opacity: 0; }
 .op-carousel > button > .op-slot {
   transform: translateX(calc(var(--s, 0) * -22%)) translateY(calc(var(--k, 1) * 7%)) rotate(calc(var(--s, 0) * 9deg)) scale(calc(1 - var(--k, 1) * 0.34));
   transform-origin: 50% 55%;
 }
 .op-carousel > button:not([data-near]) > .op-slot { filter: grayscale(1) contrast(1.15) brightness(0.5); }
-.op-carousel > button.is-empty > .op-slot { filter: grayscale(0.9) brightness(0.55); }
 /* Le rail des sceaux : un kanji rond par booster ; le choisi s'ouvre en pastille vermillon avec son nom */
 .op-seals {
   display: flex;
@@ -316,8 +325,10 @@
 .op-seals > button[aria-pressed="true"] > b { display: block; }
 .op-many[hidden] { display: none; }
 /* Au bout du rail : la Boutique */
-.op-seals > .op-shop { padding: 0 16px 0 14px; border-style: dashed; color: var(--paper); }
-.op-seals > .op-shop > b { display: block; }
+/* Un point vermillon sur les sceaux des boosters qu'on a en stock */
+.op-seals > button.has-stock { position: relative; color: var(--paper); }
+.op-seals > button.has-stock::after { content: ""; position: absolute; top: 2px; right: 2px; width: 9px; height: 9px; border-radius: 50%; background: var(--vermilion); box-shadow: 0 0 0 2px var(--bg); }
+.op-seals > button.has-stock[aria-pressed="true"]::after { background: var(--paper); }
 /* Ce qu'est le booster choisi */
 .op-details { margin-top: 16px; animation: opIn 0.16s var(--ease) both; }
 @keyframes opIn { from { opacity: 0; transform: translateY(6px); } }
@@ -344,7 +355,8 @@
 .op-chips b { color: var(--paper); font-weight: 800; font-variant-numeric: tabular-nums; }
 .op-chips button { color: var(--paper); font-weight: 800; }
 .op-chips button:active { transform: scale(0.95); }
-.op-chips .is-gold { border-color: rgba(233, 69, 42, 0.6); color: #ff9f8c; }
+.op-chips .is-on { border-color: rgba(233, 69, 42, 0.6); color: #ff9f8c; }
+.op-chips .coin, .op-bar .coin { width: 14px; height: 14px; margin-right: 3px; vertical-align: -2px; }
 /* Les deux boutons, posés au bas de l'écran, sans cadre */
 .op-bar {
   position: fixed;
@@ -375,7 +387,8 @@
   .op { --pw: 270px; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: center; column-gap: 48px; padding-bottom: 24px; }
   .op-scene { margin-inline: 0; }
   .op-scene > .waves { inset: auto 0 -10px; }
-  .op-seals { margin-inline: 0; padding-inline: 0; flex-wrap: wrap; overflow: visible; }
+  .op-seals { margin-inline: 0; padding-inline: 0; }
+  .op-chips { flex-wrap: wrap; margin-inline: 0; padding-inline: 0; overflow: visible; }
   .op-name { font-size: 64px; }
   .op-name.is-long { font-size: 44px; }
   .op-bar { position: static; margin: 22px 0 0; padding: 0; max-width: 420px; }

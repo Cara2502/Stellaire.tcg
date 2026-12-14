@@ -1,34 +1,61 @@
 // ============================================================
 // Stellaire TCG — Page « Boosters » (repris de Kirameki)
-// Tous les boosters du joueur dans un carrousel posé sur le soleil
-// rouge : celui du milieu est le choisi (on glisse pour choisir, on
-// touche un voisin pour l'amener au milieu, on touche le choisi pour
-// l'ouvrir). Sous le carrousel : un sceau par booster, son nom, ce
-// qu'il contient, puis « Ouvrir » et « ×N » en bas de l'écran.
+// TOUS les boosters du jeu dans un carrousel posé sur le soleil rouge :
+// Légendaire, Standard, Shiny, puis un par type et un par région.
+// Celui du milieu est le choisi (on glisse pour choisir, on touche un
+// voisin pour l'amener au milieu, on touche le choisi pour l'ouvrir).
+// Sous le carrousel : un sceau par booster, son nom, ce qu'il contient,
+// son prix, puis en bas « Ouvrir » (si on en a) ou « Acheter et ouvrir ».
+// Les boosters gagnés ou achetés attendent aussi dans l'onglet Inventaire.
 // ============================================================
 import { html, render, on, fmt, plural } from "../core/dom.js";
-import { HOURLY_BOOSTER_REFILL, MEGA_CHANCE, REDUCED_MOTION, getRefillTimerText } from "../core/config.js";
-import { state, totalBoosters } from "../core/store.js";
+import { HOURLY_BOOSTER_REFILL, MAX_SHOP_BOOSTERS_PER_DAY, MEGA_CHANCE, REDUCED_MOTION, REGIONS, getRefillTimerText, getWeekEndText } from "../core/config.js";
+import { state } from "../core/store.js";
 import { toast, openSheet } from "../core/ui.js";
-import { RARITY, rarityKanji } from "../data/rarity.js";
-import { packInfo, packsAvailable, ownedPackIds, oddsRows, openPacks } from "../game/packs.js";
+import { sfx } from "../core/sound.js";
+import { RARITY, TYPES, rarityKanji } from "../data/rarity.js";
+import { packInfo, packsAvailable, packPrice, buyPack, shopBuysLeft, weeklyPackBought, oddsRows, openPacks } from "../game/packs.js";
 import { packHTML } from "../ui/pack.js";
 import { startReveal, revealActive } from "../ui/reveal.js";
 
+// Légendaire à gauche du Standard : comme sur Kirameki, le booster du jour a des voisins des deux côtés
+const ALL = ["legend", "standard", "shiny",
+  ...[...TYPES].sort((a, b) => a.localeCompare(b, "fr")).map(t => `type:${t}`),
+  ...REGIONS.map(r => `region:${r.gen}`)];
+// Seuls les boosters proches du milieu sont dessinés (30 dessins d'un coup, c'est lourd)
+const NEAR = 3;
+
 let root;
 let selected = "standard";
-let ids = [];
 let frame = 0;
 let settle = 0;
 const percent = n => `${(n * 100).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} %`;
 const $ = sel => root.querySelector(sel);
+const coin = n => html`<i class="coin" aria-hidden="true"></i>${fmt(n)}`;
+const isWeekly = id => id === "shiny" || id === "legend";
 
-function open(n) {
+// Peut-on acheter ce booster maintenant ? "" si oui, sinon la raison.
+function blocked(id) {
+  if (isWeekly(id)) { if (weeklyPackBought(id)) return `Revient dans ${getWeekEndText()}`; }
+  else if (shopBuysLeft() <= 0) return "Limite d'achats du jour atteinte";
+  if (state.coins < packPrice(id)) return "Pas assez de pièces";
+  return "";
+}
+
+function open(id, n) {
   // Double tape sur « Ouvrir » (iPhone) : la 2e ne doit pas dépenser un booster sans l'ouvrir
   if (revealActive()) return;
-  const result = openPacks(selected, n);
+  const result = openPacks(id, n);
   if (result.error) { toast(result.error, "bad"); return; }
   startReveal(result);
+}
+
+function buyAndOpen(id) {
+  if (revealActive()) return;
+  const result = buyPack(id);
+  if (result.error) { sfx.bad(); toast(result.error, "bad"); return; }
+  sfx.coin();
+  open(id, 1);
 }
 
 function openOdds() {
@@ -62,9 +89,16 @@ function paintScroll() {
     btn.style.setProperty("--k", k.toFixed(3));
     btn.style.setProperty("--s", Math.max(-1, Math.min(1, d)).toFixed(3));
     btn.toggleAttribute("data-near", k < 0.5);
+    if (Math.abs(d) <= NEAR) fill(btn);
     if (Math.abs(d) < bestD) { bestD = Math.abs(d); best = btn.dataset.pack; }
   }
   return best;
+}
+// Dessine le booster d'une case du carrousel (une seule fois)
+function fill(btn) {
+  const slot = btn.firstElementChild;
+  if (slot.childElementCount) return;
+  render(slot, packHTML(btn.dataset.pack, { still: true, eager: true }));
 }
 function centre(id, smooth) {
   const rail = $(".op-carousel");
@@ -83,58 +117,70 @@ function onScroll() {
   }, 110);
 }
 
-function paintCarousel() {
-  const list = ["standard", ...ownedPackIds()];
-  if (!list.includes(selected)) selected = "standard";
-  const same = list.length === ids.length && list.every((id, i) => id === ids[i]);
-  ids = list;
-  if (!same) {
-    render($(".op-carousel"), list.map((id, i) => html`<button type="button" data-pack="${id}" aria-label="${packInfo(id).name}"><span class="op-slot">${packHTML(id, { still: true, eager: i < 3 })}</span></button>`));
-    render($(".op-seals"), list.map(id => {
-      const info = packInfo(id);
-      return html`<button type="button" data-seal="${id}" tabindex="-1">${info.kanji}<b>${info.short}</b></button>`;
-    }).concat(html`<button type="button" class="op-shop" data-goto="shop">市<b>Boutique</b></button>`));
-    requestAnimationFrame(() => centre(selected, false));
+// La pastille « ×N » sur les boosters qu'on a en stock
+function paintStock() {
+  for (const btn of root.querySelectorAll(".op-carousel > button")) {
+    const n = packsAvailable(btn.dataset.pack);
+    const tag = btn.querySelector(".op-have");
+    tag.hidden = n <= 0;
+    tag.textContent = `×${fmt(n)}`;
   }
-  for (const btn of root.querySelectorAll(".op-carousel > button")) btn.classList.toggle("is-empty", packsAvailable(btn.dataset.pack) <= 0);
+  for (const b of root.querySelectorAll("[data-seal]")) b.classList.toggle("has-stock", packsAvailable(b.dataset.seal) > 0);
 }
 
 function paintSeals() {
   const box = $(".op-seals");
   for (const b of box.querySelectorAll("[data-seal]")) b.setAttribute("aria-pressed", b.dataset.seal === selected);
   const on = box.querySelector('[aria-pressed="true"]');
-  if (on && box.offsetParent && box.scrollWidth > box.clientWidth) box.scrollTo({ left: on.offsetLeft - (box.clientWidth - on.offsetWidth) / 2, behavior: REDUCED_MOTION ? "auto" : "smooth" });
+  if (!on || !box.offsetParent || box.scrollWidth <= box.clientWidth) return;
+  // Position du sceau dans le rail (offsetLeft dépend de la mise en page : téléphone ou ordinateur)
+  const x = on.getBoundingClientRect().left - box.getBoundingClientRect().left + box.scrollLeft;
+  box.scrollTo({ left: x - (box.clientWidth - on.offsetWidth) / 2, behavior: REDUCED_MOTION ? "auto" : "smooth" });
 }
 
 // ---------- Ce qu'est le booster choisi ----------
 function paintDetails() {
-  const info = packInfo(selected);
-  const have = packsAvailable(selected);
-  const standard = selected === "standard";
-  const kind = standard ? "Le booster de tous les jours" : selected === "shiny" || selected === "legend" ? "Booster rare" : selected.startsWith("type:") ? "Booster de type" : "Booster de région";
+  const id = selected;
+  const info = packInfo(id);
+  const have = packsAvailable(id);
+  const standard = id === "standard";
+  const kind = standard ? "Le booster de tous les jours" : isWeekly(id) ? "Booster de la semaine" : id.startsWith("type:") ? "Booster de type" : "Booster de région";
   const name = info.name.replace(/^Booster /, "");
+  const buysLeft = shopBuysLeft();
   render($(".op-details"), html`
     <p class="op-kind kicker">${kind}</p>
     <h1 class="op-name${name.length > 9 ? " is-long" : ""}"><span>${name}</span><span class="jp" aria-hidden="true">${info.kanji}</span></h1>
     <p class="op-desc">${info.desc}</p>
     <div class="op-chips">
-      ${standard
-        ? html`<span>Gratuits <b>${state.hourlyFree}/${HOURLY_BOOSTER_REFILL}</b></span>
-          ${state.boosters > 0 ? html`<span>Bonus <b>${fmt(state.boosters)}</b></span>` : ""}
-          <span>Recharge <b class="op-timer">${getRefillTimerText()}</b></span>`
-        : html`<span class="${have > 0 ? "" : "is-gold"}">En réserve <b>${fmt(have)}</b></span>`}
+      ${standard ? html`<span>Gratuits <b>${state.hourlyFree}/${HOURLY_BOOSTER_REFILL}</b></span>
+        <span>Recharge <b class="op-timer">${getRefillTimerText()}</b></span>` : ""}
+      ${have > 0 ? html`<span class="is-on">En stock <b>${fmt(have)}</b></span>` : ""}
+      <span>Prix <b>${coin(packPrice(id))}</b></span>
+      ${isWeekly(id)
+        ? html`<span>${weeklyPackBought(id) ? html`Revient dans <b>${getWeekEndText()}</b>` : html`<b>1</b> par semaine`}</span>`
+        : html`<span>Achats du jour <b>${buysLeft}/${MAX_SHOP_BOOSTERS_PER_DAY}</b></span>`}
       <button type="button" data-odds>Taux</button>
     </div>`);
 
+  // En bas : « Ouvrir » si on en a, sinon « Acheter et ouvrir »
+  const main = $("[data-main]");
+  const multi = $("[data-many]");
   const many = Math.min(10, have);
-  const main = $('[data-open="1"]');
-  main.disabled = have <= 0;
-  render(main, html`<span>${have > 0 ? "Ouvrir" : standard ? `Prochain booster dans ${getRefillTimerText()}` : "Plus de ce booster"}</span>`);
-  const multi = $('[data-open="many"]');
-  multi.disabled = many < 2;
+  const why = blocked(id);
+  if (have > 0) {
+    main.dataset.main = "open";
+    main.disabled = false;
+    render(main, html`<span>Ouvrir</span>`);
+  } else {
+    main.dataset.main = "buy";
+    main.disabled = !!why;
+    render(main, why
+      ? html`<span>${standard && state.hourlyFree < HOURLY_BOOSTER_REFILL ? `Gratuit dans ${getRefillTimerText()}` : why}</span>`
+      : html`<span>Acheter et ouvrir · ${coin(packPrice(id))}</span>`);
+  }
   multi.hidden = many < 2;
-  multi.textContent = `×${Math.max(2, many)}`;
-  multi.setAttribute("aria-label", `Ouvrir ${plural(Math.max(2, many), "booster")} d'un coup`);
+  multi.textContent = `×${many}`;
+  multi.setAttribute("aria-label", `Ouvrir ${plural(many, "booster")} d'un coup`);
 }
 
 function choose(id, scroll) {
@@ -149,24 +195,34 @@ function choose(id, scroll) {
   if (scroll) centre(id, true);
 }
 
+function paintAll() {
+  paintStock();
+  paintSeals();
+  paintDetails();
+}
+
 export const view = {
-  topics: ["boosters", "shop"],
+  topics: ["boosters", "shop", "coins"],
   mount(node) {
     root = node;
-    ids = [];
     render(root, html`
       <div class="op">
         <div class="op-scene">
           <span class="sun" aria-hidden="true"></span>
           <span class="waves" aria-hidden="true"></span>
-          <div class="op-carousel"></div>
+          <div class="op-carousel">${ALL.map(id => html`
+            <button type="button" data-pack="${id}" aria-label="${packInfo(id).name}"><span class="op-slot"></span><b class="op-have" hidden></b></button>`)}
+          </div>
         </div>
         <div class="op-info">
-          <div class="op-seals" aria-hidden="true"></div>
+          <div class="op-seals" aria-hidden="true">${ALL.map(id => {
+            const info = packInfo(id);
+            return html`<button type="button" data-seal="${id}" tabindex="-1">${info.kanji}<b>${info.short}</b></button>`;
+          })}</div>
           <div class="op-details"></div>
           <div class="op-bar">
-            <button class="btn btn-gold" type="button" data-open="1"></button>
-            <button class="btn op-many" type="button" data-open="many"></button>
+            <button class="btn btn-gold" type="button" data-main="open"></button>
+            <button class="btn op-many" type="button" data-many hidden></button>
           </div>
         </div>
       </div>`);
@@ -174,31 +230,26 @@ export const view = {
     on(root, "click", ".op-carousel > button", (e, btn) => {
       const id = btn.dataset.pack;
       if (id !== selected) { choose(id, true); return; }
-      if (packsAvailable(id) > 0) open(1);
+      if (packsAvailable(id) > 0) open(id, 1);
     });
     on(root, "click", "[data-seal]", (e, btn) => choose(btn.dataset.seal, true));
     on(root, "click", "[data-odds]", openOdds);
-    on(root, "click", "[data-open]", (e, btn) => open(btn.dataset.open === "many" ? Math.min(10, packsAvailable(selected)) : 1));
+    on(root, "click", "[data-main]", (e, btn) => btn.dataset.main === "buy" ? buyAndOpen(selected) : open(selected, 1));
+    on(root, "click", "[data-many]", () => open(selected, Math.min(10, packsAvailable(selected))));
+    requestAnimationFrame(() => centre(selected, false));
   },
-  update() {
-    paintCarousel();
-    paintSeals();
-    paintDetails();
-  },
+  update: paintAll,
   show() {
-    // On peut arriver ici avec un autre booster choisi (boutique, récompense) : on redessine tout
-    paintCarousel();
-    paintSeals();
-    paintDetails();
+    // On peut arriver ici avec un autre booster choisi (Inventaire, récompense) : on redessine tout
+    paintAll();
     requestAnimationFrame(() => centre(selected, false));
   },
   tick() {
     const timer = $(".op-timer");
     if (timer) timer.textContent = getRefillTimerText();
-    const wait = $('[data-open="1"]:disabled span');
-    if (wait && selected === "standard" && totalBoosters() <= 0) wait.textContent = `Prochain booster dans ${getRefillTimerText()}`;
+    if (selected === "standard" && packsAvailable("standard") <= 0) paintDetails();
   }
 };
 
-// Met un booster au milieu du carrousel depuis une autre page (boutique, récompense…)
-export function selectPack(id) { selected = id; }
+// Met un booster au milieu du carrousel depuis une autre page (Inventaire, récompense…)
+export function selectPack(id) { selected = ALL.includes(id) ? id : "standard"; }

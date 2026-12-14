@@ -159,59 +159,23 @@
 .at-prices b { margin-left: auto; color: var(--text); }
 
 /* ============================================================
-   Boutique
+   Inventaire (onglet de Boosters)
    ============================================================ */
-.sh-head { flex-wrap: wrap; }
-.sh-back { margin: 0 0 4px; padding: 6px 0; color: var(--muted); font-weight: 700; font-size: 14px; }
-@media (min-width: 900px) { .sh-back { display: none; } }
-.sh-limit { display: flex; align-items: center; gap: 8px; color: var(--muted); font: 700 12.5px var(--font-num); }
-.sh-dots { display: flex; gap: 4px; }
-.sh-dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--glass-3); }
-.sh-dots i.on { background: var(--gold-grad); }
-.sh-week { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.sh-feat {
-  position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 12px 12px;
-  border-radius: var(--r-lg); text-align: center; cursor: pointer; overflow: hidden; isolation: isolate;
-  background: var(--surface); border: 1px solid var(--line);
-}
-.sh-feat::before { content: ""; position: absolute; top: 10px; left: 50%; z-index: -1; width: 120px; aspect-ratio: 1; translate: -50% 0; border-radius: 50%; background: var(--c); }
-.sh-feat.is-legend { --c: var(--vermilion); }
-.sh-feat.is-shiny { --c: rgba(243, 234, 220, 0.16); }
-.sh-feat .sh-pack { display: block; width: 96px; }
-.sh-feat h3 { font: 800 18px var(--font-num); }
-.sh-feat p { color: var(--muted); font-size: 12.5px; line-height: 1.3; min-height: 2.6em; }
-.sh-feat p b { color: var(--text); }
-.sh-feat .btn { margin-top: 4px; gap: 6px; }
-.sh-feat.is-bought .sh-pack { filter: grayscale(0.9) brightness(0.6); }
-.sh-standard { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; margin-top: 12px; cursor: pointer; }
-.sh-standard .sh-pack { display: block; width: 50px; }
-.sh-standard h3 { font: 800 16px var(--font-num); }
-.sh-standard .btn { gap: 6px; }
-.sec-note .coin { width: 12px; height: 12px; vertical-align: -1px; margin-right: 3px; }
 .btn .coin { width: 16px; height: 16px; }
-.sh-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 10px; }
-.sh-tile {
-  position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 4px 8px;
-  border-radius: var(--r-md); background: var(--surface); border: 1px solid var(--line);
-  transition: transform 0.12s var(--ease), border-color 0.15s ease;
-}
-.sh-tile:active { transform: scale(0.96); }
-.sh-tile .sh-pack { display: block; width: 60px; }
-.sh-tile span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 12px var(--font-num); color: var(--muted); }
-.sh-tile b { position: absolute; top: 5px; right: 5px; padding: 1px 6px; border-radius: 99px; background: var(--gold-grad); color: var(--ink); font: 800 11px var(--font-num); }
-.sh-tile.is-off .sh-pack { opacity: 0.6; }
-@media (hover: hover) { .sh-tile:hover { border-color: var(--c); } }
-.sh-workshop { display: flex; align-items: center; gap: 8px; margin-top: 22px; }
-.sh-workshop span { flex: 1; color: var(--muted); font: 700 13.5px var(--font-num); }
-.sh-workshop .btn b { margin-left: 6px; padding: 1px 6px; border-radius: 99px; background: var(--gold-grad); color: var(--ink); font: 800 11px var(--font-num); }
-.sh-sheet-art { position: relative; display: grid; place-items: center; padding: 8px 0 18px; }
-.sh-sheet-art::before { content: ""; position: absolute; top: 12px; left: 50%; width: 190px; aspect-ratio: 1; translate: -50% 0; border-radius: 50%; background: var(--vermilion); }
-.sh-sheet-art .sh-pack { position: relative; display: block; width: 140px; }
-.sh-facts { list-style: none; margin: 0 0 10px; padding: 0; }
-.sh-facts li { position: relative; padding: 7px 0 7px 22px; border-top: 1px solid var(--line); font-size: 14px; }
-.sh-facts li:first-child { border-top: 0; }
-.sh-facts li::before { content: ""; position: absolute; left: 4px; top: 14px; width: 8px; height: 8px; border-radius: 50%; background: var(--gold-grad); }
-.sh-owned { margin-bottom: 12px; text-align: center; }
+.iv-sum { margin: -8px 0 16px; color: var(--muted); font: 700 14px var(--font); }
+.iv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 22px 14px; }
+.iv-item { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.iv-pack { position: relative; width: 100%; max-width: 150px; padding: 6px 10px 0; isolation: isolate; -webkit-tap-highlight-color: transparent; }
+/* Le booster posé sur un petit soleil de sa couleur */
+.iv-pack::before { content: ""; position: absolute; top: 18%; left: 50%; z-index: -1; width: 86%; aspect-ratio: 1; translate: -50% 0; border-radius: 50%; background: color-mix(in srgb, var(--c) 55%, var(--bg)); }
+.iv-pack:active { transform: scale(0.97); }
+.iv-count { position: absolute; top: 2px; right: 0; padding: 3px 9px; border-radius: 999px; background: var(--vermilion); color: var(--ink); font: 800 13px var(--font); font-variant-numeric: tabular-nums; box-shadow: 0 0 0 2px var(--bg); }
+.iv-item h3 { margin-top: 10px; font: 800 17px var(--font); }
+.iv-item p { min-height: 2.6em; margin-top: 2px; color: var(--muted); font-size: 12.5px; line-height: 1.3; }
+.iv-acts { display: flex; gap: 6px; margin-top: 10px; }
+.iv-empty { padding-top: 40px; }
+.iv-empty p { max-width: 300px; margin: 0 auto; line-height: 1.45; }
+.iv-seal { display: grid; place-items: center; width: 84px; height: 84px; margin: 0 auto 16px; border-radius: 50%; background: var(--vermilion); color: var(--ink); font: 600 40px/1 var(--font-jp); }
 
 /* ============================================================
    Accueil

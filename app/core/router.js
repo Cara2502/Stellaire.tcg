@@ -19,8 +19,8 @@ const css = name => new URL(`../../styles/${name}.css`, import.meta.url).href;
 // id → page. « load » n'est appelé qu'à la première visite.
 const PAGES = {
   home:        { group: "home",     label: "Accueil",    load: () => import("../views/home.js") },
-  boosters:    { group: "boosters", label: "Ouvrir",     load: () => import("../views/open.js") },
-  shop:        { group: "shop",     label: "Boutique",   load: () => import("../views/shop.js") },
+  boosters:    { group: "boosters", label: "Boosters",   load: () => import("../views/open.js") },
+  inventory:   { group: "boosters", label: "Inventaire", load: () => import("../views/inventory.js") },
   binder:      { group: "binder",   label: "Classeur",   load: () => import("../views/binder.js") },
   minigames:   { group: "play",     label: "Mini-jeux",  load: () => import("../views/minigames.js"), css: ["play"] },
   battles:     { group: "play",     label: "Arène",      load: () => import("../views/arena.js"), css: ["arena"] },
@@ -35,14 +35,12 @@ const GROUPS = [
   { id: "home",     label: "Accueil",   kanji: "家" },
   { id: "binder",   label: "Classeur",  kanji: "集" },
   { id: "boosters", label: "Boosters",  kanji: "開" },
-  // Comme le Marché de Kirameki : une page à part, ouverte depuis Boosters et l'Accueil (menu du haut sur ordinateur)
-  { id: "shop",     label: "Boutique",  kanji: "市", desktopOnly: true },
   { id: "play",     label: "Jouer",     kanji: "遊" },
   { id: "social",   label: "Dresseurs", kanji: "友" },
   { id: "me",       label: "Profil",    kanji: "我", desktopOnly: true }
 ];
 // Ordre des liens sur ordinateur (Boosters en deuxième)
-const TOP_ORDER = ["home", "boosters", "shop", "binder", "play", "social", "me"];
+const TOP_ORDER = ["home", "boosters", "binder", "play", "social", "me"];
 
 const pagesOf = group => Object.keys(PAGES).filter(id => PAGES[id].group === group && (!PAGES[id].adminOnly || state.adminUnlocked));
 
@@ -95,8 +93,7 @@ function buildChrome() {
 function paintChrome() {
   const page = PAGES[current];
   const group = page.group;
-  // Sur téléphone, la Boutique n'a pas de bouton : c'est Boosters qui reste allumé
-  for (const b of $$(".top-link, .nav-btn")) b.classList.toggle("active", b.dataset.group === (group === "shop" && b.classList.contains("nav-btn") ? "boosters" : group));
+  for (const b of $$(".top-link, .nav-btn")) b.classList.toggle("active", b.dataset.group === group);
 
   // Sous-onglets de la section (téléphone et ordinateur)
   const pages = pagesOf(group);
