@@ -22,14 +22,14 @@ const NETWORK_TIMEOUT_MS = 4000;
 // Copiés dès l'installation pour que le jeu s'ouvre même hors ligne
 const SITE_FILES = [
   "/",
-  "/css/style.css", "/css/mega-cards.css", "/css/halo-cards.css", "/css/refonte.css", "/css/classeur.css",
+  "/css/style.css", "/css/mega-cards.css", "/css/refonte.css", "/css/classeur.css",
   "/fonts/nunito-400-900-latin.woff2", "/fonts/nunito-italic-400-800-latin.woff2", "/fonts/gabarito-400-900-latin.woff2",
   "/js/collection.js",
   "/manifest.webmanifest",
   "/favicon.svg",
   "/icons/icon-192.png",
   "/img/dos-carte.webp",
-  "/js/config.js", "/js/pokemon-data.js", "/js/pokedex.js", "/js/stats.js", "/js/state.js", "/js/cards.js", "/js/halo-cards.js", "/js/mega-cards.js", "/js/reveal.js", "/js/sons.js",
+  "/js/config.js", "/js/pokemon-data.js", "/js/pokedex.js", "/js/stats.js", "/js/state.js", "/js/cards.js", "/js/mega-cards.js", "/js/reveal.js", "/js/sons.js",
   "/js/minigames.js", "/js/ui.js", "/js/ui-kit.js", "/js/admin.js", "/js/accounts.js", "/js/cloud.js", "/js/gifts.js",
   "/js/leaderboard.js", "/js/packs.js", "/js/classeur.js", "/js/battles.js", "/js/combat-fx.js", "/js/combat.js", "/js/achievements.js", "/js/profile.js",
   "/js/etoile.js", "/js/social.js", "/js/discord.js", "/js/demo.js", "/js/pwa.js", "/js/main.js",

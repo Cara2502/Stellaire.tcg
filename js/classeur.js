@@ -32,7 +32,7 @@ const BX_RARITIES = {
 };
 
 function bxTypeColor(t) {
-  if (typeof HALO_TYPE_COLORS !== "undefined" && HALO_TYPE_COLORS[t]) return HALO_TYPE_COLORS[t];
+  if (TYPE_GLOW_COLORS[t]) return TYPE_GLOW_COLORS[t];
   return (typeof TYPE_STYLE !== "undefined" && TYPE_STYLE[t]) ? TYPE_STYLE[t][1] : "#9fb3d1";
 }
 function bxRegionName(gen) {
