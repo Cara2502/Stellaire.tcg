@@ -132,7 +132,16 @@ function bxClearAll() {
   saveCollectionPrefs();
   const input = bxEl("searchInput");
   if (input) input.value = "";
+  bxCloseSearch();
   renderBinder();
+}
+
+// Referme le champ de recherche (vide)
+function bxCloseSearch() {
+  const box = bxEl("bxSearchBox");
+  const btn = bxEl("bxSearchBtn");
+  if (box) box.hidden = true;
+  if (btn) { btn.setAttribute("aria-expanded", "false"); btn.classList.remove("on"); }
 }
 
 function bxStickyTop() {
@@ -260,7 +269,9 @@ function bxFeedStart(items, sig) {
   }
   list.innerHTML = "";
   list.dataset.cols = bxCols();
-  bx = Object.assign(bx, { items, shown: 0, sig, grid: null });
+  // Le fondu d'arrivée ne rejoue que pour un autre filtre ou tri, pas pour un simple rafraîchissement
+  const fresh = sig !== bx.sig;
+  bx = Object.assign(bx, { items, shown: 0, sig, grid: null, fresh });
   bxFeedMore(Math.max(BX_CHUNK, keep));
   const more = bxEl("binderMore");
   if (more && !bxObserver && "IntersectionObserver" in window) {
@@ -275,6 +286,7 @@ function bxFeedMore(n) {
   const list = bxEl("binderGrid");
   if (!list || bx.shown >= bx.items.length) return;
   const end = Math.min(bx.items.length, bx.shown + n);
+  const animate = bx.fresh || bx.shown > 0;
   for (let i = bx.shown; i < end; i++) {
     const it = bx.items[i];
     if (it.head) {
@@ -291,7 +303,7 @@ function bxFeedMore(n) {
     const el = bxBuild(it);
     el.dataset.bxi = i;
     const k = i - bx.shown;
-    if (k < 12) { el.classList.add("bx-in"); el.style.setProperty("--d", `${k * 28}ms`); }
+    if (animate && k < 12) { el.classList.add("bx-in"); el.style.setProperty("--d", `${k * 28}ms`); }
     bx.grid.appendChild(el);
   }
   bx.shown = end;
@@ -570,8 +582,10 @@ function setBinderAlbum(album) {
     sbtn.classList.toggle("on", open);
     if (open && input) input.focus();
   });
-  if (input && sbox) input.addEventListener("blur", () => {
-    if (!input.value) { sbox.hidden = true; sbtn.setAttribute("aria-expanded", "false"); sbtn.classList.remove("on"); }
+  // Toucher la loupe ne doit pas d'abord retirer le curseur du champ (sinon il se referme puis se rouvre)
+  if (sbtn && sbox) sbtn.addEventListener("pointerdown", e => { if (!sbox.hidden) e.preventDefault(); });
+  if (input && sbox) input.addEventListener("blur", e => {
+    if (!input.value && e.relatedTarget !== sbtn) bxCloseSearch();
   });
   const fbtn = bxEl("bxFilterBtn");
   if (fbtn) fbtn.addEventListener("click", bxOpenFilters);

@@ -771,7 +771,7 @@ body { background: var(--bg-0); }
   .reveal-stage-center:has(> .rv-grid-scene.few) {
     display: flex;
     flex-direction: column;
-    justify-content: center;
+    justify-content: safe center;
     padding-bottom: calc(150px + var(--safe-b, 0px));
   }
   .reveal-stage-center > .rv-grid-scene.few { width: 100%; box-sizing: border-box; }
@@ -1087,3 +1087,5 @@ body { background: var(--bg-0); }
 .sheet-handle { background: var(--surface-3); }
 .sheet-backdrop.open { background: rgba(5, 5, 10, 0.72); }
 .bx-sheet h3 { color: var(--faint); }
+
+.hm-slot .vt-up, .ec-slot .vt-up { display: none; }
