@@ -13,7 +13,7 @@ import { sfx } from "../core/sound.js";
 import { megaBaseDex } from "../data/megas.js";
 import { getCardLevel, getUpgradeCost, getSpareCopies, sellPrice } from "../game/stats.js";
 import { anyCardFromKey, upgradeCard, sellCopies } from "../game/economy.js";
-import { cardHTML, cardName, cardNumber, attachTilt } from "./card.js";
+import { cardHTML, cardDetailsHTML, cardName, cardNumber, attachTilt } from "./card.js";
 
 export function openCardSheet(key, options = {}) {
   let card = anyCardFromKey(key);
@@ -30,10 +30,12 @@ export function openCardSheet(key, options = {}) {
         <div class="cs-card"></div>
         ${list ? html`<button class="cs-nav next" type="button" data-step="1" aria-label="Carte suivante">${icon("next")}</button>` : ""}
       </div>
+      <div class="cs-details"></div>
       <div class="cs-actions"></div>`,
     onClose: () => { if (untilt) untilt(); }
   });
   const holder = sheet.body.querySelector(".cs-card");
+  const details = sheet.body.querySelector(".cs-details");
   const actions = sheet.body.querySelector(".cs-actions");
 
   function paintCard() {
@@ -42,6 +44,7 @@ export function openCardSheet(key, options = {}) {
     if (untilt) untilt();
     render(holder, cardHTML(card, { count, locked: count <= 0, eager: true }));
     untilt = attachTilt(holder.firstElementChild);
+    render(details, count > 0 ? cardDetailsHTML(card) : "");
   }
 
   function paintActions() {

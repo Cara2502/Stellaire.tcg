@@ -106,9 +106,9 @@ const chestOpened = () => state.chestOpenedIndex >= 0 && Array.isArray(state.che
 const triesText = n => `${n} essai${n > 1 ? "s" : ""}`;
 const medalOf = game => Number(state.mgMedals[game.id]) || 0;
 
-const iconHTML = (game, size) => game.icon
-  ? html`<img src="${game.icon}" alt="" width="${size}" height="${size}" decoding="async" draggable="false">`
-  : html`<b class="mg-q" aria-hidden="true">?</b>`;
+// Chaque mini-jeu a son sceau : un kanji dans un cercle de sa couleur
+const GAME_KANJI = { star: "流", rain: "雨", seq: "順", quiz: "影", chest: "宝" };
+const iconHTML = (game, size) => html`<b class="seal mg-seal" style="--size:${size}px;--c:${game.color}" aria-hidden="true">${GAME_KANJI[game.id] || "遊"}</b>`;
 
 // ============================================================
 // Accueil des mini-jeux
@@ -467,7 +467,7 @@ function showResult(s, result, gains) {
       <div class="mg-tiers">${[1, 2, 3].map(level => html`<span class="mg-tier ${gains.medal >= level ? "hit" : ""}">${medalHTML(level, "xs")}${tierText(game, level)}</span>`)}</div>
       <div class="mg-gains">
         <span class="mg-gain ${gains.coins ? "" : "zero"}"><i class="coin" aria-hidden="true"></i>+<b class="mg-gain-n">0</b> pièces</span>
-        ${gains.boosters ? html`<span class="mg-gain booster"><img src="img/boosters/standard.webp" alt="" width="18" height="28">+${gains.boosters} booster <em>Défi Or</em></span>` : ""}
+        ${gains.boosters ? html`<span class="mg-gain booster"><i class="pack-ico" aria-hidden="true"></i>+${gains.boosters} booster <em>Défi Or</em></span>` : ""}
       </div>
       ${gains.gift ? html`
       <div class="mg-gift">
@@ -536,7 +536,7 @@ export const view = {
     root = node;
     render(root, html`
       <div class="page-head">
-        <h1 class="page-title">Mini-jeux</h1>
+        <h1 class="page-title" data-jp="遊">Mini-jeux</h1>
         <button class="btn btn-icon mg-sound" type="button" data-act="sound"></button>
       </div>
       <div class="mg-hub"></div>

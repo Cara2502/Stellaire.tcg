@@ -15,7 +15,8 @@ Ronflex l'aide. Admins du jeu : `cara25` et `ronflex` (liste `ADMIN_PSEUDOS` dan
 - **Site officiel** : https://stellairetcg.vercel.app → branche `main`
 - **Site de test** : https://stellairetcg-git-demo-nouveautes-cara2502.vercel.app → branche `demo/nouveautes`
 - **Réécriture** : https://stellairetcg-git-reborn-cara2502.vercel.app → branche `reborn`
-  (tout le code réécrit de zéro en décembre 2026, même interface et même style que le site de test)
+  (tout le code réécrit de zéro en décembre 2026, avec la direction artistique « Estampe »
+  reprise de Kirameki, l'autre projet de Ronflex : voir « Décisions de design »)
 - Hébergement **Vercel** (déploiement automatique à chaque push), base **Supabase**
   (projet `fswqpmseixnhsncgvkhx`).
 
@@ -86,15 +87,18 @@ téléphones jusqu'à la mise en ligne suivante) et met à jour `index.html` et 
     revente), `collection.js` (classeur : recherche « type:feu », « atq>100 », tris, plans
     d'amélioration et de revente), `battle.js` (moteur des combats de l'Arène).
 - `app/ui/` : les morceaux d'interface partagés.
-  - `card.js` : **la** fabrique de cartes (`cardHTML`, style Obsidienne, Méga comprises).
-    `reveal.js` : ouverture des boosters (déchirer, ×1/×5/×10, récapitulatif).
+  - `card.js` : **la** fabrique de cartes (`cardHTML`, style Néon, Méga comprises ;
+    `cardDetailsHTML` = stats et description, affichées sous la carte dans sa fiche ;
+    `cardBackHTML` = le dos, en CSS). `pack.js` : **l'**emballage d'un booster (`packHTML`, en CSS :
+    trois Pokémon du booster sur un soleil, bande crème avec kanji et nom).
+    `reveal.js` : ouverture des boosters (déchirer, carte par carte ou en grille, récapitulatif).
     `card-sheet.js` : fiche d'une carte. `atelier.js` : Améliorer / Revendre en lot.
     `picker.js` : choisir une carte. `avatar.js` : icônes, bannières, titres.
     `account-sheet.js` : fenêtre Mon compte. `combat.js` + `combat-fx.js` : écran de combat.
     `demo-tools.js` : boîte à outils du site de test.
 - `app/views/` : une page par fichier, toutes sur le même modèle
   `export const view = { topics, mount(root), update(), show(), hide(), tick() }`.
-  `home` (Accueil), `open` (Ouvrir), `shop` (Boutique), `binder` (Classeur), `minigames`,
+  `home` (Accueil), `open` (Boosters : carrousel, sceaux, Ouvrir / ×N), `shop` (Boutique), `binder` (Classeur), `minigames`,
   `arena`, `missions` (missions, quêtes, succès), `leaderboard`, `friends`, `profile`,
   `admin` (+ `admin-player`, `admin-shared`).
 - `app/games/` : un mini-jeu par fichier (`star`, `chest`, `sequence`, `rain`, `quiz`) + `common.js`.
@@ -106,15 +110,19 @@ téléphones jusqu'à la mise en ligne suivante) et met à jour `index.html` et 
     écran d'accès, profil de test séparé jamais envoyé en ligne), `discord.js` (lier / récupérer
     son compte ; seul endroit qui charge la bibliothèque Supabase), `social.js` (amis, échanges),
     `star.js` (classement Étoile filante), `pwa.js` (appli installable).
-- `styles/` : `base.css` (variables, polices, coquille), `ui.css` (boutons, fenêtres, onglets…),
-  `card.css` (cartes), `reveal.css` (ouverture), `views.css` (Accueil, Ouvrir, Boutique, Classeur,
-  Missions, Profil) ; chargées à la demande : `play.css` (mini-jeux), `arena.css`, `social.css`,
+- `styles/` : `base.css` (variables, police, coquille), `ui.css` (boutons, fenêtres, onglets,
+  sceaux, soleil et vagues…), `card.css` (cartes), `pack.css` (emballage des boosters et page
+  Boosters), `reveal.css` (ouverture), `views.css` (Accueil, Boutique, Classeur, Missions, Profil) ; chargées à la demande : `play.css` (mini-jeux), `arena.css`, `social.css`,
   `admin.css`.
 - `sw.js` : jeu disponible hors ligne. Page d'accueil : réseau d'abord. Code (`/b/…`) : copie d'abord.
 - `supabase/*.sql` : historique des mises à jour de la base (fonctions SECURITY DEFINER + RLS).
   Les noms et paramètres des fonctions n'ont pas changé avec la réécriture.
-- `img/` : images générées avec PixelLab (pixel art) : `boosters/`, `arene/`, `icones/`,
-  `bannieres/` (profil), `mega/` (illustrations Méga `Mxx.webp`), `fullart/`.
+- `img/` : `vagues.svg` (motif de vagues seigaiha du style Estampe) ; images générées avec PixelLab
+  (pixel art) : `arene/`, `bannieres/` (profil), `mega/` (illustrations Méga `Mxx.webp`), `fullart/`.
+  `boosters/`, `icones/` et `dos-carte.webp` ne sont plus affichés sur `reborn` (remplacés par
+  l'emballage CSS, les sceaux kanji et le dos en CSS) mais gardés.
+- `icons/`, `favicon.svg`, `apple-touch-icon.png` : le sceau 星 (soleil vermillon) ; les PNG sont
+  dessinés par un petit script Python (Pillow + police Hiragino Mincho du Mac).
 - Images des Pokémon : chargées depuis les sprites PokeAPI (jsDelivr), jamais copiées dans le dépôt.
 
 Compatibilité à ne jamais casser : les clés du navigateur (`stellaire_tcg_save_v1`,
@@ -136,15 +144,27 @@ compte et sa collection à l'identique.
 
 ## Décisions de design
 
-- Design du site : sombre, « verre » (variables dans `:root` de `styles/base.css`), polices
-  Gabarito (titres, chiffres, boutons) et Nunito (textes).
+- **Branche `reborn` : direction artistique « Estampe », reprise de Kirameki** (l'autre projet de
+  Ronflex, https://kirameki-tcg.vercel.app, dossier `AnimeBoosters`) et adaptée à Pokémon, à sa
+  demande (« reprends la même DA »). Encre `#0f0d10`, surfaces `#161317` / `#1c191d`, papier
+  `#f3eadc`, un seul accent vermillon `#e9452a` (variables dans `:root` de `styles/base.css`,
+  les anciens noms `--gold`… pointent dessus). Fond à trame de points, aucun flou ni verre.
+  Une seule police : **Bricolage Grotesque** (fichier `fonts/`, licence OFL) ; les kanji en
+  Mincho du système. Bouton principal = pilule crème posée sur un pied vermillon ; titres de page
+  suivis de leur kanji en vermillon (`data-jp`) ; soleil rouge + vagues (`.sun`, `.waves`) derrière
+  les scènes ; sceaux kanji ronds (barre du bas 家 集 開 遊 友, raretés, types, régions,
+  mini-jeux). Tables des kanji dans `app/data/rarity.js`.
   Navigation : Accueil · Boosters · Classeur · Jouer (Mini-jeux, Arène, Missions) · Dresseurs
   (Classement, Amis) ; le Profil s'ouvre par l'avatar. Les récompenses à récupérer s'affichent
   dans le cadeau de la barre du haut.
-- **Ronflex a refusé toutes les nouvelles directions artistiques proposées en décembre 2026**
-  (dix directions, puis la maquette « Carbone ») : on garde l'interface et le style du site de test.
-- Cartes : style **Obsidienne** (verre noir, coins coupés, néon de la couleur de la rareté),
-  format 5/7, niveau + stats + description sur la carte. Le style « Halo » a été rejeté.
+- Avant ça, Ronflex avait refusé toutes les directions proposées par l'assistant (dix directions,
+  puis la maquette « Carbone ») : ne pas en inventer d'autres, rester sur Kirameki.
+- Cartes (`reborn`) : style **Néon** de Kirameki (illustration pleine carte : le Pokémon devant un
+  soleil de la couleur de son type, au-dessus des vagues ; un ou deux tubes de néon de la couleur
+  de la rareté ; sceau kanji de la rareté en haut à droite), format 5/7, **coins coupés gardés**.
+  Sur la carte : type, nom, niveau, puissance, rareté, région, numéro ; stats et description
+  dans la fiche, sous la carte. Le style « Halo » a été rejeté. Sur `demo/nouveautes` et `main` :
+  style Obsidienne.
 - **Tous les styles de cartes gardent les coins coupés** (en haut à gauche et en bas à droite).
 - Pas d'animation permanente sur les cartes dans les listes (fluidité sur téléphone).
 - Combats : chaque adversaire a son décor `img/arene/fond-<id>.png` (sinon ciel étoilé).
@@ -156,8 +176,11 @@ compte et sa collection à l'identique.
   **Constellation**. Maquettes et CSS dans `_maquettes/designs-cartes/` (dossier hors Git,
   sur l'ordinateur de Ronflex). Le style Full Art n'est pas encore repris dans la réécriture.
 
-## État actuel (13 décembre 2026)
+## État actuel (14 décembre 2026)
 
+- Le 13/12, Ronflex a fait supprimer `reborn` (« c'est cata »), puis l'a fait recréer le 14/12
+  depuis la réécriture (commit `655ae4e`) avec la direction artistique de Kirameki.
+- Le compte `onrex` est celui de Ronflex sur **Kirameki** ; sur Stellaire, son compte est `Ronflex`.
 - La branche `reborn` contient la réécriture complète. Elle n'a pas encore remplacé
   `demo/nouveautes` ni `main` : c'est à Ronflex de le décider après l'avoir essayée.
 - Les connexions aux vrais comptes n'ont pas pu être essayées par l'assistant (il ne saisit

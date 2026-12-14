@@ -12,7 +12,8 @@ import { openSheet, toast, flyText, bump } from "../core/ui.js";
 import { go } from "../core/router.js";
 import { sfx } from "../core/sound.js";
 import { TYPES } from "../data/rarity.js";
-import { packInfo, packImage, packPrice, packsAvailable, buyPack, shopBuysLeft, weeklyPackBought } from "../game/packs.js";
+import { packHTML } from "../ui/pack.js";
+import { packInfo, packPrice, packsAvailable, buyPack, shopBuysLeft, weeklyPackBought } from "../game/packs.js";
 import { countUpgradable, countSpareCopies } from "../game/economy.js";
 
 let root;
@@ -52,7 +53,7 @@ function openPackSheet(id) {
     const owned = packsAvailable(id);
     const why = blocked(id);
     return html`
-      <div class="sh-sheet-art" style="--c:${info.color}"><img src="${packImage(id)}" alt="" width="160" height="250" decoding="async"></div>
+      <div class="sh-sheet-art"><span class="sh-pack">${packHTML(id, { eager: true })}</span></div>
       <ul class="sh-facts">${facts.map(f => html`<li>${f}</li>`)}</ul>
       <p class="hint sh-owned">${owned > 0 ? `Tu en as ${fmt(owned)} à ouvrir.` : "Tu n'en as pas encore."}</p>
       <div class="form-stack">
@@ -77,14 +78,14 @@ function tile(id) {
   const info = packInfo(id);
   const owned = packsAvailable(id);
   return html`<button class="sh-tile" type="button" data-pack="${id}" style="--c:${info.color}" aria-label="${info.name}">
-    <img src="${packImage(id)}" alt="" width="60" height="94" loading="lazy" decoding="async">
+    <span class="sh-pack">${packHTML(id, { still: true })}</span>
     <span>${info.short}</span>
     ${owned > 0 ? html`<b>×${owned}</b>` : ""}
   </button>`;
 }
 function feature(id, title, text, cls) {
   return html`<article class="sh-feat ${cls}" data-pack="${id}" data-feat="${id}">
-    <img src="${packImage(id)}" alt="" width="96" height="150" decoding="async">
+    <span class="sh-pack">${packHTML(id, { still: true, eager: true })}</span>
     <h3>${title}</h3>
     <p>${text}</p>
     <span class="tag" data-status></span>
@@ -96,7 +97,7 @@ function mount(node) {
   root = node;
   render(root, html`
     <header class="page-head sh-head">
-      <h1 class="page-title">Boutique</h1>
+      <h1 class="page-title" data-jp="市">Boutique</h1>
       <div class="sh-limit" title="Achats de boosters du jour"><span class="sh-dots" aria-hidden="true"></span><span data-limit></span></div>
     </header>
 
@@ -107,7 +108,7 @@ function mount(node) {
     </div>
 
     <article class="panel sh-standard" data-pack="standard">
-      <img src="${packImage("standard")}" alt="" width="60" height="94" decoding="async">
+      <span class="sh-pack">${packHTML("standard", { still: true, eager: true })}</span>
       <div><h3>Booster Standard</h3><p class="hint">6 cartes de tout le Pokédex. Un Shiny ou une Méga peut s'y cacher.</p></div>
       <button class="btn btn-gold" type="button" data-quick="standard">${price(STANDARD_BOOSTER_PRICE)}</button>
     </article>

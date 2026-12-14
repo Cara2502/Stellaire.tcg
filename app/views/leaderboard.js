@@ -377,7 +377,7 @@ export const view = {
     render(root, html`
       <div class="lb-page">
         <header class="page-head">
-          <h1 class="page-title">Classement</h1>
+          <h1 class="page-title" data-jp="番">Classement</h1>
           <span class="tag gold lb-place" hidden></span>
         </header>
         <div class="lb-reward" hidden></div>
@@ -386,7 +386,7 @@ export const view = {
           ${[ALL_DEX, ...REGIONS].map(r => html`<button class="chip${r.gen === gen ? " active" : ""}" type="button" data-gen="${r.gen}" aria-pressed="${String(r.gen === gen)}">${r.name}</button>`)}
         </div>
         <div class="panel lb-star" hidden>
-          <img src="img/icones/etoile-filante.png" alt="" width="48" height="48" loading="lazy" decoding="async">
+          <b class="seal lb-star-seal" aria-hidden="true">流</b>
           <div>
             <p>Les réflexes les plus rapides de la semaine. Le 1er gagne <b>${rewardText(STAR_WEEKLY_REWARD)}</b>.</p>
             <div class="lb-star-tags">

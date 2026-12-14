@@ -16,7 +16,8 @@ import { megaFromKey, megaName, megaImage } from "../data/megas.js";
 import { TYPES, rarityRank, rarityColor } from "../data/rarity.js";
 import { getCardPower } from "../game/stats.js";
 import { ACHIEVEMENTS } from "../game/economy.js";
-import { packInfo, packImage } from "../game/packs.js";
+import { packInfo } from "../game/packs.js";
+import { packHTML } from "../ui/pack.js";
 import { cardHTML, cardName } from "../ui/card.js";
 import { avatarHTML, bannerStyle, isKnownTitle } from "../ui/avatar.js";
 import { normalize } from "../ui/picker.js";
@@ -128,7 +129,7 @@ function readOpenings(d) {
     return {
       t: o.t, p: o.p, old, items,
       name: packLabel(o.s),
-      image: known ? packImage(o.s) : null,
+      pack: known ? (o.s || "standard") : null,
       top: items[0] || null,
       nNew: items.filter(x => x.isNew).length,
       nShiny: items.filter(x => x.card.shiny).length,
@@ -374,7 +375,7 @@ export function openPlayerSheet(pseudoInput, startTab = "apercu") {
       ${packs.length ? html`
         <h3 class="ad-h">Boosters spéciaux en stock</h3>
         <div class="ad-packs">${packs.map(([id, n]) => html`
-          <span class="ad-pack"><img src="${packImage(id)}" alt="" width="30" height="48" loading="lazy" decoding="async"><b>×${fmt(n)}</b><small>${packInfo(id).short}</small></span>`)}</div>` : ""}
+          <span class="ad-pack"><span class="ad-pack-art">${packHTML(id, { still: true })}</span><b>×${fmt(n)}</b><small>${packInfo(id).short}</small></span>`)}</div>` : ""}
 
       ${pulled.length ? html`
         <h3 class="ad-h">Chance <small>${v.openings.length > 1 ? `sur ses ${v.openings.length} dernières ouvertures` : "sur sa dernière ouverture"}</small></h3>
@@ -420,8 +421,8 @@ export function openPlayerSheet(pseudoInput, startTab = "apercu") {
       <div class="ad-openings">${visible.map(o => html`
         <article class="ad-open" style="--rc:${o.top ? rarityColor(o.top.card.rarity) : "transparent"}">
           <header>
-            ${o.image
-              ? html`<img class="ad-open-pack" src="${o.image}" alt="" width="34" height="54" loading="lazy" decoding="async">`
+            ${o.pack
+              ? html`<span class="ad-open-pack">${packHTML(o.pack, { still: true })}</span>`
               : html`<span class="ad-open-pack is-tool" aria-hidden="true"></span>`}
             <div class="ad-open-info">
               <b>${o.name}${o.p > 1 ? html` <i>×${o.p}</i>` : ""}</b>

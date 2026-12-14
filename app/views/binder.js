@@ -14,7 +14,7 @@ import { seg, setSeg, bindSeg, openSheet } from "../core/ui.js";
 import { go } from "../core/router.js";
 import { spriteUrl } from "../data/dex.js";
 import { makeMega } from "../data/megas.js";
-import { NORMAL_RARITIES, SHINY_RARITIES, TYPES, rarityColor, typeColor } from "../data/rarity.js";
+import { NORMAL_RARITIES, SHINY_RARITIES, TYPES, REGION_KANJI, rarityColor, typeColor } from "../data/rarity.js";
 import { collectionStats, countUpgradable, countSpareCopies } from "../game/economy.js";
 import { prefs, savePrefs, SORTS, binderList, megaList } from "../game/collection.js";
 import { cardHTML } from "../ui/card.js";
@@ -38,7 +38,7 @@ function mount(node) {
   root = node;
   render(root, html`
     <header class="page-head">
-      <h1 class="page-title">Classeur</h1>
+      <h1 class="page-title" data-jp="集">Classeur</h1>
       <button class="btn btn-icon bx-filter-btn" type="button" data-act="filters" aria-label="Filtres et tri">${icon("filter")}<b class="badge" hidden></b></button>
     </header>
     <div class="bx-albums"></div>
@@ -298,7 +298,7 @@ function sectionHead(r) {
   const done = r.n === r.total;
   return html`
     <header class="bx-sec-head" data-gen="${r.gen}">
-      <img src="img/boosters/region-${r.gen}.webp" alt="" width="40" height="56" loading="lazy" decoding="async">
+      <span class="seal bx-sec-seal" aria-hidden="true">${REGION_KANJI[r.gen - 1]}</span>
       <div class="bx-sec-title"><h2>${r.name}</h2><small>Génération ${ROMAN[r.gen] || r.gen}</small></div>
       <div class="bx-sec-n">${done ? html`<b class="tag gold">Complet</b>` : ""}<strong>${r.n}</strong> / ${r.total}</div>
       <span class="bar"><i style="--p:${((r.n / r.total) * 100).toFixed(1)}"></i></span>

@@ -10,7 +10,7 @@
 // - update : redessine (appelée à l'ouverture puis quand un sujet change)
 // - tick : chaque seconde tant que la page est affichée (facultatif)
 // ============================================================
-import { html, render, el, icon, on, $, $$ } from "./dom.js";
+import { html, render, el, on, $, $$ } from "./dom.js";
 import { state, watch } from "./store.js";
 import { seg, setSeg } from "./ui.js";
 
@@ -30,16 +30,17 @@ const PAGES = {
   profile:     { group: "me",       label: "Mon profil", load: () => import("../views/profile.js") },
   admin:       { group: "me",       label: "Admin",      load: () => import("../views/admin.js"), css: ["admin"], adminOnly: true }
 };
+// kanji : le sceau de la section dans la barre du bas (maison, réunir, ouvrir, jouer, ami, moi)
 const GROUPS = [
-  { id: "home",     label: "Accueil",   icon: "home" },
-  { id: "binder",   label: "Classeur",  icon: "binder" },
-  { id: "boosters", label: "Boosters",  icon: "pack", main: true },
-  { id: "play",     label: "Jouer",     icon: "play" },
-  { id: "social",   label: "Dresseurs", icon: "people" },
-  { id: "me",       label: "Profil",    icon: "user", desktopOnly: true }
+  { id: "home",     label: "Accueil",   kanji: "家" },
+  { id: "binder",   label: "Classeur",  kanji: "集" },
+  { id: "boosters", label: "Boosters",  kanji: "開" },
+  { id: "play",     label: "Jouer",     kanji: "遊" },
+  { id: "social",   label: "Dresseurs", kanji: "友" },
+  { id: "me",       label: "Profil",    kanji: "我", desktopOnly: true }
 ];
-// Ordre du menu d'ordinateur (Boosters en deuxième, comme avant)
-const SIDE_ORDER = ["home", "boosters", "binder", "play", "social", "me"];
+// Ordre des liens sur ordinateur (Boosters en deuxième)
+const TOP_ORDER = ["home", "boosters", "binder", "play", "social", "me"];
 
 const pagesOf = group => Object.keys(PAGES).filter(id => PAGES[id].group === group && (!PAGES[id].adminOnly || state.adminUnlocked));
 
@@ -66,18 +67,15 @@ export function loadCss(name) {
 
 // ---------- Construction du menu ----------
 function buildChrome() {
-  const side = $(".side-nav");
-  render(side, SIDE_ORDER.map(id => {
+  render($(".top-links"), TOP_ORDER.map(id => {
     const g = GROUPS.find(x => x.id === id);
-    return html`
-      <button class="side-link" type="button" data-group="${g.id}">${icon(g.icon)}<span>${g.label}</span><b class="badge" hidden></b></button>
-      <div class="side-subs" data-group="${g.id}"></div>`;
+    return html`<button class="top-link" type="button" data-group="${g.id}">${g.label}<b class="badge" hidden></b></button>`;
   }));
   render($(".bottom-nav"), GROUPS.filter(g => !g.desktopOnly).map(g => html`
-    <button class="nav-btn ${g.main ? "nav-main" : ""}" type="button" data-group="${g.id}" aria-label="${g.label}">${icon(g.icon)}<span>${g.label}</span><b class="badge" hidden></b></button>`));
+    <button class="nav-btn" type="button" data-group="${g.id}" aria-label="${g.label}"><span class="seal" aria-hidden="true">${g.kanji}<b class="badge" hidden></b></span>${g.label}</button>`));
 
   on(document, "click", "[data-group]", (e, btn) => {
-    if (!btn.matches(".side-link, .nav-btn")) return;
+    if (!btn.matches(".top-link, .nav-btn, .brand")) return;
     const group = btn.dataset.group;
     const pages = pagesOf(group);
     let target = lastOfGroup[group] && pages.includes(lastOfGroup[group]) ? lastOfGroup[group] : pages[0];
@@ -90,15 +88,14 @@ function buildChrome() {
   });
   on(document, "click", "[data-goto]", (e, btn) => go(btn.dataset.goto));
   on(subnav, "click", ".seg-btn", (e, btn) => go(btn.dataset.seg));
-  on(side, "click", ".side-sub", (e, btn) => go(btn.dataset.page));
 }
 
 function paintChrome() {
   const page = PAGES[current];
   const group = page.group;
-  for (const b of $$(".side-link, .nav-btn")) b.classList.toggle("active", b.dataset.group === group);
+  for (const b of $$(".top-link, .nav-btn")) b.classList.toggle("active", b.dataset.group === group);
 
-  // Sous-onglets : téléphone (barre) et ordinateur (menu)
+  // Sous-onglets de la section (téléphone et ordinateur)
   const pages = pagesOf(group);
   if (pages.length > 1) {
     render(subnav, seg(pages.map(id => ({ id, label: id === "profile" ? "Profil" : PAGES[id].label, badge: id === "boosters" ? 0 : badges[id] || 0 })), current));
@@ -107,16 +104,6 @@ function paintChrome() {
     subnav.hidden = true;
     subnav.textContent = "";
   }
-  for (const box of $$(".side-subs")) {
-    const list = pagesOf(box.dataset.group);
-    const open = box.dataset.group === group && list.length > 1;
-    box.classList.toggle("open", open);
-    if (open) {
-      render(box, list.map(id => html`<button class="side-sub ${id === current ? "active" : ""}" type="button" data-page="${id}">${PAGES[id].label}${badges[id] ? html`<b class="badge">${badges[id]}</b>` : ""}</button>`));
-    }
-  }
-  const g = GROUPS.find(x => x.id === group);
-  render($("#appbarTitle"), html`<span>${g.label}</span>${pages.length > 1 ? html`<b>${page.label}</b>` : ""}`);
   paintBadges();
 }
 
@@ -125,7 +112,7 @@ function paintBadges() {
   for (const [id, n] of Object.entries(badges)) {
     if (n > 0 && PAGES[id]) perGroup[PAGES[id].group] = (perGroup[PAGES[id].group] || 0) + n;
   }
-  for (const b of $$(".side-link, .nav-btn")) {
+  for (const b of $$(".top-link, .nav-btn")) {
     const n = perGroup[b.dataset.group] || 0;
     const dot = b.querySelector(".badge");
     dot.hidden = n <= 0;

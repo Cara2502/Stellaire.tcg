@@ -12,25 +12,20 @@ import {
 import { state, commit, applyResets, totalBoosters, isValidPackId } from "../core/store.js";
 import { DEX, makeCard, getShinyRarity } from "../data/dex.js";
 import { megaPoolFor, makeMega } from "../data/megas.js";
-import { NORMAL_RARITIES, SHINY_RARITIES, rarityRank, typeColor, slugify } from "../data/rarity.js";
+import { NORMAL_RARITIES, SHINY_RARITIES, rarityRank, typeColor, typeKanji, REGION_KANJI } from "../data/rarity.js";
 import { addCard, addPacks, countBoosterOpened, spendCoins } from "./economy.js";
 
 // ---------- Les sortes de boosters ----------
 // id : "standard", "shiny", "legend", "type:<Type>", "region:<1-9>"
+// kanji : imprimé sur la bande de l'emballage et sur son sceau dans la page Boosters
 export function packInfo(id) {
-  if (!id || id === "standard") return { id: "standard", name: "Booster Standard", short: "Standard", size: BOOSTER_SIZE, color: "#8f6cff", desc: "6 cartes · 2 gratuits toutes les 2 heures" };
-  if (id === "shiny") return { id, name: "Booster Shiny", short: "Shiny", size: SHINY_PACK_SIZE, color: "#c08cff", desc: `${SHINY_PACK_SIZE} cartes, toutes Shiny` };
-  if (id === "legend") return { id, name: "Booster Légendaire", short: "Légendaire", size: LEGEND_PACK_SIZE, color: "#ffcf4d", desc: `${LEGEND_PACK_SIZE} cartes, 1 Légendaire garantie` };
+  if (!id || id === "standard") return { id: "standard", name: "Booster Standard", short: "Standard", kanji: "星", size: BOOSTER_SIZE, color: "#3d5bd9", desc: `${BOOSTER_SIZE} cartes de tout le Pokédex` };
+  if (id === "shiny") return { id, name: "Booster Shiny", short: "Shiny", kanji: "色", size: SHINY_PACK_SIZE, color: "#b07cff", desc: `${SHINY_PACK_SIZE} cartes, toutes Shiny` };
+  if (id === "legend") return { id, name: "Booster Légendaire", short: "Légendaire", kanji: "伝", size: LEGEND_PACK_SIZE, color: "#e0a030", desc: `${LEGEND_PACK_SIZE} cartes, 1 Légendaire garantie` };
   const [kind, value] = id.split(":");
-  if (kind === "type") return { id, name: `Booster ${value}`, short: value, size: BOOSTER_SIZE, color: typeColor(value), desc: `${BOOSTER_SIZE} cartes de type ${value}` };
+  if (kind === "type") return { id, name: `Booster ${value}`, short: value, kanji: typeKanji(value), size: BOOSTER_SIZE, color: typeColor(value), desc: `${BOOSTER_SIZE} cartes de type ${value}` };
   const region = REGIONS.find(r => String(r.gen) === value) || REGIONS[0];
-  return { id, name: `Booster ${region.name}`, short: region.name, size: BOOSTER_SIZE, color: `hsl(${(region.gen * 40) % 360} 80% 66%)`, desc: `${BOOSTER_SIZE} Pokémon de ${region.name}` };
-}
-export function packImage(id) {
-  if (!id || id === "standard") return "img/boosters/standard.webp";
-  if (id === "shiny" || id === "legend") return `img/boosters/${id}.webp`;
-  const [kind, value] = id.split(":");
-  return kind === "region" ? `img/boosters/region-${value}.webp` : `img/boosters/type-${slugify(value)}.webp`;
+  return { id, name: `Booster ${region.name}`, short: region.name, kanji: REGION_KANJI[region.gen - 1], size: BOOSTER_SIZE, color: `hsl(${(region.gen * 40) % 360} 70% 56%)`, desc: `${BOOSTER_SIZE} Pokémon de ${region.name} (${region.label})` };
 }
 export const packPrice = id => id === "standard" ? STANDARD_BOOSTER_PRICE : id === "shiny" ? SHINY_PACK_PRICE : id === "legend" ? LEGEND_PACK_PRICE : SPECIAL_PACK_PRICE;
 export const packsAvailable = id => !id || id === "standard" ? totalBoosters() : Math.max(0, Number(state.packs[id]) || 0);

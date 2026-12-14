@@ -18,8 +18,8 @@ const SITE_CACHE = "stellaire-app-v5";
 const IMAGE_CACHE = "stellaire-img-v2";
 const MAX_IMAGES = 1500;
 const NETWORK_TIMEOUT_MS = 4000;
-const SHELL = ["/", "/manifest.webmanifest", "/favicon.svg", "/icons/icon-192.png", "/img/dos-carte.webp",
-  "/fonts/nunito-400-900-latin.woff2", "/fonts/gabarito-400-900-latin.woff2"];
+const SHELL = ["/", "/manifest.webmanifest", "/favicon.svg", "/icons/icon-192.png",
+  "/fonts/bricolage-200-800-latin.woff2"];
 
 self.addEventListener("install", event => {
   event.waitUntil((async () => {

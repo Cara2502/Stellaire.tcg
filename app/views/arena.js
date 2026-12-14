@@ -170,7 +170,7 @@ function mount(node) {
   render(root, html`
     <header class="play-hero" style="--c1:#ff8a5c;--c2:#b8325a">
       <img src="img/icones/arene.png" alt="" width="56" height="56" decoding="async">
-      <div><h1>Arène</h1><p>Monte ton équipe et défie les dresseurs du jour.</p></div>
+      <div><h1 data-jp="闘">Arène</h1><p>Monte ton équipe et défie les dresseurs du jour.</p></div>
       <span class="tag ar-left"></span>
     </header>
     <div class="ar-cols">

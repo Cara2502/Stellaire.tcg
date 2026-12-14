@@ -44,7 +44,7 @@ function mount(node) {
   render(root, html`
     <header class="play-hero" style="--c1:#4fe3a8;--c2:#1f8f73">
       <img src="img/icones/missions.png" alt="" width="56" height="56" decoding="async">
-      <div><h1>Missions et succès</h1><p>Des récompenses chaque jour, chaque semaine… et pour toujours.</p></div>
+      <div><h1 data-jp="務">Missions</h1><p>Des récompenses chaque jour, chaque semaine… et pour toujours.</p></div>
       <button class="btn btn-gold btn-sm" type="button" data-all hidden>Tout récupérer</button>
     </header>
     <div class="ms-tabs"></div>

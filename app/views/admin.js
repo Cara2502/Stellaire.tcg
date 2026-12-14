@@ -421,7 +421,7 @@ export const view = {
     render(root, html`
       <div class="ad">
         <header class="page-head">
-          <h1 class="page-title">Admin</h1>
+          <h1 class="page-title" data-jp="管">Admin</h1>
           <button class="btn btn-sm" type="button" data-act="refresh">Actualiser</button>
         </header>
         <p class="ad-notice" role="alert" hidden></p>

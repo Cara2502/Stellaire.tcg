@@ -1,5 +1,8 @@
 /* ============================================================
-   Stellaire TCG — Ouverture d'un booster (plein écran)
+   Stellaire TCG — Ouverture d'un booster (plein écran, repris de Kirameki)
+   Le booster sur le soleil rouge ; puis les cartes une à une, sa
+   rareté en lettres espacées au-dessus de son nom ; puis la meilleure
+   carte en grand, les autres en rang dessous.
    Seuls transform et opacity sont animés : tout reste fluide,
    même sur un vieux téléphone.
    ============================================================ */
@@ -14,7 +17,7 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: radial-gradient(70% 50% at 50% 45%, color-mix(in srgb, var(--tint) 30%, transparent), transparent 75%);
+  background: radial-gradient(70% 50% at 50% 45%, color-mix(in srgb, var(--tint) 26%, transparent), transparent 75%);
   transition: opacity 0.4s ease;
   pointer-events: none;
 }
@@ -33,8 +36,12 @@
   60% { transform: translate(-3px, -2px); }
   80% { transform: translate(3px, 2px); }
 }
+/* En haut : « 3/6 », le kanji et le nom du booster ; « Tout voir » et le son */
 .rv .stage-top { position: relative; z-index: 5; }
-.rv-count { font: 700 15px var(--font-num); color: var(--muted); }
+.rv-count { display: flex; align-items: baseline; gap: 12px; min-width: 0; color: rgba(243, 234, 220, 0.55); font-size: 15px; font-weight: 700; }
+.rv-count b { color: var(--paper); font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.rv-count span { display: flex; align-items: baseline; gap: 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.rv-count i { font: 600 17px/1 var(--font-jp); font-style: normal; color: var(--vermilion); }
 .rv-tools { display: flex; gap: 8px; align-items: center; }
 .rv-center {
   position: relative;
@@ -54,23 +61,29 @@
   align-items: center;
   justify-content: center;
   gap: 10px;
-  min-height: 76px;
+  min-height: 80px;
   padding: 10px 16px 16px;
 }
-.rv-dock .btn { flex: 1; max-width: 240px; min-height: 52px; }
-.rv-dock .btn small { font-weight: 600; opacity: 0.7; }
+.rv-dock .btn { min-height: 54px; }
+.rv-dock .btn:first-child:not(.btn-gold) { flex: none; padding: 0 20px; }
+.rv-dock .btn-gold { flex: 1; max-width: 320px; min-width: 0; }
+.rv-dock .btn-gold span { overflow: hidden; text-overflow: ellipsis; }
+.rv-dock .rv-many { flex: none; width: 72px; padding: 0; }
 .rv-dock-note { color: var(--muted); font-weight: 600; font-size: 14px; }
-.rv-hint, .rv-tap { color: var(--muted); font: 600 14px var(--font-num); animation: rvPulse 1.6s ease-in-out infinite; }
+.rv-hint, .rv-tap { color: rgba(243, 234, 220, 0.55); font-size: 14px; font-weight: 600; animation: rvPulse 1.6s ease-in-out infinite; }
 @keyframes rvPulse {
   50% { opacity: 0.45; }
 }
 
-/* ---------- Le booster ---------- */
+/* ---------- Le booster, sur le soleil et la mer ---------- */
+.rv-scene { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.rv-scene .sun { left: 50%; top: 46%; width: min(92vw, 440px); aspect-ratio: 1; translate: -50% -50%; }
+.rv-scene .waves { inset: 56% 0 0; }
 .rv-pack {
   --tear: 0;
   position: relative;
-  width: min(62vw, 270px, calc((100dvh - 260px) * 0.62));
-  aspect-ratio: 5 / 8;
+  z-index: 1;
+  width: min(62vw, 270px, calc((100dvh - 270px) * 0.6));
   cursor: grab;
   touch-action: none;
   animation: rvPackIn 0.5s var(--ease-spring);
@@ -89,34 +102,43 @@
 @keyframes rvAura {
   50% { transform: scale(1.12); opacity: 0.7; }
 }
-.rv-pack-body, .rv-pack-top { position: absolute; inset: 0; }
-.rv-pack img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
-/* Le haut du sachet se détache : il se soulève à mesure qu'on glisse */
-.rv-pack-body { clip-path: inset(13% 0 0 0); transition: transform 0.5s var(--ease), opacity 0.4s ease; }
-.rv-pack-top {
-  clip-path: inset(0 0 87% 0);
-  transform-origin: 100% 13%;
-  transform: rotate(calc(var(--tear) * 14deg)) translateY(calc(var(--tear) * -10px));
-}
-.rv-pack.is-torn .rv-pack-top { transition: transform 0.5s var(--ease), opacity 0.45s ease; transform: translate(60px, -140px) rotate(48deg); opacity: 0; }
-.rv-pack.is-torn .rv-pack-body { transform: translateY(46px) scale(0.92); opacity: 0; transition-delay: 0.12s; }
+/* La bande du haut se soulève à mesure qu'on glisse, puis s'arrache */
+.rv-pack .pack-strip { transform: rotate(calc(var(--tear) * 12deg)) translateY(calc(var(--tear) * -8px)); }
+.rv-pack.is-torn .pack { animation: rvShakePack 0.32s cubic-bezier(0.36, 0.07, 0.19, 0.97) both, rvDrop 0.38s 0.3s cubic-bezier(0.55, 0, 0.75, 0) forwards; }
+.rv-pack.is-torn .pack-strip { transition: none; animation: rvStrip 0.35s 0.18s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
 .rv-pack.is-torn .rv-pack-aura { animation: none; transform: scale(1.6); opacity: 0; transition: transform 0.5s ease, opacity 0.5s ease; }
-.rv-pack-n {
+.rv-pack.is-torn::after {
+  content: "";
   position: absolute;
-  right: -6px;
-  bottom: 4%;
-  padding: 4px 12px;
-  border-radius: 99px;
-  background: var(--gold-grad);
-  color: var(--ink);
-  font: 800 17px var(--font-num);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
+  inset: 4% -30% auto;
+  height: 22%;
+  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.95), color-mix(in oklab, var(--vermilion) 60%, transparent) 45%, transparent);
+  animation: rvTearFlash 0.45s 0.15s ease-out both;
+  pointer-events: none;
+}
+.rv[data-phase="pack"] .rv-hint { position: relative; z-index: 1; }
+@keyframes rvShakePack {
+  10%, 90% { translate: -1px 0; rotate: -1deg; }
+  20%, 80% { translate: 3px 0; rotate: 2deg; }
+  30%, 50%, 70% { translate: -6px 0; rotate: -3deg; }
+  40%, 60% { translate: 6px 0; rotate: 3deg; }
+}
+@keyframes rvStrip {
+  to { transform: translate(60%, -140%) rotate(28deg); opacity: 0; }
+}
+@keyframes rvTearFlash {
+  0% { opacity: 0; transform: scaleX(0.2); }
+  30% { opacity: 1; }
+  100% { opacity: 0; transform: scaleX(1.2); }
+}
+@keyframes rvDrop {
+  to { translate: 0 40vh; rotate: 6deg; opacity: 0; }
 }
 
 /* ---------- Carte par carte ---------- */
 .rv-deck { position: relative; cursor: pointer; }
-.rv-slot, .rv-spot .rv-flip { position: relative; width: min(74vw, 330px, calc((100dvh - 290px) * 5 / 7)); aspect-ratio: 5 / 7; }
-.rv-under { position: absolute; inset: 0; transform: translate(calc(var(--n) * 3px), calc(var(--n) * 4px)) rotate(calc(var(--n) * 0.8deg)); opacity: 0.55; }
+.rv-slot, .rv-spot .rv-flip { position: relative; width: min(74vw, 330px, calc((100dvh - 300px) * 5 / 7)); aspect-ratio: 5 / 7; }
+.rv-under { position: absolute; inset: 0; transform: translateY(calc(var(--n) * 6px)) scale(calc(1 - var(--n) * 0.03)); opacity: 0.6; }
 .rv-flip {
   position: absolute;
   inset: 0;
@@ -125,18 +147,18 @@
   animation: rvDeal 0.3s var(--ease);
 }
 @keyframes rvDeal {
-  from { transform: translateY(28px) scale(0.94); opacity: 0; }
+  from { transform: translateY(14px) scale(0.96); opacity: 0; }
 }
 .rv-flip.is-flipped { transform: rotateY(180deg); }
-.rv-flip.is-leaving { transition: transform 0.24s ease-in, opacity 0.24s ease-in; transform: rotateY(180deg) translate(70%, -18%) rotate(-16deg); opacity: 0; }
+.rv-flip.is-leaving { transition: transform 0.24s cubic-bezier(0.5, 0, 0.75, 0), opacity 0.24s ease-in; transform: rotateY(180deg) translate(-75vw, -8vh) rotate(-22deg); opacity: 0; }
 .rv-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .rv-front { transform: rotateY(180deg); }
 /* Belle carte : le dos laisse deviner sa couleur */
 .rv-flip.is-hot .rv-back::before, .rv-cell.is-hot:not(.is-open)::before {
   content: "";
   position: absolute;
-  inset: -9%;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--rc) 75%, transparent), transparent);
+  inset: -12%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--rc) 70%, transparent), transparent 70%);
   animation: rvAura 1.3s ease-in-out infinite;
 }
 .rv-back .card-back, .rv-cell .card-back { position: relative; }
@@ -146,13 +168,17 @@
   50% { transform: translate(2px, -1px) rotate(1deg) scale(1.06); }
   100% { transform: translate(-1px, -1px) rotate(-0.5deg) scale(1.04); }
 }
-.rv-caption { min-height: 50px; display: grid; justify-items: center; align-content: start; gap: 2px; text-align: center; }
-.rv-caption strong { font: 800 21px var(--font-num); letter-spacing: -0.01em; }
-.rv-caption span { color: var(--muted); font-size: 13.5px; font-weight: 600; }
-.rv-new { color: var(--gold); }
-.rv-trail { display: flex; gap: 7px; }
-.rv-trail i { width: 9px; height: 9px; border-radius: 50%; background: var(--glass-3); transition: background 0.3s ease, transform 0.3s var(--ease-spring); }
-.rv-trail i.on { background: var(--c); transform: scale(1.25); }
+/* Sous la carte : sa rareté en lettres espacées, son nom, « Nouveau » */
+.rv-caption { min-height: 76px; display: grid; justify-items: center; align-content: start; gap: 4px; text-align: center; }
+.rv-rar { display: inline-flex; align-items: center; gap: 8px; color: var(--rc); font-size: 12px; font-weight: 800; letter-spacing: 0.24em; text-transform: uppercase; }
+.rv-rar i { font: 600 15px/1 var(--font-jp); font-style: normal; letter-spacing: 0; }
+.rv-caption strong { display: inline-flex; align-items: center; gap: 10px; font-size: 28px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; }
+.rv-new { padding: 4px 10px; border-radius: 99px; background: var(--vermilion); color: var(--ink); font-size: 12px; font-weight: 800; letter-spacing: 0; }
+.rv-caption .rv-tap { margin-top: 6px; font-size: 13px; }
+/* Les cartes restantes : un trait par carte */
+.rv-trail { display: flex; gap: 6px; }
+.rv-trail i { width: 16px; height: 3px; border-radius: 2px; background: rgba(243, 234, 220, 0.16); transition: background 0.3s ease, transform 0.3s var(--ease-spring); }
+.rv-trail i.on { background: var(--c); }
 
 /* ---------- Grille (plusieurs boosters) et récapitulatif ---------- */
 .rv[data-phase="grid"] .rv-center, .rv[data-phase="recap"] .rv-center { justify-content: flex-start; overflow-y: auto; touch-action: pan-y; padding-top: 6px; padding-bottom: 10px; }
@@ -181,14 +207,18 @@
   align-items: center;
   justify-content: center;
   gap: 16px;
-  background: rgba(3, 4, 12, 0.86);
+  background: rgba(11, 9, 12, 0.9);
   animation: fadeIn 0.2s ease;
   cursor: pointer;
 }
 .rv-spot .rv-flip { position: relative; inset: auto; }
+/* Le récapitulatif : la meilleure carte en grand, les autres en rang dessous */
 .rv-recap { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; margin: auto 0; text-align: center; }
-.rv-recap h2 { font: 800 25px var(--font-num); letter-spacing: -0.02em; }
-.rv-recap p { color: var(--muted); font-size: 14px; margin-bottom: 12px; }
+.rv-recap h2 { font-size: 34px; font-weight: 800; letter-spacing: -0.04em; line-height: 1.05; }
+.rv-recap h2 em { font-style: normal; color: var(--vermilion); }
+.rv-recap .hint { margin-top: 2px; }
+.rv-best { width: min(58vw, 250px, calc((100dvh - 420px) * 5 / 7)); min-width: 150px; margin: 14px 0 10px; cursor: pointer; }
+.rv-grid.is-recap { margin: 4px 0 0; max-width: calc(var(--cols) * 110px); }
 .rv-grid.is-recap .rv-cell { animation: rvCellIn 0.35s var(--ease) backwards; cursor: pointer; }
 .rv-grid.is-recap .rv-cell:nth-child(2) { animation-delay: 0.04s; }
 .rv-grid.is-recap .rv-cell:nth-child(3) { animation-delay: 0.08s; }

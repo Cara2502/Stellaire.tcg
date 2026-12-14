@@ -14,7 +14,7 @@ const HURRY_MS = 5000;             // la barre du temps devient rouge
 const COUNTDOWN_STEP_MS = 700;     // 3, 2, 1, Go !
 const MAX_PARTICLES = 140;
 const SPRITE_PX = 128;
-const TEXT_FONT = '800 20px Gabarito, ui-rounded, system-ui, sans-serif';
+const TEXT_FONT = '800 20px "Bricolage Grotesque", system-ui, sans-serif';
 
 // ---------- Images préparées (une seule fois pour toutes les parties) ----------
 function makeSprite(width, height, draw) {

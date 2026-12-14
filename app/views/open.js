@@ -1,19 +1,27 @@
 // ============================================================
-// Stellaire TCG — Page « Ouvrir »
-// Le booster en vitrine, les boutons d'ouverture (×1, ×5, ×10)
-// et la réserve de boosters du joueur.
+// Stellaire TCG — Page « Boosters » (repris de Kirameki)
+// Tous les boosters du joueur dans un carrousel posé sur le soleil
+// rouge : celui du milieu est le choisi (on glisse pour choisir, on
+// touche un voisin pour l'amener au milieu, on touche le choisi pour
+// l'ouvrir). Sous le carrousel : un sceau par booster, son nom, ce
+// qu'il contient, puis « Ouvrir » et « ×N » en bas de l'écran.
 // ============================================================
-import { html, render, on, icon, fmt, plural } from "../core/dom.js";
-import { HOURLY_BOOSTER_REFILL, MEGA_CHANCE, getRefillTimerText } from "../core/config.js";
+import { html, render, on, fmt, plural } from "../core/dom.js";
+import { HOURLY_BOOSTER_REFILL, MEGA_CHANCE, REDUCED_MOTION, getRefillTimerText } from "../core/config.js";
 import { state, totalBoosters } from "../core/store.js";
-import { toast } from "../core/ui.js";
-import { specialPackCount } from "../game/economy.js";
-import { packInfo, packImage, packsAvailable, ownedPackIds, oddsRows, openPacks } from "../game/packs.js";
+import { toast, openSheet } from "../core/ui.js";
+import { RARITY, rarityKanji } from "../data/rarity.js";
+import { packInfo, packsAvailable, ownedPackIds, oddsRows, openPacks } from "../game/packs.js";
+import { packHTML } from "../ui/pack.js";
 import { startReveal } from "../ui/reveal.js";
 
 let root;
 let selected = "standard";
+let ids = [];
+let frame = 0;
+let settle = 0;
 const percent = n => `${(n * 100).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} %`;
+const $ = sel => root.querySelector(sel);
 
 function open(n) {
   const result = openPacks(selected, n);
@@ -21,103 +29,169 @@ function open(n) {
   startReveal(result);
 }
 
-function paintHero() {
-  if (selected !== "standard" && packsAvailable(selected) <= 0) selected = "standard";
+function openOdds() {
+  openSheet({
+    title: "Les chances, carte par carte",
+    body: html`
+      <ul class="op-odds">
+        ${oddsRows().map(([label, chance]) => {
+          const r = RARITY[label] || RARITY["Shiny R"];
+          return html`<li style="--rc:${r.color}"><span><i>${rarityKanji(RARITY[label] ? label : "Shiny R")}</i>${label}</span><b>${percent(chance)}</b></li>`;
+        })}
+        <li style="--rc:${RARITY["Méga"].color}"><span><i>${rarityKanji("Méga")}</i>Méga (par booster)</span><b>${percent(MEGA_CHANCE)}</b></li>
+      </ul>
+      <p class="hint" style="margin-top:12px">Les boosters de type et de région suivent les mêmes chances, avec les Pokémon de leur type ou de leur région.</p>`
+  });
+}
+
+// ---------- Le carrousel ----------
+// Chaque booster reçoit sa distance au milieu : il se penche et rapetisse en s'éloignant
+function paintScroll() {
+  frame = 0;
+  const rail = $(".op-carousel");
+  if (!rail) return null;
+  const mid = rail.scrollLeft + rail.clientWidth / 2;
+  let best = null;
+  let bestD = Infinity;
+  for (const btn of rail.children) {
+    const centre = btn.offsetLeft + btn.offsetWidth / 2;
+    const d = (centre - mid) / (btn.offsetWidth + 4);
+    const k = Math.min(1, Math.abs(d));
+    btn.style.setProperty("--k", k.toFixed(3));
+    btn.style.setProperty("--s", Math.max(-1, Math.min(1, d)).toFixed(3));
+    btn.toggleAttribute("data-near", k < 0.5);
+    if (Math.abs(d) < bestD) { bestD = Math.abs(d); best = btn.dataset.pack; }
+  }
+  return best;
+}
+function centre(id, smooth) {
+  const rail = $(".op-carousel");
+  const btn = rail && rail.querySelector(`[data-pack="${CSS.escape(id)}"]`);
+  if (!btn) return;
+  rail.scrollTo({ left: btn.offsetLeft - (rail.clientWidth - btn.offsetWidth) / 2, behavior: smooth && !REDUCED_MOTION ? "smooth" : "auto" });
+  paintScroll();
+}
+function onScroll() {
+  if (!frame) frame = requestAnimationFrame(paintScroll);
+  clearTimeout(settle);
+  // Quand le carrousel s'arrête, le booster du milieu devient le choisi
+  settle = setTimeout(() => {
+    const id = paintScroll();
+    if (id && id !== selected) choose(id, false);
+  }, 110);
+}
+
+function paintCarousel() {
+  const list = ["standard", ...ownedPackIds()];
+  if (!list.includes(selected)) selected = "standard";
+  const same = list.length === ids.length && list.every((id, i) => id === ids[i]);
+  ids = list;
+  if (!same) {
+    render($(".op-carousel"), list.map((id, i) => html`<button type="button" data-pack="${id}" aria-label="${packInfo(id).name}"><span class="op-slot">${packHTML(id, { still: true, eager: i < 3 })}</span></button>`));
+    render($(".op-seals"), list.map(id => {
+      const info = packInfo(id);
+      return html`<button type="button" data-seal="${id}" tabindex="-1">${info.kanji}<b>${info.short}</b></button>`;
+    }));
+    requestAnimationFrame(() => centre(selected, false));
+  }
+  for (const btn of root.querySelectorAll(".op-carousel > button")) btn.classList.toggle("is-empty", packsAvailable(btn.dataset.pack) <= 0);
+}
+
+function paintSeals() {
+  const box = $(".op-seals");
+  for (const b of box.children) b.setAttribute("aria-pressed", b.dataset.seal === selected);
+  const on = box.querySelector('[aria-pressed="true"]');
+  if (on && box.offsetParent && box.scrollWidth > box.clientWidth) box.scrollTo({ left: on.offsetLeft - (box.clientWidth - on.offsetWidth) / 2, behavior: REDUCED_MOTION ? "auto" : "smooth" });
+}
+
+// ---------- Ce qu'est le booster choisi ----------
+function paintDetails() {
   const info = packInfo(selected);
   const have = packsAvailable(selected);
   const standard = selected === "standard";
-  const hero = root.querySelector(".op-hero");
-  hero.style.setProperty("--c", info.color);
-  hero.classList.toggle("is-empty", have <= 0);
-  const img = hero.querySelector(".op-pack img");
-  if (img.getAttribute("src") !== packImage(selected)) img.src = packImage(selected);
-  hero.querySelector(".op-name").textContent = info.name;
-  hero.querySelector(".op-desc").textContent = info.desc;
-  render(hero.querySelector(".op-chips"), standard
-    ? html`
-      <span title="Boosters gratuits">${icon("gift")}<b>${state.hourlyFree}</b>/${HOURLY_BOOSTER_REFILL} gratuits</span>
-      <span title="Boosters gagnés ou achetés">${icon("plus")}<b>${fmt(state.boosters)}</b> bonus</span>
-      <span title="Prochains boosters gratuits">${icon("clock")}<b class="op-timer">${getRefillTimerText()}</b></span>`
-    : html`<span><b>×${fmt(have)}</b> en réserve</span>`);
-  const main = hero.querySelector('[data-open="1"]');
+  const kind = standard ? "Le booster de tous les jours" : selected === "shiny" || selected === "legend" ? "Booster rare" : selected.startsWith("type:") ? "Booster de type" : "Booster de région";
+  const name = info.name.replace(/^Booster /, "");
+  render($(".op-details"), html`
+    <p class="op-kind kicker">${kind}</p>
+    <h1 class="op-name${name.length > 9 ? " is-long" : ""}"><span>${name}</span><span class="jp" aria-hidden="true">${info.kanji}</span></h1>
+    <p class="op-desc">${info.desc}</p>
+    <div class="op-chips">
+      ${standard
+        ? html`<span>Gratuits <b>${state.hourlyFree}/${HOURLY_BOOSTER_REFILL}</b></span>
+          ${state.boosters > 0 ? html`<span>Bonus <b>${fmt(state.boosters)}</b></span>` : ""}
+          <span>Recharge <b class="op-timer">${getRefillTimerText()}</b></span>`
+        : html`<span class="${have > 0 ? "" : "is-gold"}">En réserve <b>${fmt(have)}</b></span>`}
+      <button type="button" data-odds>Taux</button>
+    </div>`);
+
+  const many = Math.min(10, have);
+  const main = $('[data-open="1"]');
   main.disabled = have <= 0;
-  main.textContent = have > 0 ? "Ouvrir un booster" : standard ? "Plus de booster" : "Plus de ce booster";
-  for (const n of [5, 10]) hero.querySelector(`[data-open="${n}"]`).disabled = have < n;
-  hero.querySelector(".op-tap").hidden = have <= 0;
+  render(main, html`<span>${have > 0 ? "Ouvrir" : standard ? `Prochain booster dans ${getRefillTimerText()}` : "Plus de ce booster"}</span>`);
+  const multi = $('[data-open="many"]');
+  multi.disabled = many < 2;
+  multi.textContent = `×${Math.max(2, many)}`;
+  multi.setAttribute("aria-label", `Ouvrir ${plural(Math.max(2, many), "booster")} d'un coup`);
 }
 
-function paintInventory() {
-  const owned = ownedPackIds();
-  const total = totalBoosters() + specialPackCount();
-  root.querySelector(".op-total").textContent = plural(total, "booster");
-  const tiles = [{ id: "standard", n: totalBoosters() }, ...owned.map(id => ({ id, n: state.packs[id] }))];
-  render(root.querySelector(".op-grid"), html`
-    ${tiles.map(t => {
-      const info = packInfo(t.id);
-      return html`<button class="op-tile ${t.id === selected ? "is-on" : ""} ${t.n <= 0 ? "is-empty" : ""}" type="button" data-pack="${t.id}" style="--c:${info.color}" aria-label="${info.name} : ${t.n}" aria-pressed="${t.id === selected}">
-        <img src="${packImage(t.id)}" alt="" loading="lazy" width="80" height="128">
-        <b>×${fmt(t.n)}</b>
-        <span>${info.short}</span>
-      </button>`;
-    })}
-    ${owned.length ? "" : html`<p class="hint op-grid-hint">Tes boosters de type, de région, Shiny et Légendaires apparaîtront ici. Achète-les dans la <b>Boutique</b> ou gagne-les dans l'<b>Arène</b> et les <b>quêtes</b>.</p>`}`);
+function choose(id, scroll) {
+  selected = id;
+  paintSeals();
+  paintDetails();
+  // Le nom et la description arrivent en glissant
+  const box = $(".op-details");
+  box.style.animation = "none";
+  void box.offsetWidth;
+  box.style.animation = "";
+  if (scroll) centre(id, true);
 }
 
 export const view = {
   topics: ["boosters", "shop"],
   mount(node) {
     root = node;
+    ids = [];
     render(root, html`
-      <div class="op-layout">
-        <section class="op-hero">
-          <button class="op-pack" type="button" data-open="tap" aria-label="Ouvrir un booster">
-            <span class="op-rays" aria-hidden="true"></span>
-            <img src="img/boosters/standard.webp" alt="" width="250" height="400">
-            <span class="op-tap">Touche pour ouvrir</span>
-          </button>
-          <h1 class="op-name"></h1>
-          <p class="op-desc"></p>
-          <div class="op-chips"></div>
-          <div class="op-row">
-            <button class="btn btn-gold btn-big" type="button" data-open="1"></button>
-            <button class="btn btn-big op-multi" type="button" data-open="5" aria-label="Ouvrir 5 boosters">×5</button>
-            <button class="btn btn-big op-multi" type="button" data-open="10" aria-label="Ouvrir 10 boosters">×10</button>
+      <div class="op">
+        <div class="op-scene">
+          <span class="sun" aria-hidden="true"></span>
+          <span class="waves" aria-hidden="true"></span>
+          <div class="op-carousel"></div>
+        </div>
+        <div class="op-info">
+          <div class="op-seals" aria-hidden="true"></div>
+          <div class="op-details"></div>
+          <div class="op-bar">
+            <button class="btn btn-gold" type="button" data-open="1"></button>
+            <button class="btn op-many" type="button" data-open="many"></button>
           </div>
-          <details class="op-odds">
-            <summary>Probabilités par carte ${icon("down")}</summary>
-            <ul>
-              ${oddsRows().map(([label, chance]) => html`<li><span>${label}</span><b>${percent(chance)}</b></li>`)}
-              <li class="mega"><span>Méga (par booster)</span><b>${percent(MEGA_CHANCE)}</b></li>
-            </ul>
-          </details>
-        </section>
-        <section class="op-side">
-          <div class="sec-head"><h2 class="sec-title">Mes boosters</h2><span class="tag op-total"></span></div>
-          <p class="hint">Touche un booster pour le mettre en vitrine et l'ouvrir.</p>
-          <div class="op-grid"></div>
-        </section>
+        </div>
       </div>`);
-    on(root, "click", "[data-open]", (e, btn) => open(btn.dataset.open === "tap" ? 1 : Number(btn.dataset.open)));
-    on(root, "click", "[data-pack]", (e, btn) => {
-      selected = btn.dataset.pack;
-      paintHero();
-      for (const tile of root.querySelectorAll(".op-tile")) {
-        const active = tile.dataset.pack === selected;
-        tile.classList.toggle("is-on", active);
-        tile.setAttribute("aria-pressed", active);
-      }
-      if (matchMedia("(max-width: 1023px)").matches) scrollTo({ top: 0, behavior: "smooth" });
+    $(".op-carousel").addEventListener("scroll", onScroll, { passive: true });
+    on(root, "click", ".op-carousel > button", (e, btn) => {
+      const id = btn.dataset.pack;
+      if (id !== selected) { choose(id, true); return; }
+      if (packsAvailable(id) > 0) open(1);
     });
+    on(root, "click", "[data-seal]", (e, btn) => choose(btn.dataset.seal, true));
+    on(root, "click", "[data-odds]", openOdds);
+    on(root, "click", "[data-open]", (e, btn) => open(btn.dataset.open === "many" ? Math.min(10, packsAvailable(selected)) : 1));
   },
   update() {
-    paintHero();
-    paintInventory();
+    paintCarousel();
+    paintSeals();
+    paintDetails();
+  },
+  show() {
+    requestAnimationFrame(() => centre(selected, false));
   },
   tick() {
-    const timer = root.querySelector(".op-timer");
+    const timer = $(".op-timer");
     if (timer) timer.textContent = getRefillTimerText();
+    const wait = $('[data-open="1"]:disabled span');
+    if (wait && selected === "standard" && totalBoosters() <= 0) wait.textContent = `Prochain booster dans ${getRefillTimerText()}`;
   }
 };
 
-// Met un booster en vitrine depuis une autre page (boutique, récompense…)
+// Met un booster au milieu du carrousel depuis une autre page (boutique, récompense…)
 export function selectPack(id) { selected = id; }

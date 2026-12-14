@@ -28,6 +28,13 @@ export const RARITY = {
   "Méga":            { slug: "mg",  color: "#ff8a3d", tier: "mythic", total: 420, up: 0,   sell: 0 }
 };
 
+// Le sceau de chaque rareté (en haut à droite de la carte) et son nom court
+export const RARITY_KANJI = {
+  "Commune": "並", "Peu commune": "良", "Rare": "希", "Ultra Rare": "極", "Légendaire": "伝",
+  "Mythique": "幻", "Shiny R": "色", "Shiny SR": "彩", "Shiny UR": "耀", "Shiny Stellaire": "星", "Méga": "進"
+};
+export const rarityKanji = rarity => RARITY_KANJI[rarity] || "並";
+
 export const rarityRank = rarity => RARITY_ORDER.indexOf(rarity);
 export const rarityColor = rarity => (RARITY[rarity] || RARITY["Commune"]).color;
 export const raritySlug = rarity => (RARITY[rarity] || RARITY["Commune"]).slug;
@@ -60,6 +67,16 @@ export const TYPE = {
   "Fée":      { color: "#ff9ee0", bias: "pv" },
   "Normal":   { color: "#c9c2a6", bias: "pv" }
 };
+// Le kanji de chaque type (sceaux, boosters, filtres)
+export const TYPE_KANJI = {
+  "Plante": "草", "Feu": "炎", "Eau": "水", "Électrik": "雷", "Glace": "氷", "Combat": "闘",
+  "Poison": "毒", "Sol": "地", "Vol": "飛", "Psy": "念", "Insecte": "虫", "Roche": "岩",
+  "Spectre": "霊", "Dragon": "竜", "Ténèbres": "悪", "Acier": "鋼", "Fée": "妖", "Normal": "普"
+};
+export const typeKanji = type => TYPE_KANJI[type] || "普";
+// Le kanji de chaque région (numéro de génération 1 à 9)
+export const REGION_KANJI = ["関", "城", "豊", "神", "一", "華", "島", "剣", "宝"];
+
 export const typeColor = type => (TYPE[type] || TYPE["Normal"]).color;
 
 // « Électrik » → « electrik » (noms de fichiers, recherche sans accents)

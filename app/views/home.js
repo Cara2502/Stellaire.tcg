@@ -13,6 +13,7 @@ import { MEGA_CARDS, makeMega } from "../data/megas.js";
 import { getCardPower } from "../game/stats.js";
 import { collectionStats, specialPackCount, isGoalReady, ACHIEVEMENTS, isAchievementReady, countUpgradable } from "../game/economy.js";
 import { cardHTML, cardBackHTML } from "../ui/card.js";
+import { packHTML } from "../ui/pack.js";
 import { myAvatarHTML, displayTitle } from "../ui/avatar.js";
 import { starRewardAvailable } from "../net/star.js";
 
@@ -96,12 +97,14 @@ function mount(node) {
     </header>
 
     <section class="hm-showcase">
+      <span class="sun" aria-hidden="true"></span>
+      <span class="waves" aria-hidden="true"></span>
       <div class="hm-fan"></div>
       <p class="hm-caption hint"></p>
     </section>
 
     <button class="hm-open" type="button" data-go="boosters">
-      <img src="img/boosters/standard.webp" alt="" width="44" height="70" decoding="async">
+      <span class="hm-pack">${packHTML("standard", { still: true, eager: true })}</span>
       <span class="hm-open-text"><strong></strong><small></small></span>
       <span class="btn btn-gold btn-sm">Ouvrir</span>
     </button>
@@ -114,11 +117,11 @@ function mount(node) {
       ${icon("next")}
     </button>
 
-    <div class="sec-head"><h2 class="sec-title">Aujourd'hui</h2></div>
+    <div class="sec-head"><h2 class="sec-title" data-jp="今日">Aujourd'hui</h2></div>
     <div class="hm-today"></div>
 
     <div class="hm-last" hidden>
-      <div class="sec-head"><h2 class="sec-title">Ton dernier booster</h2><button class="sec-note" type="button" data-go="binder">Voir le classeur</button></div>
+      <div class="sec-head"><h2 class="sec-title" data-jp="開">Ton dernier booster</h2><button class="sec-note" type="button" data-go="binder">Voir le classeur</button></div>
       <div class="hm-last-row"></div>
     </div>`);
 

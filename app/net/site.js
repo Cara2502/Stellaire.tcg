@@ -24,7 +24,7 @@ export function applyMaintenance() {
   if (blocking && !overlay) {
     overlay = el(html`
       <div class="gate" role="alertdialog" aria-label="Maintenance en cours">
-        <img class="gate-logo" src="icons/icon-192.png" alt="" width="76" height="76">
+        <span class="brand-logo gate-logo" aria-hidden="true"></span>
         <h2>Maintenance en cours</h2>
         <p data-msg></p>
         <div class="gate-actions"><button class="btn btn-ghost" type="button">Connexion admin</button></div>

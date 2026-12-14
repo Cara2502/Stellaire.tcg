@@ -12,11 +12,12 @@ import { html, render, el, on, icon, plural } from "../core/dom.js";
 import { REDUCED_MOTION } from "../core/config.js";
 import { openStage, toast, haptic } from "../core/ui.js";
 import { sfx, soundOn, toggleSound } from "../core/sound.js";
-import { RARITY, rarityRank, rarityTier } from "../data/rarity.js";
+import { RARITY, rarityRank, rarityTier, rarityKanji } from "../data/rarity.js";
 import { artUrl } from "../data/dex.js";
 import { megaImage } from "../data/megas.js";
-import { packImage, packInfo, packsAvailable, openPacks } from "../game/packs.js";
+import { packInfo, packsAvailable, openPacks } from "../game/packs.js";
 import { cardHTML, cardBackHTML, cardName, attachTilt } from "./card.js";
+import { packHTML } from "./pack.js";
 
 const POWER = { common: 0, rare: 1, epic: 2, legend: 3, mythic: 4, mega: 5 };
 const tierOf = card => card.mega ? "mega" : rarityTier(card.rarity);
@@ -38,8 +39,8 @@ export function startReveal(result, options = {}) {
     <header class="stage-top">
       <span class="rv-count"></span>
       <span class="rv-tools">
+        <button class="btn btn-sm" type="button" data-act="skip">Tout voir</button>
         <button class="sheet-close" type="button" data-act="sound" aria-label="Son"></button>
-        <button class="btn btn-sm" type="button" data-act="skip">Passer</button>
       </span>
     </header>
     <div class="rv-center"></div>
@@ -97,7 +98,11 @@ function setPhase(rv, phase) {
   rv.node.dataset.phase = phase;
   rv.node.querySelector('[data-act="skip"]').hidden = phase === "recap";
 }
-const setCount = (rv, text) => { rv.node.querySelector(".rv-count").textContent = text; };
+// En haut à gauche : « 3/6 », puis le kanji et le nom du booster
+const setCount = (rv, count) => {
+  const info = packInfo(rv.packId);
+  render(rv.node.querySelector(".rv-count"), html`${count ? html`<b>${count}</b>` : ""}<span><i>${info.kanji}</i>${rv.packs > 1 ? `${rv.packs} × ${info.short}` : info.short}</span>`);
+};
 const setTint = (rv, color) => rv.node.style.setProperty("--tint", color || "transparent");
 
 // ---------- 1. Le booster ----------
@@ -112,19 +117,17 @@ function begin(rv, result) {
   setPhase(rv, "pack");
   setTint(rv, "");
   render(rv.dock, "");
-  const info = packInfo(rv.packId);
-  setCount(rv, rv.packs > 1 ? `${rv.packs} boosters · ${rv.cards.length} cartes` : info.short);
+  setCount(rv, "");
 
   // La couleur de la plus belle carte se devine derrière le booster
   const best = rv.order[rv.order.length - 1];
   render(rv.center, html`
-    <div class="rv-pack" style="--aura:${isHit(best) ? colorOf(best) : "#8f7cff"}">
+    <div class="rv-scene" aria-hidden="true"><span class="sun"></span><span class="waves"></span></div>
+    <div class="rv-pack" style="--aura:${isHit(best) ? colorOf(best) : "transparent"}">
       <div class="rv-pack-aura"></div>
-      <div class="rv-pack-body"><img src="${packImage(rv.packId)}" alt="" draggable="false"></div>
-      <div class="rv-pack-top"><img src="${packImage(rv.packId)}" alt="" draggable="false"></div>
-      ${rv.packs > 1 ? html`<b class="rv-pack-n">×${rv.packs}</b>` : ""}
+      ${packHTML(rv.packId, { eager: true, badge: rv.packs > 1 ? `×${rv.packs}` : "" })}
     </div>
-    <p class="rv-hint">Glisse pour déchirer le booster</p>`);
+    <p class="rv-hint">Glisse sur le booster pour le déchirer</p>`);
 
   const pack = rv.center.querySelector(".rv-pack");
   const token = rv.token;
@@ -200,9 +203,9 @@ function dealCard(rv) {
   const card = rv.order[rv.index];
   const slot = rv.center.querySelector(".rv-slot");
   const left = rv.order.length - rv.index - 1;
-  setCount(rv, `${rv.index + 1} / ${rv.order.length}`);
+  setCount(rv, `${rv.index + 1}/${rv.order.length}`);
   setTint(rv, "");
-  render(rv.center.querySelector(".rv-caption"), html`<span class="rv-tap">Touche la carte</span>`);
+  render(rv.center.querySelector(".rv-caption"), html`<span class="rv-tap">Touche la carte pour la retourner</span>`);
   render(slot, html`
     ${left > 0 ? html`<div class="rv-under" style="--n:${Math.min(3, left)}">${cardBackHTML()}</div>` : ""}
     <div class="rv-flip ${isHit(card) ? "is-hot" : ""}" style="--rc:${colorOf(card)}">
@@ -225,7 +228,7 @@ async function deckTap(rv) {
     rv.busy = false;
     const dot = rv.center.querySelectorAll(".rv-trail i")[rv.index];
     if (dot) { dot.classList.add("on"); dot.style.setProperty("--c", colorOf(card)); }
-    render(rv.center.querySelector(".rv-caption"), captionHTML(card));
+    render(rv.center.querySelector(".rv-caption"), html`${captionHTML(card)}<span class="rv-tap">Touche pour continuer</span>`);
     if (rv.untilt) rv.untilt();
     rv.untilt = attachTilt(flip.querySelector(".card"));
     return;
@@ -242,9 +245,10 @@ async function deckTap(rv) {
   else dealCard(rv);
 }
 
+// Sous la carte retournée : sa rareté en lettres espacées, son nom, « Nouveau »
 const captionHTML = card => html`
-  <strong style="color:${colorOf(card)}">${cardName(card)}</strong>
-  <span>${card.rarity}${card.isNew ? html` · <b class="rv-new">Nouvelle carte</b>` : ""}</span>`;
+  <span class="rv-rar" style="--rc:${colorOf(card)}"><i>${rarityKanji(card.rarity)}</i>${card.rarity}</span>
+  <strong>${cardName(card)}${card.isNew ? html` <b class="rv-new">Nouveau</b>` : ""}</strong>`;
 
 // Retourne une carte, avec une mise en scène selon sa rareté
 async function revealCard(rv, flip, card, small = false) {
@@ -303,7 +307,7 @@ function showGrid(rv) {
       <button class="rv-cell ${isHit(card) ? "is-hot" : ""}" type="button" data-i="${i}" style="--rc:${colorOf(card)}" aria-label="Carte cachée">${cardBackHTML()}</button>`)}
     </div>`);
   rv.gridCards = best;
-  setCount(rv, `${best.length} cartes`);
+  setCount(rv, `${best.length}`);
   paintGridDock(rv);
 
   // Les cartes ordinaires se retournent toutes seules, en cascade (les plus belles attendent)
@@ -337,7 +341,7 @@ function showCell(cell, card) {
 
 function paintGridDock(rv) {
   render(rv.dock, rv.hitsLeft > 0
-    ? html`<p class="rv-dock-note">${plural(rv.hitsLeft, "belle carte", "belles cartes")} à retourner</p>
+    ? html`<p class="rv-dock-note">${plural(rv.hitsLeft, "belle carte cachée", "belles cartes cachées")} : touche-les</p>
            <button class="btn btn-gold" type="button" data-act="all">Tout retourner</button>`
     : "");
 }
@@ -401,23 +405,28 @@ function showRecap(rv) {
   setTint(rv, "");
   const best = [...rv.order].reverse();
   const fresh = best.filter(c => c.isNew).length;
-  const top = best[0];
-  setCount(rv, rv.packs > 1 ? `${rv.packs} boosters` : packInfo(rv.packId).short);
+  const [top, ...rest] = best;
+  setCount(rv, "");
   render(rv.center, html`
     <div class="rv-recap">
-      <h2>${fresh > 0 ? html`${plural(fresh, "nouvelle carte", "nouvelles cartes")} !` : "Que des doublons"}</h2>
-      <p>${fresh > 0
-        ? html`Meilleure carte : <b style="color:${colorOf(top)}">${cardName(top)}</b> · ${top.rarity}`
-        : "Ils servent à améliorer tes cartes ou à gagner des pièces."}</p>
-      <div class="rv-grid is-recap" style="--cols:${gridCols(best.length)}">${best.map(card => html`
+      <p class="kicker">Meilleure carte · ${top.rarity}</p>
+      <h2>${fresh > 0 ? html`${plural(fresh, "nouvelle carte", "nouvelles cartes")}<em>&nbsp;!</em>` : html`Que des doublons<em>.</em>`}</h2>
+      ${fresh > 0 ? "" : html`<p class="hint">Ils servent à améliorer tes cartes ou à gagner des pièces.</p>`}
+      <button class="rv-cell rv-best is-open" type="button" data-key="${top.key}" aria-label="${cardName(top)}">${cardHTML(top, { eager: true, flag: top.isNew ? "NEW" : "" })}</button>
+      ${rest.length ? html`<div class="rv-grid is-recap" style="--cols:${Math.min(5, rest.length)}">${rest.map(card => html`
         <button class="rv-cell is-open" type="button" data-key="${card.key}" aria-label="${cardName(card)}">${cardHTML(card, { mini: true, eager: true, flag: card.isNew ? "NEW" : "" })}</button>`)}
-      </div>
+      </div>` : ""}
     </div>`);
   const have = packsAvailable(rv.packId);
   const n = Math.min(rv.packs, have);
+  const many = Math.min(10, have);
+  const info = packInfo(rv.packId);
   render(rv.dock, html`
-    <button class="btn" type="button" data-act="close">Terminer</button>
-    ${have > 0 ? html`<button class="btn btn-gold" type="button" data-act="again" data-n="${n}">${n > 1 ? `Encore ×${n}` : "Encore un"} <small>(${have})</small></button>` : ""}`);
+    <button class="btn" type="button" data-act="close">Retour</button>
+    ${have > 0 ? html`
+      <button class="btn btn-gold" type="button" data-act="again" data-n="${n}"><span>Rouvrir ${info.short}${n > 1 ? ` ×${n}` : ""}</span></button>
+      ${many > n ? html`<button class="btn rv-many" type="button" data-act="again" data-n="${many}">×${many}</button>` : ""}`
+    : ""}`);
 }
 
 function again(rv, n) {

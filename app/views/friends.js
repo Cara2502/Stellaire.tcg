@@ -479,7 +479,7 @@ export const view = {
     render(root, html`
       <div class="fr-page">
         <header class="page-head">
-          <h1 class="page-title">Amis</h1>
+          <h1 class="page-title" data-jp="友">Amis</h1>
           <span class="tag gold fr-count" hidden></span>
         </header>
         <div class="fr-guest" hidden>

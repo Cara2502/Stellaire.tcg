@@ -9,7 +9,8 @@ import { state, watch, commit, applyResets, totalBoosters } from "./core/store.j
 import { initRouter, go, setBadges } from "./core/router.js";
 import { toast, bump, hasOpenLayer } from "./core/ui.js";
 import { fallbackUrl } from "./data/dex.js";
-import { countReadyRewards, specialPackCount } from "./game/economy.js";
+import { countReadyRewards } from "./game/economy.js";
+import { HOURLY_BOOSTER_REFILL, getRefillTimerText } from "./core/config.js";
 
 // ---------- Barre du haut ----------
 let shown = { coins: null, boosters: null };
@@ -26,12 +27,18 @@ function paintCounters() {
     if (shown.boosters !== null && boosters > shown.boosters) bump($("#statBoosters").parentElement);
     shown.boosters = boosters;
   }
+  // L'anneau se remplit avec les boosters gratuits du créneau
+  $("#stockRing").style.setProperty("--p", Math.round(Math.min(1, state.hourlyFree / HOURLY_BOOSTER_REFILL) * 100));
+}
+function paintTimer() {
+  const full = state.hourlyFree >= HOURLY_BOOSTER_REFILL;
+  $("#stockTimer").textContent = full ? "plein" : getRefillTimerText();
 }
 function paintBadges() {
   const rewards = countReadyRewards();
   $("#giftBtn").hidden = rewards <= 0;
   $("#giftCount").textContent = rewards > 9 ? "9+" : rewards;
-  setBadges({ missions: rewards, boosters: totalBoosters() + specialPackCount() });
+  setBadges({ missions: rewards });
 }
 
 // ---------- Remises à zéro ----------
@@ -66,7 +73,8 @@ function start() {
   paintCounters();
   paintBadges();
 
-  setInterval(checkResets, 1000);
+  paintTimer();
+  setInterval(() => { checkResets(); paintTimer(); }, 1000);
   document.addEventListener("visibilitychange", checkResets);
   addEventListener("pageshow", checkResets);
 

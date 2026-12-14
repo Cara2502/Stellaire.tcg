@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#080a1a" />
+  <meta name="theme-color" content="#0f0d10" />
   <!-- Sécurité : seules les sources nécessaires sont autorisées (si le projet Supabase change, mettre à jour connect-src) -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://raw.githubusercontent.com https://cdn.jsdelivr.net; connect-src 'self' https://fswqpmseixnhsncgvkhx.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
@@ -16,11 +16,11 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Stellaire" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <link rel="preload" href="/fonts/gabarito-400-900-latin.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="/fonts/nunito-400-900-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/bricolage-200-800-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="styles/base.css" />
   <link rel="stylesheet" href="styles/ui.css" />
   <link rel="stylesheet" href="styles/card.css" />
+  <link rel="stylesheet" href="styles/pack.css" />
   <link rel="stylesheet" href="styles/views.css" />
   <link rel="stylesheet" href="styles/reveal.css" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
@@ -46,29 +46,20 @@
 <body>
   <div class="space-bg" aria-hidden="true"></div>
 
-  <!-- Menu latéral (ordinateur) -->
-  <aside class="sidebar" aria-label="Menu">
-    <div class="brand">
-      <span class="brand-logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5c.5 4.9 2.6 8.2 9.5 10.5-6.9 2.3-9 5.6-9.5 10.5-.5-4.9-2.6-8.2-9.5-10.5C9.4 9.7 11.5 6.4 12 1.5z"/></svg></span>
-      <span class="brand-name">STELLAIRE<small>TCG</small></span>
-    </div>
-    <nav class="side-nav"></nav>
-    <div class="side-foot">
-      Développé par <strong>Cara25</strong> et <strong>Ronflex</strong><br />
-      Projet de fan non officiel et gratuit
-    </div>
-  </aside>
-
-  <!-- Barre du haut -->
+  <!-- Barre du haut (téléphone : marque + réserve ; ordinateur : pilule avec les liens) -->
   <header class="appbar">
     <div class="appbar-inner">
-      <div class="brand">
-        <span class="brand-logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5c.5 4.9 2.6 8.2 9.5 10.5-6.9 2.3-9 5.6-9.5 10.5-.5-4.9-2.6-8.2-9.5-10.5C9.4 9.7 11.5 6.4 12 1.5z"/></svg></span>
-      </div>
-      <div class="appbar-title" id="appbarTitle"></div>
+      <button class="brand" type="button" data-group="home" aria-label="Accueil">
+        <span class="brand-logo" aria-hidden="true"></span>
+        <span class="brand-name">Stellaire</span>
+      </button>
+      <nav class="top-links" aria-label="Menu"></nav>
       <div class="appbar-right">
         <button class="currency" type="button" data-goto="shop" title="Pièces : ouvrir la boutique"><i class="coin" aria-hidden="true"></i><span id="statCoins">0</span></button>
-        <button class="currency" type="button" data-goto="boosters" title="Boosters : les ouvrir"><i class="pack-ico" aria-hidden="true"></i><span id="statBoosters">0</span></button>
+        <button class="currency stock" type="button" data-goto="boosters" title="Boosters : les ouvrir">
+          <span class="stock-ring" id="stockRing"><i class="pack-ico" aria-hidden="true"></i></span>
+          <span class="stock-txt"><span id="statBoosters">0</span><small id="stockTimer"></small></span>
+        </button>
         <button class="appbar-btn is-gold" id="giftBtn" type="button" hidden aria-label="Récompenses à récupérer" data-goto="missions">
           <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="8" width="17" height="4" rx="1"/><path d="M5 12v7.500a1.500 1.500 0 0 0 1.500 1.500h11a1.500 1.500 0 0 0 1.500-1.500V12M12 8v13"/><path d="M12 8C10 4 6 4.500 6.500 6.500 7 8 9.500 8 12 8zm0 0c2-4 6-3.500 5.500-1.500C17 8 14.500 8 12 8z"/></svg>
           <b class="badge" id="giftCount"></b>
@@ -84,7 +75,7 @@
     <div id="pages"></div>
   </main>
 
-  <!-- Barre du bas (téléphone) -->
+  <!-- Barre du bas (téléphone) : cinq sceaux -->
   <nav class="bottom-nav" aria-label="Navigation principale"></nav>
 
   <noscript><p style="padding:40px 20px;text-align:center">Stellaire TCG a besoin de JavaScript pour fonctionner.</p></noscript>

@@ -106,7 +106,7 @@ function showGate(reason) {
   if (!gate) {
     gate = el(html`
       <div class="gate gate-demo" role="dialog" aria-label="Site de test">
-        <img class="gate-logo" src="icons/icon-192.png" alt="" width="76" height="76">
+        <span class="brand-logo gate-logo" aria-hidden="true"></span>
         <h2>Site de test</h2>
         <p data-msg></p>
         <form class="gate-form" data-form novalidate>

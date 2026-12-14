@@ -1,0 +1,409 @@
+/* ============================================================
+   Stellaire TCG — L'emballage d'un booster et la page Boosters
+   (repris de Kirameki). Un emballage brillant : deux soudures
+   striées et dentelées, l'illustration, la bande de papier crème
+   (l'« obi ») avec le kanji, le nom et le sceau rouge 星.
+   Mesuré en cqw (% de sa largeur) : net à toutes les tailles.
+   ============================================================ */
+
+.pack {
+  --mx: 0.5;
+  --my: 0.5;
+  --tx: 0deg;
+  --ty: 0deg;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 5 / 8.2;
+  container-type: inline-size;
+  transform: perspective(1000px) rotateX(var(--tx)) rotateY(var(--ty));
+  transition: transform 0.5s var(--ease);
+  animation: packFloat 5s ease-in-out infinite;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.pack[data-hover] { transition: transform 0.08s linear; }
+/* Plusieurs boosters à l'écran : immobiles, et à plat tant qu'on ne les survole pas */
+.pack.is-still { animation: none; }
+.pack.is-still:not([data-hover]) { transform: none; }
+
+/* Les deux soudures : des stries pressées, un bord dentelé */
+.pack-body,
+.pack-strip {
+  --tooth: max(4px, 2.6cqw);
+  --ridge: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.22) 0 0.45cqw, transparent 0.45cqw 0.9cqw, rgba(0, 0, 0, 0.3) 0.9cqw 1.35cqw, transparent 1.35cqw 1.8cqw);
+  /* L'emballage est un coussin : ses bords tournent le dos à la lumière */
+  --round: linear-gradient(90deg, rgba(0, 0, 0, 0.5), rgba(255, 255, 255, 0.2) 3.5%, transparent 11%, transparent 88%, rgba(255, 255, 255, 0.1) 96%, rgba(0, 0, 0, 0.55));
+}
+.pack-body {
+  position: absolute;
+  inset: 9% 0 0;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 3px 3px 5px 5px;
+  background:
+    radial-gradient(120% 70% at 50% 0%, color-mix(in oklab, var(--c) 55%, transparent), transparent 60%),
+    linear-gradient(165deg, color-mix(in oklab, var(--c) 30%, #0f0d10), color-mix(in oklab, var(--c) 62%, #0f0d10) 55%, color-mix(in oklab, var(--c) 22%, #0f0d10));
+  -webkit-mask:
+    linear-gradient(#000, #000) 0 0 / 100% calc(100% - var(--tooth) / 2 + 0.5px) no-repeat,
+    conic-gradient(from 135deg at 50% 0%, #000 90deg, transparent 0) 50% 100% / var(--tooth) calc(var(--tooth) / 2) repeat-x;
+  mask:
+    linear-gradient(#000, #000) 0 0 / 100% calc(100% - var(--tooth) / 2 + 0.5px) no-repeat,
+    conic-gradient(from 135deg at 50% 0%, #000 90deg, transparent 0) 50% 100% / var(--tooth) calc(var(--tooth) / 2) repeat-x;
+}
+
+/* L'illustration : le soleil de la couleur du booster, la mer, trois Pokémon */
+.pack-art {
+  position: absolute;
+  inset: -3%;
+  transform: translate(calc((var(--mx) - 0.5) * -10px), calc((var(--my) - 0.5) * -10px));
+  transition: transform 0.5s var(--ease);
+}
+.pack-sun {
+  position: absolute;
+  left: 50%;
+  top: 30%;
+  width: 78cqw;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--c) 70%, #f3eadc);
+}
+.pack-sea {
+  position: absolute;
+  inset: 40% 0 0;
+  background: url("/img/vagues.svg") center top / 14cqw auto repeat-x;
+  opacity: 0.85;
+  -webkit-mask-image: linear-gradient(#000 30%, transparent 75%);
+  mask-image: linear-gradient(#000 30%, transparent 75%);
+}
+.pack-mon {
+  position: absolute;
+  width: 64cqw;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+  filter: drop-shadow(0 2cqw 2.4cqw rgba(0, 0, 0, 0.45));
+}
+.pack-mon.p0 { left: -8cqw; top: 22%; width: 54cqw; filter: drop-shadow(0 2cqw 2.4cqw rgba(0, 0, 0, 0.45)) brightness(0.82); }
+.pack-mon.p2 { right: -8cqw; top: 22%; width: 54cqw; filter: drop-shadow(0 2cqw 2.4cqw rgba(0, 0, 0, 0.45)) brightness(0.82); }
+.pack-mon.p1 { left: 50%; top: 9%; translate: -50% 0; z-index: 1; width: 74cqw; }
+/* Le bas de l'emballage s'assombrit vers la soudure */
+.pack-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background:
+    linear-gradient(to bottom, rgba(0, 0, 0, 0.35), transparent 14%),
+    linear-gradient(to bottom, transparent 56%, color-mix(in oklab, var(--c) 30%, #0f0d10) 80%, #0b090c);
+}
+
+/* La pastille crème en haut (« ×3 », « Gratuit ») */
+.pack-badge {
+  position: absolute;
+  top: 4.5%;
+  right: 6%;
+  z-index: 3;
+  padding: 0.8cqw 2.8cqw;
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 0.6cqw 0 rgba(0, 0, 0, 0.35);
+  font-size: max(9px, 4.6cqw);
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+/* L'obi : une bande de papier crème autour de l'emballage, comme sur un livre au Japon.
+   Le kanji et le nom y sont imprimés à l'encre, entre deux filets fins, le sceau 星 frappé au bout. */
+.pack-label {
+  position: absolute;
+  inset: auto 0 14%;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 3cqw;
+  height: 18cqw;
+  padding: 0 5.5cqw;
+  background:
+    linear-gradient(#0f0d10, #0f0d10) 0 1.5cqw / 100% max(1px, 0.3cqw) no-repeat,
+    linear-gradient(#0f0d10, #0f0d10) 0 calc(100% - 1.5cqw) / 100% max(1px, 0.3cqw) no-repeat,
+    linear-gradient(180deg, #fbf4e7, #f3eadc 45%, #e6dac6);
+  color: #0f0d10;
+  box-shadow: 0 1.3cqw 0 rgba(0, 0, 0, 0.4), 0 -0.5cqw 1.6cqw rgba(0, 0, 0, 0.35), 0 3cqw 3cqw rgba(0, 0, 0, 0.35);
+}
+.pack-label::after {
+  content: "星";
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 10.5cqw;
+  aspect-ratio: 1;
+  margin-left: auto;
+  border-radius: 50%;
+  background: var(--vermilion);
+  box-shadow: inset 0 0 0 0.35cqw rgba(15, 13, 16, 0.16);
+  font: 800 5.7cqw/1 var(--font-jp);
+  rotate: -7deg;
+}
+.pack-kanji {
+  flex: none;
+  padding-right: 3cqw;
+  border-right: max(1px, 0.3cqw) solid rgba(15, 13, 16, 0.28);
+  font: 600 10.5cqw/1.1 var(--font-jp);
+}
+.pack-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 8.4cqw;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+.pack-name[data-long] { font-size: 6.4cqw; letter-spacing: -0.015em; }
+/* La phrase imprimée au pied de l'emballage, sous la bande */
+.pack-line {
+  position: absolute;
+  inset: auto 6cqw 5.6% 6cqw;
+  z-index: 3;
+  height: 7.2cqw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: color-mix(in oklab, var(--c) 45%, #f3eadc);
+  font-size: 4.1cqw;
+  font-weight: 700;
+  line-height: 7.2cqw;
+  text-align: center;
+  text-shadow: 0 0.3cqw 0.8cqw rgba(0, 0, 0, 0.6);
+}
+@container (max-width: 130px) {
+  .pack-line, .pack-badge { display: none; }
+}
+/* La soudure du bas */
+.pack-seam {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 3;
+  height: 4.6%;
+  background:
+    var(--ridge),
+    linear-gradient(180deg, rgba(0, 0, 0, 0.55), transparent 22%),
+    linear-gradient(180deg, color-mix(in oklab, var(--c) 50%, #000), color-mix(in oklab, var(--c) 25%, #000));
+  box-shadow: 0 -1px 0 rgba(255, 255, 255, 0.22);
+}
+/* La forme de l'emballage : bords arrondis et une bande de lumière fixe en travers */
+.pack-gloss {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  background:
+    var(--round),
+    linear-gradient(108deg, transparent 24%, rgba(255, 255, 255, 0.17) 33%, rgba(255, 255, 255, 0.04) 40%, transparent 47%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0.3), transparent 5%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+/* La lumière sous la souris : un reflet blanc et un souffle de couleurs, comme sur une feuille métallisée */
+.pack-foil {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+  background:
+    radial-gradient(circle at calc(var(--mx) * 100%) calc(var(--my) * 100%), rgba(255, 255, 255, 0.55), transparent 42%),
+    linear-gradient(calc(100deg + var(--mx) * 30deg), transparent calc(var(--mx) * 60% - 20%), rgba(255, 110, 200, 0.5) calc(var(--mx) * 60% + 2%), rgba(110, 255, 230, 0.5) calc(var(--mx) * 60% + 20%), rgba(255, 235, 120, 0.5) calc(var(--mx) * 60% + 38%), transparent calc(var(--mx) * 60% + 60%));
+  mix-blend-mode: overlay;
+  transition: opacity 0.35s, visibility 0s 0.35s;
+}
+.pack[data-hover] .pack-foil { visibility: visible; opacity: 1; transition: opacity 0.35s; }
+
+/* La bande du haut, celle qu'on déchire */
+.pack-strip {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 10%;
+  border-radius: 5px 5px 2px 2px;
+  background:
+    var(--round),
+    var(--ridge),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.2), transparent 30%, transparent 70%, rgba(0, 0, 0, 0.45)),
+    linear-gradient(180deg, color-mix(in oklab, var(--c) 60%, #000), color-mix(in oklab, var(--c) 35%, #000));
+  -webkit-mask:
+    linear-gradient(#000, #000) 0 100% / 100% calc(100% - var(--tooth) / 2 + 0.5px) no-repeat,
+    conic-gradient(from -45deg at 50% 100%, #000 90deg, transparent 0) 50% 0 / var(--tooth) calc(var(--tooth) / 2) repeat-x;
+  mask:
+    linear-gradient(#000, #000) 0 100% / 100% calc(100% - var(--tooth) / 2 + 0.5px) no-repeat,
+    conic-gradient(from -45deg at 50% 100%, #000 90deg, transparent 0) 50% 0 / var(--tooth) calc(var(--tooth) / 2) repeat-x;
+  transform-origin: 100% 100%;
+}
+/* Là où ça se déchire : une ligne pressée juste au-dessus de l'image */
+.pack-tear {
+  position: absolute;
+  inset: auto 0 0;
+  height: max(2px, 1.1cqw);
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.5), rgba(255, 255, 255, 0.3));
+}
+
+@keyframes packFloat {
+  50% { translate: 0 -10px; }
+}
+
+/* ============================================================
+   Page Boosters : le carrousel sur le soleil rouge, les sceaux,
+   le nom, puis « Ouvrir » et « ×N » posés en bas de l'écran.
+   ============================================================ */
+.op {
+  --pw: clamp(140px, calc((100svh - 520px - var(--safe-t) - var(--safe-b)) * 0.61), min(56vw, 250px));
+  padding-bottom: 92px;
+}
+/* La scène : le soleil, la mer, et le carrousel par-dessus */
+.op-scene {
+  position: relative;
+  margin-inline: calc(var(--gutter) * -1);
+}
+.op-scene > .sun {
+  left: 50%;
+  top: 4px;
+  width: calc(var(--pw) * 1.5);
+  height: calc(var(--pw) * 1.5);
+  margin-left: calc(var(--pw) * -0.75);
+}
+.op-scene > .waves {
+  inset: auto 0 -20px;
+  height: calc(var(--pw) * 0.62);
+}
+.op-carousel {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  gap: 4px;
+  padding: 14px 0 18px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  touch-action: pan-x;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.op-carousel::-webkit-scrollbar { display: none; }
+/* De la place aux deux bouts, pour que le premier et le dernier booster atteignent le milieu */
+.op-carousel::before,
+.op-carousel::after {
+  content: "";
+  flex: 0 0 calc(50% - var(--pw) / 2 - 4px);
+}
+.op-carousel > button {
+  position: relative;
+  flex: 0 0 var(--pw);
+  scroll-snap-align: center;
+  -webkit-tap-highlight-color: transparent;
+}
+/* Le booster choisi est droit et en couleur ; ses voisins s'écartent, plus petits, imprimés à l'encre.
+   --k : distance au milieu (0 à 1) ; --s : la même avec son côté (-1 gauche, 1 droite). */
+.op-slot { display: block; }
+.op-carousel > button > .op-slot {
+  transform: translateX(calc(var(--s, 0) * -22%)) translateY(calc(var(--k, 1) * 7%)) rotate(calc(var(--s, 0) * 9deg)) scale(calc(1 - var(--k, 1) * 0.34));
+  transform-origin: 50% 55%;
+}
+.op-carousel > button:not([data-near]) > .op-slot { filter: grayscale(1) contrast(1.15) brightness(0.5); }
+.op-carousel > button.is-empty > .op-slot { filter: grayscale(0.9) brightness(0.55); }
+/* Le rail des sceaux : un kanji rond par booster ; le choisi s'ouvre en pastille vermillon avec son nom */
+.op-seals {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 4px calc(var(--gutter) * -1) 0;
+  padding: 4px var(--gutter);
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.op-seals::-webkit-scrollbar { display: none; }
+.op-seals > button {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  min-width: 44px;
+  border-radius: 999px;
+  border: 1px solid rgba(243, 234, 220, 0.2);
+  background: var(--bg);
+  color: rgba(243, 234, 220, 0.5);
+  font: 600 19px/1 var(--font-jp);
+}
+.op-seals > button > b { display: none; font: 800 14px var(--font); }
+.op-seals > button[aria-pressed="true"] { padding: 0 16px 0 14px; border-color: var(--vermilion); background: var(--vermilion); color: var(--ink); }
+.op-seals > button[aria-pressed="true"] > b { display: block; }
+/* Ce qu'est le booster choisi */
+.op-details { margin-top: 16px; animation: opIn 0.16s var(--ease) both; }
+@keyframes opIn { from { opacity: 0; transform: translateY(6px); } }
+.op-kind { margin-bottom: 6px; font-size: 13px; font-weight: 700; }
+.op-name { display: flex; align-items: baseline; gap: 12px; font-weight: 800; font-size: 44px; line-height: 1; letter-spacing: -0.04em; }
+.op-name.is-long { font-size: 30px; line-height: 1.1; }
+.op-name span:first-child { min-width: 0; }
+.op-name .jp { font: 600 22px/1 var(--font-jp); letter-spacing: 0; color: var(--vermilion); }
+.op-desc { margin-top: 8px; color: rgba(243, 234, 220, 0.65); font-size: 15px; line-height: 1.35; }
+.op-chips { display: flex; gap: 8px; margin: 12px calc(var(--gutter) * -1) 0; padding: 0 var(--gutter); overflow-x: auto; scrollbar-width: none; }
+.op-chips::-webkit-scrollbar { display: none; }
+.op-chips > * {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(243, 234, 220, 0.16);
+  color: rgba(243, 234, 220, 0.6);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.op-chips b { color: var(--paper); font-weight: 800; font-variant-numeric: tabular-nums; }
+.op-chips button { color: var(--paper); font-weight: 800; }
+.op-chips button:active { transform: scale(0.95); }
+.op-chips .is-gold { border-color: rgba(233, 69, 42, 0.6); color: #ff9f8c; }
+/* Les deux boutons, posés au bas de l'écran, sans cadre */
+.op-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--nav-h) + var(--safe-b) + 12px);
+  z-index: var(--z-bar);
+  display: flex;
+  gap: 10px;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+.op-bar .btn { min-height: 54px; font-size: 16px; }
+.op-bar .btn-gold { flex: 1; min-width: 0; }
+.op-bar .op-many { width: 84px; padding: 0; background: var(--bg); border-color: rgba(243, 234, 220, 0.3); }
+.op-bar .op-many:disabled { opacity: 0.4; }
+.op-bar .btn-gold span { overflow: hidden; text-overflow: ellipsis; }
+/* Les chances, dans leur fenêtre */
+.op-odds { list-style: none; margin: 0; padding: 0; }
+.op-odds li { display: flex; justify-content: space-between; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line); font-size: 14.5px; }
+.op-odds li span { display: flex; align-items: center; gap: 10px; color: var(--muted); }
+.op-odds li i { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font: 600 13px/1 var(--font-jp); font-style: normal; color: var(--rc); box-shadow: inset 0 0 0 1.5px var(--rc); }
+.op-odds li b { font-weight: 800; font-variant-numeric: tabular-nums; }
+
+/* Ordinateur : la scène s'agrandit, les boutons restent sous le nom */
+@media (min-width: 1024px) {
+  .op { --pw: 270px; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: center; column-gap: 48px; padding-bottom: 24px; }
+  .op-scene { margin-inline: 0; }
+  .op-scene > .waves { inset: auto 0 -10px; }
+  .op-seals { margin-inline: 0; padding-inline: 0; flex-wrap: wrap; overflow: visible; }
+  .op-name { font-size: 64px; }
+  .op-name.is-long { font-size: 44px; }
+  .op-bar { position: static; margin: 22px 0 0; padding: 0; max-width: 420px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pack { animation: none; }
+  .op-details { animation: none; }
+}

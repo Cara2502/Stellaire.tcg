@@ -9,7 +9,7 @@ import { MG_CHEST_TABLE } from "../core/config.js";
 import { state, commit } from "../core/store.js";
 import { haptic } from "../core/ui.js";
 import { giveReward, recordMinigamePlayed } from "../game/economy.js";
-import { packImage } from "../game/packs.js";
+import { packHTML } from "../ui/pack.js";
 import { rand, beep, chime, timeToMidnight } from "./common.js";
 
 const CHESTS = 3;
@@ -34,8 +34,8 @@ function rollReward() {
 }
 
 function prizeHTML(reward) {
-  if (reward.type === "shiny") return html`<img src="${packImage("shiny")}" alt="" draggable="false">`;
-  if (reward.type === "booster") return html`<img src="${packImage("standard")}" alt="" draggable="false">${reward.amount > 1 ? html`<b>×${reward.amount}</b>` : ""}`;
+  if (reward.type === "shiny") return html`<span class="ch-pack">${packHTML("shiny", { still: true, eager: true })}</span>`;
+  if (reward.type === "booster") return html`<span class="ch-pack">${packHTML("standard", { still: true, eager: true })}</span>${reward.amount > 1 ? html`<b>×${reward.amount}</b>` : ""}`;
   return html`<i class="coin mg-chest-coin" aria-hidden="true"></i>`;
 }
 
@@ -63,7 +63,7 @@ export function start(ctx) {
         ${Array.from({ length: CHESTS }, (_, i) => html`
           <button class="mg-chest" type="button" data-i="${i}" style="--d:${i * 0.25}s" aria-label="Coffre ${i + 1}">
             <span class="mg-chest-rays" aria-hidden="true"></span>
-            <img class="mg-chest-img" src="img/icones/coffre.png" alt="" width="96" height="96" draggable="false">
+            <b class="seal mg-chest-img" aria-hidden="true">宝</b>
             <span class="mg-chest-lock" aria-hidden="true">${icon("lock")}</span>
             <span class="mg-chest-prize"></span>
             <span class="mg-chest-label"></span>
