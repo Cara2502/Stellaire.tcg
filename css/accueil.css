@@ -23,15 +23,17 @@
   position: relative;
   flex: 1;
   min-height: 0;
-  display: grid;
-  place-items: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: var(--otop, 0px);
 }
 /* Une lueur chaude derrière l'avatar */
 .ho-stage::before {
   content: "";
   position: absolute;
   left: 50%;
-  top: 50%;
+  top: calc(var(--otop, 0px) + var(--os, 320px) / 2);
   width: calc(var(--os, 320px) * 0.95);
   height: calc(var(--os, 320px) * 0.95);
   transform: translate(-50%, -50%);

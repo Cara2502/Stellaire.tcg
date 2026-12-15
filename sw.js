@@ -14,7 +14,7 @@
 // ============================================================
 
 const BUILD = "dev"; // remplacé à chaque mise en ligne (outils/versionner.mjs)
-const SITE_CACHE = "stellaire-site-v11";
+const SITE_CACHE = "stellaire-site-v12";
 const IMAGE_CACHE = "stellaire-images-v1";
 const MAX_IMAGES = 2500; // surtout des miniatures (~15 Ko) : de quoi garder tout le classeur
 const NETWORK_TIMEOUT_MS = 4000;

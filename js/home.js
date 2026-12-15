@@ -101,8 +101,10 @@ function homeFit() {
   const stage = document.getElementById("hoStage");
   if (!root || !stage || !root.offsetParent) return;
   if (typeof jFit === "function") jFit(root);
-  const s = Math.min(stage.clientWidth, stage.clientHeight - 24, 420);
-  root.style.setProperty("--os", `${Math.max(220, Math.floor(s))}px`);
+  const s = Math.max(220, Math.floor(Math.min(stage.clientWidth, stage.clientHeight - 24, 420)));
+  root.style.setProperty("--os", `${s}px`);
+  // Plus haut que le milieu : un quart de la place libre au-dessus, le reste en dessous
+  root.style.setProperty("--otop", `${Math.max(6, Math.floor((stage.clientHeight - s) * 0.22))}px`);
 }
 window.addEventListener("resize", () => { if (isTabActive("home")) homeFit(); });
 

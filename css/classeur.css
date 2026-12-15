@@ -162,7 +162,7 @@
 }
 .pc-head:disabled { cursor: default; }
 .pc-head-l { min-width: 0; }
-.pc-head small { display: block; font: 800 11.5px var(--font-num); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.pc-head small { display: none; font: 800 11.5px var(--font-num); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 .pc-head b { display: flex; align-items: center; gap: 6px; margin-top: 2px; font: 800 24px/1.15 var(--font-num); white-space: nowrap; }
 .pc-head b span { font-size: 17px; color: var(--faint); }
 .pc-head b svg { flex: none; width: 18px; height: 18px; fill: none; stroke: var(--faint); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
@@ -170,21 +170,26 @@
 .pc-own.is-full { color: var(--gold); }
 
 /* ---------- La page du classeur ---------- */
+/* --bleed : sur téléphone, la page va jusqu'aux bords de l'écran (cartes plus grandes) */
+.pc { --bleed: 0px; }
+@media (max-width: 600px) { .pc { --bleed: 10px; } }
 .pc-book {
   position: relative;
   flex: 1;
   align-self: center;
-  width: calc(3 * var(--sw, 100px) + 16px + 44px);
-  max-width: 100%;
+  width: calc(3 * var(--sw, 100px) + 12px + 32px);
+  max-width: calc(100% + 2 * var(--bleed));
   box-sizing: border-box;
   min-height: 0;
   display: grid;
   place-items: center;
-  padding: 10px 10px 10px 34px;
+  padding: 8px 8px 8px 24px;
   overflow: hidden;
-  border-radius: 6px 20px 20px 6px;
-  background: linear-gradient(90deg, #191a27, #13141f);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06), 0 18px 40px rgba(0, 0, 0, 0.45);
+  border-radius: 6px 18px 18px 6px;
+  background:
+    radial-gradient(120% 60% at 70% 0%, rgba(255, 255, 255, 0.045), transparent 60%),
+    linear-gradient(90deg, #1c1d2b, #161722 40%, #14151f);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 18px 40px rgba(0, 0, 0, 0.45);
   touch-action: pan-y;
 }
 /* Le creux de la reliure et les 3 anneaux */
@@ -198,12 +203,12 @@
 }
 .pc-ring {
   position: absolute;
-  left: 5px;
+  left: 3px;
   z-index: 1;
-  width: 22px;
-  height: 12px;
-  border-radius: 6px;
-  background: linear-gradient(180deg, #d8d6e4, #7d7b8c);
+  width: 16px;
+  height: 10px;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #e6e4ef, #8a889a 60%, #6c6a7b);
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
   pointer-events: none;
 }
@@ -214,7 +219,7 @@
 .pc-page {
   display: grid;
   grid-template-columns: repeat(3, var(--sw, 100px));
-  gap: 8px;
+  gap: 6px;
   transition: transform 0.25s var(--ease), opacity 0.25s var(--ease);
   will-change: transform;
 }
@@ -228,11 +233,22 @@
 .pc-sleeve {
   position: relative;
   width: var(--sw, 100px);
-  padding: 4px;
+  padding: 3px;
   box-sizing: border-box;
-  border-radius: 8px;
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02));
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+  border-radius: 7px;
+  background: linear-gradient(170deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.015));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+/* Le bord de la pochette, en haut : là où on glisse la carte */
+.pc-sleeve::before {
+  content: "";
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: 1px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.22), transparent);
+  pointer-events: none;
 }
 .pc-sleeve::after {
   content: "";
@@ -242,7 +258,7 @@
   background: linear-gradient(115deg, rgba(255, 255, 255, 0.1), transparent 30%, transparent 70%, rgba(255, 255, 255, 0.05));
   pointer-events: none;
 }
-.pc-sleeve.is-blank { aspect-ratio: auto; height: calc((var(--sw, 100px) - 8px) * 1.4 + 8px); opacity: 0.5; }
+.pc-sleeve.is-blank { aspect-ratio: auto; height: calc((var(--sw, 100px) - 6px) * 1.4 + 6px); opacity: 0.5; }
 .pc-sleeve > * { width: 100%; margin: 0; }
 
 /* ---------- Points des pages ---------- */
@@ -252,8 +268,8 @@
   align-items: center;
   justify-content: center;
   gap: 14px;
-  height: 40px;
-  margin-top: 6px;
+  height: 36px;
+  margin-top: 4px;
 }
 .pc-foot[hidden] { visibility: hidden; display: flex; }
 .pc-dots { display: flex; align-items: center; gap: 5px; }

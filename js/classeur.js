@@ -201,6 +201,8 @@ function bxPaintPage(dir) {
       sleeve.className = "pc-sleeve";
       const el = bxBuild(bx.items[i]);
       el.dataset.bxi = i;
+      // La page est à l'écran : ses images se chargent tout de suite, pas « quand elles seront visibles »
+      el.querySelectorAll("img").forEach(img => { img.loading = "eager"; });
       sleeve.appendChild(el);
       grid.appendChild(sleeve);
     }
@@ -241,7 +243,43 @@ function bxPaintPage(dir) {
   if (next) next.disabled = bx.page >= bx.pages.length - 1;
   const foot = bxEl("pcFoot");
   if (foot) foot.hidden = bx.pages.length <= 1;
+  bxPrefetch();
 }
+
+// ---------- Images chargées à l'avance : les 2 pages suivantes et la précédente ----------
+const bxFetched = new Set();
+function bxImageOf(it) {
+  if (it.mega) return "";
+  if ((state.collection[it.key] || 0) > 0) return getSpriteThumbUrl(it.dex.id, it.shiny);
+  return getSmallSprite(it.dex.id, false);
+}
+function bxWarm(urls) {
+  for (const url of urls) {
+    if (!url || bxFetched.has(url)) continue;
+    bxFetched.add(url);
+    const img = new Image();
+    img.decoding = "async";
+    img.src = url;
+  }
+}
+function bxPrefetch() {
+  const run = () => {
+    const urls = [];
+    for (const p of [bx.page + 1, bx.page + 2, bx.page - 1]) {
+      const pg = bx.pages[p];
+      if (pg) for (let i = pg.from; i < pg.to; i++) urls.push(bxImageOf(bx.items[i]));
+    }
+    bxWarm(urls);
+  };
+  if ("requestIdleCallback" in window) requestIdleCallback(run, { timeout: 600 });
+  else setTimeout(run, 120);
+}
+
+// Au lancement du jeu, en douce : la première page du Pokédex est prête avant d'ouvrir le Classeur
+window.addEventListener("load", () => setTimeout(() => {
+  if (typeof DEX === "undefined" || !state || !state.collection) return;
+  bxWarm(DEX.slice(0, 18).map(d => bxImageOf({ dex: d, shiny: false, key: `${d.id}_N` })));
+}, 2500));
 
 function bxGo(p) {
   if (p < 0 || p >= bx.pages.length || p === bx.page) return false;
@@ -281,9 +319,10 @@ function pcFit() {
   if (!book) return;
   const cs = getComputedStyle(book);
   // La largeur vient de la page entière : le classeur se resserre ensuite autour des pochettes
-  const w = root.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  const bleed = parseFloat(getComputedStyle(root).getPropertyValue("--bleed")) || 0;
+  const w = root.clientWidth + 2 * bleed - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
   const h = book.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
-  const gap = 8, pad = 8; // écart entre pochettes, bord de la pochette autour de la carte
+  const gap = 6, pad = 6; // écart entre pochettes, bord de la pochette autour de la carte
   const byW = (w - 2 * gap) / 3;
   const byH = ((h - 2 * gap) / 3 - pad) / 1.4 + pad;
   root.style.setProperty("--sw", `${Math.max(40, Math.floor(Math.min(byW, byH)))}px`);
