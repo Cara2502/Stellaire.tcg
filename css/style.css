@@ -131,6 +131,13 @@ html:has(body.no-scroll) {
   overscroll-behavior: none;
 }
 
+/* Boutique et Ouvrir tiennent pile dans l'écran : la page ne monte ni ne descend */
+body[data-tab="shop"], body[data-tab="boosters"],
+html:has(body[data-tab="shop"]), html:has(body[data-tab="boosters"]) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
 button {
   font: inherit;
   color: inherit;

@@ -62,6 +62,18 @@ function renderPackInventory() {
   opCheckSelection();
   opRenderTabs();
   renderBoosterHero();
+  opFit();
+}
+
+// La page prend pile la hauteur libre entre l'en-tête et la barre du bas (pas de défilement)
+function opFit() {
+  const root = opEl("opRoot");
+  if (!root || !root.offsetParent) return;
+  const main = root.closest("main");
+  const below = main ? parseFloat(getComputedStyle(main).paddingBottom) || 0 : 0;
+  let top = 0;
+  for (let el = root; el; el = el.offsetParent) top += el.offsetTop;
+  root.style.setProperty("--op-h", `${Math.max(300, innerHeight - top - below)}px`);
 }
 
 function opRenderTabs() {
@@ -235,5 +247,6 @@ function opOpenOdds() {
     if (again) again.focus();
     e.preventDefault();
   });
+  window.addEventListener("resize", () => { if (isTabActive("boosters")) opFit(); });
   opEl("heroPackImg").addEventListener("animationend", e => e.target.classList.remove("op-in"));
 })();

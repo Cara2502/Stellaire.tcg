@@ -57,7 +57,6 @@ body[data-tab="shop"] .site-footer { display: none; }
   display: flex;
   flex-direction: column;
   height: var(--cp-h, calc(100dvh - 230px));
-  min-height: 520px;
   transition: --cp-col 0.5s ease;
   -webkit-user-select: none;
   user-select: none;
@@ -111,7 +110,7 @@ body[data-tab="shop"] .site-footer { display: none; }
 .cp-stage {
   position: relative;
   flex: 1 1 auto;
-  min-height: 250px;
+  min-height: 150px;
   margin: 0 calc(-1 * var(--cp-pad, 16px));
   overflow: hidden;
   touch-action: pan-y;
@@ -414,6 +413,11 @@ body[data-tab="shop"] .site-footer { display: none; }
 .cp-odd b { font: 800 15px var(--font-num); font-variant-numeric: tabular-nums; }
 .cp-odds-extra { margin: 14px 0 0; padding: 12px 14px; border-radius: 14px; background: rgba(255, 255, 255, 0.04); color: var(--muted); font-size: 13.5px; line-height: 1.45; }
 .cp-odds-extra b { color: var(--text); }
+
+/* ---------- Très petits téléphones ---------- */
+@media (max-width: 359px) {
+  .cp-btn { width: 108px; }
+}
 
 /* ---------- Ordinateur ---------- */
 @media (min-width: 900px) {

@@ -156,7 +156,7 @@ function cpFit() {
   const below = main ? parseFloat(getComputedStyle(main).paddingBottom) || 0 : 0;
   let top = 0;
   for (let el = root; el; el = el.offsetParent) top += el.offsetTop;
-  root.style.setProperty("--cp-h", `${Math.max(520, innerHeight - top - below)}px`);
+  root.style.setProperty("--cp-h", `${Math.max(300, innerHeight - top - below)}px`);
   cpSize();
   cpLayout(cp.offset);
 }

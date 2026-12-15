@@ -185,6 +185,8 @@ let ecReturnTo = null; // { tab, to, label }
 
 function switchTab(tabName, opts = {}) {
   document.body.dataset.tab = tabName; // la page affichée (la Boutique colore tout l'écran)
+  // Boutique et Ouvrir ne défilent pas : on les montre toujours depuis le haut
+  if (tabName === "shop" || tabName === "boosters") window.scrollTo(0, 0);
   if (tabName !== "shop" && typeof cpHoldEnd === "function") cpHoldEnd(false); // pas d'achat hors de la Boutique
   ecReturnTo = opts.returnTo ? { tab: tabName, to: opts.returnTo, label: opts.returnLabel || "Retour" } : null;
   const group = groupOfTab(tabName);

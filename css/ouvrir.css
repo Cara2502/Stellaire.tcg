@@ -8,8 +8,9 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  min-height: calc(100dvh - 240px);
+  height: var(--op-h, calc(100dvh - 240px));
   padding-bottom: 6px;
+  box-sizing: border-box;
   -webkit-user-select: none;
   user-select: none;
 }
@@ -68,11 +69,11 @@
 /* ---------- Le booster sur sa lueur ---------- */
 .op-stage {
   position: relative;
-  flex: 1 1 auto;
+  flex: 1 1 0;
   display: grid;
   place-items: center;
   width: 100%;
-  min-height: 250px;
+  min-height: 0;
   max-height: 380px;
 }
 .op-halo {
@@ -88,9 +89,15 @@
   transition: background 0.4s ease;
 }
 .op-art {
-  position: relative;
+  position: absolute;
+  inset: 0;
+  margin: auto;
   height: 100%;
   max-height: 300px;
+  width: 62%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   padding: 0;
   border: 0;
   background: none;
@@ -100,9 +107,8 @@
 .op-art img {
   display: block;
   height: 100%;
-  max-height: 300px;
   width: auto;
-  max-width: 56vw;
+  max-width: 100%;
   object-fit: contain;
   filter: drop-shadow(0 30px 34px rgba(0, 0, 0, 0.6));
   transition: transform 0.18s ease, filter 0.3s ease;
@@ -135,6 +141,7 @@
 
 /* ---------- Le bouton et ×1 / ×5 / ×10 ---------- */
 .op-btn {
+  flex: none;
   width: 100%;
   max-width: 420px;
   height: 58px;
@@ -170,8 +177,7 @@
 
 /* ---------- Ordinateur ---------- */
 @media (min-width: 900px) {
-  .op { min-height: calc(100dvh - 240px); }
-  .op-art img { max-width: 280px; }
+  .op-art { max-width: 280px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

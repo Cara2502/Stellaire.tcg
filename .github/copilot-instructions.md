@@ -155,6 +155,8 @@ profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté
   si le joueur a encore des boosters de type / région), un grand booster sur une lueur de sa couleur,
   le nombre, la double barre dorée des 2 gratuits (il y tient), un grand bouton, ×1 / ×5 / ×10 dessous.
   Légendaire / Shiny à 0 : le bouton mène au rayon de la Boutique.
+- Boutique et Ouvrir **ne défilent pas** (demandé par Ronflex) : la page est bloquée
+  (`body[data-tab]` dans style.css) et chacune prend pile la hauteur libre (`cpFit`, `opFit`).
 - Designs gardés pour de futures **ressorties** de cartes : **Full Art**, **Aquarelle**,
   **Constellation**. Maquettes et CSS dans `_maquettes/designs-cartes/` (dossier hors Git,
   sur l'ordinateur de Ronflex).
