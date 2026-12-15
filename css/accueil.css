@@ -1,0 +1,159 @@
+/* ============================================================
+   Stellaire TCG — Accueil « orbite » (voir js/home.js)
+   Bonjour en haut, puis ton avatar et ton niveau au centre et
+   8 raccourcis en cercle autour. Tout tient dans l'écran.
+   --os : côté du carré de l'orbite (calculé par homeFit)
+   ============================================================ */
+
+#view-home.active { display: block; }
+.ho {
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  height: var(--fit-h, calc(100dvh - 240px));
+  box-sizing: border-box;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.ho .ec-hello { flex: none; padding-top: 4px; }
+
+.ho-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+}
+/* Une lueur chaude derrière l'avatar */
+.ho-stage::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--os, 320px) * 0.95);
+  height: calc(var(--os, 320px) * 0.95);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 138, 60, 0.12), transparent);
+  pointer-events: none;
+}
+
+.ho-orbit {
+  --ic: calc(var(--os, 320px) * 0.17);
+  position: relative;
+  width: var(--os, 320px);
+  height: var(--os, 320px);
+}
+.ho-ring {
+  position: absolute;
+  inset: 9%;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  pointer-events: none;
+}
+
+/* ---------- Un raccourci ---------- */
+.ho-sat {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: 76px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  transform: translate(-50%, calc(var(--ic) / -2));
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.ho-ic {
+  position: relative;
+  width: var(--ic);
+  height: var(--ic);
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--c) 13%, transparent), #161722 70%);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--c) 36%, transparent), 0 10px 24px rgba(0, 0, 0, 0.35);
+  color: var(--c);
+  transition: transform 0.15s ease;
+}
+.ho-sat:active .ho-ic { transform: scale(0.92); }
+.ho-ic svg { width: 42%; height: 42%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ho-ic b {
+  position: absolute;
+  right: -3px;
+  top: -3px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  box-sizing: border-box;
+  border-radius: 10px;
+  background: #ff5c7a;
+  color: #fff;
+  font: 800 11px/20px var(--font-num);
+  text-align: center;
+  box-shadow: 0 0 0 3px var(--bg-0);
+}
+.ho-lb { font: 800 12px var(--font-num); white-space: nowrap; }
+
+/* ---------- Toi au centre : avatar, anneau du niveau, « Niv. » ---------- */
+.ho-me {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 36%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -54%);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.ho-lvl { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.ho-lvl circle { fill: none; stroke: rgba(255, 255, 255, 0.08); stroke-width: 3.6; }
+.ho-lvl circle.on { stroke: var(--gold); stroke-linecap: round; }
+.ho-av {
+  position: absolute;
+  inset: 9%;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  overflow: hidden;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.5);
+}
+.ho-av .avatar { width: 100% !important; height: 100% !important; }
+/* Pas de second contour : l'anneau doré du niveau fait le cadre */
+.ho-av .avatar-pk::after { display: none; }
+.ho-av .avatar-pk img { transform: scale(1.12) translateY(6%); }
+.ho-niv {
+  position: absolute;
+  left: 50%;
+  bottom: -11px;
+  transform: translateX(-50%);
+  height: 26px;
+  padding: 0 12px;
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
+  background: var(--gold);
+  color: var(--ec-btn-text);
+  font: 800 12.5px var(--font-num);
+  white-space: nowrap;
+  box-shadow: 0 0 0 3px var(--bg-0);
+}
+
+/* Petits écrans : libellés plus petits */
+@media (max-height: 640px), (max-width: 340px) {
+  .ho-lb { font-size: 11px; }
+  .ho-sat { gap: 4px; }
+  .ho .ec-hello-text h1 { font-size: 22px; }
+}

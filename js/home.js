@@ -1,7 +1,7 @@
 // ============================================================
 // Stellaire TCG — Accueil
-// Premier écran du jeu : un coup d'œil sur tout ce qui compte
-// (raccourcis vers chaque partie du jeu, collection, choses à faire aujourd'hui).
+// Premier écran du jeu, « l'orbite » : ton avatar et ton niveau au centre,
+// 8 raccourcis autour (pastille quand quelque chose t'attend). Rien ne défile.
 // Ne fait qu'afficher : tous les boutons renvoient vers les vrais onglets.
 // ============================================================
 
@@ -32,137 +32,89 @@ function homePlural(n, word, plural) {
   return `${n} ${n > 1 ? (plural || word + "s") : word}`;
 }
 
-// ---------- Les chiffres affichés ----------
-function getHomeCollectionStats() {
-  const dexOwned = new Set();
-  let shiny = 0;
-  for (const k in state.collection) {
-    if (!(state.collection[k] > 0)) continue;
-    const [id, variant] = k.split("_");
-    dexOwned.add(id);
-    if (variant === "S") shiny += 1;
-  }
-  return { dex: dexOwned.size, shiny };
+// ---------- Raccourcis de l'orbite (dans le sens des aiguilles d'une montre, depuis le haut) ----------
+const HOME_ORBIT = [
+  { tab: "binder", label: "Classeur", color: "#3ccf8e",
+    icon: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 3v18"/>' },
+  { tab: "shop", label: "Boutique", color: "#ff6fb0",
+    icon: '<path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>' },
+  { tab: "missions", label: "Missions", color: "#ffa24d", count: () => countReadyRewards(),
+    icon: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="m4 6 1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>' },
+  { tab: "battles", label: "Arène", color: "#ff5c7a",
+    icon: '<path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="m13 19 6-6M16 16l4 4M19 21l2-2"/><path d="M9.5 6.5 13 3h3v3l-3.5 3.5"/>' },
+  { tab: "minigames", label: "Mini-jeux", color: "#4fd8ff",
+    icon: '<rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3M16 12h.01M18 14h.01"/>' },
+  { tab: "leaderboard", label: "Classement", color: "#ffd36b", count: () => (typeof starRewardAvailable === "function" && starRewardAvailable() ? 1 : 0),
+    icon: '<path d="M8 21h8M12 17v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>' },
+  { tab: "friends", label: "Amis", color: "#8f7cff", count: () => (typeof socialPendingCount === "function" ? socialPendingCount() : 0),
+    icon: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5 6.5-5s5.5 1.5 6.5 5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.2 0 3.8 1.2 4.5 3.5"/>' },
+  { tab: "expeditions", label: "Expéditions", color: "#5b9dff", count: () => (typeof expReadyCount === "function" ? expReadyCount() : 0),
+    icon: '<path d="M3 20 9 8l4 7 3-4 5 9z"/><circle cx="17" cy="6" r="2"/>' }
+];
+
+// Niveau de dresseur : 1 niveau toutes les 25 cartes différentes (normales, Shiny et Méga).
+// Calculé à partir de la collection, rien n'est enregistré.
+const HOME_LEVEL_STEP = 25;
+function getTrainerLevel() {
+  let n = 0;
+  for (const k in state.collection) if (state.collection[k] > 0) n++;
+  if (typeof countOwnedMegas === "function") n += countOwnedMegas();
+  return { level: 1 + Math.floor(n / HOME_LEVEL_STEP), progress: (n % HOME_LEVEL_STEP) / HOME_LEVEL_STEP };
 }
 
 // ---------- Affichage ----------
-// Accueil « Écrin » : bonjour, le booster à ouvrir (seul gros bouton), la collection,
-// un rappel s'il y a des récompenses, puis la vitrine.
+// Accueil « orbite » : bonjour, puis toi au centre (avatar + niveau) et 8 raccourcis autour.
 function renderHome() {
   const view = document.getElementById("view-home");
   if (!view) return;
-
   const name = state.testProfile ? "Testeur" : (state.activeAccount || "Dresseur");
   document.getElementById("homeGreeting").textContent = homeGreeting();
   document.getElementById("homeName").textContent = name;
-  document.getElementById("homeAvatar").innerHTML = avatarHTML(state.profile.avatar, 44, state.profile.avatarBg);
   document.getElementById("homeLoginBtn").hidden = !!state.activeAccount;
-
-  renderHomeOpen();
-  renderHomeCollection();
-  renderHomeTodo();
-  renderHomeShowcase();
+  renderHomeOrbit();
 }
 
-// La vitrine : les 3 cartes favorites du profil, sinon tes Méga puis tes cartes les plus fortes
-function getHomeShowcaseCards() {
-  const out = [];
-  const seen = new Set();
-  const add = c => { if (c && !seen.has(c.key) && out.length < 3) { seen.add(c.key); out.push(c); } };
-  for (const key of (state.profile.favorites || [])) {
-    if (state.collection[key] > 0) { const c = cardKeyToCard(key); if (c) add(Object.assign(c, { key })); }
-  }
-  const favCount = out.length;
-  if (typeof MEGA_CARDS !== "undefined") {
-    MEGA_CARDS.filter(m => megaOwned(m.code) > 0).slice(0, 3).forEach(m => add(megaCardObj(m)));
-  }
-  Object.keys(state.collection).filter(k => state.collection[k] > 0)
-    .map(k => { const c = cardKeyToCard(k); return c ? Object.assign(c, { key: k, p: getCardPower(c) }) : null; })
-    .filter(Boolean).sort((a, b) => b.p - a.p).slice(0, 3).forEach(add);
-  return { cards: out, favCount };
+function renderHomeOrbit() {
+  const orbit = document.getElementById("hoOrbit");
+  if (!orbit) return;
+  const { level, progress } = getTrainerLevel();
+  // L'anneau du niveau : un cercle de rayon 46 dans une boîte de 100
+  const len = 2 * Math.PI * 46;
+  const sats = HOME_ORBIT.map((s, i) => {
+    const a = -Math.PI / 2 + i * 2 * Math.PI / HOME_ORBIT.length;
+    const n = s.count ? s.count() : 0;
+    return `<button type="button" class="ho-sat" data-tab="${s.tab}" style="--x:${(50 + 41 * Math.cos(a)).toFixed(2)}%;--y:${(50 + 41 * Math.sin(a)).toFixed(2)}%;--c:${s.color}">`
+      + `<span class="ho-ic"><svg viewBox="0 0 24 24" aria-hidden="true">${s.icon}</svg>${n > 0 ? `<b>${n > 9 ? "9+" : n}</b>` : ""}</span>`
+      + `<span class="ho-lb">${s.label}</span></button>`;
+  }).join("");
+  orbit.innerHTML = `<i class="ho-ring" aria-hidden="true"></i>${sats}`
+    + `<button type="button" class="ho-me" data-tab="profile" aria-label="Mon profil, niveau ${level}">`
+    + `<svg class="ho-lvl" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/><circle class="on" cx="50" cy="50" r="46" stroke-dasharray="${(len * progress).toFixed(1)} ${len.toFixed(1)}"/></svg>`
+    + `<span class="ho-av">${avatarHTML(state.profile.avatar, 160, state.profile.avatarBg)}</span>`
+    + `<span class="ho-niv">Niv. ${level}</span></button>`;
+  homeFit();
 }
 
-function renderHomeShowcase() {
-  const box = document.getElementById("homeBestCards");
-  if (!box) return;
-  const { cards, favCount } = getHomeShowcaseCards();
-  box.innerHTML = "";
-  document.getElementById("homeShowTitle").textContent = favCount ? "Ta vitrine" : "Tes plus belles cartes";
-  if (!cards.length) {
-    // Rien encore : 3 emplacements vides qui mènent à l'ouverture
-    for (let i = 0; i < 3; i++) {
-      const slot = document.createElement("button");
-      slot.type = "button";
-      slot.className = "ec-empty-slot";
-      slot.setAttribute("aria-label", "Ouvrir un booster");
-      slot.innerHTML = "<span>?</span>";
-      slot.addEventListener("click", () => switchTab("boosters"));
-      box.appendChild(slot);
-    }
-    return;
-  }
-  for (const c of cards) {
-    const slot = document.createElement("div");
-    slot.className = "ec-slot";
-    slot.appendChild(c.mega
-      ? buildMegaCardElement(c, { ownedCount: megaOwned(c.mega.code) })
-      : buildCardElement(c, { ownedCount: state.collection[c.key] }));
-    box.appendChild(slot);
-  }
+// L'orbite prend toute la place sous le bonjour, sans jamais faire défiler
+function homeFit() {
+  const root = document.getElementById("hoRoot");
+  const stage = document.getElementById("hoStage");
+  if (!root || !stage || !root.offsetParent) return;
+  if (typeof jFit === "function") jFit(root);
+  const s = Math.min(stage.clientWidth, stage.clientHeight - 24, 420);
+  root.style.setProperty("--os", `${Math.max(220, Math.floor(s))}px`);
 }
-
-function renderHomeOpen() {
-  const n = totalBoosters();
-  const special = Object.values(state.packs || {}).reduce((t, v) => t + (Number(v) || 0), 0);
-  const all = n + special;
-  document.getElementById("homeOpenTitle").textContent = all > 0
-    ? (all > 1 ? `${all} boosters t'attendent` : "1 booster t'attend")
-    : "Plus de booster pour l'instant";
-  const full = state.hourlyFree >= HOURLY_BOOSTER_REFILL;
-  document.getElementById("homeOpenSub").textContent = full
-    ? `${BOOSTER_SIZE} cartes chacun. Les gratuits sont tous là.`
-    : `${BOOSTER_SIZE} cartes chacun. Prochains gratuits dans ${getHourlyBoosterTimerText()}.`;
-  const btn = document.getElementById("homeOpenBtn");
-  btn.textContent = all > 0 ? "Ouvrir un booster" : "Voir la boutique";
-  document.getElementById("homeOpen").classList.toggle("is-empty", all <= 0);
-}
-
-function renderHomeCollection() {
-  const s = getHomeCollectionStats();
-  const pct = TOTAL_DEX ? s.dex / TOTAL_DEX : 0;
-  setCount(document.getElementById("homeDexN"), s.dex);
-  document.getElementById("homeDexTotal").textContent = TOTAL_DEX;
-  document.getElementById("homeDexBar").style.width = `${(pct * 100).toFixed(1)}%`;
-  const megas = typeof countOwnedMegas === "function" ? countOwnedMegas() : 0;
-  const bits = [];
-  if (s.shiny) bits.push(`${s.shiny} shiny`);
-  if (megas) bits.push(`${megas} Méga`);
-  document.getElementById("homeCollHint").textContent = s.dex
-    ? `Pokédex rempli à ${Math.floor(pct * 100)} %${bits.length ? " · " + bits.join(" · ") : ""}`
-    : "Ouvre des boosters pour remplir ton classeur";
-}
-
-// Un seul rappel, seulement quand il y a vraiment quelque chose à récupérer
-function renderHomeTodo() {
-  const n = typeof countReadyRewards === "function" ? countReadyRewards() : 0;
-  const el = document.getElementById("homeTodo");
-  el.hidden = n <= 0;
-  document.getElementById("homeTodoN").textContent = n;
-  document.getElementById("homeTodoText").textContent = n > 1 ? "récompenses à récupérer" : "récompense à récupérer";
-}
+window.addEventListener("resize", () => { if (isTabActive("home")) homeFit(); });
 
 // ---------- Boutons ----------
-document.getElementById("homeBinderBtn").addEventListener("click", () => switchTab("binder"));
-document.getElementById("homeShowAll").addEventListener("click", () => switchTab("binder"));
-document.getElementById("homeOpenBtn").addEventListener("click", () => {
-  const all = totalBoosters() + Object.values(state.packs || {}).reduce((t, v) => t + (Number(v) || 0), 0);
-  switchTab(all > 0 ? "boosters" : "shop");
-});
-document.getElementById("homeTodo").addEventListener("click", () => {
-  switchTab("missions", { returnTo: "home", returnLabel: "Accueil" });
-  if (typeof showMissionsPane === "function") showMissionsPane("day");
+document.getElementById("hoOrbit").addEventListener("click", e => {
+  const b = e.target.closest("[data-tab]");
+  if (!b) return;
+  if (b.dataset.tab === "missions") {
+    switchTab("missions", { returnTo: "home", returnLabel: "Accueil" });
+    if (typeof showMissionsPane === "function") showMissionsPane("day");
+  } else switchTab(b.dataset.tab);
 });
 document.getElementById("homeLoginBtn").addEventListener("click", () => {
   document.getElementById("openAccountModalBtn").click();
 });
-document.getElementById("homeAvatarBtn").addEventListener("click", () => switchTab("profile"));

@@ -27,12 +27,13 @@
   <link rel="stylesheet" href="css/boutique.css" />
   <link rel="stylesheet" href="css/ouvrir.css" />
   <link rel="stylesheet" href="css/jouer.css" />
+  <link rel="stylesheet" href="css/accueil.css" />
   <!-- Statistiques de visites Vercel (activer « Analytics » dans le projet Vercel) -->
   <script defer src="/_vercel/insights/script.js"></script>
   <!-- Images des Pokémon et Supabase viennent de ce serveur : connexion ouverte en avance -->
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
 </head>
-<body>
+<body data-tab="home">
   <!-- Fond étoilé -->
   <div class="space-bg" aria-hidden="true"><div class="stars stars-1"></div><div class="stars stars-2"></div><div class="nebula"></div></div>
   <div class="cp-glow" id="cpGlow" aria-hidden="true"></div>
@@ -103,42 +104,19 @@
     <!-- ===================== ACCUEIL ===================== -->
     <!-- Une vitrine : tes plus belles cartes, le booster à ouvrir, ta collection, ta journée -->
     <section class="view active" id="view-home">
-      <div class="ec-hello">
-        <button class="ec-me" id="homeAvatarBtn" type="button" aria-label="Mon profil"><span id="homeAvatar"></span></button>
-        <div class="ec-hello-text">
-          <span id="homeGreeting">Bonjour</span>
-          <h1 id="homeName">Dresseur</h1>
-        </div>
-        <button class="btn-ghost home-login" id="homeLoginBtn" type="button">Se connecter</button>
-      </div>
-
-      <!-- La seule grosse action de l'écran : ouvrir un booster -->
-      <section class="ec-hero" id="homeOpen">
-        <div class="ec-hero-top">
-          <img class="ec-hero-pack" id="homeOpenPack" src="img/boosters/standard.webp" alt="" />
-          <div class="ec-hero-text">
-            <strong id="homeOpenTitle">Boosters prêts</strong>
-            <small id="homeOpenSub"></small>
+      <!-- Accueil « orbite » : voir js/home.js et css/accueil.css -->
+      <div class="ho" id="hoRoot">
+        <div class="ec-hello">
+          <div class="ec-hello-text">
+            <span id="homeGreeting">Bonjour</span>
+            <h1 id="homeName">Dresseur</h1>
           </div>
+          <button class="btn-ghost home-login" id="homeLoginBtn" type="button">Se connecter</button>
         </div>
-        <button class="ec-btn" id="homeOpenBtn" type="button">Ouvrir un booster</button>
-      </section>
-
-      <button class="ec-coll" id="homeBinderBtn" type="button">
-        <span class="ec-coll-head"><span>Ta collection</span><b><span id="homeDexN">0</span> <i>/ <span id="homeDexTotal">1025</span></i></b></span>
-        <span class="ec-bar"><i id="homeDexBar"></i></span>
-        <small id="homeCollHint"></small>
-      </button>
-
-      <button class="ec-todo" id="homeTodo" type="button" hidden>
-        <b id="homeTodoN">0</b><span id="homeTodoText">récompenses à récupérer</span>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
-      </button>
-
-      <section class="ec-show">
-        <div class="ec-sec-head"><h2 id="homeShowTitle">Ta vitrine</h2><button type="button" id="homeShowAll">Tout voir</button></div>
-        <div class="ec-row3" id="homeBestCards"></div>
-      </section>
+        <div class="ho-stage" id="hoStage">
+          <div class="ho-orbit" id="hoOrbit"></div>
+        </div>
+      </div>
     </section>
 
     <!-- ===================== BOOSTERS ===================== -->

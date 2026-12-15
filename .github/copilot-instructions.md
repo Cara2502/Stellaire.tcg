@@ -144,6 +144,11 @@ profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté
   `<type>-2..4`, `legendaire-1..3`, `mythique-1..3`, `shiny` et `shiny-2..4`. Visible seulement
   dans Admin → Styles (atelier), pour de futures ressorties.
 - Combats : chaque adversaire a son décor `img/arene/fond-<id>.png` (sinon ciel étoilé).
+- Accueil **« orbite »** (`js/home.js`, `css/accueil.css`, choisi par Ronflex le 15/12, « Toi au centre ») :
+  bonjour en haut, puis ton avatar au centre dans l'anneau doré du niveau (« Niv. 18 ») et 8 raccourcis
+  en cercle (Classeur, Boutique, Missions, Arène, Mini-jeux, Classement, Amis, Expéditions), une couleur
+  chacun, pastille rouge quand quelque chose attend. Niveau de dresseur = 1 + cartes différentes / 25
+  (normales, Shiny, Méga), calculé, jamais enregistré (`getTrainerLevel`). Rien ne défile (`homeFit`).
 - Classeur **« pochettes »** (`js/classeur.js`, `css/classeur.css`, choisi par Ronflex le 15/12) :
   3 albums en onglets (Pokédex = normales, Shiny, Méga). Pages de 9 pochettes, région par région
   (« Page 3 / 17 · Kanto 019 – 027 », cartes possédées sur la page) ; on tourne les pages en
