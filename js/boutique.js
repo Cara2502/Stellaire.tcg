@@ -664,9 +664,9 @@ function cpOpenOdds(id) {
     `<div class="cp-odd"><i style="background:${color}"></i><span>${escapeHTML(name)}</span><b>${value}</b></div>`;
   let intro, rows, extra;
   if (id === "legend") {
-    intro = "3 cartes, toujours dans cet ordre :";
-    rows = row("Cartes 1 et 2 : Ultra Rare", "garanti", COLL_RARITY_COLORS["Ultra Rare"])
-      + row("Carte 3 : Légendaire", "85 %", COLL_RARITY_COLORS["Légendaire"])
+    intro = `${LEGEND_PACK_SIZE} cartes, toujours dans cet ordre :`;
+    rows = row(`Cartes 1 à ${LEGEND_PACK_SIZE - 1} : Ultra Rare`, "garanti", COLL_RARITY_COLORS["Ultra Rare"])
+      + row(`Carte ${LEGEND_PACK_SIZE} : Légendaire`, "85 %", COLL_RARITY_COLORS["Légendaire"])
       + row("ou Mythique", "15 %", COLL_RARITY_COLORS["Mythique"]);
     extra = `En plus : <b>${formatRate(SHINY_CHANCE * 3)}</b> qu'une carte sorte Shiny, <b>${formatRate(MEGA_CHANCE_LEGEND)}</b> qu'une Méga se cache dans le booster.`;
   } else {
@@ -676,7 +676,7 @@ function cpOpenOdds(id) {
       + row("Shiny SR", formatRate(t.sr), COLL_RARITY_COLORS["Shiny SR"])
       + row("Shiny UR", formatRate(t.ur), COLL_RARITY_COLORS["Shiny UR"])
       + row("Shiny Stellaire", formatRate(t.stellaire), COLL_RARITY_COLORS["Shiny Stellaire"]);
-    extra = "La 3e carte est toujours <b>Shiny SR ou mieux</b>.";
+    extra = `La ${SHINY_PACK_SIZE}e carte est toujours <b>Shiny SR ou mieux</b>.`;
   }
   const box = document.createElement("div");
   box.className = "cp-odds-sheet";

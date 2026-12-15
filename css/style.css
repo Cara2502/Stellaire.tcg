@@ -131,9 +131,10 @@ html:has(body.no-scroll) {
   overscroll-behavior: none;
 }
 
-/* Boutique, Ouvrir, Jouer, Arène, Tour et Expéditions tiennent pile dans l'écran : la page ne monte ni ne descend */
-body[data-tab="shop"], body[data-tab="boosters"], body[data-tab="play"],
+/* Boutique, Ouvrir, Classeur, Jouer, Arène, Tour et Expéditions tiennent pile dans l'écran : la page ne monte ni ne descend */
+body[data-tab="shop"], body[data-tab="boosters"], body[data-tab="binder"], body[data-tab="play"],
 body[data-tab="battles"], body[data-tab="tower"], body[data-tab="expeditions"],
+html:has(body[data-tab="binder"]),
 html:has(body[data-tab="shop"]), html:has(body[data-tab="boosters"]), html:has(body[data-tab="play"]),
 html:has(body[data-tab="battles"]), html:has(body[data-tab="tower"]), html:has(body[data-tab="expeditions"]) {
   overflow: hidden;

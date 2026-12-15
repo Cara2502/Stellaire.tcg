@@ -326,6 +326,9 @@ function renderAtelierBar() {
   if (sellHint) sellHint.textContent = dupes > 0 ? formatNumber(dupes) : "";
   const sellBtn = document.getElementById("openSellBtn");
   if (sellBtn) sellBtn.classList.toggle("has-work", dupes > 0);
+  // Classeur : le bouton « … » (Améliorer / Revendre) montre les niveaux à gagner
+  const more = document.getElementById("bxMoreCount");
+  if (more) { more.textContent = up.levels > 99 ? "99+" : String(up.levels); more.hidden = !(up.levels > 0); }
 }
 
 // ============================================================

@@ -5,9 +5,9 @@
 // ============================================================
 
 const SHINY_PACK_PRICE = 1500;    // Booster Shiny, 1 achat tous les 2 jours
-const SHINY_PACK_SIZE = 3;        // 3 cartes, toutes Shiny
+const SHINY_PACK_SIZE = 5;        // 5 cartes, toutes Shiny
 const LEGEND_PACK_PRICE = 4000;   // Booster Légendaire, 1 achat tous les 2 jours
-const LEGEND_PACK_SIZE = 3;       // 3 cartes : 2 Ultra Rare ou mieux + 1 Légendaire / Mythique garantie
+const LEGEND_PACK_SIZE = 5;       // 5 cartes : 4 Ultra Rare + 1 Légendaire / Mythique garantie
 
 const REGIONS = [
   { gen: 1, name: "Kanto" }, { gen: 2, name: "Johto" }, { gen: 3, name: "Hoenn" },
@@ -127,7 +127,7 @@ function rollShinyFromPool(pool, atLeastSR) {
   return { dex: chosen, shiny: true, rarity: getShinyRarity(chosen) };
 }
 
-// Booster Légendaire : 2 cartes Ultra Rare (ou mieux) puis une Légendaire / Mythique garantie
+// Booster Légendaire : 4 cartes Ultra Rare puis une Légendaire / Mythique garantie
 function rollLegendPack() {
   const ultra = DEX.filter(d => d.normalRarity === "Ultra Rare");
   const legends = DEX.filter(d => d.category === "legendary");

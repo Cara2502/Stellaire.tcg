@@ -144,10 +144,14 @@ profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté
   `<type>-2..4`, `legendaire-1..3`, `mythique-1..3`, `shiny` et `shiny-2..4`. Visible seulement
   dans Admin → Styles (atelier), pour de futures ressorties.
 - Combats : chaque adversaire a son décor `img/arene/fond-<id>.png` (sinon ciel étoilé).
-- Classeur : 3 albums (Pokédex = normales, Shiny, Méga : `binderAlbum` dans `mega-cards.js`),
-  choix « Toutes / Mes cartes / Manquantes / À améliorer / Doublons », 4 boutons Région, Type,
-  Rareté, Tri. Plus de pages : défilement continu (`bxFeedStart` dans `classeur.js`).
-  Taille des cartes (2 ou 3 par ligne) gardée sur l'appareil (`collectionPrefs.cols`).
+- Classeur **« pochettes »** (`js/classeur.js`, `css/classeur.css`, choisi par Ronflex le 15/12) :
+  3 albums en onglets (Pokédex = normales, Shiny, Méga). Pages de 9 pochettes, région par région
+  (« Page 3 / 17 · Kanto 019 – 027 », cartes possédées sur la page) ; on tourne les pages en
+  glissant, avec les flèches ou au clavier. Toucher le titre de la page ouvre le choix de la région.
+  Loupe, « Filtres et tri » (Afficher, Tri, Rareté, Type, Région) et « … » (Améliorer / Revendre).
+  Rien ne défile : la taille des pochettes suit la hauteur de l'écran (`pcFit`).
+- Boosters rares : Légendaire = 5 cartes (4 Ultra Rare + 1 Légendaire / Mythique), Shiny = 5 cartes
+  toutes Shiny, la dernière Shiny SR ou mieux (`LEGEND_PACK_SIZE`, `SHINY_PACK_SIZE` dans `packs.js`).
 - Boutique **« L'éventail »** (`js/boutique.js`, `css/boutique.css`, choisie par Ronflex le 15/12) :
   2 onglets. **Cartes du jour** : 5 cartes par joueur (Commune, Peu commune, Rare, Ultra Rare +
   un « coup de cœur » Légendaire / Mythique / Shiny), tirées une fois par jour en priorité parmi
