@@ -191,7 +191,11 @@
       <!-- Classeur « pochettes » : voir js/classeur.js et css/classeur.css -->
       <div class="pc" id="pcRoot">
         <div class="bx-top">
-          <h1 class="page-title">Classeur</h1>
+          <div class="bx-albums" id="binderAlbums" role="tablist" aria-label="Album">
+            <button type="button" class="active" data-album="pokedex" role="tab" aria-selected="true"><span>Pokédex</span><small id="bxCountDex">0</small></button>
+            <button type="button" data-album="shiny" role="tab" aria-selected="false"><span>Shiny</span><small id="bxCountShiny">0</small></button>
+            <button type="button" data-album="mega" role="tab" aria-selected="false"><span>Méga</span><small id="bxCountMega">0</small></button>
+          </div>
           <label class="bx-search" id="bxSearchBox" hidden>
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
             <input type="search" id="searchInput" placeholder="Chercher un Pokémon, un type…" autocomplete="off" enterkeyhint="search" />
@@ -199,9 +203,6 @@
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>
             </button>
           </label>
-          <button class="bx-icon-btn" id="bxSearchBtn" type="button" aria-label="Chercher une carte" aria-expanded="false">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-          </button>
           <button class="bx-icon-btn" id="bxFilterBtn" type="button" aria-label="Filtres et tri">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg>
             <b id="bxFilterCount" hidden></b>
@@ -210,13 +211,10 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg>
             <b id="bxMoreCount" hidden></b>
           </button>
+          <button class="bx-icon-btn" id="bxSearchBtn" type="button" aria-label="Chercher une carte" aria-expanded="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          </button>
           <span class="coin-badge" hidden><strong id="statOwned">0</strong>&nbsp;/ 2050</span>
-        </div>
-
-        <div class="bx-albums" id="binderAlbums" role="tablist" aria-label="Album">
-          <button type="button" class="active" data-album="pokedex" role="tab" aria-selected="true"><span>Pokédex</span><small id="bxCountDex">0</small></button>
-          <button type="button" data-album="shiny" role="tab" aria-selected="false"><span>Shiny</span><small id="bxCountShiny">0</small></button>
-          <button type="button" data-album="mega" role="tab" aria-selected="false"><span>Méga</span><small id="bxCountMega">0</small></button>
         </div>
 
         <button type="button" class="pc-head" id="pcHead"></button>
@@ -232,9 +230,13 @@
         </div>
 
         <div class="pc-foot" id="pcFoot">
-          <button type="button" class="pc-arrow" id="pcPrev" aria-label="Page précédente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
-          <div class="pc-dots" id="pcDots" aria-hidden="true"></div>
-          <button type="button" class="pc-arrow" id="pcNext" aria-label="Page suivante"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+          <button type="button" class="pc-size" id="pcSizeBtn"></button>
+          <div class="pc-nav">
+            <button type="button" class="pc-arrow" id="pcPrev" aria-label="Page précédente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+            <div class="pc-dots" id="pcDots" aria-hidden="true"></div>
+            <button type="button" class="pc-arrow" id="pcNext" aria-label="Page suivante"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+          </div>
+          <span class="pc-own" id="pcOwn"></span>
         </div>
       </div>
     </section>

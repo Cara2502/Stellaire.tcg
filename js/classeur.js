@@ -9,7 +9,9 @@
 let binderAlbum = "pokedex"; // "pokedex" | "shiny" | "mega"
 function isMegaAlbum() { return binderAlbum === "mega"; }
 
-const PC_PER_PAGE = 9;
+// Pochettes par page : 4 grandes cartes (2 × 2) ou 9 (3 × 3), au choix (collectionPrefs.pocket)
+const bxPer = () => (collectionPrefs.pocket === 9 ? 9 : 4);
+const bxCols = () => (bxPer() === 9 ? 3 : 2);
 // items : les cartes dans l'ordre ; pages : { title, range, k, n, from, to } ; page : la page affichée
 let bx = { items: [], pages: [], page: 0, sig: "", regions: [] };
 
@@ -113,10 +115,10 @@ function bxBuildPages(items, grouped) {
       const gen = items[i].dex.gen;
       let j = i;
       while (j < items.length && items[j].dex.gen === gen) j++;
-      const n = Math.ceil((j - i) / PC_PER_PAGE);
+      const n = Math.ceil((j - i) / bxPer());
       for (let k = 0; k < n; k++) {
-        const from = i + k * PC_PER_PAGE;
-        push(from, Math.min(j, from + PC_PER_PAGE), bxRegionName(gen), k + 1, n);
+        const from = i + k * bxPer();
+        push(from, Math.min(j, from + bxPer()), bxRegionName(gen), k + 1, n);
       }
       i = j;
     }
@@ -124,10 +126,10 @@ function bxBuildPages(items, grouped) {
     let title = "Méga";
     if (bxSearch()) title = "Recherche";
     else if (!isMegaAlbum()) title = (BX_SORTS.find(s => s[0] === collectionPrefs.sort) || ["", "Cartes"])[1];
-    const n = Math.ceil(items.length / PC_PER_PAGE);
+    const n = Math.ceil(items.length / bxPer());
     for (let k = 0; k < n; k++) {
-      const from = k * PC_PER_PAGE;
-      push(from, Math.min(items.length, from + PC_PER_PAGE), title, k + 1, n);
+      const from = k * bxPer();
+      push(from, Math.min(items.length, from + bxPer()), title, k + 1, n);
     }
   }
   return pages;
@@ -163,7 +165,7 @@ function renderBinder() {
   }
 
   bx.regions = isMegaAlbum() ? [] : bxRegionStats();
-  const sig = [binderAlbum, q, collectionPrefs.sort,
+  const sig = [binderAlbum, q, collectionPrefs.sort, bxPer(),
     binderFilter.genFilter, binderFilter.ownedFilter, binderFilter.rarityFilter, binderFilter.typeFilter].join("|");
   const keep = sig === bx.sig ? bx.page : 0;
   bx.items = items;
@@ -206,7 +208,7 @@ function bxPaintPage(dir) {
       sleeve.appendChild(el);
       grid.appendChild(sleeve);
     }
-    for (let i = pg.to - pg.from; i < PC_PER_PAGE; i++) {
+    for (let i = pg.to - pg.from; i < bxPer(); i++) {
       grid.insertAdjacentHTML("beforeend", '<div class="pc-sleeve is-blank" aria-hidden="true"></div>');
     }
     grid.classList.remove("pc-in-l", "pc-in-r");
@@ -223,8 +225,12 @@ function bxPaintPage(dir) {
     const canJump = pg.gen && bx.pages.some(p => p.gen !== pg.gen);
     head.disabled = !canJump;
     head.innerHTML = `<span class="pc-head-l"><small>Page ${pg.k} / ${pg.n}</small>`
-      + `<b>${escapeHTML(pg.title)}${pg.range ? ` <span>${escapeHTML(pg.range)}</span>` : ""}${canJump ? PC_ICON_DOWN : ""}</b></span>`
-      + `<span class="pc-own${own === pg.to - pg.from ? " is-full" : ""}">${own} / ${pg.to - pg.from}</span>`;
+      + `<b>${escapeHTML(pg.title)}${pg.range ? ` <span>${escapeHTML(pg.range)}</span>` : ""}${canJump ? PC_ICON_DOWN : ""}</b></span>`;
+    const ownEl = bxEl("pcOwn");
+    if (ownEl) {
+      ownEl.textContent = `${own} / ${pg.to - pg.from}`;
+      ownEl.classList.toggle("is-full", own === pg.to - pg.from);
+    }
     head.setAttribute("aria-label", canJump ? `${pg.title}, page ${pg.k} sur ${pg.n} : changer de région` : `${pg.title}, page ${pg.k} sur ${pg.n}`);
   } else {
     head.disabled = true;
@@ -241,8 +247,18 @@ function bxPaintPage(dir) {
   const prev = bxEl("pcPrev"), next = bxEl("pcNext");
   if (prev) prev.disabled = bx.page <= 0;
   if (next) next.disabled = bx.page >= bx.pages.length - 1;
-  const foot = bxEl("pcFoot");
-  if (foot) foot.hidden = bx.pages.length <= 1;
+  const nav = document.querySelector("#pcFoot .pc-nav");
+  if (nav) nav.style.visibility = bx.pages.length > 1 ? "" : "hidden";
+  const ownEl = bxEl("pcOwn");
+  if (ownEl && !pg) ownEl.textContent = "";
+  const size = bxEl("pcSizeBtn");
+  if (size) {
+    const big = bxPer() === 4;
+    size.innerHTML = big
+      ? '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>'
+      : '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="5" height="5" rx="1"/><rect x="9.5" y="3" width="5" height="5" rx="1"/><rect x="16" y="3" width="5" height="5" rx="1"/><rect x="3" y="9.5" width="5" height="5" rx="1"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><rect x="16" y="9.5" width="5" height="5" rx="1"/><rect x="3" y="16" width="5" height="5" rx="1"/><rect x="9.5" y="16" width="5" height="5" rx="1"/><rect x="16" y="16" width="5" height="5" rx="1"/></svg>';
+    size.setAttribute("aria-label", big ? "4 grandes cartes par page : passer à 9" : "9 cartes par page : passer à 4 grandes");
+  }
   bxPrefetch();
 }
 
@@ -322,9 +338,11 @@ function pcFit() {
   const bleed = parseFloat(getComputedStyle(root).getPropertyValue("--bleed")) || 0;
   const w = root.clientWidth + 2 * bleed - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
   const h = book.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
-  const gap = 6, pad = 6; // écart entre pochettes, bord de la pochette autour de la carte
-  const byW = (w - 2 * gap) / 3;
-  const byH = ((h - 2 * gap) / 3 - pad) / 1.4 + pad;
+  const gap = 5, pad = 6; // écart entre pochettes, bord de la pochette autour de la carte
+  const n = bxCols();
+  const byW = (w - (n - 1) * gap) / n;
+  const byH = ((h - (n - 1) * gap) / n - pad) / 1.4 + pad;
+  root.style.setProperty("--cols", n);
   root.style.setProperty("--sw", `${Math.max(40, Math.floor(Math.min(byW, byH)))}px`);
 }
 
@@ -613,6 +631,16 @@ function pcInitSwipe() {
   const prev = bxEl("pcPrev"), next = bxEl("pcNext");
   if (prev) prev.addEventListener("click", () => bxGo(bx.page - 1));
   if (next) next.addEventListener("click", () => bxGo(bx.page + 1));
+  const size = bxEl("pcSizeBtn");
+  if (size) size.addEventListener("click", () => {
+    // On garde sous les yeux la première carte de la page
+    const first = (bx.pages[bx.page] || {}).from || 0;
+    collectionPrefs.pocket = bxPer() === 9 ? 4 : 9;
+    saveCollectionPrefs();
+    renderBinder();
+    bx.page = bxPageOf(first);
+    bxPaintPage(0);
+  });
   const emptyClear = bxEl("bxEmptyClear");
   if (emptyClear) emptyClear.addEventListener("click", bxClearAll);
   // Flèches du clavier (ordinateur), hors fiche de carte et hors champ de texte

@@ -36,7 +36,7 @@ const collectionPrefs = (() => {
     sort: "id", desc: false,
     upRarities: COLL_RARITIES.slice(), upBudget: 1, upTeamOnly: false,
     sellRarities: ["Commune", "Peu commune"], sellProtect: true, sellKeepNext: false,
-    filtersOpen: false, dense: false, cols: 3
+    filtersOpen: false, dense: false, cols: 3, pocket: 4
   };
   try {
     const raw = JSON.parse(localStorage.getItem(COLLECTION_PREFS_KEY) || "null");
@@ -53,7 +53,8 @@ const collectionPrefs = (() => {
       sellKeepNext: raw.sellKeepNext === true,
       filtersOpen: raw.filtersOpen === true,
       dense: raw.dense === true,
-      cols: raw.cols === 2 ? 2 : 3
+      cols: raw.cols === 2 ? 2 : 3,
+      pocket: raw.pocket === 9 ? 9 : 4 // Classeur : 4 grandes cartes ou 9 par page
     };
   } catch (e) {
     return def;
