@@ -163,53 +163,5 @@ function packSortRank(id) {
   return id === "legend" ? 0 : id === "shiny" ? 1 : 2;
 }
 
-// Booster mis en vitrine dans l'onglet Ouvrir ("standard" ou un booster spécial)
+// Le booster choisi dans l'onglet Ouvrir et son affichage : voir js/ouvrir.js
 var selectedPackId = "standard"; // « var » : lisible sans erreur même par les fichiers chargés avant celui-ci
-
-function selectPack(id) {
-  selectedPackId = id;
-  // La page reste là où on est (on ne remonte plus vers la vitrine)
-  const y = window.scrollY;
-  renderPackInventory();
-  if (window.scrollY !== y) window.scrollTo(0, y);
-}
-
-// Grille « Mes boosters » : le Standard (toujours là) + chaque booster spécial possédé
-function renderPackInventory() {
-  const grid = document.getElementById("packInventoryGrid");
-  const owned = Object.keys(state.packs).filter(id => state.packs[id] > 0)
-    .sort((a, b) => packSortRank(a) - packSortRank(b) || a.localeCompare(b));
-  if (selectedPackId !== "standard" && !owned.includes(selectedPackId)) selectedPackId = "standard";
-  if (typeof renderBoosterHero === "function") renderBoosterHero();
-  if (!grid) return;
-
-  const total = totalBoosters() + owned.reduce((n, id) => n + state.packs[id], 0);
-  const countEl = document.getElementById("packInventoryCount");
-  if (countEl) countEl.textContent = `${total} booster${total > 1 ? "s" : ""}`;
-
-  const tiles = [{ id: "standard", n: totalBoosters(), name: "Standard" }]
-    .concat(owned.map(id => ({ id, n: state.packs[id], name: getPackInfo(id).name.replace(/^Booster /, "") })));
-  grid.innerHTML = "";
-  for (const t of tiles) {
-    const info = t.id === "standard" ? { colors: ["#8f6cff", "#1b1440"], emoji: "✦" } : getPackInfo(t.id);
-    const tile = document.createElement("button");
-    tile.type = "button";
-    tile.className = "pack-tile" + (t.id === selectedPackId ? " is-on" : "") + (t.n <= 0 ? " is-empty" : "")
-      + (t.id === "legend" ? " is-legend" : t.id === "shiny" ? " is-shiny" : "");
-    tile.style.setProperty("--c1", info.colors[0]);
-    tile.style.setProperty("--c2", info.colors[1]);
-    tile.innerHTML = `
-      <span class="pack-tile-art"><img src="${getPackImage(t.id)}" alt="" loading="lazy" onerror="this.replaceWith('${info.emoji}')" /></span>
-      <span class="pack-tile-count">×${t.n}</span>
-      <span class="pack-tile-name">${escapeHTML(t.name)}</span>`;
-    tile.setAttribute("aria-label", `${t.id === "standard" ? "Booster Standard" : getPackInfo(t.id).name} : ${t.n}`);
-    tile.addEventListener("click", () => selectPack(t.id));
-    grid.appendChild(tile);
-  }
-  if (!owned.length) {
-    const hint = document.createElement("p");
-    hint.className = "pack-grid-hint";
-    hint.innerHTML = "Tes boosters de type, de région, Shiny et Légendaires apparaîtront ici. Gagne-les dans l'<strong>Arène</strong> et les <strong>quêtes</strong>, ou achète les Shiny et Légendaires dans la <strong>Boutique</strong>.";
-    grid.appendChild(hint);
-  }
-}

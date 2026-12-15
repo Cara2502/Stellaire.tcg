@@ -173,10 +173,8 @@ function rvDecodeImages(root) {
 
 function renderCounters() {
   document.getElementById("statBoosters").textContent = totalBoosters();
-  const fe = document.getElementById("freeBoostersCount"); if (fe) fe.textContent = state.hourlyFree;
-  const be = document.getElementById("bonusBoostersCount"); if (be) be.textContent = state.boosters;
   document.getElementById("statOwned").textContent = Object.keys(state.collection).length;
-  renderOpenButtons();
+  if (typeof renderOpenButtons === "function") renderOpenButtons();
 }
 
 // ============================================================
@@ -232,52 +230,7 @@ function openPacks(packId, n) {
   return true;
 }
 
-// Boutons « Ouvrir ×1 / ×5 / ×10 » : pour le booster mis en vitrine
-function renderOpenButtons() {
-  const id = typeof selectedPackId === "string" ? selectedPackId : "standard";
-  const have = packsAvailable(id);
-  const main = document.getElementById("openBoosterBtn");
-  if (main) {
-    // Plus de booster : le bouton mène à la Boutique au lieu de rester grisé
-    main.disabled = false;
-    main.classList.toggle("is-empty", have <= 0);
-    main.textContent = have > 0 ? "Ouvrir un booster" : "Obtenir des boosters";
-  }
-  [5, 10].forEach(n => {
-    const b = document.getElementById(`openBooster${n}Btn`);
-    if (b) {
-      b.disabled = have < n;
-      b.title = have < n ? `Il faut ${n} boosters` : `Ouvrir ${n} boosters d'un coup`;
-    }
-  });
-}
-
-// La vitrine de l'onglet Ouvrir montre le booster choisi dans « Mes boosters »
-function renderBoosterHero() {
-  const id = typeof selectedPackId === "string" ? selectedPackId : "standard";
-  const isStd = id === "standard";
-  const info = isStd ? null : getPackInfo(id);
-  const stage = document.getElementById("openStage");
-  if (stage) {
-    stage.style.setProperty("--c1", isStd ? "#8f6cff" : info.colors[0]);
-    stage.style.setProperty("--c2", isStd ? "#2a1a6e" : info.colors[1]);
-  }
-  const img = document.getElementById("heroPackImg");
-  if (img && img.getAttribute("src") !== getPackImage(id)) img.src = getPackImage(id);
-  const name = document.getElementById("heroPackName");
-  const desc = document.getElementById("heroPackDesc");
-  const stock = document.getElementById("heroPackStock");
-  const std = document.getElementById("heroStandardStats");
-  if (name) name.textContent = isStd ? "Booster Standard" : info.name;
-  if (desc) desc.textContent = isStd ? "6 cartes • 2 gratuits toutes les 2 heures" : info.desc;
-  if (stock) {
-    stock.hidden = isStd;
-    if (!isStd) stock.innerHTML = `<span><b>×${packsAvailable(id)}</b> en stock</span>`;
-  }
-  if (std) std.hidden = !isStd;
-  if (stage) stage.classList.toggle("is-empty", packsAvailable(id) <= 0);
-  renderOpenButtons();
-}
+// L'affichage de l'onglet Ouvrir (booster choisi, boutons) est dans js/ouvrir.js
 
 // ============================================================
 // Lancement
@@ -1677,21 +1630,6 @@ function closeReveal(options = {}) {
       renderAll();
       openPacks(packId, n);
     }
-  });
-
-  // Ouvre le booster mis en vitrine dans « Mes boosters »
-  const pick = () => (typeof selectedPackId === "string" ? selectedPackId : "standard");
-  document.getElementById("openBoosterBtn").addEventListener("click", () => {
-    if (packsAvailable(pick()) <= 0) switchTab("shop");
-    else openPacks(pick(), 1);
-  });
-  // Toucher le booster de la vitrine l'ouvre aussi
-  document.getElementById("heroPackBtn").addEventListener("click", () => {
-    if (packsAvailable(pick()) > 0) openPacks(pick(), 1);
-  });
-  [5, 10].forEach(n => {
-    const b = document.getElementById(`openBooster${n}Btn`);
-    if (b) b.addEventListener("click", () => openPacks(pick(), n));
   });
 
   window.addEventListener("resize", () => { if (revealActive) rvFxResize(); });

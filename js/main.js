@@ -66,7 +66,7 @@ function tick() {
       ? "Nouveau jour : missions, mini-jeux, combat et boutique sont de retour !"
       : "Tes 2 boosters gratuits sont de retour !");
   } else {
-    document.getElementById("hourlyBoosterTimer").textContent = getHourlyBoosterTimerText();
+    if (isTabActive("boosters")) opUpdateSub();
     if (isTabActive("shop")) cpUpdateWhen();
   }
 }

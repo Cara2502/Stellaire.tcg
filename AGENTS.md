@@ -66,8 +66,8 @@ profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté
 - `cards.js` : `buildCardElement` (cartes **Vitrine**, textes préparés une fois par Pokémon),
   tirages (`poolOfRarity` : Pokémon de chaque rareté triés une seule fois, `RARITY_LOW_TO_HIGH`),
   missions, style Full Art, `TYPE_GLOW_COLORS` et `attachCardTilt` (carte qu'on incline).
-- `packs.js` : boosters de type / région / Shiny (1 500) / Légendaire (4 000), tirages, stock
-  « Mes boosters ». `boutique.js` : la Boutique (cartes du jour, boosters rares).
+- `packs.js` : boosters de type / région / Shiny (1 500) / Légendaire (4 000), tirages.
+  `ouvrir.js` : l'onglet Ouvrir. `boutique.js` : la Boutique (cartes du jour, boosters rares).
 - `battles.js` : Arène, 6 dresseurs + Entraînement libre, 1 essai par dresseur et par jour,
   duels au tour par tour selon les stats.
 - `minigames.js` : (démo) Étoile Filante, Pluie de Météores, Constellation, Silhouette Mystère,
@@ -162,6 +162,11 @@ profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté
   `shinyPackDay`). Les boosters Standard, de type et de région ne s'achètent plus. Grand éventail
   qu'on fait glisser, cases de prix dessous, barre d'achat en bas ; appui long à partir de 3 500.
   Écran « C'est à toi ! » après l'achat. Améliorer / Revendre sont dans le Classeur.
+- Onglet Ouvrir **« Épuré »** (`js/ouvrir.js`, `css/ouvrir.css`, choisi par Ronflex le 15/12) :
+  tout sur un écran. 3 mots en haut (Standard, Légendaire, Shiny + leur nombre ; « Autres » seulement
+  si le joueur a encore des boosters de type / région), un grand booster sur une lueur de sa couleur,
+  le nombre, la double barre dorée des 2 gratuits (il y tient), un grand bouton, ×1 / ×5 / ×10 dessous.
+  Légendaire / Shiny à 0 : le bouton mène au rayon de la Boutique.
 - Designs gardés pour de futures **ressorties** de cartes : **Full Art**, **Aquarelle**,
   **Constellation**. Maquettes et CSS dans `_maquettes/designs-cartes/` (dossier hors Git,
   sur l'ordinateur de Ronflex).

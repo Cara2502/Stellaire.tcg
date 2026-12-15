@@ -39,9 +39,6 @@ function renderStats() {
   document.getElementById("statBoosters").textContent = totalBoosters();
   setCount(document.getElementById("statCoins"), state.coins);
   document.getElementById("statOwned").textContent = Object.keys(state.collection).length;
-  document.getElementById("freeBoostersCount").textContent = state.hourlyFree;
-  document.getElementById("bonusBoostersCount").textContent = state.boosters;
-  document.getElementById("hourlyBoosterTimer").textContent = getHourlyBoosterTimerText();
   if (typeof renderBinderProgress === "function") renderBinderProgress();
   if (typeof renderOpenButtons === "function") renderOpenButtons();
   document.querySelectorAll(".admin-only").forEach(el => { el.style.display = state.adminUnlocked ? "" : "none"; });

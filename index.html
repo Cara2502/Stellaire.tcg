@@ -25,6 +25,7 @@
   <link rel="stylesheet" href="css/classeur.css" />
   <link rel="stylesheet" href="css/ecrin.css" />
   <link rel="stylesheet" href="css/boutique.css" />
+  <link rel="stylesheet" href="css/ouvrir.css" />
   <!-- Statistiques de visites Vercel (activer « Analytics » dans le projet Vercel) -->
   <script defer src="/_vercel/insights/script.js"></script>
   <!-- Images des Pokémon et Supabase viennent de ce serveur : connexion ouverte en avance -->
@@ -139,46 +140,28 @@
 
     <!-- ===================== BOOSTERS ===================== -->
     <section class="view" id="view-boosters">
-      <div class="pack-hero open-stage" id="openStage" style="--c1:#8f6cff;--c2:#2a1a6e">
-        <div class="open-stage-top">
-          <button class="open-stage-art" id="heroPackBtn" type="button" aria-label="Ouvrir un booster">
-            <span class="open-stage-rays" aria-hidden="true"></span>
-            <span class="open-stage-glow" aria-hidden="true"></span>
-            <span class="open-stage-sparks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+      <!-- Ouvrir « Épuré » : un booster, la double barre des gratuits, un bouton. Voir js/ouvrir.js et css/ouvrir.css -->
+      <div class="op" id="opRoot">
+        <h1 class="cp-sr">Ouvrir des boosters</h1>
+        <div class="op-tabs" id="opTabs" role="tablist" aria-label="Choisir un booster"></div>
+        <div class="op-others" id="opOthers" hidden></div>
+        <div class="op-stage">
+          <span class="op-halo" aria-hidden="true"></span>
+          <button class="op-art" id="heroPackBtn" type="button" aria-label="Ouvrir ce booster">
             <img id="heroPackImg" src="img/boosters/standard.webp" alt="" />
-            <span class="open-stage-tap" aria-hidden="true">Touche pour ouvrir</span>
           </button>
-          <div class="open-stage-body">
-            <h2 class="open-stage-name" id="heroPackName">Booster Standard</h2>
-            <p class="open-stage-desc" id="heroPackDesc">6 cartes • 2 boosters gratuits toutes les 2 heures</p>
-            <div class="open-stage-chips" id="heroStandardStats">
-              <span title="Boosters gratuits"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="8" width="17" height="4" rx="1"/><path d="M5 12v7.5a1.5 1.5 0 0 0 1.5 1.5h11a1.5 1.5 0 0 0 1.5-1.5V12M12 8v13"/><path d="M12 8C10.5 4 7 3.5 6.5 5.5S9.5 8 12 8Zm0 0c1.5-4 5-4.5 5.5-2.5S14.5 8 12 8Z"/></svg><b id="freeBoostersCount">2</b>/2 gratuits</span>
-              <span title="Boosters bonus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><b id="bonusBoostersCount">0</b> bonus</span>
-              <span title="Prochains boosters gratuits"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/></svg><b id="hourlyBoosterTimer">--:--</b></span>
-            </div>
-            <div class="open-stage-chips" id="heroPackStock" hidden></div>
-          </div>
         </div>
-        <div class="open-row">
-          <button class="btn-primary btn-big open-main" id="openBoosterBtn" type="button">Ouvrir un booster</button>
-          <button class="btn-open-multi big" id="openBooster5Btn" type="button" aria-label="Ouvrir 5 boosters">×5</button>
-          <button class="btn-open-multi big" id="openBooster10Btn" type="button" aria-label="Ouvrir 10 boosters">×10</button>
+        <div class="op-info" aria-live="polite">
+          <p class="op-count" id="opCount"></p>
+          <div class="op-gauge" id="opGauge" aria-hidden="true"><i></i><i></i></div>
+          <p class="op-sub"><span id="opSub"></span><span class="op-dot" id="opOddsDot"> · </span><button class="op-link" id="opOddsBtn" type="button">Chances</button></p>
         </div>
-        <details class="odds-box">
-          <summary>Probabilités par carte</summary>
-          <ul id="oddsList"></ul>
-        </details>
-      </div>
-
-      <div class="boosters-side">
-        <section class="block" id="packInventoryWrap">
-          <div class="block-head">
-            <h3 class="block-title">Mes boosters</h3>
-            <span class="tag" id="packInventoryCount">0</span>
-          </div>
-          <p class="block-sub">Touche un booster pour le mettre en vitrine et l'ouvrir.</p>
-          <div class="pack-grid" id="packInventoryGrid"></div>
-        </section>
+        <button class="op-btn" id="openBoosterBtn" type="button">Ouvrir</button>
+        <div class="op-qty" id="opQty" role="radiogroup" aria-label="Combien en ouvrir d'un coup">
+          <button type="button" role="radio" data-n="1">×1</button>
+          <button type="button" role="radio" data-n="5">×5</button>
+          <button type="button" role="radio" data-n="10">×10</button>
+        </div>
       </div>
     </section>
 
@@ -830,6 +813,7 @@
   <script src="js/leaderboard.js"></script>
   <script src="js/packs.js"></script>
   <script src="js/boutique.js"></script>
+  <script src="js/ouvrir.js"></script>
   <script src="js/classeur.js"></script>
   <script src="js/battles.js"></script>
   <script src="js/combat-fx.js"></script>
