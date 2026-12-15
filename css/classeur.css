@@ -26,7 +26,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  margin: 0 0 10px;
+  margin: 0 0 8px;
   box-shadow: inset 0 -1px 0 var(--line);
 }
 .bx-top .bx-albums { flex: 1; min-width: 0; margin: 0; box-shadow: none; gap: 14px; }
@@ -159,7 +159,7 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: 12px;
-  margin: 0 0 10px;
+  margin: 0 0 8px;
   padding: 0 2px;
   border: 0;
   background: none;
@@ -173,7 +173,7 @@
 .pc-head b { display: flex; align-items: center; gap: 6px; margin-top: 2px; font: 800 24px/1.15 var(--font-num); white-space: nowrap; }
 .pc-head b span { font-size: 17px; color: var(--faint); }
 .pc-head b svg { flex: none; width: 18px; height: 18px; fill: none; stroke: var(--faint); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-.pc-own { flex: none; padding-bottom: 3px; font: 800 13px var(--font-num); color: var(--muted); }
+.pc-own { flex: none; padding-bottom: 4px; font: 800 14px var(--font-num); color: var(--muted); }
 .pc-own.is-full { color: var(--gold); }
 
 /* ---------- La page du classeur ---------- */
@@ -184,49 +184,50 @@
   position: relative;
   flex: 1;
   align-self: center;
-  width: calc(var(--cols, 3) * var(--sw, 100px) + (var(--cols, 3) - 1) * 5px + 24px);
+  width: calc(var(--cols, 3) * var(--sw, 100px) + (var(--cols, 3) - 1) * 4px + 10px);
   max-width: calc(100% + 2 * var(--bleed));
   box-sizing: border-box;
   min-height: 0;
   display: grid;
   place-items: center;
-  padding: 6px 6px 6px 18px;
+  padding: 13px 5px 5px;
   overflow: hidden;
-  border-radius: 6px 18px 18px 6px;
+  border-radius: 10px 10px 16px 16px;
   background:
     radial-gradient(120% 60% at 70% 0%, rgba(255, 255, 255, 0.045), transparent 60%),
     linear-gradient(90deg, #1c1d2b, #161722 40%, #14151f);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 18px 40px rgba(0, 0, 0, 0.45);
   touch-action: pan-y;
 }
-/* Le creux de la reliure et les 3 anneaux */
+/* Reliure en haut (toute la largeur va aux cartes) : une bande sombre et 3 anneaux */
 .pc-book::before {
   content: "";
   position: absolute;
-  left: 0; top: 0; bottom: 0;
-  width: 20px;
-  background: linear-gradient(90deg, rgba(0, 0, 0, 0.45), transparent);
+  left: 0; right: 0; top: 0;
+  height: 14px;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.35), transparent);
   pointer-events: none;
 }
 .pc-ring {
   position: absolute;
-  left: 2px;
+  top: 3px;
   z-index: 1;
-  width: 13px;
-  height: 10px;
-  border-radius: 5px;
+  width: 18px;
+  height: 7px;
+  margin-left: -9px;
+  border-radius: 4px;
   background: linear-gradient(180deg, #e6e4ef, #8a889a 60%, #6c6a7b);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
   pointer-events: none;
 }
-.pc-ring:nth-of-type(1) { top: 18%; }
-.pc-ring:nth-of-type(2) { top: calc(50% - 6px); }
-.pc-ring:nth-of-type(3) { bottom: 18%; }
+.pc-ring:nth-of-type(1) { left: 22%; }
+.pc-ring:nth-of-type(2) { left: 50%; }
+.pc-ring:nth-of-type(3) { left: 78%; }
 
 .pc-page {
   display: grid;
   grid-template-columns: repeat(var(--cols, 3), var(--sw, 100px));
-  gap: 5px;
+  gap: 4px;
   transition: transform 0.25s var(--ease), opacity 0.25s var(--ease);
   will-change: transform;
 }
@@ -240,7 +241,7 @@
 .pc-sleeve {
   position: relative;
   width: var(--sw, 100px);
-  padding: 3px;
+  padding: 2px;
   box-sizing: border-box;
   border-radius: 7px;
   background: linear-gradient(170deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.015));
@@ -265,40 +266,26 @@
   background: linear-gradient(115deg, rgba(255, 255, 255, 0.1), transparent 30%, transparent 70%, rgba(255, 255, 255, 0.05));
   pointer-events: none;
 }
-.pc-sleeve.is-blank { aspect-ratio: auto; height: calc((var(--sw, 100px) - 6px) * 1.4 + 6px); opacity: 0.5; }
+.pc-sleeve.is-blank { aspect-ratio: auto; height: calc((var(--sw, 100px) - 4px) * 1.4 + 4px); opacity: 0.5; }
 .pc-sleeve > * { width: 100%; margin: 0; }
 
 /* ---------- Points des pages ---------- */
-/* En bas : taille des pochettes | flèches et points | cartes possédées sur la page */
+/* En bas : flèches et points */
 .pc-foot {
   flex: none;
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  display: flex;
+  justify-content: center;
   align-items: center;
-  height: 40px;
-  margin-top: 6px;
+  height: 30px;
+  margin-top: 4px;
 }
 .pc-nav { display: flex; align-items: center; gap: 10px; }
-.pc-size {
-  justify-self: start;
-  width: 40px;
-  height: 40px;
-  display: grid;
-  place-items: center;
-  border: 0;
-  border-radius: 50%;
-  background: var(--surface);
-  color: var(--text);
-  cursor: pointer;
-}
-.pc-size svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linejoin: round; }
-.pc-foot .pc-own { justify-self: end; padding: 0 4px 0 0; }
 .pc-dots { display: flex; align-items: center; gap: 5px; }
 .pc-dots i { width: 6px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.18); transition: width 0.25s var(--ease), background 0.25s ease; }
 .pc-dots i.on { width: 18px; background: var(--text); }
 .pc-arrow {
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 30px;
   display: grid;
   place-items: center;
   border: 0;
@@ -363,11 +350,11 @@
   .bx-albums button { height: 40px; }
   .pc-head { margin-bottom: 6px; }
   .pc-head small { display: none; }
-  .pc-book { padding-top: 6px; padding-bottom: 6px; }
+  .pc-book { padding-top: 13px; padding-bottom: 4px; }
   .pc-head b { font-size: 20px; }
   .pc-head b span { font-size: 15px; }
-  .pc-foot { height: 36px; margin-top: 4px; }
-  .pc-size { width: 36px; height: 36px; }
+  .pc-foot { height: 26px; margin-top: 3px; }
+  .pc-arrow { height: 26px; }
 }
 
 /* Carte manquante : même forme que les cartes, l'ombre du Pokémon, son numéro et son nom */

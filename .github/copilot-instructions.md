@@ -151,9 +151,8 @@ profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté
   (normales, Shiny, Méga), calculé, jamais enregistré (`getTrainerLevel`). Rien ne défile (`homeFit`).
 - Classeur **« pochettes »** (`js/classeur.js`, `css/classeur.css`, choisi par Ronflex le 15/12) :
   3 albums en onglets (Pokédex = normales, Shiny, Méga), sur la même ligne que filtres, « … » et loupe.
-  Pages de 4 grandes pochettes (2 × 2, par défaut) ou 9 (3 × 3) : bouton en bas à gauche
-  (`collectionPrefs.pocket`). Région par région (« Kanto 019 – 027 », cartes possédées sur la page
-  en bas à droite) ; images des pages voisines chargées à l'avance (`bxPrefetch`) ; on tourne les pages en
+  Pages de 9 pochettes (3 × 3, Ronflex refuse le 2 × 2), reliure en haut pour donner toute la largeur
+  aux cartes. Région par région (« Kanto 019 – 027 », cartes possédées sur la page à droite du titre) ; images des pages voisines chargées à l'avance (`bxPrefetch`) ; on tourne les pages en
   glissant, avec les flèches ou au clavier. Toucher le titre de la page ouvre le choix de la région.
   Loupe, « Filtres et tri » (Afficher, Tri, Rareté, Type, Région) et « … » (Améliorer / Revendre).
   Rien ne défile : la taille des pochettes suit la hauteur de l'écran (`pcFit`).
