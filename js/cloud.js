@@ -140,7 +140,10 @@ function mergeCloudSave(cloud) {
     state.profile = cloud.profile;
     state.teams = cloud.teams;
     state.activeTeam = cloud.activeTeam;
+    state.tower = cloud.tower;
+    state.expeditions = cloud.expeditions;
   }
+  state.tower.best = Math.max(state.tower.best || 0, (cloud.tower && cloud.tower.best) || 0);
   return added;
 }
 

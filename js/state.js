@@ -97,6 +97,8 @@ function createDefaultState() {
     battleDay: today,
     battlesUsed: 0,
     battlesDone: [],                    // dresseurs déjà affrontés aujourd'hui (1 essai chacun)
+    tower: { day: today, tries: 0, best: 0, run: null }, // La Tour : montée en cours, record (js/tower.js)
+    expeditions: [],                    // { place, dur (h), keys: [3 cartes], start, power } (js/expeditions.js)
 
     // Étoile filante (classement de la semaine)
     starWeek: { week, ms: 0 },
@@ -171,6 +173,7 @@ function ensureAllResets(s) {
   ensureDailyMinigameReset(s);
   ensureDailyMissionReset(s);
   ensureDailyBattleReset(s);
+  if (s.tower && s.tower.day !== getTodayKey()) { s.tower.day = getTodayKey(); s.tower.tries = 0; }
   ensureWeeklyReset(s);
   return hourChanged;
 }
@@ -315,6 +318,47 @@ function sanitizeTeams(teams) {
   return out;
 }
 
+// La Tour : la montée en cours garde ses 3 Pokémon, leur vie, ses bonus et sa cagnotte
+const TOWER_BONUS_RE = /^(heal|shield|speed|coins|power|type:[A-Za-zÀ-ÿ]{2,12})$/;
+function sanitizeTower(t, today) {
+  const src = t && typeof t === "object" ? t : {};
+  const out = { day: validDay(src.day, today), tries: clampInt(src.tries, 0, 5, 0), best: clampInt(src.best, 0, 10, 0), run: null };
+  const r = src.run && typeof src.run === "object" ? src.run : null;
+  const keys = r ? sanitizeCardKeyList(r.keys, 3) : [];
+  if (r && keys.length) {
+    const bonusList = (list, max) => (Array.isArray(list) ? list.filter(b => typeof b === "string" && TOWER_BONUS_RE.test(b)).slice(0, max) : []);
+    const choices = bonusList(r.choices, 3);
+    out.run = {
+      floor: clampInt(r.floor, 1, 10, 1),
+      keys,
+      hp: Array.isArray(r.hp) ? keys.map((_, i) => clampInt(r.hp[i], 0, 100000, 0)) : null,
+      bonuses: bonusList(r.bonuses, 12),
+      pot: clampInt(r.pot, 0, 100000, 0),
+      double: clampInt(r.double, 0, 30, 0),
+      choices: choices.length ? choices : null,
+      boosters: clampInt(r.boosters, 0, 10, 0),
+      legend: clampInt(r.legend, 0, 10, 0)
+    };
+  }
+  return out;
+}
+
+// Expéditions en cours (3 au plus, une par lieu)
+function sanitizeExpeditions(list) {
+  if (!Array.isArray(list)) return [];
+  const out = [];
+  for (const e of list) {
+    if (!e || typeof e !== "object" || !/^(foret|grotte|volcan|pic|ruines)$/.test(e.place)) continue;
+    if (out.some(x => x.place === e.place) || ![1, 4, 8].includes(e.dur)) continue;
+    const keys = sanitizeCardKeyList(e.keys, 3);
+    const start = Number(e.start);
+    if (!keys.length || !Number.isFinite(start) || start <= 0 || start > Date.now() + 600000) continue;
+    out.push({ place: e.place, dur: e.dur, keys, start: Math.round(start), power: clampInt(e.power, 0, 100000, 0) });
+    if (out.length >= 3) break;
+  }
+  return out;
+}
+
 function sanitizeProfile(profile) {
   const p = profile && typeof profile === "object" ? profile : {};
   return {
@@ -416,6 +460,9 @@ function sanitizeState(source) {
   s.battlesDone = Array.isArray(src.battlesDone)
     ? [...new Set(src.battlesDone.filter(id => typeof id === "string" && /^[a-z]{1,20}$/.test(id)))].slice(0, MAX_BATTLES_PER_DAY)
     : [];
+
+  s.tower = sanitizeTower(src.tower, d.tower.day);
+  s.expeditions = sanitizeExpeditions(src.expeditions);
 
   const sw = src.starWeek && typeof src.starWeek === "object" ? src.starWeek : {};
   s.starWeek = { week: validWeek(sw.week, d.starWeek.week), ms: clampInt(sw.ms, 0, 100000, 0) };

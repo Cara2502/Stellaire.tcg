@@ -26,6 +26,7 @@
   <link rel="stylesheet" href="css/ecrin.css" />
   <link rel="stylesheet" href="css/boutique.css" />
   <link rel="stylesheet" href="css/ouvrir.css" />
+  <link rel="stylesheet" href="css/jouer.css" />
   <!-- Statistiques de visites Vercel (activer « Analytics » dans le projet Vercel) -->
   <script defer src="/_vercel/insights/script.js"></script>
   <!-- Images des Pokémon et Supabase viennent de ce serveur : connexion ouverte en avance -->
@@ -55,6 +56,8 @@
         <button class="nav-sub" type="button" data-tab="missions">Missions</button>
         <button class="nav-sub" type="button" data-tab="minigames">Mini-jeux</button>
         <button class="nav-sub" type="button" data-tab="battles">Arène</button>
+        <button class="nav-sub" type="button" data-tab="expeditions">Expéditions</button>
+        <button class="nav-sub" type="button" data-tab="tower">La Tour</button>
         <button class="nav-sub" type="button" data-tab="leaderboard">Classement</button>
       </div>
       <button class="side-link" type="button" data-group="me"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Profil</span></button>
@@ -282,25 +285,7 @@
 
     <!-- ===================== JOUER (choix du jeu) ===================== -->
     <section class="view" id="view-play">
-      <div class="ec-page-head"><h1 class="page-title">Jouer</h1></div>
-      <div class="ec-tiles">
-        <button class="ec-tile" type="button" data-goto-tab="missions">
-          <img src="img/mega/mini/M02.webp" alt="" loading="lazy" decoding="async" />
-          <span class="ec-tile-text"><strong>Missions</strong><small>Petits objectifs du jour et de la semaine, avec des récompenses.</small><em id="playTagMissions" hidden></em></span>
-        </button>
-        <button class="ec-tile" type="button" data-goto-tab="minigames">
-          <img src="img/mega/mini/M41.webp" alt="" loading="lazy" decoding="async" />
-          <span class="ec-tile-text"><strong>Mini-jeux</strong><small>Des jeux rapides pour gagner des pièces.</small><em id="playTagGames" hidden></em></span>
-        </button>
-        <button class="ec-tile" type="button" data-goto-tab="battles">
-          <img src="img/mega/mini/M15.webp" alt="" loading="lazy" decoding="async" />
-          <span class="ec-tile-text"><strong>Arène</strong><small>Affronte des dresseurs avec tes cartes.</small><em id="playTagArena" hidden></em></span>
-        </button>
-        <button class="ec-tile" type="button" data-goto-tab="leaderboard">
-          <img src="img/mega/mini/M48.webp" alt="" loading="lazy" decoding="async" />
-          <span class="ec-tile-text"><strong>Classement</strong><small>Les plus belles collections et les meilleurs réflexes.</small><em id="playTagRank" hidden></em></span>
-        </button>
-      </div>
+      <div class="jh" id="jhRoot"></div>
     </section>
 
     <!-- ===================== CLASSEMENT ===================== -->
@@ -409,39 +394,17 @@
 
     <!-- ===================== ARÈNE ===================== -->
     <section class="view" id="view-battles">
-      <div class="play-hero" style="--c1:#ff6b5e;--c2:#9a2a4a">
-        <img loading="lazy" decoding="async" class="play-hero-ic" src="img/icones/arene.png" alt="" />
-        <div class="play-hero-text">
-          <h1>Arène</h1>
-          <p>Affronte 6 dresseurs par jour ou entraîne-toi sans limite.</p>
-          <span class="play-hero-chip" id="battleStatus">6 / 6 combats</span>
-        </div>
-      </div>
+      <div class="ar" id="arRoot"></div>
+    </section>
 
-      <section class="block">
-        <div class="block-head">
-          <h3 class="block-title">Mon équipe</h3>
-          <button class="btn-ghost" type="button" id="autoTeamBtn">Équipe auto</button>
-        </div>
-        <div class="chips-row" id="teamTabs"></div>
-        <div class="team-name-row">
-          <input type="text" class="input-control" id="teamNameInput" maxlength="20" placeholder="Nom de l'équipe" aria-label="Nom de l'équipe" />
-          <span class="tag tag-gold" id="teamPower">Puissance : 0</span>
-        </div>
-        <div class="team-slots" id="teamSlots"></div>
-        <p class="hint">Touche une place pour choisir un Pokémon.</p>
-      </section>
+    <!-- ===================== LA TOUR ===================== -->
+    <section class="view" id="view-tower">
+      <div class="tw" id="twRoot"></div>
+    </section>
 
-      <section class="block">
-        <div class="block-head">
-          <h3 class="block-title">Adversaires</h3>
-        </div>
-        <details class="arena-rules">
-          <summary>Comment se passe un combat ?</summary>
-          <p>Combat tour par tour : à chaque tour, pose 1 <strong>Astre ✦</strong> sur un de tes Pokémon pour charger ses attaques, utilise tes objets (Potion, Repli…), fais battre en retraite au bon moment et profite des types (Eau bat Feu…). Le premier qui met <strong>3 Pokémon K.O.</strong> gagne. Améliore tes cartes avec tes doublons pour battre les dresseurs les plus forts !</p>
-        </details>
-        <div class="arena-list" id="arenaList"></div>
-      </section>
+    <!-- ===================== EXPÉDITIONS ===================== -->
+    <section class="view" id="view-expeditions">
+      <div class="ex" id="exRoot"></div>
     </section>
 
     <!-- ===================== PROFIL ===================== -->
@@ -776,8 +739,6 @@
     </div>
   </div>
 
-  <!-- Écran de combat (rempli par js/combat.js) -->
-  <div class="cb-overlay" id="combatOverlay" role="dialog" aria-modal="true" aria-label="Combat"></div>
 
   <!-- Écran de maintenance -->
   <div class="maint-overlay" id="maintOverlay">
@@ -815,9 +776,11 @@
   <script src="js/boutique.js"></script>
   <script src="js/ouvrir.js"></script>
   <script src="js/classeur.js"></script>
+  <script src="js/fight.js"></script>
   <script src="js/battles.js"></script>
-  <script src="js/combat-fx.js"></script>
-  <script src="js/combat.js"></script>
+  <script src="js/tower.js"></script>
+  <script src="js/expeditions.js"></script>
+  <script src="js/jouer.js"></script>
   <script src="js/achievements.js"></script>
   <script src="js/profile.js"></script>
   <script src="js/etoile.js"></script>

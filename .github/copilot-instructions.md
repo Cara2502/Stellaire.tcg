@@ -77,14 +77,20 @@ profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté
   boîte à outils 🧪 (ressources infinies…). La maintenance ne ferme jamais le site de test.
 - `home.js` : écran d'accueil (collection seulement : Pokédex, plus belles cartes, régions,
   « Aujourd'hui »). Au lancement, le jeu ouvre l'onglet **Ouvrir** (boosters), pas l'accueil.
-- Section **Jouer** : onglets illustrés (icônes `img/icones/`), en-têtes `.play-hero`.
+- Section **Jouer** (`jouer.js` + `css/jouer.css`) : liste de 6 lignes illustrées (`img/jouer/`) : Arène,
+  Expéditions, La Tour, Missions, Mini-jeux, Classement ; une seule info par ligne, dorée si quelque chose
+  attend. Jouer, Arène, Tour et Expéditions tiennent dans l'écran et ne défilent pas (`jFit`, `NO_SCROLL_TABS`).
   **Missions, quêtes de la semaine et succès** sont regroupés dans l'onglet Missions.
 - `profile.js` : profil avec **bannière** (`state.profile.banner`, images `img/bannieres/`),
   vitrine de 3 cartes favorites, stats. `collection.js` : classeur (tri, recherche avancée « type:feu »,
   « atq>100 », « shiny »…, revente des doublons, « Tout améliorer »).
 - `reveal.js` : ouverture des boosters (déchirer au doigt, ×1/×5/×10, paquet ou grille,
-  particules, bannière de rareté, jauge). `combat.js` : combats de l'Arène façon jeu de cartes
-  (Pokémon actif + banc, Astres = énergie, objets, IA, coups critiques).
+  particules, bannière de rareté, jauge). `fight.js` : combat **automatique** 3 contre 3
+  (`simulateFight` calcule tout, `playFight` le rejoue en ×1/×2/×4 ou saute au résultat, `ftShowResult` = écran
+  de fin). `battles.js` : l'**Arène stratège** (6 dresseurs, 1 essai chacun par jour ; on range ses 3 Pokémon
+  face à l'équipe adverse, ▲ Fort / ▼ Faible selon les types). `tower.js` : **La Tour** (10 étages, 1 montée
+  par jour, bonus entre les étages, encaisser ou tout perdre à moitié, `state.tower`). `expeditions.js` :
+  **Expéditions** (5 lieux `img/lieux/`, 3 Pokémon pendant 1/4/8 h, résultat tiré au retour, `state.expeditions`).
 - `mega-cards.js` (+ `css/mega-cards.css`) : les 94 cartes **Méga** (`MEGA_CARDS`, codes M01…M94,
   illustrations `img/mega/Mxx.webp`, pas de Shiny). Rangées à part dans `state.megas`
   ({ "M02": 1 }), jamais dans `state.collection`. Taux dans `config.js` (`MEGA_CHANCE` 2 % par

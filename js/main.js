@@ -67,6 +67,7 @@ function tick() {
       : "Tes 2 boosters gratuits sont de retour !");
   } else {
     if (isTabActive("boosters")) opUpdateSub();
+    if (isTabActive("expeditions")) expTick();
     if (isTabActive("shop")) cpUpdateWhen();
   }
 }

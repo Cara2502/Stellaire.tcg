@@ -37,7 +37,7 @@ const ACHIEVEMENTS = [
   { id: "a-shiny-100", name: "Étoile brillante", desc: "Avoir 100 Shinys différents", target: 100, value: countShinies, reward: { rewardCoins: 5000 }, title: "Étoile brillante" },
   { id: "a-spend-5k", name: "Dépensier", desc: "Dépenser 5 000 pièces", target: 5000, value: () => state.stats.coinsSpent, reward: { rewardCoins: 300 }, title: "Dépensier" },
   { id: "a-spend-50k", name: "Magnat", desc: "Dépenser 50 000 pièces", target: 50000, value: () => state.stats.coinsSpent, reward: { rewardCoins: 2000 }, title: "Magnat" },
-  { id: "a-team", name: "Stratège", desc: "Former une équipe complète de 6 Pokémon", target: TEAM_SIZE, value: () => Math.max(...state.teams.map(t => getTeamCards(t).length)), reward: { rewardCoins: 200 }, title: "Stratège" },
+  { id: "a-team", name: "Stratège", desc: "Former une équipe complète de 3 Pokémon pour l'Arène", target: 3, value: () => Math.min(3, Math.max(...state.teams.map(t => getTeamCards(t).length))), reward: { rewardCoins: 200 }, title: "Stratège" },
   { id: "a-win-10", name: "Combattant", desc: "Gagner 10 combats dans l'Arène", target: 10, value: () => state.stats.battlesWon, reward: { rewardCoins: 500 }, title: "Combattant" },
   { id: "a-win-100", name: "Champion", desc: "Gagner 50 combats dans l'Arène", target: 50, value: () => state.stats.battlesWon, reward: { rewardCoins: 3000 }, title: "Champion" },
   { id: "a-master", name: "Le Maître est tombé", desc: "Battre le Maître Stellaire", target: 1, value: () => state.stats.masterWins, reward: { rewardCoins: 1000 }, title: "Maître Stellaire" },

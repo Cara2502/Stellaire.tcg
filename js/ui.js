@@ -69,7 +69,7 @@ const NAV_GROUPS = {
   home: ["home"],
   boosters: ["boosters", "shop"],
   binder: ["binder"],
-  play: ["play", "missions", "minigames", "battles", "leaderboard"],
+  play: ["play", "missions", "minigames", "battles", "expeditions", "tower", "leaderboard"],
   me: ["profile", "friends", "admin"]
 };
 const HUB_GROUPS = { play: "play", me: "profile" };
@@ -78,7 +78,7 @@ const HUB_GROUPS = { play: "play", me: "profile" };
 const GROUP_TITLES = { home: "Accueil", boosters: "Boosters", binder: "Classeur", play: "Jouer", me: "Profil" };
 const TAB_TITLES = {
   home: "", boosters: "Ouvrir", shop: "Boutique", binder: "", play: "",
-  missions: "Missions", minigames: "Mini-jeux", battles: "Arène", leaderboard: "Classement",
+  missions: "Missions", minigames: "Mini-jeux", battles: "Arène", expeditions: "Expéditions", tower: "La Tour", leaderboard: "Classement",
   profile: "Mon profil", friends: "Amis", admin: "Admin"
 };
 const lastTabOfGroup = {};
@@ -119,7 +119,8 @@ function updateNavDots() {
   const counts = {
     missions: countReadyRewards(),
     leaderboard: starRewardAvailable() ? 1 : 0,
-    friends: socialPendingCount()
+    friends: socialPendingCount(),
+    expeditions: typeof expReadyCount === "function" ? expReadyCount() : 0
   };
   const groupDots = {};
   for (const [tab, n] of Object.entries(counts)) {
@@ -138,21 +139,7 @@ function updateNavDots() {
   });
 }
 
-function renderPlayHub() {
-  const tag = (id, text) => {
-    const el = document.getElementById(id);
-    if (!el) return;
-    el.hidden = !text;
-    el.textContent = text || "";
-  };
-  const ready = countReadyRewards();
-  tag("playTagMissions", ready ? `${ready} à récupérer` : "");
-  const left = (typeof MAX_BATTLES_PER_DAY === "number" && Array.isArray(state.battlesDone))
-    ? Math.max(0, MAX_BATTLES_PER_DAY - state.battlesDone.length) : 0;
-  tag("playTagArena", left ? `${left} combat${left > 1 ? "s" : ""} aujourd'hui` : "");
-  tag("playTagRank", typeof starRewardAvailable === "function" && starRewardAvailable() ? "Récompense à récupérer" : "");
-  tag("playTagGames", "");
-}
+// L'onglet Jouer est dans js/jouer.js
 
 function countReadyRewards() {
   return state.missions.filter(isMissionReady).length
@@ -176,6 +163,8 @@ function renderAll() {
   if (isTabActive("boosters")) renderPackInventory();
   if (isTabActive("shop")) renderShopPacks();
   if (isTabActive("battles")) renderBattles();
+  if (isTabActive("tower")) renderTower();
+  if (isTabActive("expeditions")) renderExpeditions();
   if (isTabActive("profile")) renderProfile();
   if (isTabActive("friends") && typeof renderFriends === "function") renderFriends();
 }
@@ -183,10 +172,13 @@ function renderAll() {
 // Retour vers la page d'où l'on vient, quand ce n'est pas le sommaire de la section
 let ecReturnTo = null; // { tab, to, label }
 
+// Ces pages tiennent dans l'écran et ne défilent pas
+const NO_SCROLL_TABS = ["shop", "boosters", "play", "battles", "tower", "expeditions"];
+
 function switchTab(tabName, opts = {}) {
   document.body.dataset.tab = tabName; // la page affichée (la Boutique colore tout l'écran)
   // Boutique et Ouvrir ne défilent pas : on les montre toujours depuis le haut
-  if (tabName === "shop" || tabName === "boosters") window.scrollTo(0, 0);
+  if (NO_SCROLL_TABS.includes(tabName)) window.scrollTo(0, 0);
   if (tabName !== "shop" && typeof cpHoldEnd === "function") cpHoldEnd(false); // pas d'achat hors de la Boutique
   ecReturnTo = opts.returnTo ? { tab: tabName, to: opts.returnTo, label: opts.returnLabel || "Retour" } : null;
   const group = groupOfTab(tabName);
@@ -236,7 +228,13 @@ function switchTab(tabName, opts = {}) {
   } else if (tabName === "shop") {
     renderShopPacks();
   } else if (tabName === "battles") {
+    arSlot = -1;
     renderBattles();
+  } else if (tabName === "tower") {
+    renderTower();
+  } else if (tabName === "expeditions") {
+    expSel = null; // on revient toujours sur la carte
+    renderExpeditions();
   } else if (tabName === "profile") {
     renderProfile();
   } else if (tabName === "admin") {
