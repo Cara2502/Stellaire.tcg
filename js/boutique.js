@@ -78,7 +78,7 @@ function ensureShopCards() {
     roll -= p;
   }
   keys.push(choose(fav, fav.indexOf("Shiny") === 0));
-  state.shopCards = { day: today, keys, bought: [false, false, false, false, false] };
+  state.shopCards = { day: today, keys, bought: [false, false, false, false, false], seen: [false, false, false, false, false] };
   saveState();
   return state.shopCards;
 }
@@ -125,6 +125,7 @@ function cpInfo(id) {
     color: COLL_RARITY_COLORS[card.rarity] || "#9b7bff",
     price: SHOP_CARD_PRICES[card.rarity] || 100,
     bought: !!sc.bought[i],
+    hidden: !sc.bought[i] && !(sc.seen && sc.seen[i]), // pas encore dévoilée : floue, nom caché
     owned: (state.collection[key] || 0) > 0,
     fav: i === 4
   };
@@ -196,17 +197,17 @@ function cpRenderItem() {
     const rar = `<span class="cp-rar" style="color:${info.color}">${escapeHTML(info.card.rarity)}</span>`;
     const extra = info.fav
       ? `<span class="cp-fav" title="Coup de cœur">${CP_STAR}${info.card.rarity.length <= 10 ? "Coup de cœur" : ""}</span>`
-      : info.bought ? "" : info.owned ? `<span class="cp-sep"></span><span class="cp-have">Tu l'as déjà</span>`
+      : info.bought ? "" : info.hidden ? `<span class="cp-sep"></span><span class="cp-have">Surprise</span>` : info.owned ? `<span class="cp-sep"></span><span class="cp-have">Tu l'as déjà</span>`
       : `<span class="cp-sep"></span><span class="cp-miss">Il te manque</span>`;
     top.innerHTML = rar + extra;
   } else {
     top.innerHTML = `<span class="cp-rar" style="color:${info.color}">Booster · ${info.id === "legend" ? LEGEND_PACK_SIZE : SHINY_PACK_SIZE} cartes</span>`;
   }
-  cpEl("cpName").textContent = info.name;
+  cpEl("cpName").textContent = info.hidden ? "Carte mystère" : info.name;
 
   const items = cpItems();
   const n = items.indexOf(id);
-  cpEl("cpStage").setAttribute("aria-label", `${info.kind === "card" ? info.name : info.full}, ${n + 1} sur ${items.length}. Glisse ou utilise les flèches du clavier pour changer.`);
+  cpEl("cpStage").setAttribute("aria-label", `${info.kind === "card" ? (info.hidden ? "Carte mystère" : info.name) : info.full}, ${n + 1} sur ${items.length}. Glisse ou utilise les flèches du clavier pour changer.`);
   cpRenderPills(items, id);
   cpRenderBuy(info);
 }
@@ -225,7 +226,7 @@ function cpRenderPills(items, id) {
     let label, aria;
     if (inf.kind === "card") {
       label = inf.bought ? CP_CHECK : `${inf.fav ? CP_STAR : ""}${formatNumber(inf.price)}`;
-      aria = `${inf.name}, ${inf.card.rarity}, ${inf.bought ? "achetée" : formatNumber(inf.price) + " pièces"}`;
+      aria = `${inf.hidden ? "Carte mystère" : inf.name}, ${inf.card.rarity}, ${inf.bought ? "achetée" : formatNumber(inf.price) + " pièces"}`;
     } else {
       const lab = inf.wait > 0 ? cpWaitText(inf.wait) : `<i class="coin" aria-hidden="true"></i>${formatNumber(inf.price)}`;
       label = `${inf.name}<span class="cp-pill-sub">${lab}</span>`;
@@ -248,6 +249,13 @@ function cpRenderBuy(info) {
   sub.textContent = "";
   const what = info.kind === "card" ? info.name : `le ${info.full}`;
 
+  if (info.kind === "card" && info.hidden) {
+    // D'abord on dévoile la carte (gratuit), ensuite on peut l'acheter
+    btn.classList.add("is-reveal");
+    main.textContent = "Dévoiler";
+    btn.setAttribute("aria-label", "Dévoiler la carte mystère");
+    return;
+  }
   if (info.kind === "card" && info.bought) {
     btn.disabled = true;
     btn.classList.add("is-owned");
@@ -320,13 +328,14 @@ function cpBindSlot(slot, id) {
   const art = cpArt(id);
   // Une seule carte (ou un seul booster) par emplacement, devant la coche et l'étoile
   for (const c of [...inner.children]) {
-    if (c !== art && !c.classList.contains("cp-mark") && !c.classList.contains("cp-favdot")) c.remove();
+    if (c !== art && !c.classList.contains("cp-mark") && !c.classList.contains("cp-favdot") && !c.classList.contains("cp-veil")) c.remove();
   }
   if (inner.firstElementChild !== art) inner.prepend(art);
   const info = cpInfo(id);
   slot.classList.toggle("is-bought", info.kind === "card" && info.bought);
   slot.classList.toggle("is-wait", info.kind === "pack" && info.wait > 0);
   slot.classList.toggle("is-fav", info.kind === "card" && info.fav);
+  slot.classList.toggle("is-hidden", info.kind === "card" && info.hidden);
 }
 
 function cpBuildTrack() {
@@ -336,7 +345,7 @@ function cpBuildTrack() {
   for (let k = -2; k <= 2; k++) {
     const slot = document.createElement("div");
     slot.className = "cp-slot";
-    slot.innerHTML = `<div class="cp-slot-in"><i class="cp-mark" aria-hidden="true">${CP_CHECK}</i><i class="cp-favdot" aria-hidden="true">${CP_STAR}</i></div>`;
+    slot.innerHTML = `<div class="cp-slot-in"><i class="cp-mark" aria-hidden="true">${CP_CHECK}</i><i class="cp-favdot" aria-hidden="true">${CP_STAR}</i><i class="cp-veil" aria-hidden="true"><b>?</b></i></div>`;
     track.appendChild(slot);
     cp.slots.push(slot);
   }
@@ -435,7 +444,6 @@ function cpShift(dir) {
     cp.slots.unshift(s4);
     cpBindSlot(s4, cpItemAt(-2));
   }
-  cp.slots.forEach(sl => cpEl("cpTrack").appendChild(sl));
   cp.offset = 0;
   cpLayout(0);
 }
@@ -608,11 +616,33 @@ function cpHoldEnd(done) {
   if (done) setTimeout(() => btn.style.setProperty("--p", 0), 400);
 }
 
+// Dévoile une carte du jour : le flou s'en va, son nom apparaît
+function cpReveal(id) {
+  const info = cpInfo(id);
+  if (info.kind !== "card" || !info.hidden) return;
+  const sc = state.shopCards;
+  if (!Array.isArray(sc.seen)) sc.seen = [false, false, false, false, false];
+  sc.seen[info.i] = true;
+  saveState();
+  rvVibrate(12);
+  const slot = cp.slots.find(sl => sl.dataset.id === id);
+  if (slot) {
+    slot.classList.remove("is-hidden");
+    if (!prefersReducedMotion()) {
+      slot.classList.remove("is-revealing");
+      void slot.offsetWidth;
+      slot.classList.add("is-revealing");
+    }
+  }
+  cpRenderItem();
+}
+
 async function cpBuyClick(e) {
   const btn = cpEl("cpBuy");
   if (btn.disabled) return;
   const id = cpCurrentId();
   const info = cpInfo(id);
+  if (btn.classList.contains("is-reveal")) { cpReveal(id); return; }
   if (btn.classList.contains("is-hold")) {
     // Au doigt ou à la souris, c'est l'appui long qui achète. Au clavier : une question.
     if (e.detail !== 0) {
@@ -697,7 +727,10 @@ function cpInitGestures() {
       const r = center ? center.getBoundingClientRect() : null;
       if (r && e.clientX < r.left && cpItemAt(-1)) cpSlide(-1);
       else if (r && e.clientX > r.right && cpItemAt(1)) cpSlide(1);
-      else if (r && cp.cat === "rare" && e.clientY >= r.top && e.clientY <= r.bottom) cpOpenOdds(cpCurrentId());
+      else if (r && e.clientY >= r.top && e.clientY <= r.bottom) {
+        if (cp.cat === "rare") cpOpenOdds(cpCurrentId());
+        else cpReveal(cpCurrentId());
+      }
       return;
     }
     const pts = was.pts;
@@ -750,6 +783,12 @@ function cpInitGestures() {
   cpEl("cpOpenNow").addEventListener("keydown", e => { if (e.repeat && (e.key === "Enter" || e.key === " ")) e.preventDefault(); });
   cpEl("cpContinue").addEventListener("click", cpDoneSecond);
   cpInitGestures();
+  // Les petites animations ne se rejouent pas quand l'éventail tourne
+  cpEl("cpTrack").addEventListener("animationend", e => {
+    if (e.target === cpEl("cpTrack")) e.target.classList.remove("cp-bump");
+    else cpEl("cpTrack").classList.remove("cp-pop");
+    e.target.closest(".cp-slot")?.classList.remove("is-revealing");
+  });
   // Un appui long ne s'achève jamais page cachée
   document.addEventListener("visibilitychange", () => { if (document.hidden) cpHoldEnd(false); });
   window.addEventListener("resize", () => { if (isTabActive("shop")) cpFit(); });

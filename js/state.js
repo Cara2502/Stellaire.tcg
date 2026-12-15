@@ -51,7 +51,7 @@ function createDefaultState() {
     packs: {},                          // boosters spéciaux : { "type:Feu": 2, "region:1": 1, "shiny": 1 }
     shinyPackDay: null,                 // jour du dernier Booster Shiny acheté (1 tous les 2 jours)
     legendPackDay: null,                // jour du dernier Booster Légendaire acheté (1 tous les 2 jours)
-    shopCards: null,                    // cartes du jour de la boutique : { day, keys: ["25_N"…] ×5, bought: [false…] ×5 }
+    shopCards: null,                    // cartes du jour de la boutique : { day, keys: ["25_N"…] ×5, bought: [false…] ×5, seen: dévoilées }
 
     // Cartes
     collection: {},                     // { "25_N": 2, "25_S": 1 } = numéro + Normal/Shiny → nombre d'exemplaires
@@ -301,7 +301,8 @@ function sanitizeShopCards(sc) {
   });
   if (keys.includes(null)) return null;
   const bought = keys.map((_, i) => Array.isArray(sc.bought) && sc.bought[i] === true);
-  return { day, keys, bought };
+  const seen = keys.map((_, i) => Array.isArray(sc.seen) && sc.seen[i] === true);
+  return { day, keys, bought, seen };
 }
 
 function sanitizeTeams(teams) {

@@ -171,7 +171,35 @@ body[data-tab="shop"] .site-footer { display: none; }
 .cp-slot.is-wait .cp-pack { filter: grayscale(0.7) brightness(0.55); }
 
 /* Carte achetée : voilée, coche verte au milieu */
-.cp-mark, .cp-favdot { display: none; }
+.cp-mark, .cp-favdot, .cp-veil { display: none; }
+/* Carte mystère : l'intérieur est flouté (le cadre de la rareté reste net), un « ? » au milieu.
+   On la touche (ou « Dévoiler ») pour la découvrir. */
+.cp-slot.is-hidden .cp-veil, .cp-slot.is-revealing .cp-veil {
+  position: absolute;
+  inset: 4.5% 5%;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  clip-path: polygon(10% 0, 100% 0, 100% 93%, 90% 100%, 0 100%, 0 7%);
+  background: rgba(16, 16, 30, 0.12);
+  -webkit-backdrop-filter: blur(10px) saturate(1.4);
+  backdrop-filter: blur(10px) saturate(1.4);
+}
+.cp-veil b {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.35);
+  font: 800 27px var(--font-num);
+  color: #fff;
+}
+.cp-slot.is-revealing .cp-veil { animation: cpVeilOut 0.55s ease forwards; }
+.cp-slot.is-revealing .tcg-card { animation: cpReveal 0.6s var(--ease); }
+@keyframes cpVeilOut { to { opacity: 0; } }
+@keyframes cpReveal { 0% { transform: scale(0.95); } 45% { transform: scale(1.05); } }
 .cp-slot.is-bought .cp-slot-in::after {
   content: "";
   position: absolute;
@@ -320,6 +348,8 @@ body[data-tab="shop"] .site-footer { display: none; }
 .cp-btn.is-off, .cp-btn:disabled { background: rgba(255, 255, 255, 0.07); color: var(--text); cursor: default; }
 .cp-btn.is-off > small { order: 0; color: var(--muted); opacity: 1; }
 .cp-btn.is-off > span { font-size: 16px; }
+.cp-btn.is-reveal { background: var(--text); color: var(--bg-0, #0b0b12); }
+.cp-btn.is-reveal:hover { background: #fff; }
 .cp-btn.is-owned { background: rgba(127, 240, 180, 0.1); color: #7ff0b4; font-size: 15px; }
 /* Appui long : le bouton se remplit d'un or plus clair */
 .cp-fill {
@@ -393,5 +423,5 @@ body[data-tab="shop"] .site-footer { display: none; }
 /* ---------- Moins d'animations ---------- */
 @media (prefers-reduced-motion: reduce) {
   .cp, .cp-glow, .cp-tab, .cp-pill { transition: none; }
-  .cp-track, .cp-slot-in, .cp-done-art, .cp-done-title, .cp-done-text, .cp-done-acts { animation: none !important; }
+  .cp-track, .cp-slot-in, .cp-slot .tcg-card, .cp-veil, .cp-done-art, .cp-done-title, .cp-done-text, .cp-done-acts { animation: none !important; }
 }

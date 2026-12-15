@@ -10130,3 +10130,6 @@ button.sc-row:active {
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='8' r='4.2'/%3E%3Cpath d='M3.5 21c.6-4.6 4-7.3 8.5-7.3s7.900 2.700 8.500 7.300z'/%3E%3C/svg%3E") center / contain no-repeat;
   }
 }
+
+/* Pied de page caché (mentions à venir dans les réglages) */
+.site-footer[hidden] { display: none !important; }
