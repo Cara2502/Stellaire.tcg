@@ -57,8 +57,7 @@ profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté
 `index.html` ET dans la liste `SITE_FILES` de `sw.js`.
 
 - `config.js` : taux de rareté, `DEMO_MODE` (vrai en local ou sur une adresse `-git-…vercel.app`),
-  boosters gratuits (2 toutes les 2 h), `MAX_SHOP_BOOSTERS_PER_DAY = 3`, `BOOSTER_SIZE = 6`,
-  `STANDARD_BOOSTER_PRICE = 150`, constantes des mini-jeux.
+  boosters gratuits (2 toutes les 2 h), `BOOSTER_SIZE = 6`, constantes des mini-jeux.
 - `pokedex.js` : les 1025 Pokémon, raretés, descriptions (`buildLore`, ~880 textes différents).
 - `stats.js` : stats des cartes (PV/ATQ/DÉF/VIT selon rareté + types), niveaux 1→10 (+12 %/niveau),
   amélioration avec doublons + pièces (`upgradeCard`), `getCardPower`, `cardKeyToCard`.
@@ -67,8 +66,8 @@ profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté
 - `cards.js` : `buildCardElement` (cartes **Vitrine**, textes préparés une fois par Pokémon),
   tirages (`poolOfRarity` : Pokémon de chaque rareté triés une seule fois, `RARITY_LOW_TO_HIGH`),
   missions, style Full Art, `TYPE_GLOW_COLORS` et `attachCardTilt` (carte qu'on incline).
-- `packs.js` : boosters de type / région / Shiny (1 500, 1/semaine) / Légendaire (4 000, 1/semaine),
-  tirages, stock « Mes boosters », limite 3 achats/jour (`shopBuysLeft`). `boutique.js` : la Boutique.
+- `packs.js` : boosters de type / région / Shiny (1 500) / Légendaire (4 000), tirages, stock
+  « Mes boosters ». `boutique.js` : la Boutique (cartes du jour, boosters rares).
 - `battles.js` : Arène, 6 dresseurs + Entraînement libre, 1 essai par dresseur et par jour,
   duels au tour par tour selon les stats.
 - `minigames.js` : (démo) Étoile Filante, Pluie de Météores, Constellation, Silhouette Mystère,
@@ -155,11 +154,14 @@ profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté
   choix « Toutes / Mes cartes / Manquantes / À améliorer / Doublons », 4 boutons Région, Type,
   Rareté, Tri. Plus de pages : défilement continu (`bxFeedStart` dans `classeur.js`).
   Taille des cartes (2 ou 3 par ligne) gardée sur l'appareil (`collectionPrefs.cols`).
-- Boutique **« Comptoir »** (`js/boutique.js`, `css/boutique.css`, choisie par Ronflex le 14/12) :
-  un booster à la fois, en grand, dans la lumière de sa couleur. Onglets Semaine / Standard /
-  Types / Régions, pastilles de couleur (une par booster) et glisser pour changer, ×1 à ×3,
-  Légendaire et Shiny achetés en gardant le doigt appuyé, volet « Voir les chances », écran
-  « C'est à toi ! » avec « Ouvrir maintenant ». Améliorer / Revendre sont dans le Classeur.
+- Boutique **« L'éventail »** (`js/boutique.js`, `css/boutique.css`, choisie par Ronflex le 15/12) :
+  2 onglets. **Cartes du jour** : 5 cartes par joueur (Commune, Peu commune, Rare, Ultra Rare +
+  un « coup de cœur » Légendaire / Mythique / Shiny), tirées une fois par jour en priorité parmi
+  celles qui manquent (`state.shopCards`), prix selon la rareté (`SHOP_CARD_PRICES` : 100 → 75 000).
+  **Boosters rares** : Légendaire et Shiny, un de chaque tous les 2 jours (`legendPackDay`,
+  `shinyPackDay`). Les boosters Standard, de type et de région ne s'achètent plus. Grand éventail
+  qu'on fait glisser, cases de prix dessous, barre d'achat en bas ; appui long à partir de 3 500.
+  Écran « C'est à toi ! » après l'achat. Améliorer / Revendre sont dans le Classeur.
 - Designs gardés pour de futures **ressorties** de cartes : **Full Art**, **Aquarelle**,
   **Constellation**. Maquettes et CSS dans `_maquettes/designs-cartes/` (dossier hors Git,
   sur l'ordinateur de Ronflex).

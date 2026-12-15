@@ -49,8 +49,9 @@ function createDefaultState() {
     coins: 150,
     resetAt: 0,                         // date de la dernière remise à zéro par l'équipe
     packs: {},                          // boosters spéciaux : { "type:Feu": 2, "region:1": 1, "shiny": 1 }
-    shinyPackWeek: null,                // semaine du dernier Booster Shiny acheté
-    legendPackWeek: null,               // semaine du dernier Booster Légendaire acheté
+    shinyPackDay: null,                 // jour du dernier Booster Shiny acheté (1 tous les 2 jours)
+    legendPackDay: null,                // jour du dernier Booster Légendaire acheté (1 tous les 2 jours)
+    shopCards: null,                    // cartes du jour de la boutique : { day, keys: ["25_N"…] ×5, bought: [false…] ×5 }
 
     // Cartes
     collection: {},                     // { "25_N": 2, "25_S": 1 } = numéro + Normal/Shiny → nombre d'exemplaires
@@ -96,10 +97,6 @@ function createDefaultState() {
     battleDay: today,
     battlesUsed: 0,
     battlesDone: [],                    // dresseurs déjà affrontés aujourd'hui (1 essai chacun)
-
-    // Boutique (limite d'achats de boosters par jour)
-    shopDay: today,
-    shopBuys: 0,
 
     // Étoile filante (classement de la semaine)
     starWeek: { week, ms: 0 },
@@ -150,10 +147,6 @@ function ensureDailyMissionReset(s) {
 
 function ensureDailyBattleReset(s) {
   const today = getTodayKey();
-  if (s.shopDay !== today) {
-    s.shopDay = today;
-    s.shopBuys = 0;
-  }
   if (s.battleDay !== today) {
     s.battleDay = today;
     s.battlesUsed = 0;
@@ -297,6 +290,20 @@ function sanitizePacks(packs) {
   return out;
 }
 
+// Cartes du jour de la boutique : 5 numéros de cartes existants + ce qui a été acheté
+function sanitizeShopCards(sc) {
+  if (!sc || typeof sc !== "object" || !Array.isArray(sc.keys) || sc.keys.length !== 5) return null;
+  const day = validDay(sc.day, null);
+  if (!day) return null;
+  const keys = sc.keys.map(k => {
+    const m = CARD_KEY_RE.exec(String(k));
+    return m && DEX[Number(m[1]) - 1] ? String(k) : null;
+  });
+  if (keys.includes(null)) return null;
+  const bought = keys.map((_, i) => Array.isArray(sc.bought) && sc.bought[i] === true);
+  return { day, keys, bought };
+}
+
 function sanitizeTeams(teams) {
   const out = [];
   for (let i = 0; i < MAX_TEAMS; i++) {
@@ -343,8 +350,9 @@ function sanitizeState(source) {
   s.boosterHour = typeof src.boosterHour === "string" && HOUR_RE.test(src.boosterHour) ? src.boosterHour : d.boosterHour;
   s.coins = clampInt(src.coins, 0, 10000000, d.coins);
   s.packs = sanitizePacks(src.packs);
-  s.shinyPackWeek = validWeek(src.shinyPackWeek, null);
-  s.legendPackWeek = validWeek(src.legendPackWeek, null);
+  s.shinyPackDay = validDay(src.shinyPackDay, null);
+  s.legendPackDay = validDay(src.legendPackDay, null);
+  s.shopCards = sanitizeShopCards(src.shopCards);
 
   s.collection = sanitizeCollection(src.collection);
   s.cardLevels = {};
@@ -407,8 +415,6 @@ function sanitizeState(source) {
   s.battlesDone = Array.isArray(src.battlesDone)
     ? [...new Set(src.battlesDone.filter(id => typeof id === "string" && /^[a-z]{1,20}$/.test(id)))].slice(0, MAX_BATTLES_PER_DAY)
     : [];
-  s.shopDay = validDay(src.shopDay, d.shopDay);
-  s.shopBuys = clampInt(src.shopBuys, 0, MAX_SHOP_BOOSTERS_PER_DAY, 0);
 
   const sw = src.starWeek && typeof src.starWeek === "object" ? src.starWeek : {};
   s.starWeek = { week: validWeek(sw.week, d.starWeek.week), ms: clampInt(sw.ms, 0, 100000, 0) };

@@ -188,45 +188,34 @@
 
     <!-- ===================== BOUTIQUE ===================== -->
     <section class="view" id="view-shop">
-      <!-- Boutique « Comptoir » : un booster à la fois, son nom, un bouton. Voir js/boutique.js et css/boutique.css -->
+      <!-- Boutique « L'éventail » : cartes du jour et boosters rares. Voir js/boutique.js et css/boutique.css -->
       <div class="cp" id="comptoir">
         <h1 class="cp-sr">Boutique</h1>
         <div class="cp-tabs" role="tablist" aria-label="Rayons de la boutique">
-          <button class="cp-tab" type="button" role="tab" data-cat="week">Semaine<i class="cp-tab-dot" aria-hidden="true"></i></button>
-          <button class="cp-tab" type="button" role="tab" data-cat="standard">Standard</button>
-          <button class="cp-tab" type="button" role="tab" data-cat="type">Types</button>
-          <button class="cp-tab" type="button" role="tab" data-cat="region">Régions</button>
+          <button class="cp-tab" type="button" role="tab" data-cat="cards">Cartes du jour</button>
+          <button class="cp-tab" type="button" role="tab" data-cat="rare">Boosters rares<i class="cp-tab-dot" aria-hidden="true"></i></button>
         </div>
+        <p class="cp-when" id="cpWhen"></p>
 
         <div class="cp-main">
-          <div class="cp-stage" id="cpStage" tabindex="0" aria-roledescription="carrousel" aria-label="Booster présenté : glisse pour changer">
-            <div class="cp-word" id="cpWord" aria-hidden="true"></div>
+          <div class="cp-stage" id="cpStage" tabindex="0" aria-roledescription="carrousel" aria-label="Glisse pour changer">
             <div class="cp-floor" aria-hidden="true"></div>
             <div class="cp-track" id="cpTrack"></div>
           </div>
-
-          <div class="cp-title" aria-live="polite">
-            <h2 id="cpName">Booster Standard</h2>
-            <p id="cpSub"></p>
-          </div>
-          <!-- Pastilles de couleur : une par booster du rayon (types, régions, semaine) -->
-          <div class="cp-dots" id="cpDots" role="radiogroup" aria-label="Choisir le booster"></div>
-          <div class="cp-odds-row">
-            <button class="cp-odds" id="cpOdds" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5h.01"/></svg>Voir les chances</button>
-          </div>
-
-          <div class="cp-buy">
-            <div class="cp-buy-row">
-              <button class="cp-qty" id="cpQty" type="button">×1</button>
-              <button class="cp-btn" id="cpBuy" type="button"><i class="coin" aria-hidden="true"></i><span id="cpBuyLabel">Acheter</span><i class="cp-fill" aria-hidden="true"></i></button>
+          <!-- Une case par objet : son prix, on touche pour choisir -->
+          <div class="cp-pills" id="cpPills" role="radiogroup" aria-label="Choisir"></div>
+          <div class="cp-bar">
+            <div class="cp-bar-txt" aria-live="polite">
+              <p class="cp-bar-top" id="cpTop"></p>
+              <h2 class="cp-bar-name" id="cpName"></h2>
             </div>
-            <p class="cp-note" id="cpNote"></p>
+            <button class="cp-btn" id="cpBuy" type="button"><small id="cpBuySub"></small><span id="cpBuyLabel">Acheter</span><i class="cp-fill" aria-hidden="true"></i></button>
           </div>
         </div>
 
         <!-- Après l'achat -->
         <div class="cp-done" id="cpDone" hidden>
-          <div class="cp-done-packs" id="cpDonePacks" aria-hidden="true"></div>
+          <div class="cp-done-art" id="cpDoneArt" aria-hidden="true"></div>
           <h2 class="cp-done-title" tabindex="-1">C'est à toi !</h2>
           <p class="cp-done-text" id="cpDoneText"></p>
           <div class="cp-done-acts">

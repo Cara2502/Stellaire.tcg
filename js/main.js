@@ -67,6 +67,7 @@ function tick() {
       : "Tes 2 boosters gratuits sont de retour !");
   } else {
     document.getElementById("hourlyBoosterTimer").textContent = getHourlyBoosterTimerText();
+    if (isTabActive("shop")) cpUpdateWhen();
   }
 }
 

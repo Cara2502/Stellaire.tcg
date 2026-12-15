@@ -1,7 +1,7 @@
 /* ============================================================
-   Boutique « Comptoir » (js/boutique.js)
-   Un booster à la fois, en grand, dans la lumière de sa couleur.
-   Chargé après ecrin.css. Mesures reprises de la maquette (Comptoir v3).
+   Boutique « L'éventail » (js/boutique.js)
+   Onglets Cartes du jour / Boosters rares, grand éventail, cases de prix,
+   barre d'achat compacte en bas. Chargé après ecrin.css.
    ============================================================ */
 
 /* La couleur du booster glisse d'une teinte à l'autre */
@@ -51,58 +51,69 @@ body[data-tab="shop"] .site-footer { display: none; }
 
 .cp {
   --cp-col: #9b7bff;
+  --cp-surf: rgba(255, 255, 255, 0.045);
+  --cp-line: rgba(255, 255, 255, 0.07);
   position: relative;
   display: flex;
   flex-direction: column;
   height: var(--cp-h, calc(100dvh - 230px));
-  min-height: 500px;
+  min-height: 520px;
   transition: --cp-col 0.5s ease;
   -webkit-user-select: none;
   user-select: none;
 }
 .cp-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; }
 
-/* ---------- Onglets ---------- */
-.cp-tabs { display: flex; gap: 26px; margin: 6px 0 0; }
+/* ---------- Onglets (deux moitiés) ---------- */
+.cp-tabs {
+  display: flex;
+  gap: 4px;
+  width: 100%;
+  max-width: 460px;
+  margin: 8px auto 0;
+  padding: 4px;
+  box-sizing: border-box;
+  border-radius: 16px;
+  background: var(--cp-surf);
+  box-shadow: inset 0 0 0 1px var(--cp-line);
+}
 .cp-tab {
   position: relative;
-  padding: 6px 0 11px;
+  flex: 1;
+  height: 38px;
   border: 0;
+  border-radius: 12px;
   background: none;
   color: var(--faint);
-  font: 700 15px var(--font-num);
+  font: 800 14px var(--font-num);
   cursor: pointer;
-  transition: color 0.2s ease;
+  transition: background 0.2s ease, color 0.2s ease;
   -webkit-tap-highlight-color: transparent;
 }
-.cp-tab::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 2px;
-  border-radius: 1px;
-  background: var(--text);
-  transform: scaleX(0);
-  transition: transform 0.25s var(--ease);
-}
-.cp-tab.is-on { color: var(--text); font-weight: 800; }
-.cp-tab.is-on::after { transform: scaleX(1); }
+.cp-tab.is-on { background: rgba(255, 255, 255, 0.09); color: var(--text); }
 .cp-tab:not(.is-on):hover { color: var(--muted); }
-.cp-tab-dot { position: absolute; top: 6px; right: -9px; width: 6px; height: 6px; border-radius: 50%; background: var(--gold); }
-.cp-tab.is-on .cp-tab-dot, .cp-tab-dot[hidden] { display: none; }
+.cp-tab-dot { position: absolute; top: 11px; margin-left: 6px; width: 6px; height: 6px; border-radius: 50%; background: var(--gold); }
+.cp-tab-dot[hidden] { display: none; }
 
-/* ---------- Le carrousel ---------- */
+.cp-when {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 12px 0 0;
+  color: var(--faint);
+  font: 700 12.5px var(--font-num);
+}
+.cp-when svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+
+/* ---------- L'éventail ---------- */
 .cp-main { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 .cp-stage {
   position: relative;
   flex: 1 1 auto;
-  min-height: 210px;
-  max-height: 380px;
-  margin: 4px calc(-1 * var(--cp-pad, 16px)) 0;
+  min-height: 250px;
+  margin: 0 calc(-1 * var(--cp-pad, 16px));
   overflow: hidden;
-  container-type: size;
   touch-action: pan-y;
   outline: none;
   cursor: grab;
@@ -117,186 +128,178 @@ body[data-tab="shop"] .site-footer { display: none; }
   outline: 2px solid var(--gold);
   pointer-events: none;
 }
-
-/* Grand mot en filigrane : FEU, KANTO, LÉGENDE… */
-.cp-word {
-  position: absolute;
-  left: 50%;
-  top: 44%;
-  transform: translate(-50%, -50%);
-  font: 900 150px / 1 var(--font-num);
-  letter-spacing: -4px;
-  white-space: nowrap;
-  color: var(--cp-col);
-  opacity: 0.09;
-  pointer-events: none;
-}
-.cp-word.is-long { font-size: 112px; letter-spacing: -3px; }
-.cp-word.cp-fade { animation: cpWord 0.45s ease; }
-@keyframes cpWord { from { opacity: 0; } }
-
+/* Ombre au sol, de la couleur de la carte */
 .cp-floor {
   position: absolute;
   left: 50%;
-  bottom: 4%;
-  width: 200px;
-  height: 30px;
-  margin-left: -100px;
+  top: calc(50% + var(--ch, 238px) / 2 - 10px);
+  width: min(300px, 80%);
+  height: 34px;
+  transform: translateX(-50%);
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.75), transparent);
-  animation: cpFloor 4.5s ease-in-out infinite;
-}
-
-/* Les 5 boosters du carrousel flottent ensemble, doucement */
-.cp-track { position: absolute; inset: 0; animation: cpFloat 4.5s ease-in-out infinite; }
-.cp-slot {
-  --pw: min(184px, 56cqh);
-  position: absolute;
-  left: 50%;
-  top: 47%;
-  width: var(--pw);
-  aspect-ratio: 2 / 3;
-  margin: calc(var(--pw) * -0.75) 0 0 calc(var(--pw) * -0.5);
-  will-change: transform, opacity;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--cp-col) 30%, rgba(0, 0, 0, 0.7)), transparent);
   pointer-events: none;
 }
+.cp-track { position: absolute; inset: 0; }
+.cp-slot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--cw, 170px);
+  height: var(--ch, 238px);
+  margin: calc(var(--ch, 238px) / -2) 0 0 calc(var(--cw, 170px) / -2);
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
 .cp-slot[hidden] { display: none; }
-.cp-slot-in { position: relative; width: 100%; height: 100%; transition: transform 0.4s var(--ease); }
-.cp-stage.is-dragging .cp-slot-in { transition: none; }
-.cp-slot img {
+.cp-slot-in {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  filter: brightness(calc(1 - var(--dim, 0)));
+}
+.cp-slot .tcg-card { width: 100%; box-shadow: 0 18px 30px rgba(0, 0, 0, 0.5); }
+.cp-pack {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: contain;
   image-rendering: pixelated;
   -webkit-user-drag: none;
-  filter: drop-shadow(0 26px 22px rgba(0, 0, 0, 0.55));
 }
-/* Halo de la couleur seulement autour du booster choisi (il s'allume en douceur) */
-.cp-slot-in::before {
+.cp-slot.is-center .cp-pack { filter: drop-shadow(0 20px 24px rgba(0, 0, 0, 0.55)); }
+.cp-slot.is-wait .cp-pack { filter: grayscale(0.7) brightness(0.55); }
+
+/* Carte achetée : voilée, coche verte au milieu */
+.cp-mark, .cp-favdot { display: none; }
+.cp-slot.is-bought .cp-slot-in::after {
   content: "";
   position: absolute;
-  inset: -22% -40%;
-  background: radial-gradient(closest-side, var(--cp-col), transparent);
-  opacity: 0;
-  transition: opacity 0.35s ease;
-}
-.cp-slot.is-center .cp-slot-in::before { opacity: 0.3; }
-.cp-slot img { position: relative; }
-
-/* Reflet qui passe sur le booster choisi (suit la souris, sinon glisse tout seul de temps en temps) */
-.cp-sheen {
-  position: absolute;
   inset: 0;
-  display: none;
-  pointer-events: none;
-  background: linear-gradient(105deg, transparent calc(var(--sx, 50%) - 20%), rgba(255, 255, 255, 0.13) var(--sx, 50%), transparent calc(var(--sx, 50%) + 20%));
-  -webkit-mask: var(--mask) center / contain no-repeat;
-  mask: var(--mask) center / contain no-repeat;
+  background: rgba(10, 11, 18, 0.6);
+  clip-path: polygon(7% 0, 100% 0, 100% 95%, 93% 100%, 0 100%, 0 5%);
 }
-.cp-slot.is-center .cp-sheen { display: block; }
-@media (hover: none) {
-  .cp-sheen { background: linear-gradient(105deg, transparent 40%, rgba(255, 255, 255, 0.14) 50%, transparent 60%) 100% 0 / 300% 100%; animation: cpSheen 6s ease-in-out infinite; }
+.cp-slot.is-bought .cp-mark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  margin: -23px 0 0 -23px;
+  border-radius: 50%;
+  background: #3ccf8e;
+  color: #06261a;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
 }
-.cp.is-sold .cp-slot.is-center img { filter: grayscale(0.6) brightness(0.6) drop-shadow(0 26px 22px rgba(0, 0, 0, 0.55)); }
-.cp.is-sold .cp-slot.is-center .cp-slot-in::before, .cp.is-sold .cp-sheen { opacity: 0; display: none; }
+.cp-slot.is-bought .cp-mark svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+/* Coup de cœur : petite étoile rose dans le coin */
+.cp-slot.is-fav .cp-favdot {
+  position: absolute;
+  right: -7px;
+  top: -7px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #ff8fd8;
+  color: #3a0a2c;
+  box-shadow: 0 0 0 3px var(--bg-0, #0b0b12);
+}
+.cp-slot.is-left .cp-favdot { right: auto; left: -7px; }
+.cp-favdot svg { width: 13px; height: 13px; fill: currentColor; }
 
 .cp-track.cp-pop .cp-slot.is-center .cp-slot-in { animation: cpPop 0.42s var(--ease); }
 .cp-track.cp-bump { animation: cpBump 0.35s var(--ease); }
-
-@keyframes cpFloat { 50% { translate: 0 -7px; } }
-@keyframes cpFloor { 50% { transform: scale(0.9); opacity: 0.8; } }
-@keyframes cpSheen { 0%, 55% { background-position: 100% 0; } 100% { background-position: 0 0; } }
-@keyframes cpPop { from { opacity: 0; transform: scale(0.9) translateY(10px); } }
+@keyframes cpPop { from { opacity: 0; transform: scale(0.92) translateY(10px); } }
 @keyframes cpBump { 30% { transform: translateX(-10px); } 65% { transform: translateX(7px); } }
 
-/* ---------- Nom ---------- */
-.cp-title { text-align: center; }
-.cp-title h2 { margin: 0; font: 800 30px / 1.1 var(--font-num); letter-spacing: -0.01em; }
-.cp-title h2.is-long { font-size: 27px; }
-.cp-title p { margin: 6px 0 0; color: var(--muted); font-size: 14px; font-weight: 600; }
-
-/* ---------- Pastilles de couleur (comme la maquette) ---------- */
-.cp-dots {
+/* ---------- Cases de prix ---------- */
+.cp-pills {
   display: flex;
-  gap: 12px;
-  margin: 14px calc(-1 * var(--cp-pad, 16px)) 0;
-  padding: 7px calc(var(--cp-pad, 16px) + 8px);
-  overflow-x: auto;
-  scrollbar-width: none;
-  overscroll-behavior-x: contain;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 40px, #000 calc(100% - 40px), transparent);
-  mask-image: linear-gradient(90deg, transparent, #000 40px, #000 calc(100% - 40px), transparent);
+  gap: 8px;
+  width: 100%;
+  max-width: 460px;
+  margin: 10px auto 0;
 }
-.cp-dots::-webkit-scrollbar { display: none; }
-.cp-dots[hidden] { display: none; }
-.cp-dots::before, .cp-dots::after { content: ""; flex: 1 0 0; }
-.cp-dot {
-  flex: none;
-  width: 34px;
-  height: 34px;
-  padding: 0;
+.cp-pill {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0 4px;
   border: 0;
-  border-radius: 50%;
-  background: radial-gradient(120% 120% at 30% 22%, color-mix(in srgb, var(--dc) 55%, #fff) 0%, var(--dc) 42%, color-mix(in srgb, var(--dc) 72%, #000) 100%);
-  box-shadow: 0 0 0 0 var(--bg-0), 0 0 0 0 var(--dc);
+  border-radius: 14px;
+  background: var(--cp-surf);
+  box-shadow: inset 0 0 0 1px var(--cp-line);
+  color: var(--text);
+  font: 800 13px var(--font-num);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   cursor: pointer;
-  transition: box-shadow 0.25s var(--ease), transform 0.2s var(--ease);
+  transition: background 0.2s ease, color 0.2s ease, transform 0.15s var(--ease);
   -webkit-tap-highlight-color: transparent;
 }
-.cp-dot:active { transform: scale(0.9); }
-.cp-dot.is-on { box-shadow: 0 0 0 3px var(--bg-0), 0 0 0 5px var(--dc); }
-.cp-dot:focus-visible { outline: 2px solid var(--gold); outline-offset: 7px; }
+.cp-pill:active { transform: scale(0.95); }
+.cp-pill-bar { width: 16px; height: 3px; border-radius: 2px; background: var(--rc); flex: none; }
+.cp-pill-txt { display: inline-flex; align-items: center; gap: 4px; }
+.cp-pill.is-done { color: var(--faint); }
+.cp-pill.is-on { background: var(--text); color: var(--bg-0, #0b0b12); box-shadow: none; }
+.cp-pill .cp-star { width: 11px; height: 11px; fill: #ff8fd8; flex: none; }
+.cp-pill .cp-check { width: 16px; height: 16px; fill: none; stroke: #3ccf8e; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.cp-pill .coin { width: 12px; height: 12px; }
+/* Boosters rares : 2 cases plus larges, nom + prix sur une ligne */
+.cp-pills[data-n="2"] .cp-pill { flex-direction: row; gap: 8px; }
+.cp-pill-sub { display: inline-flex; align-items: center; gap: 4px; margin-left: 4px; opacity: 0.7; }
+.cp-pill:focus-visible, .cp-btn:focus-visible, .cp-tab:focus-visible, .cp-link:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
 
-.cp-odds-row { display: flex; justify-content: center; margin-top: 8px; }
-.cp-odds {
-  display: inline-flex;
+/* ---------- Barre d'achat ---------- */
+.cp-bar {
+  display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 8px 10px;
-  border: 0;
-  border-radius: 10px;
-  background: none;
-  color: var(--gold);
-  font: 700 14px var(--font-num);
-  cursor: pointer;
+  gap: 12px;
+  width: 100%;
+  max-width: 460px;
+  min-height: 72px;
+  margin: 12px auto 4px;
+  padding: 0 10px 0 16px;
+  box-sizing: border-box;
+  border-radius: 22px;
+  background: var(--cp-surf);
+  box-shadow: inset 0 0 0 1px var(--cp-line), 0 12px 30px rgba(0, 0, 0, 0.3);
 }
-.cp-odds svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
-.cp-odds:hover { background: rgba(243, 196, 90, 0.08); }
-.cp-odds:focus-visible, .cp-qty:focus-visible, .cp-btn:focus-visible, .cp-tab:focus-visible, .cp-link:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
-
-/* ---------- Achat ---------- */
-.cp-buy { padding-top: 14px; padding-bottom: 2px; }
-.cp-buy-row { display: flex; gap: 10px; max-width: 460px; margin: 0 auto; }
-.cp-qty {
-  flex: none;
-  width: 72px;
-  height: 58px;
-  border: 0;
-  border-radius: 18px;
-  background: rgba(255, 255, 255, 0.07);
-  color: var(--text);
-  font: 800 18px var(--font-num);
-  cursor: pointer;
-  transition: transform 0.18s var(--ease), background 0.2s ease;
-}
-.cp-qty:hover:not(:disabled) { background: rgba(255, 255, 255, 0.11); }
-.cp-qty:active:not(:disabled) { transform: scale(0.94); }
-.cp-qty:disabled { color: var(--faint); cursor: default; }
-.cp-qty[hidden] { display: none; }
+.cp-bar-txt { flex: 1; min-width: 0; }
+.cp-bar-top { display: flex; align-items: center; gap: 6px; margin: 0; white-space: nowrap; overflow: hidden; font: 800 11px var(--font-num); }
+.cp-rar { text-transform: uppercase; letter-spacing: 0.07em; }
+.cp-sep { width: 3px; height: 3px; border-radius: 50%; background: var(--faint); flex: none; }
+.cp-miss { color: #7ff0b4; font-size: 11.5px; }
+.cp-have { color: var(--faint); font-size: 11.5px; }
+.cp-fav { display: inline-flex; align-items: center; gap: 4px; color: #ff8fd8; font-size: 11.5px; }
+.cp-fav .cp-star { width: 11px; height: 11px; fill: currentColor; }
+.cp-bar-name { margin: 3px 0 0; font: 800 21px / 1.15 var(--font-num); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .cp-btn {
   position: relative;
-  flex: 1;
+  flex: none;
   display: inline-flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  height: 58px;
-  padding: 0 18px;
+  width: 128px;
+  height: 52px;
+  padding: 0 10px;
   overflow: hidden;
   border: 0;
-  border-radius: 18px;
+  border-radius: 15px;
   background: var(--gold);
   color: #1a1300;
   font: 800 17px var(--font-num);
@@ -306,13 +309,19 @@ body[data-tab="shop"] .site-footer { display: none; }
   -webkit-tap-highlight-color: transparent;
   -webkit-touch-callout: none;
 }
-.cp-btn .coin { width: 20px; height: 20px; flex: none; position: relative; z-index: 1; }
-.cp-btn > span { position: relative; z-index: 1; overflow: hidden; text-overflow: ellipsis; }
+.cp-btn > span { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 6px; }
+.cp-btn > small { position: relative; z-index: 1; order: 2; font: 800 10px var(--font-num); letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.7; }
+.cp-btn > small:empty { display: none; }
+.cp-btn .coin { width: 16px; height: 16px; flex: none; }
+.cp-btn .cp-check { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .cp-btn:active:not(:disabled) { transform: scale(0.97); }
 .cp-btn:hover:not(:disabled) { background: #f7cf72; }
-.cp-btn.is-off, .cp-btn:disabled { background: rgba(255, 255, 255, 0.07); color: var(--muted); cursor: default; }
-.cp-btn.is-off .coin { display: none; }
-/* Maintenir le bouton : il se remplit d'un or plus clair */
+/* Trop cher ou pas encore revenu : gris, « Il manque » / « Revient » au-dessus */
+.cp-btn.is-off, .cp-btn:disabled { background: rgba(255, 255, 255, 0.07); color: var(--text); cursor: default; }
+.cp-btn.is-off > small { order: 0; color: var(--muted); opacity: 1; }
+.cp-btn.is-off > span { font-size: 16px; }
+.cp-btn.is-owned { background: rgba(127, 240, 180, 0.1); color: #7ff0b4; font-size: 15px; }
+/* Appui long : le bouton se remplit d'un or plus clair */
 .cp-fill {
   position: absolute;
   inset: 0;
@@ -323,12 +332,11 @@ body[data-tab="shop"] .site-footer { display: none; }
   pointer-events: none;
 }
 .cp-btn:not(.is-hold) .cp-fill { display: none; }
-.cp-btn.is-hold { font-size: 16px; touch-action: none; }
+.cp-btn.is-hold { touch-action: none; }
 .cp-btn.is-holding { transform: scale(0.98); }
-.cp-note { margin: 10px 0 0; text-align: center; color: var(--faint, #6f6d7c); font-size: 12.5px; font-weight: 600; min-height: 1.3em; }
 
 /* ---------- Après l'achat ---------- */
-.cp.is-done .cp-main, .cp.is-done .cp-tabs { display: none; }
+.cp.is-done .cp-main, .cp.is-done .cp-tabs, .cp.is-done .cp-when { display: none; }
 .cp-done {
   flex: 1;
   display: flex;
@@ -339,25 +347,20 @@ body[data-tab="shop"] .site-footer { display: none; }
   padding: 10px 0 20px;
 }
 .cp-done[hidden] { display: none; }
-.cp-done-packs { position: relative; width: 100%; height: clamp(220px, 36dvh, 300px); }
-.cp-done-packs img {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: clamp(120px, 26dvh, 160px);
+.cp-done-art { display: grid; place-items: center; height: clamp(240px, 40dvh, 330px); animation: cpDoneIn 0.55s var(--ease) both; }
+.cp-done-art .tcg-card { width: clamp(160px, 27dvh, 220px); box-shadow: 0 24px 40px rgba(0, 0, 0, 0.5), 0 0 50px color-mix(in srgb, var(--cp-col) 30%, transparent); }
+.cp-done-art img {
+  width: clamp(130px, 26dvh, 170px);
   aspect-ratio: 2 / 3;
   object-fit: contain;
   image-rendering: pixelated;
   filter: drop-shadow(0 24px 22px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 34px color-mix(in srgb, var(--cp-col) 35%, transparent));
-  transform: translate(calc(-50% + var(--i) * 52px), calc(-50% + var(--i) * var(--i) * 10px)) rotate(calc(var(--i) * 11deg));
-  animation: cpDoneIn 0.55s var(--ease) both;
-  animation-delay: calc((var(--i) + 1) * 70ms);
 }
-@keyframes cpDoneIn { from { opacity: 0; translate: 0 40px; scale: 0.8; } }
+@keyframes cpDoneIn { from { opacity: 0; translate: 0 40px; scale: 0.85; } }
 .cp-done-title { margin: 8px 0 0; font: 800 32px var(--font-num); outline: none; animation: cpDoneUp 0.45s 0.15s var(--ease) both; }
 .cp-done-text { margin: 8px 0 0; color: var(--muted); font-size: 15px; font-weight: 600; animation: cpDoneUp 0.45s 0.22s var(--ease) both; }
 .cp-done-acts { display: flex; flex-direction: column; align-items: stretch; gap: 6px; width: 100%; max-width: 420px; margin-top: 30px; animation: cpDoneUp 0.45s 0.3s var(--ease) both; }
-.cp-done-acts .cp-btn { flex: none; }
+.cp-done-acts .cp-btn { width: auto; height: 56px; border-radius: 18px; }
 @keyframes cpDoneUp { from { opacity: 0; transform: translateY(12px); } }
 .cp-link {
   height: 48px;
@@ -384,13 +387,11 @@ body[data-tab="shop"] .site-footer { display: none; }
 
 /* ---------- Ordinateur ---------- */
 @media (min-width: 900px) {
-  .cp-stage { max-height: 400px; margin-inline: 0; }
-  .cp-slot { --pw: min(200px, 56cqh); }
-  .cp-dots { margin-inline: auto; max-width: 760px; }
+  .cp-stage { margin-inline: 0; max-height: 460px; }
 }
 
 /* ---------- Moins d'animations ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .cp, .cp-glow, .cp-slot-in, .cp-tab::after, .cp-dot, .cp-slot-in::before { transition: none; }
-  .cp-track, .cp-floor, .cp-sheen, .cp-word, .cp-slot-in, .cp-done-packs img, .cp-done-title, .cp-done-text, .cp-done-acts { animation: none !important; }
+  .cp, .cp-glow, .cp-tab, .cp-pill { transition: none; }
+  .cp-track, .cp-slot-in, .cp-done-art, .cp-done-title, .cp-done-text, .cp-done-acts { animation: none !important; }
 }

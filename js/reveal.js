@@ -196,7 +196,7 @@ function openPacks(packId, n) {
     if (ensureAllResets(state)) { saveState(); renderAll(); }
     const have = totalBoosters();
     if (have <= 0) {
-      showToast("Plus de booster ! Ils reviennent toutes les 2 heures, ou passe par la boutique.");
+      showToast("Plus de booster ! Ils reviennent toutes les 2 heures.");
       return false;
     }
     if (have < n) {

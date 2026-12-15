@@ -1,13 +1,12 @@
 // ============================================================
 // Stellaire TCG — Boosters spéciaux
-// Boosters par type (élément), par région, Shiny et Légendaire (1 par semaine chacun),
-// stock « Mes boosters ». La boutique est dans boutique.js.
+// Boosters par type (élément), par région, Shiny et Légendaire (en boutique, 1 de chaque
+// tous les 2 jours), stock « Mes boosters ». La boutique est dans boutique.js.
 // ============================================================
 
-const SPECIAL_PACK_PRICE = 250;   // booster de type ou de région
-const SHINY_PACK_PRICE = 1500;    // Booster Shiny, 1 achat par semaine
+const SHINY_PACK_PRICE = 1500;    // Booster Shiny, 1 achat tous les 2 jours
 const SHINY_PACK_SIZE = 3;        // 3 cartes, toutes Shiny
-const LEGEND_PACK_PRICE = 4000;   // Booster Légendaire, 1 achat par semaine
+const LEGEND_PACK_PRICE = 4000;   // Booster Légendaire, 1 achat tous les 2 jours
 const LEGEND_PACK_SIZE = 3;       // 3 cartes : 2 Ultra Rare ou mieux + 1 Légendaire / Mythique garantie
 
 const REGIONS = [
@@ -210,13 +209,7 @@ function renderPackInventory() {
   if (!owned.length) {
     const hint = document.createElement("p");
     hint.className = "pack-grid-hint";
-    hint.innerHTML = "Tes boosters de type, de région, Shiny et Légendaires apparaîtront ici. Achète-les dans la <strong>Boutique</strong> ou gagne-les dans l'<strong>Arène</strong> et les <strong>quêtes</strong>.";
+    hint.innerHTML = "Tes boosters de type, de région, Shiny et Légendaires apparaîtront ici. Gagne-les dans l'<strong>Arène</strong> et les <strong>quêtes</strong>, ou achète les Shiny et Légendaires dans la <strong>Boutique</strong>.";
     grid.appendChild(hint);
   }
-}
-
-// ---------- Limite d'achats de boosters par jour ----------
-function shopBuysLeft() {
-  ensureAllResets(state);
-  return Math.max(0, MAX_SHOP_BOOSTERS_PER_DAY - (Number(state.shopBuys) || 0));
 }

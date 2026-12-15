@@ -1,111 +1,162 @@
 // ============================================================
-// Stellaire TCG — Boutique « Comptoir »
-// Un booster à la fois : on change de rayon avec les onglets, de booster en glissant
-// ou avec les pastilles de couleur. Un seul bouton pour acheter.
-// Les règles (prix, 3 achats par jour, Légendaire et Shiny 1 par semaine) sont dans packs.js.
+// Stellaire TCG — Boutique « L'éventail » (choisie par Ronflex le 15/12)
+// Deux onglets :
+//  - Cartes du jour : 5 cartes par joueur (Commune, Peu commune, Rare, Ultra Rare + un
+//    « coup de cœur » plus rare), renouvelées chaque nuit à minuit, prix selon la rareté ;
+//  - Boosters rares : Légendaire et Shiny, chacun achetable une fois tous les 2 jours.
+// L'éventail en haut, les cases de prix dessous, une barre d'achat en bas (sous le pouce).
+// Les boosters Standard ne s'achètent plus : ils sont gratuits (2 toutes les 2 heures).
 // ============================================================
 
-// Couleur de chaque booster : elle teinte tout l'écran
-const CP_TYPE_COLORS = {
-  "Normal": "#c9c2a6", "Feu": "#ff7a3d", "Eau": "#4ea8ff", "Plante": "#52d67a",
-  "Électrik": "#ffd93d", "Glace": "#8ce8ff", "Combat": "#e0573b", "Poison": "#b866e8",
-  "Sol": "#e0b25c", "Vol": "#9db4ff", "Psy": "#ff6fb0", "Insecte": "#a8d13c",
-  "Roche": "#c4a76a", "Spectre": "#8a72d8", "Dragon": "#7a6bff", "Ténèbres": "#8a7363",
-  "Acier": "#a9c0d6", "Fée": "#ff9ee0"
+// Prix d'une carte selon sa rareté (décidés par Ronflex)
+const SHOP_CARD_PRICES = {
+  "Commune": 100, "Peu commune": 250, "Rare": 600, "Ultra Rare": 1500,
+  "Légendaire": 3500, "Mythique": 6000,
+  "Shiny R": 10000, "Shiny SR": 20000, "Shiny UR": 40000, "Shiny Stellaire": 75000
 };
-// Une couleur par région, prise dans le dessin de son booster
-const CP_REGION_COLORS = ["#5fcf86", "#f0a03c", "#ff8a7a", "#6fb6ff", "#9a8cff", "#ff8fc8", "#ffb070", "#4fd1c5", "#ffc46b"];
-const CP_COLORS = { standard: "#9b7bff", legend: "#ff5a3c", shiny: "#b48cff" };
-
-const CP_CATS = ["week", "standard", "type", "region"];
-const CP_HOLD_MS = 900; // Légendaire et Shiny : on garde le doigt appuyé ce temps-là
+const SHOP_CARD_SLOTS = ["Commune", "Peu commune", "Rare", "Ultra Rare"]; // + le coup de cœur
+// Rareté du coup de cœur (5e carte)
+const SHOP_FAV_ODDS = [
+  ["Légendaire", 0.34], ["Shiny R", 0.26], ["Shiny SR", 0.15],
+  ["Mythique", 0.14], ["Shiny UR", 0.09], ["Shiny Stellaire", 0.02]
+];
+const SHOP_HOLD_FROM = 3500;   // à partir de ce prix, on garde le doigt appuyé pour acheter
+const RARE_PACK_DAYS = 2;      // Légendaire et Shiny : un de chaque tous les 2 jours
+const CP_HOLD_MS = 900;
+const CP_PACK_COLORS = { legend: "#ff5a3c", shiny: "#b48cff" };
+const CP_CATS = ["cards", "rare"];
 
 const cp = {
-  cat: null,                                   // rayon affiché
-  idx: { week: 0, standard: 0, type: 0, region: 0 },
-  qty: 1,
-  done: null,                                  // { id, qty } quand l'écran « C'est à toi ! » est affiché
-  shownId: null,                               // booster à l'écran (pour animer seulement s'il change)
-  hold: null,                                  // appui en cours sur le bouton « Maintiens pour acheter »
-  slots: [],                                   // les 5 boosters du carrousel (2 à gauche, le choisi, 2 à droite)
-  offset: 0,                                   // décalage du carrousel pendant qu'on glisse (px)
-  anim: null                                   // glissement automatique en cours
+  cat: "cards",
+  idx: { cards: 0, rare: 0 },
+  done: null,       // { id } quand l'écran « C'est à toi ! » est affiché
+  hold: null,       // appui en cours sur le bouton
+  slots: [],        // les 5 emplacements de l'éventail (2 à gauche, le choisi, 2 à droite)
+  offset: 0,        // décalage pendant qu'on glisse (px)
+  anim: null,       // glissement automatique en cours
+  els: new Map()    // cartes et boosters déjà dessinés
 };
 
 function cpEl(id) { return document.getElementById(id); }
 
-function cpItems(cat) {
-  if (cat === "week") return ["legend", "shiny"];
-  if (cat === "standard") return ["standard"];
-  if (cat === "type") return TYPES_FR.map(t => `type:${t}`);
-  return REGIONS.map(r => `region:${r.gen}`);
+// ---------- Règles ----------
+// Nombre de jours entre une date « AAAA-MM-JJ » et aujourd'hui
+function shopDaysSince(day) {
+  if (typeof day !== "string") return Infinity;
+  const [y, m, d] = day.split("-").map(Number);
+  const [ty, tm, td] = getTodayKey().split("-").map(Number);
+  return Math.round((new Date(ty, tm - 1, td) - new Date(y, m - 1, d)) / 86400000);
+}
+
+function rarePackField(id) { return id === "legend" ? "legendPackDay" : "shinyPackDay"; }
+
+// Jours à attendre avant de pouvoir racheter ce booster (0 = disponible)
+function rarePackWait(id) {
+  const since = shopDaysSince(state[rarePackField(id)]);
+  if (since >= RARE_PACK_DAYS) return 0;
+  return since < 0 ? RARE_PACK_DAYS : RARE_PACK_DAYS - since;
+}
+
+// Les 5 cartes du jour : tirées une fois par jour et gardées dans la sauvegarde.
+// On propose en priorité des cartes qui manquent au joueur.
+function ensureShopCards() {
+  const today = getTodayKey();
+  const sc = state.shopCards;
+  if (sc && sc.day === today && sc.keys.length === 5) return sc;
+  const rand = seededRandom(`${today}:${state.activeAccount || "invite"}:boutique`);
+  const choose = (rarity, shiny) => {
+    const pool = poolOfRarity(DEX, rarity, shiny);
+    const missing = pool.filter(d => !(state.collection[`${d.id}_${shiny ? "S" : "N"}`] > 0));
+    const list = missing.length ? missing : pool;
+    return `${list[Math.floor(rand() * list.length)].id}_${shiny ? "S" : "N"}`;
+  };
+  const keys = SHOP_CARD_SLOTS.map(r => choose(r, false));
+  let roll = rand();
+  let fav = SHOP_FAV_ODDS[0][0];
+  for (const [rarity, p] of SHOP_FAV_ODDS) {
+    if (roll < p) { fav = rarity; break; }
+    roll -= p;
+  }
+  keys.push(choose(fav, fav.indexOf("Shiny") === 0));
+  state.shopCards = { day: today, keys, bought: [false, false, false, false, false] };
+  saveState();
+  return state.shopCards;
+}
+
+// Temps avant minuit (« 7 h 42 » ou « 12 min »)
+function cpUntilMidnight() {
+  const now = new Date();
+  const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  const mins = Math.max(1, Math.ceil((next - now) / 60000));
+  const h = Math.floor(mins / 60);
+  return h > 0 ? `${h} h ${String(mins % 60).padStart(2, "0")}` : `${mins} min`;
+}
+
+// ---------- Ce qui est en vente ----------
+function cpItems(cat = cp.cat) {
+  return cat === "cards" ? ["c0", "c1", "c2", "c3", "c4"] : ["legend", "shiny"];
 }
 
 function cpCurrentId() {
-  const items = cpItems(cp.cat);
+  const items = cpItems();
   return items[((cp.idx[cp.cat] % items.length) + items.length) % items.length];
 }
 
-function cpIsWeekly(id) { return id === "legend" || id === "shiny"; }
-
-function cpWeeklyBought(id) {
-  const week = getWeekKey();
-  return id === "legend" ? state.legendPackWeek === week : id === "shiny" ? state.shinyPackWeek === week : false;
-}
-
-function cpPrice(id) {
-  return id === "standard" ? STANDARD_BOOSTER_PRICE : id === "shiny" ? SHINY_PACK_PRICE : id === "legend" ? LEGEND_PACK_PRICE : SPECIAL_PACK_PRICE;
-}
-
-// Pokémon de ce booster déjà dans le classeur (cartes normales)
-function cpOwnedIn(pool) {
-  let n = 0;
-  for (const d of pool) if (state.collection[`${d.id}_N`] > 0) n += 1;
-  return n;
-}
-
 function cpInfo(id) {
-  if (id === "standard") {
-    const owned = cpOwnedIn(DEX);
-    return { name: "Booster Standard", short: "Standard", word: "STELLAIRE", color: CP_COLORS.standard,
-      sub: `${BOOSTER_SIZE} cartes · ${formatNumber(owned)} / ${formatNumber(DEX.length)} dans ton classeur` };
+  if (id === "legend" || id === "shiny") {
+    const legend = id === "legend";
+    return {
+      kind: "pack", id,
+      name: legend ? "Légendaire" : "Shiny",
+      full: legend ? "Booster Légendaire" : "Booster Shiny",
+      color: CP_PACK_COLORS[id],
+      price: legend ? LEGEND_PACK_PRICE : SHINY_PACK_PRICE,
+      wait: rarePackWait(id),
+      sub: legend ? `${LEGEND_PACK_SIZE} cartes · 1 Légendaire garantie` : `${SHINY_PACK_SIZE} cartes · toutes Shiny`
+    };
   }
-  if (id === "legend") return { name: "Booster Légendaire", short: "Légendaire", word: "LÉGENDE", color: CP_COLORS.legend, sub: `${LEGEND_PACK_SIZE} cartes · 1 Légendaire garantie` };
-  if (id === "shiny") return { name: "Booster Shiny", short: "Shiny", word: "SHINY", color: CP_COLORS.shiny, sub: `${SHINY_PACK_SIZE} cartes · toutes Shiny` };
-  const [kind, value] = id.split(":");
-  const pool = getPackPool(id);
-  const owned = cpOwnedIn(pool);
-  const missing = pool.length - owned;
-  const sub = `${BOOSTER_SIZE} cartes · ` + (missing <= 0 ? "tout est dans ton classeur"
-    : missing <= 15 ? `plus que ${missing} à trouver` : `${owned} / ${pool.length} dans ton classeur`);
-  if (kind === "type") {
-    return { name: `Booster ${value}`, short: value, word: value.toUpperCase(), color: CP_TYPE_COLORS[value] || "#9b7bff", sub };
-  }
-  const region = REGIONS.find(r => String(r.gen) === value) || REGIONS[0];
-  return { name: `Booster ${region.name}`, short: region.name, word: region.name.toUpperCase(), color: CP_REGION_COLORS[region.gen - 1], sub };
+  const sc = ensureShopCards();
+  const i = Number(id.slice(1));
+  const key = sc.keys[i];
+  const card = cardKeyToCard(key);
+  return {
+    kind: "card", id, i, key, card,
+    name: card.dex.name,
+    color: COLL_RARITY_COLORS[card.rarity] || "#9b7bff",
+    price: SHOP_CARD_PRICES[card.rarity] || 100,
+    bought: !!sc.bought[i],
+    owned: (state.collection[key] || 0) > 0,
+    fav: i === 4
+  };
 }
+
+function cpWaitText(wait) { return wait <= 1 ? "Demain" : `Dans ${wait} j`; }
 
 // ---------- Dessin ----------
 function renderShopPacks() {
   const root = cpEl("comptoir");
   if (!root) return;
-  if (!cp.cat) cp.cat = cpWeeklyBought("legend") && cpWeeklyBought("shiny") ? "standard" : "week";
-  if (!cp.slots.length) { cpBuildTrack(); }
+  const sc = ensureShopCards();
+  // Nouvelles cartes (minuit, connexion, remise à zéro) : on redessine tout l'éventail
+  const sig = `${sc.day}:${sc.keys.join(",")}`;
+  if (cp.sig !== sig) { cpFinishAnim(); cpHoldEnd(false); cp.sig = sig; cp.els.clear(); cp.slots = []; }
+  if (!cp.slots.length) cpBuildTrack();
   cpRenderTabs();
   cpRenderItem();
   if (!cp.anim) cpBindAll();
   cpFit();
 }
 
-// Le Comptoir remplit l'écran, sans défiler : le bouton d'achat se pose au-dessus du menu du bas
+// La Boutique remplit l'écran, sans défiler : la barre d'achat se pose au-dessus du menu du bas
 function cpFit() {
   const root = cpEl("comptoir");
   if (!root || !root.offsetParent) return;
   const main = root.closest("main");
   const below = main ? parseFloat(getComputedStyle(main).paddingBottom) || 0 : 0;
-  let top = 0; // position dans la page, sans compter l'animation d'arrivée
+  let top = 0;
   for (let el = root; el; el = el.offsetParent) top += el.offsetTop;
-  root.style.setProperty("--cp-h", `${Math.max(500, innerHeight - top - below)}px`);
+  root.style.setProperty("--cp-h", `${Math.max(520, innerHeight - top - below)}px`);
+  cpSize();
   cpLayout(cp.offset);
 }
 
@@ -116,60 +167,166 @@ function cpRenderTabs() {
     tab.setAttribute("aria-selected", on ? "true" : "false");
     tab.tabIndex = on ? 0 : -1;
   });
-  // Point or sur « Semaine » tant qu'un booster de la semaine attend
+  // Point or sur « Boosters rares » quand l'un d'eux peut être acheté
   const dot = document.querySelector("#comptoir .cp-tab-dot");
-  if (dot) dot.hidden = cpWeeklyBought("legend") && cpWeeklyBought("shiny");
+  if (dot) dot.hidden = cp.cat === "rare" || (rarePackWait("legend") > 0 && rarePackWait("shiny") > 0);
+  cpUpdateWhen();
 }
 
-// Textes, couleur et bouton du booster choisi
+// Petite ligne sous les onglets
+function cpUpdateWhen() {
+  const el = cpEl("cpWhen");
+  if (!el) return;
+  el.innerHTML = cp.cat === "cards"
+    ? `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Nouvelles cartes dans ${cpUntilMidnight()}`
+    : `Un de chaque, tous les ${RARE_PACK_DAYS} jours`;
+}
+
+// Textes, couleur, cases et bouton de l'objet choisi
 function cpRenderItem() {
   const id = cpCurrentId();
   const info = cpInfo(id);
-  const items = cpItems(cp.cat);
   const root = cpEl("comptoir");
   root.dataset.cat = cp.cat;
   root.style.setProperty("--cp-col", info.color);
   cpEl("cpGlow")?.style.setProperty("--cp-col", info.color);
-  if (cp.shownId !== id) {
-    const word = cpEl("cpWord");
-    word.textContent = info.word;
-    word.classList.toggle("is-long", info.word.length > 6);
-    if (cp.shownId && !prefersReducedMotion()) { word.classList.remove("cp-fade"); void word.offsetWidth; word.classList.add("cp-fade"); }
+
+  const top = cpEl("cpTop");
+  if (info.kind === "card") {
+    const rar = `<span class="cp-rar" style="color:${info.color}">${escapeHTML(info.card.rarity)}</span>`;
+    const extra = info.fav
+      ? `<span class="cp-fav" title="Coup de cœur">${CP_STAR}${info.card.rarity.length <= 10 ? "Coup de cœur" : ""}</span>`
+      : info.bought ? "" : info.owned ? `<span class="cp-sep"></span><span class="cp-have">Tu l'as déjà</span>`
+      : `<span class="cp-sep"></span><span class="cp-miss">Il te manque</span>`;
+    top.innerHTML = rar + extra;
+  } else {
+    top.innerHTML = `<span class="cp-rar" style="color:${info.color}">Booster · ${info.id === "legend" ? LEGEND_PACK_SIZE : SHINY_PACK_SIZE} cartes</span>`;
   }
-  const name = cpEl("cpName");
-  name.textContent = info.name;
-  name.classList.toggle("is-long", info.name.length > 15);
-  cpEl("cpSub").textContent = info.sub;
-  const i = items.indexOf(id);
-  cpEl("cpStage").setAttribute("aria-label", items.length > 1
-    ? `${info.name}, ${i + 1} sur ${items.length}. Glisse ou utilise les flèches du clavier pour changer.` : info.name);
-  cp.shownId = id;
-  cpRenderDots(items, id);
-  cpRenderBuy(id, info);
+  cpEl("cpName").textContent = info.name;
+
+  const items = cpItems();
+  const n = items.indexOf(id);
+  cpEl("cpStage").setAttribute("aria-label", `${info.kind === "card" ? info.name : info.full}, ${n + 1} sur ${items.length}. Glisse ou utilise les flèches du clavier pour changer.`);
+  cpRenderPills(items, id);
+  cpRenderBuy(info);
 }
 
-// ---------- Carrousel ----------
-// 5 boosters posés côte à côte ; celui du milieu est le choisi. Pendant qu'on glisse, tout suit
-// le doigt (taille, inclinaison, transparence calculées selon la distance au centre).
+const CP_STAR = `<svg class="cp-star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"/></svg>`;
+const CP_CHECK = `<svg class="cp-check" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7"/></svg>`;
+
+// Les cases de prix : une par objet, on touche pour choisir
+function cpRenderPills(items, id) {
+  const box = cpEl("cpPills");
+  const hadFocus = box.contains(document.activeElement);
+  box.dataset.n = items.length;
+  box.innerHTML = items.map(it => {
+    const inf = cpInfo(it);
+    const on = it === id;
+    let label, aria;
+    if (inf.kind === "card") {
+      label = inf.bought ? CP_CHECK : `${inf.fav ? CP_STAR : ""}${formatNumber(inf.price)}`;
+      aria = `${inf.name}, ${inf.card.rarity}, ${inf.bought ? "achetée" : formatNumber(inf.price) + " pièces"}`;
+    } else {
+      const lab = inf.wait > 0 ? cpWaitText(inf.wait) : `<i class="coin" aria-hidden="true"></i>${formatNumber(inf.price)}`;
+      label = `${inf.name}<span class="cp-pill-sub">${lab}</span>`;
+      aria = `${inf.full}, ${inf.wait > 0 ? "revient " + cpWaitText(inf.wait).toLowerCase() : formatNumber(inf.price) + " pièces"}`;
+    }
+    return `<button type="button" class="cp-pill${on ? " is-on" : ""}${inf.bought || inf.wait > 0 ? " is-done" : ""}" role="radio" aria-checked="${on}" tabindex="${on ? 0 : -1}" data-id="${it}" style="--rc:${inf.color}" aria-label="${escapeHTML(aria)}"><i class="cp-pill-bar" aria-hidden="true"></i><span class="cp-pill-txt">${label}</span></button>`;
+  }).join("");
+  if (hadFocus) box.querySelector(".cp-pill.is-on")?.focus({ preventScroll: true });
+}
+
+function cpRenderBuy(info) {
+  const btn = cpEl("cpBuy");
+  const main = cpEl("cpBuyLabel");
+  const sub = cpEl("cpBuySub");
+  const price = info.price;
+  btn.className = "cp-btn";
+  btn.disabled = false;
+  btn.dataset.key = info.key || ""; // la carte affichée : l'achat vérifie que c'est toujours elle
+  btn.removeAttribute("aria-label");
+  sub.textContent = "";
+  const what = info.kind === "card" ? info.name : `le ${info.full}`;
+
+  if (info.kind === "card" && info.bought) {
+    btn.disabled = true;
+    btn.classList.add("is-owned");
+    main.innerHTML = `${CP_CHECK}Rangée`;
+    return;
+  }
+  if (info.kind === "pack" && info.wait > 0) {
+    btn.disabled = true;
+    btn.classList.add("is-off");
+    sub.textContent = "Revient";
+    main.textContent = cpWaitText(info.wait).toLowerCase();
+    return;
+  }
+  if (state.coins < price) {
+    btn.disabled = true;
+    btn.classList.add("is-off");
+    sub.textContent = "Il manque";
+    main.innerHTML = `<i class="coin" aria-hidden="true"></i>${formatNumber(price - state.coins)}`;
+    btn.setAttribute("aria-label", `Il te manque ${formatNumber(price - state.coins)} pièces`);
+    return;
+  }
+  main.innerHTML = `<i class="coin" aria-hidden="true"></i>${formatNumber(price)}`;
+  if (info.kind === "pack" || price >= SHOP_HOLD_FROM) {
+    btn.classList.add("is-hold");
+    sub.textContent = "Appui long";
+    btn.setAttribute("aria-label", `Acheter ${what} pour ${formatNumber(price)} pièces (garder appuyé)`);
+  } else {
+    btn.setAttribute("aria-label", `Acheter ${what} pour ${formatNumber(price)} pièces`);
+  }
+}
+
+// ---------- L'éventail ----------
+// 5 emplacements posés en arc ; celui du milieu est le choisi. Pendant qu'on glisse, tout suit
+// le doigt (angle, taille, luminosité calculés selon la distance au centre).
 function cpWrap(items) { return items.length >= 3; }
 
 function cpItemAt(k) {
-  const items = cpItems(cp.cat);
+  const items = cpItems();
   const i = items.indexOf(cpCurrentId()) + k;
   if (cpWrap(items)) return items[((i % items.length) + items.length) % items.length];
   return i >= 0 && i < items.length ? items[i] : null;
+}
+
+// Carte ou booster d'un objet (dessiné une seule fois)
+function cpArt(id) {
+  const ck = id === "legend" || id === "shiny" ? id : cpInfo(id).key; // une carte : rangée sous son numéro
+  if (cp.els.has(ck)) return cp.els.get(ck);
+  let el;
+  if (id === "legend" || id === "shiny") {
+    el = document.createElement("img");
+    el.className = "cp-pack";
+    el.src = getPackImage(id);
+    el.alt = "";
+    el.decoding = "async";
+    el.draggable = false;
+  } else {
+    const info = cpInfo(id);
+    el = buildCardElement(info.card, { noClick: true, eager: true });
+    el.setAttribute("aria-hidden", "true");
+  }
+  cp.els.set(ck, el);
+  return el;
 }
 
 function cpBindSlot(slot, id) {
   slot.dataset.id = id || "";
   slot.hidden = !id;
   if (!id) return;
-  const img = slot.querySelector("img");
-  const src = getPackImage(id);
-  if (img.getAttribute("src") !== src) {
-    img.src = src;
-    slot.querySelector(".cp-sheen").style.setProperty("--mask", `url("${new URL(src, location.href).href}")`);
+  const inner = slot.firstElementChild;
+  const art = cpArt(id);
+  // Une seule carte (ou un seul booster) par emplacement, devant la coche et l'étoile
+  for (const c of [...inner.children]) {
+    if (c !== art && !c.classList.contains("cp-mark") && !c.classList.contains("cp-favdot")) c.remove();
   }
+  if (inner.firstElementChild !== art) inner.prepend(art);
+  const info = cpInfo(id);
+  slot.classList.toggle("is-bought", info.kind === "card" && info.bought);
+  slot.classList.toggle("is-wait", info.kind === "pack" && info.wait > 0);
+  slot.classList.toggle("is-fav", info.kind === "card" && info.fav);
 }
 
 function cpBuildTrack() {
@@ -179,7 +336,7 @@ function cpBuildTrack() {
   for (let k = -2; k <= 2; k++) {
     const slot = document.createElement("div");
     slot.className = "cp-slot";
-    slot.innerHTML = `<div class="cp-slot-in"><img alt="" decoding="async" draggable="false" /><i class="cp-sheen" aria-hidden="true"></i></div>`;
+    slot.innerHTML = `<div class="cp-slot-in"><i class="cp-mark" aria-hidden="true">${CP_CHECK}</i><i class="cp-favdot" aria-hidden="true">${CP_STAR}</i></div>`;
     track.appendChild(slot);
     cp.slots.push(slot);
   }
@@ -188,46 +345,68 @@ function cpBuildTrack() {
 function cpBindAll() {
   cp.slots.forEach((slot, j) => cpBindSlot(slot, cpItemAt(j - 2)));
   cp.offset = 0;
+  cpSize();
   cpLayout(0);
 }
 
-function cpGap() {
-  const w = cpEl("cpStage").clientWidth || 375;
-  return Math.min(250, Math.max(170, w * 0.54));
+// Taille des cartes selon la place disponible
+function cpGeom() {
+  const stage = cpEl("cpStage");
+  const w = stage.clientWidth || 375;
+  const h = stage.clientHeight || 380;
+  const pack = cp.cat === "rare";
+  const ratio = pack ? 1.5 : 1.4;
+  const big = w > 700 ? 1.2 : 1;
+  const cw = Math.round(Math.max(110, Math.min((pack ? 180 : 210) * big, w * (pack ? 0.42 : 0.46), (h - 30) / ratio)));
+  const deg = pack ? 24 : 12;
+  const R = Math.max(cw * 2.4, 380);
+  return { cw, ch: Math.round(cw * ratio), deg, R, gap: R * Math.sin(deg * Math.PI / 180) };
 }
 
+function cpSize() {
+  const g = cpGeom();
+  const stage = cpEl("cpStage");
+  stage.style.setProperty("--cw", `${g.cw}px`);
+  stage.style.setProperty("--ch", `${g.ch}px`);
+}
+
+function cpGap() { return cpGeom().gap; }
+
 function cpLayout(offset) {
-  const gap = cpGap();
+  const g = cpGeom();
   cp.slots.forEach((slot, j) => {
-    const x = (j - 2) * gap + offset;
-    const t = x / gap;
+    const t = ((j - 2) * g.gap + offset) / g.gap;
     const a = Math.min(Math.abs(t), 1);
-    const far = Math.min(Math.max(Math.abs(t) - 1, 0), 1);
-    const scale = 1 - 0.5 * a;
-    const rot = Math.sign(t) * 8 * a;
-    slot.style.transform = `translate3d(${x.toFixed(1)}px, ${(a * 6).toFixed(1)}px, 0) scale(${scale.toFixed(3)}) rotate(${rot.toFixed(2)}deg)`;
-    slot.style.opacity = (a < 1 ? 1 - 0.84 * a : 0.16 * (1 - far)).toFixed(3);
+    const far = Math.min(Math.max(Math.abs(t) - 1, 0), 1.5);
+    const ang = t * g.deg;
+    const rad = ang * Math.PI / 180;
+    const x = g.R * Math.sin(rad);
+    const y = g.R * (1 - Math.cos(rad));
+    const scale = 1 - 0.16 * a - 0.06 * far;
+    slot.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) rotate(${ang.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
+    slot.style.setProperty("--dim", (0.42 * a + 0.12 * far).toFixed(3));
+    slot.style.opacity = far > 1 ? Math.max(0, (1.5 - far) * 2).toFixed(2) : "1";
     slot.style.zIndex = String(10 - Math.round(Math.abs(t) * 3));
     slot.classList.toggle("is-center", Math.abs(t) < 0.5);
+    slot.classList.toggle("is-left", t < -0.5);
   });
 }
 
-// Fait glisser le carrousel d'un cran (dir = 1 : booster suivant), puis range les boosters
+// Fait glisser l'éventail d'un cran (dir = 1 : objet suivant)
 function cpSlide(dir) {
-  const items = cpItems(cp.cat);
+  const items = cpItems();
   const i = items.indexOf(cpCurrentId());
   if (!dir || !cpItemAt(dir)) { cpSnapBack(); return; }
   cpFinishAnim();
   cp.idx[cp.cat] = ((i + dir) % items.length + items.length) % items.length;
   cpRenderItem();
-  if (prefersReducedMotion()) { cpShift(dir); cpLayout(0); return; }
+  if (prefersReducedMotion()) { cpShift(dir); return; }
   const from = cp.offset;
   const to = -dir * cpGap();
   const t0 = performance.now();
-  const dur = 380;
   const ease = p => 1 - Math.pow(1 - p, 3);
   const step = now => {
-    const p = Math.min(1, (now - t0) / dur);
+    const p = Math.min(1, (now - t0) / 360);
     cp.offset = from + (to - from) * ease(p);
     cpLayout(cp.offset);
     if (p < 1) { cp.anim.raf = requestAnimationFrame(step); return; }
@@ -237,7 +416,6 @@ function cpSlide(dir) {
   cp.anim = { dir, raf: requestAnimationFrame(step) };
 }
 
-// Fin immédiate d'un glissement en cours (on peut relancer sans attendre)
 function cpFinishAnim() {
   if (!cp.anim) return;
   cancelAnimationFrame(cp.anim.raf);
@@ -246,7 +424,7 @@ function cpFinishAnim() {
   if (dir) cpShift(dir); else { cp.offset = 0; cpLayout(0); }
 }
 
-// Le booster suivant devient celui du milieu : on fait tourner les 5 emplacements
+// L'objet suivant devient celui du milieu : on fait tourner les 5 emplacements
 function cpShift(dir) {
   if (dir > 0) {
     const s0 = cp.slots.shift();
@@ -257,11 +435,9 @@ function cpShift(dir) {
     cp.slots.unshift(s4);
     cpBindSlot(s4, cpItemAt(-2));
   }
-  // garde l'ordre des éléments dans la page (lecteurs d'écran)
   cp.slots.forEach(sl => cpEl("cpTrack").appendChild(sl));
   cp.offset = 0;
   cpLayout(0);
-  cpPreload();
 }
 
 function cpSnapBack() {
@@ -279,112 +455,18 @@ function cpSnapBack() {
   cp.anim = { dir: 0, raf: requestAnimationFrame(step) };
 }
 
-// Pastilles de couleur, une par booster du rayon (pas pour le Standard, seul de son rayon)
-function cpRenderDots(items, id) {
-  const box = cpEl("cpDots");
-  box.hidden = items.length <= 1;
-  if (box.hidden) { box.innerHTML = ""; delete box.dataset.cat; return; }
-  if (box.dataset.cat !== cp.cat) {
-    box.dataset.cat = cp.cat;
-    delete box.dataset.on;
-    box.innerHTML = items.map(it => {
-      const inf = cpInfo(it);
-      return `<button type="button" class="cp-dot" role="radio" data-id="${it}" style="--dc:${inf.color}" aria-label="${escapeHTML(inf.short)}" title="${escapeHTML(inf.short)}"></button>`;
-    }).join("");
-  }
-  let current = null;
-  box.querySelectorAll(".cp-dot").forEach(b => {
-    const on = b.dataset.id === id;
-    b.classList.toggle("is-on", on);
-    b.setAttribute("aria-checked", on ? "true" : "false");
-    b.tabIndex = on ? 0 : -1;
-    if (on) current = b;
-  });
-  // La pastille choisie revient au milieu de la rangée (seulement quand elle change)
-  if (current && box.dataset.on !== id && box.scrollWidth > box.clientWidth) {
-    const left = current.offsetLeft - (box.clientWidth - current.offsetWidth) / 2;
-    box.scrollTo({ left, behavior: prefersReducedMotion() || !box.dataset.on ? "auto" : "smooth" });
-  }
-  box.dataset.on = id;
-}
-
-function cpRenderBuy(id, info) {
-  const btn = cpEl("cpBuy");
-  const label = cpEl("cpBuyLabel");
-  const qtyBtn = cpEl("cpQty");
-  const note = cpEl("cpNote");
-  const price = cpPrice(id);
-  const weekly = cpIsWeekly(id);
-  btn.classList.toggle("is-hold", weekly);
-  cpEl("comptoir").classList.toggle("is-sold", weekly && cpWeeklyBought(id));
-  btn.classList.remove("is-off");
-  btn.disabled = false;
-  qtyBtn.hidden = weekly;
-
-  const off = (text, why) => {
-    btn.disabled = true;
-    btn.classList.add("is-off");
-    label.textContent = text;
-    note.textContent = why;
-  };
-
-  if (weekly) {
-    if (cpWeeklyBought(id)) return off(`Revient dans ${getWeekEndText()}`, "Déjà acheté cette semaine");
-    if (state.coins < price) return off("Pas assez de pièces", `Il te manque ${formatNumber(price - state.coins)} pièces`);
-    label.textContent = `Maintiens pour acheter · ${formatNumber(price)}`;
-    btn.setAttribute("aria-label", `Acheter le ${info.name} pour ${formatNumber(price)} pièces (garder appuyé)`);
-    note.textContent = `Se termine dans ${getWeekEndText()} · 1 seul par semaine`;
-    return;
-  }
-
-  btn.removeAttribute("aria-label");
-  const left = shopBuysLeft();
-  const affordable = Math.floor(state.coins / price);
-  const max = Math.min(3, left, affordable);
-  if (left <= 0) {
-    qtyBtn.disabled = true;
-    qtyBtn.textContent = "×1";
-    return off("Reviens demain", `${MAX_SHOP_BOOSTERS_PER_DAY} boosters achetés aujourd'hui, c'est le maximum`);
-  }
-  if (affordable <= 0) {
-    qtyBtn.disabled = true;
-    qtyBtn.textContent = "×1";
-    return off("Pas assez de pièces", `Il te manque ${formatNumber(price - state.coins)} pièces`);
-  }
-  cp.qty = Math.max(1, Math.min(cp.qty, max));
-  qtyBtn.disabled = max <= 1;
-  qtyBtn.textContent = `×${cp.qty}`;
-  qtyBtn.setAttribute("aria-label", `${cp.qty} booster${cp.qty > 1 ? "s" : ""}${max > 1 ? " : toucher pour changer" : ""}`);
-  label.textContent = `Acheter · ${formatNumber(price * cp.qty)}`;
-  const after = left - cp.qty;
-  note.textContent = after <= 0 ? "Ton dernier achat de la journée"
-    : `Encore ${after} achat${after > 1 ? "s" : ""} aujourd'hui après celui-ci`;
-}
-
-// Charge à l'avance les boosters juste derrière ceux du carrousel
-function cpPreload() {
-  [3, -3].forEach(k => {
-    const id = cpItemAt(k);
-    if (!id) return;
-    const im = new Image();
-    im.decoding = "async";
-    im.src = getPackImage(id);
-  });
-}
-
 // ---------- Navigation ----------
 function cpSetCat(cat) {
   if (!CP_CATS.includes(cat) || cat === cp.cat) return;
   cpFinishAnim();
+  cpHoldEnd(false);
   cp.cat = cat;
-  cp.qty = 1;
   cpRenderTabs();
   cpRenderItem();
   cpBindAll();
   cpPop();
 }
 
-// Le booster du milieu apparaît en douceur (changement de rayon, saut vers une pastille lointaine)
 function cpPop() {
   if (prefersReducedMotion()) return;
   const track = cpEl("cpTrack");
@@ -394,7 +476,7 @@ function cpPop() {
 }
 
 function cpStep(dir) {
-  if (cpItems(cp.cat).length <= 1 || !cpItemAt(dir)) {
+  if (!cpItemAt(dir)) {
     const track = cpEl("cpTrack");
     track.classList.remove("cp-bump");
     void track.offsetWidth;
@@ -405,7 +487,7 @@ function cpStep(dir) {
 }
 
 function cpGoTo(id) {
-  const items = cpItems(cp.cat);
+  const items = cpItems();
   const i = items.indexOf(id);
   const cur = items.indexOf(cpCurrentId());
   if (i < 0 || i === cur) return;
@@ -420,44 +502,48 @@ function cpGoTo(id) {
 }
 
 // ---------- Achat ----------
-function cpPurchase(id, qty) {
-  const price = cpPrice(id);
-  if (cpIsWeekly(id)) {
-    if (cpWeeklyBought(id)) { showToast("Déjà acheté cette semaine !"); return renderShopPacks(); }
-    if (!spendCoins(price)) { showToast("Pas assez de pièces."); return renderShopPacks(); }
-    if (id === "legend") state.legendPackWeek = getWeekKey();
-    else state.shinyPackWeek = getWeekKey();
-    addPacks(id, 1);
-    qty = 1;
+// key : la carte vue quand l'achat a commencé (les cartes changent à minuit)
+function cpPurchase(id, key) {
+  const info = cpInfo(id);
+  if (info.kind === "card") {
+    if (key && info.key !== key) { showToast("Les cartes du jour viennent de changer !"); return renderShopPacks(); }
+    if (info.bought) { showToast("Tu as déjà acheté cette carte."); return renderShopPacks(); }
+    if (!spendCoins(info.price)) { showToast("Pas assez de pièces."); return renderShopPacks(); }
+    state.shopCards.bought[info.i] = true;
+    addCardToCollection(info.card.dex.id, info.card.shiny);
   } else {
-    if (shopBuysLeft() < qty) { showToast(`Limite du jour : ${MAX_SHOP_BOOSTERS_PER_DAY} boosters.`); return renderShopPacks(); }
-    if (!spendCoins(price * qty)) { showToast("Pas assez de pièces."); return renderShopPacks(); }
-    state.shopBuys = (Number(state.shopBuys) || 0) + qty;
-    if (id === "standard") state.boosters += qty;
-    else addPacks(id, qty);
+    if (info.wait > 0) { showToast("Ce booster revient bientôt !"); return renderShopPacks(); }
+    if (!spendCoins(info.price)) { showToast("Pas assez de pièces."); return renderShopPacks(); }
+    state[rarePackField(id)] = getTodayKey();
+    addPacks(id, 1);
   }
   rvVibrate([18, 40, 30]);
   saveState();
   renderAll();
-  cpShowDone(id, qty);
+  cpShowDone(id);
 }
 
-function cpShowDone(id, qty) {
+function cpShowDone(id) {
   const info = cpInfo(id);
-  cp.done = { id, qty };
-  const src = getPackImage(id);
-  cpEl("cpDonePacks").innerHTML = Array.from({ length: qty }, (_, i) =>
-    `<img src="${src}" alt="" style="--i:${i - (qty - 1) / 2}" />`).join("");
-  cpEl("cpDonePacks").dataset.n = qty;
-  cpEl("cpDoneText").textContent = qty === 1
-    ? `${info.name} rangé dans Mes boosters`
-    : `${qty} boosters ${info.short} rangés dans Mes boosters`;
-  cpEl("cpOpenNow").textContent = qty === 1 ? "Ouvrir maintenant" : `Ouvrir les ${qty} maintenant`;
-  const root = cpEl("comptoir");
-  root.classList.add("is-done");
+  cp.done = { id };
+  const art = cpEl("cpDoneArt");
+  art.innerHTML = "";
+  art.dataset.kind = info.kind;
+  if (info.kind === "card") {
+    art.appendChild(buildCardElement(info.card, { noClick: true, eager: true }));
+    cpEl("cpDoneText").textContent = `${info.name} rejoint ton classeur`;
+    cpEl("cpOpenNow").textContent = "Continuer mes achats";
+    cpEl("cpContinue").textContent = "Voir mon classeur";
+  } else {
+    art.innerHTML = `<img src="${getPackImage(id)}" alt="" />`;
+    cpEl("cpDoneText").textContent = `${info.full} rangé dans Mes boosters`;
+    cpEl("cpOpenNow").textContent = "Ouvrir maintenant";
+    cpEl("cpContinue").textContent = "Continuer mes achats";
+  }
+  cpEl("comptoir").classList.add("is-done");
   cpEl("cpDone").hidden = false;
   window.scrollTo({ top: 0 });
-  // Un 2e appui trop rapide (ou Entrée gardée) ne doit pas ouvrir les boosters par erreur
+  // Un 2e appui trop rapide (ou Entrée gardée) ne doit rien déclencher par erreur
   cp.doneAt = performance.now();
   cpEl("cpOpenNow").focus({ preventScroll: true });
 }
@@ -469,19 +555,24 @@ function cpHideDone() {
   renderShopPacks();
 }
 
-function cpOpenNow(e) {
+// Bouton principal de l'écran « C'est à toi ! »
+function cpDoneMain(e) {
   if (performance.now() - (cp.doneAt || 0) < 450 || (e && e.repeat)) return;
   const done = cp.done;
   cpHideDone();
-  if (!done) return;
-  const id = done.id;
-  selectedPackId = id;
+  if (!done || !(done.id === "legend" || done.id === "shiny")) return;
+  selectedPackId = done.id;
   switchTab("boosters");
-  const n = Math.min(done.qty, packsAvailable(id));
-  if (n > 0) setTimeout(() => openPacks(id, n), 80);
+  if (packsAvailable(done.id) > 0) setTimeout(() => openPacks(done.id, 1), 80);
 }
 
-// « Maintiens pour acheter » : la barre se remplit, l'achat part quand elle est pleine
+function cpDoneSecond() {
+  const done = cp.done;
+  cpHideDone();
+  if (done && !(done.id === "legend" || done.id === "shiny")) switchTab("binder");
+}
+
+// « Appui long » : la barre se remplit, l'achat part quand elle est pleine
 function cpHoldStart(e) {
   const btn = cpEl("cpBuy");
   if (btn.disabled || !btn.classList.contains("is-hold") || cp.hold) return;
@@ -489,6 +580,7 @@ function cpHoldStart(e) {
   e.preventDefault();
   try { btn.setPointerCapture(e.pointerId); } catch (_) {}
   const id = cpCurrentId();
+  const key = btn.dataset.key;
   const t0 = performance.now();
   btn.classList.add("is-holding");
   rvVibrate(10);
@@ -498,7 +590,7 @@ function cpHoldStart(e) {
     btn.style.setProperty("--p", p);
     if (p >= 1) {
       cpHoldEnd(true);
-      cpPurchase(id, 1);
+      cpPurchase(id, key);
       return;
     }
     cp.hold.raf = requestAnimationFrame(tick);
@@ -517,44 +609,26 @@ function cpHoldEnd(done) {
 }
 
 async function cpBuyClick(e) {
-  const id = cpCurrentId();
   const btn = cpEl("cpBuy");
   if (btn.disabled) return;
-  if (cpIsWeekly(id)) {
+  const id = cpCurrentId();
+  const info = cpInfo(id);
+  if (btn.classList.contains("is-hold")) {
     // Au doigt ou à la souris, c'est l'appui long qui achète. Au clavier : une question.
     if (e.detail !== 0) {
       if (!cp.hold) showToast("Garde le doigt appuyé sur le bouton pour acheter");
       return;
     }
-    const info = cpInfo(id);
-    const ok = await askConfirm(`Acheter le ${info.name} pour ${formatNumber(cpPrice(id))} pièces ?`, { confirmLabel: "Acheter" });
-    if (ok) cpPurchase(id, 1);
+    const what = info.kind === "card" ? info.name : `le ${info.full}`;
+    const ok = await askConfirm(`Acheter ${what} pour ${formatNumber(info.price)} pièces ?`, { confirmLabel: "Acheter" });
+    if (ok) cpPurchase(id, btn.dataset.key);
     return;
   }
-  cpPurchase(id, cp.qty);
+  cpPurchase(id, btn.dataset.key);
 }
 
-// ---------- Chances ----------
-// Chances réelles d'une carte normale, comme le tirage (rollStandardCard / rollPoolCard) :
-// le Shiny passe d'abord ; si une rareté manque dans un booster de type ou de région,
-// sa part va à la rareté que le tirage prend à la place.
-function cpPoolOdds(id) {
-  const odds = {};
-  const pool = id === "standard" ? null : getPackPool(id);
-  for (const [rarity, chance] of DROP_RATES) {
-    let target = rarity;
-    if (pool) {
-      const start = RARITY_ORDER.indexOf(rarity);
-      const order = RARITY_ORDER.slice(start).concat(RARITY_ORDER.slice(0, start).reverse());
-      target = order.find(r => poolOfRarity(pool, r, false).length) || rarity;
-    }
-    odds[target] = (odds[target] || 0) + chance * (1 - SHINY_CHANCE);
-  }
-  return odds;
-}
-
-function cpOpenOdds() {
-  const id = cpCurrentId();
+// ---------- Chances d'un booster rare (toucher le booster du milieu) ----------
+function cpOpenOdds(id) {
   const info = cpInfo(id);
   const row = (name, value, color) =>
     `<div class="cp-odd"><i style="background:${color}"></i><span>${escapeHTML(name)}</span><b>${value}</b></div>`;
@@ -565,7 +639,7 @@ function cpOpenOdds() {
       + row("Carte 3 : Légendaire", "85 %", COLL_RARITY_COLORS["Légendaire"])
       + row("ou Mythique", "15 %", COLL_RARITY_COLORS["Mythique"]);
     extra = `En plus : <b>${formatRate(SHINY_CHANCE * 3)}</b> qu'une carte sorte Shiny, <b>${formatRate(MEGA_CHANCE_LEGEND)}</b> qu'une Méga se cache dans le booster.`;
-  } else if (id === "shiny") {
+  } else {
     intro = "Chances pour chaque carte :";
     const t = SHINY_TIER_ODDS;
     rows = row("Shiny R", formatRate(1 - t.stellaire - t.ur - t.sr), COLL_RARITY_COLORS["Shiny R"])
@@ -573,68 +647,37 @@ function cpOpenOdds() {
       + row("Shiny UR", formatRate(t.ur), COLL_RARITY_COLORS["Shiny UR"])
       + row("Shiny Stellaire", formatRate(t.stellaire), COLL_RARITY_COLORS["Shiny Stellaire"]);
     extra = "La 3e carte est toujours <b>Shiny SR ou mieux</b>.";
-  } else {
-    const [kind, value] = id.split(":");
-    intro = id === "standard" ? "Chances pour chaque carte :"
-      : `Chances pour chaque carte, parmi les Pokémon ${kind === "type" ? `de type ${escapeHTML(value)}` : `de ${escapeHTML(info.short)}`} :`;
-    const odds = cpPoolOdds(id);
-    rows = RARITY_ORDER.slice().reverse().filter(r => odds[r] > 0)
-      .map(r => row(r, formatRate(odds[r]), COLL_RARITY_COLORS[r])).join("")
-      + row("Shiny", formatRate(SHINY_CHANCE), COLL_RARITY_COLORS["Shiny SR"]);
-    const mega = megaPoolFor(id).length > 0;
-    extra = mega ? `En plus : <b>${formatRate(MEGA_CHANCE)}</b> qu'une Méga se cache dans le booster.` : "";
   }
   const box = document.createElement("div");
   box.className = "cp-odds-sheet";
-  box.innerHTML = `<p class="cp-odds-intro">${intro}</p><div class="cp-odd-list">${rows}</div>${extra ? `<p class="cp-odds-extra">${extra}</p>` : ""}`;
-  openSheet({ title: `Chances · ${info.name}`, content: box });
+  box.innerHTML = `<p class="cp-odds-intro">${intro}</p><div class="cp-odd-list">${rows}</div><p class="cp-odds-extra">${extra}</p>`;
+  openSheet({ title: `Chances · ${info.full}`, content: box });
 }
 
-// ---------- Glisser, incliner ----------
+// ---------- Glisser ----------
 function cpInitGestures() {
   const stage = cpEl("cpStage");
-  let g = null; // geste en cours
-
-  const tiltReset = () => {
-    const c = stage.querySelector(".cp-slot.is-center .cp-slot-in");
-    if (c) { c.style.transform = ""; c.style.removeProperty("--sx"); }
-  };
+  let g = null;
 
   stage.addEventListener("pointerdown", e => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
-    // Un glissement automatique en cours : on le termine et on repart du doigt
     if (cp.anim) cpFinishAnim();
     g = { id: e.pointerId, x0: e.clientX, y0: e.clientY, drag: false, pts: [[e.clientX, performance.now()]] };
   });
 
   stage.addEventListener("pointermove", e => {
-    if (!g) {
-      // Souris au-dessus du booster : il s'incline vers elle
-      if (e.pointerType === "mouse" && !prefersReducedMotion()) {
-        const c = stage.querySelector(".cp-slot.is-center .cp-slot-in");
-        if (!c) return;
-        const r = stage.getBoundingClientRect();
-        const nx = (e.clientX - r.left) / r.width - 0.5;
-        const ny = (e.clientY - r.top) / r.height - 0.5;
-        c.style.transform = `perspective(700px) rotateY(${(nx * 18).toFixed(2)}deg) rotateX(${(-ny * 12).toFixed(2)}deg)`;
-        c.style.setProperty("--sx", `${(50 + nx * 90).toFixed(1)}%`);
-      }
-      return;
-    }
-    if (e.pointerId !== g.id) return;
+    if (!g || e.pointerId !== g.id) return;
     if (e.pointerType === "mouse" && !(e.buttons & 1)) { g = null; return; }
     const dx = e.clientX - g.x0, dy = e.clientY - g.y0;
     if (!g.drag) {
       if (Math.abs(dx) < 6 || Math.abs(dx) < Math.abs(dy)) return;
       g.drag = true;
-      g.x0 = e.clientX; // pas de saut au démarrage
+      g.x0 = e.clientX;
       try { stage.setPointerCapture(e.pointerId); } catch (_) {}
       stage.classList.add("is-dragging");
-      tiltReset();
       return;
     }
     let off = dx;
-    // Au bout de la rangée (Semaine) : ça résiste
     if ((off > 0 && !cpItemAt(-1)) || (off < 0 && !cpItemAt(1))) off *= 0.3;
     cp.offset = off;
     cpLayout(off);
@@ -648,29 +691,27 @@ function cpInitGestures() {
     g = null;
     stage.classList.remove("is-dragging");
     if (!was.drag) {
-      // Simple toucher sur un booster voisin : on va vers lui
-      if (e.type === "pointerup") {
-        const r = stage.getBoundingClientRect();
-        const side = (e.clientX - r.left) / r.width;
-        if (side < 0.2 && cpItemAt(-1)) cpSlide(-1);
-        else if (side > 0.8 && cpItemAt(1)) cpSlide(1);
-      }
+      if (e.type !== "pointerup") return;
+      // Toucher une carte voisine : on va vers elle. Toucher un booster rare : ses chances.
+      const center = stage.querySelector(".cp-slot.is-center");
+      const r = center ? center.getBoundingClientRect() : null;
+      if (r && e.clientX < r.left && cpItemAt(-1)) cpSlide(-1);
+      else if (r && e.clientX > r.right && cpItemAt(1)) cpSlide(1);
+      else if (r && cp.cat === "rare" && e.clientY >= r.top && e.clientY <= r.bottom) cpOpenOdds(cpCurrentId());
       return;
     }
-    // Vitesse du doigt sur les dernières images : un petit coup rapide suffit
     const pts = was.pts;
     const [x1, t1] = pts[pts.length - 1];
     const [xa, ta] = pts[0];
-    const v = t1 > ta ? (x1 - xa) / (t1 - ta) : 0; // px par ms
+    const v = t1 > ta ? (x1 - xa) / (t1 - ta) : 0;
     const gap = cpGap();
     let dir = 0;
-    if (cp.offset < -gap * 0.2 || v < -0.35) dir = 1;
-    if (cp.offset > gap * 0.2 || v > 0.35) dir = -1;
+    if (cp.offset < -gap * 0.25 || v < -0.35) dir = 1;
+    if (cp.offset > gap * 0.25 || v > 0.35) dir = -1;
     if (dir && cpItemAt(dir)) cpSlide(dir); else cpSnapBack();
   };
   stage.addEventListener("pointerup", end);
   stage.addEventListener("pointercancel", end);
-  stage.addEventListener("pointerleave", e => { if (e.pointerType === "mouse" && !g) tiltReset(); });
   stage.addEventListener("keydown", e => {
     if (e.key === "ArrowRight") { e.preventDefault(); cpStep(1); }
     if (e.key === "ArrowLeft") { e.preventDefault(); cpStep(-1); }
@@ -685,38 +726,31 @@ function cpInitGestures() {
     tab.addEventListener("keydown", e => {
       if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
       e.preventDefault();
-      const i = CP_CATS.indexOf(cp.cat) + (e.key === "ArrowRight" ? 1 : -1);
-      const cat = CP_CATS[(i + CP_CATS.length) % CP_CATS.length];
+      const cat = CP_CATS[(CP_CATS.indexOf(cp.cat) + 1) % CP_CATS.length];
       cpSetCat(cat);
       document.querySelector(`#comptoir .cp-tab[data-cat="${cat}"]`).focus();
     });
   });
-  const dots = cpEl("cpDots");
-  dots.addEventListener("click", e => {
-    const b = e.target.closest(".cp-dot");
+  const pills = cpEl("cpPills");
+  pills.addEventListener("click", e => {
+    const b = e.target.closest(".cp-pill");
     if (b) cpGoTo(b.dataset.id);
   });
-  dots.addEventListener("keydown", e => {
+  pills.addEventListener("keydown", e => {
     if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
     e.preventDefault();
     cpStep(e.key === "ArrowRight" ? 1 : -1);
-    dots.querySelector(".cp-dot.is-on")?.focus();
-  });
-  cpEl("cpQty").addEventListener("click", () => {
-    const left = shopBuysLeft();
-    const max = Math.min(3, left, Math.floor(state.coins / cpPrice(cpCurrentId())));
-    cp.qty = cp.qty >= max ? 1 : cp.qty + 1;
-    cpRenderBuy(cpCurrentId(), cpInfo(cpCurrentId()));
   });
   const buy = cpEl("cpBuy");
   buy.addEventListener("pointerdown", cpHoldStart);
   ["pointerup", "pointercancel", "lostpointercapture"].forEach(ev => buy.addEventListener(ev, () => cpHoldEnd(false)));
   buy.addEventListener("contextmenu", e => { if (buy.classList.contains("is-hold")) e.preventDefault(); });
   buy.addEventListener("click", cpBuyClick);
-  cpEl("cpOdds").addEventListener("click", cpOpenOdds);
-  cpEl("cpOpenNow").addEventListener("click", cpOpenNow);
+  cpEl("cpOpenNow").addEventListener("click", cpDoneMain);
   cpEl("cpOpenNow").addEventListener("keydown", e => { if (e.repeat && (e.key === "Enter" || e.key === " ")) e.preventDefault(); });
-  cpEl("cpContinue").addEventListener("click", cpHideDone);
+  cpEl("cpContinue").addEventListener("click", cpDoneSecond);
   cpInitGestures();
+  // Un appui long ne s'achève jamais page cachée
+  document.addEventListener("visibilitychange", () => { if (document.hidden) cpHoldEnd(false); });
   window.addEventListener("resize", () => { if (isTabActive("shop")) cpFit(); });
 })();

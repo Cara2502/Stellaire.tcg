@@ -188,6 +188,7 @@ let ecReturnTo = null; // { tab, to, label }
 
 function switchTab(tabName, opts = {}) {
   document.body.dataset.tab = tabName; // la page affichée (la Boutique colore tout l'écran)
+  if (tabName !== "shop" && typeof cpHoldEnd === "function") cpHoldEnd(false); // pas d'achat hors de la Boutique
   ecReturnTo = opts.returnTo ? { tab: tabName, to: opts.returnTo, label: opts.returnLabel || "Retour" } : null;
   const group = groupOfTab(tabName);
   lastTabOfGroup[group] = tabName;
