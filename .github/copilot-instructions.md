@@ -54,7 +54,7 @@ profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté
   boosters gratuits (2 toutes les 2 h), `BOOSTER_SIZE = 6`, constantes des mini-jeux.
 - `pokedex.js` : les 1025 Pokémon, raretés, descriptions (`buildLore`, ~880 textes différents).
 - `stats.js` : stats des cartes (PV/ATQ/DÉF/VIT selon rareté + types), niveaux 1→10 (+12 %/niveau),
-  amélioration avec doublons + pièces (`upgradeCard`), `getCardPower`, `cardKeyToCard`.
+  amélioration avec doublons ou essences + pièces (`upgradeCard`, `getUpgradeCost`), `getCardPower`, `cardKeyToCard`.
 - `state.js` : état du joueur, remises à zéro (2 h / jour / semaine), `sanitizeState` (TOUTE
   sauvegarde passe par là : chaque nouveau champ doit y être ajouté), `let state` à la fin.
 - `cards.js` : `buildCardElement` (cartes **Obsidienne**, textes préparés une fois par Pokémon),
@@ -98,6 +98,13 @@ profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté
   On n'écrit qu'à ses amis ; 500 caractères max ; 10 messages / 30 s max. Une vente du Marché peut être
   jointe (« Écrire à … » dans le tiroir d'une vente, si le vendeur est un ami) ; « Envoyer un message »
   dans la fiche d'un ami.
+- **Essences** (`js/stats.js` `ESSENCES` / `RARITY_ESSENCE`, 16/12) : grise (Commune), verte (Peu
+  commune), bleue (Rare, Shiny R ×2), violette (Ultra Rare, Shiny SR ×2), dorée (Légendaire, Mythique ×2,
+  Shiny UR ×2, Shiny Stellaire ×3). Recycler un doublon donne ses pièces + ses essences
+  (`state.essences`). Monter une carte : chaque « doublon » demandé = un doublon de la carte (pris
+  d'abord) ou ses essences. Icônes provisoires `.ess-ic` (cristal CSS) en attendant les images de
+  Ronflex (`img/icones/essence-<couleur>.webp`). Maître de l'Arène passé au niveau 6 (simulé : ~15 %
+  après 2 mois de jeu régulier, ~50 % après 3).
 - **Ordinateur** (`css/bureau.css` chargé en dernier + `js/bureau.js`, 16/12) : tout est dans
   `@media (min-width: 1024px)`, rien ne change sur téléphone. Pas de barre du haut : `bureau.js` déplace
   la carte de dresseur (`#trainerCard`) en haut du menu de gauche (`.side-me`) et `.appbar-right` en bas
@@ -136,7 +143,7 @@ profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté
   **Missions, quêtes de la semaine et succès** sont regroupés dans l'onglet Missions.
 - `profile.js` : profil avec **bannière** (`state.profile.banner`, images `img/bannieres/`),
   vitrine de 3 cartes favorites, stats. `collection.js` : classeur (tri, recherche avancée « type:feu »,
-  « atq>100 », « shiny »…, revente des doublons, « Tout améliorer »).
+  « atq>100 », « shiny »…, recyclage des doublons (pièces + essences), « Tout améliorer »).
 - `reveal.js` : ouverture des boosters (déchirer au doigt, ×1/×5/×10, paquet ou grille,
   particules, bannière de rareté, jauge). `fight.js` : combat **automatique** 3 contre 3
   (`simulateFight` calcule tout, `playFight` le rejoue en ×1/×2/×4 ou saute au résultat, `ftShowResult` = écran
@@ -228,7 +235,7 @@ profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté
   Pages de 9 pochettes (3 × 3, Ronflex refuse le 2 × 2), reliure en haut pour donner toute la largeur
   aux cartes. Région par région (« Kanto 019 – 027 », cartes possédées sur la page à droite du titre) ; images des pages voisines chargées à l'avance (`bxPrefetch`) ; on tourne les pages en
   glissant, avec les flèches ou au clavier. Toucher le titre de la page ouvre le choix de la région.
-  Loupe, « Filtres et tri » (Afficher, Tri, Rareté, Type, Région) et « … » (Améliorer / Revendre).
+  Loupe, « Filtres et tri » (Afficher, Tri, Rareté, Type, Région) et « … » (Améliorer / Recycler).
   Rien ne défile : la taille des pochettes suit la hauteur de l'écran (`pcFit`).
 - Boosters rares : Légendaire = 5 cartes (4 Ultra Rare + 1 Légendaire / Mythique), Shiny = 5 cartes
   toutes Shiny, la dernière Shiny SR ou mieux (`LEGEND_PACK_SIZE`, `SHINY_PACK_SIZE` dans `packs.js`).
@@ -239,7 +246,7 @@ profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté
   **Boosters rares** : Légendaire et Shiny, un de chaque tous les 2 jours (`legendPackDay`,
   `shinyPackDay`). Les boosters Standard, de type et de région ne s'achètent plus. Grand éventail
   qu'on fait glisser, cases de prix dessous, barre d'achat en bas ; appui long à partir de 3 500.
-  Écran « C'est à toi ! » après l'achat. Améliorer / Revendre sont dans le Classeur.
+  Écran « C'est à toi ! » après l'achat. Améliorer / Recycler sont dans le Classeur.
 - Onglet Ouvrir **« Épuré »** (`js/ouvrir.js`, `css/ouvrir.css`, choisi par Ronflex le 15/12) :
   tout sur un écran. 3 mots en haut (Standard, Légendaire, Shiny + leur nombre ; « Autres » seulement
   si le joueur a encore des boosters de type / région), un grand booster sur une lueur de sa couleur,

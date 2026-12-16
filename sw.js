@@ -16,7 +16,7 @@
 // ============================================================
 
 const BUILD = "dev"; // remplacé à chaque mise en ligne (outils/versionner.mjs)
-const SITE_CACHE = "stellaire-site-v31";
+const SITE_CACHE = "stellaire-site-v32";
 const IMAGE_CACHE = "stellaire-images-v1";
 const UI_CACHE = "stellaire-ui-v1";
 // Images de l'interface copiées en avance (rempli par outils/versionner.mjs à la mise en ligne)

@@ -47,6 +47,7 @@ function createDefaultState() {
     hourlyFree: HOURLY_BOOSTER_REFILL,  // boosters gratuits, remis à 2 toutes les 2 heures
     boosterHour: getCurrentHourKey(),
     coins: 150,
+    essences: { grise: 0, verte: 0, bleue: 0, violette: 0, doree: 0 }, // doublons recyclés (stats.js)
     resetAt: 0,                         // date de la dernière remise à zéro par l'équipe
     packs: {},                          // boosters spéciaux : { "type:Feu": 2, "region:1": 1, "shiny": 1 }
     shinyPackDay: null,                 // jour du dernier Booster Shiny acheté (1 tous les 2 jours)
@@ -394,6 +395,8 @@ function sanitizeState(source) {
   s.hourlyFree = clampInt(src.hourlyFree, 0, HOURLY_BOOSTER_REFILL, d.hourlyFree);
   s.boosterHour = typeof src.boosterHour === "string" && HOUR_RE.test(src.boosterHour) ? src.boosterHour : d.boosterHour;
   s.coins = clampInt(src.coins, 0, 10000000, d.coins);
+  const ess = src.essences && typeof src.essences === "object" ? src.essences : {};
+  for (const id of Object.keys(d.essences)) s.essences[id] = clampInt(ess[id], 0, 10000000, 0);
   s.packs = sanitizePacks(src.packs);
   s.shinyPackDay = validDay(src.shinyPackDay, null);
   s.legendPackDay = validDay(src.legendPackDay, null);

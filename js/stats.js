@@ -26,6 +26,43 @@ const RARITY_UPGRADE_COINS = {
 // Doublons nécessaires pour passer au niveau suivant (index = niveau actuel)
 const UPGRADE_COPIES = [0, 1, 1, 2, 2, 3, 3, 4, 5, 6];
 
+// ---------- Essences ----------
+// Un doublon recyclé donne des essences de la couleur de sa rareté. Pour monter une carte, chaque
+// « doublon » demandé peut être un doublon de cette carte OU des essences de sa couleur : n'importe
+// quelle Commune aide donc à monter n'importe quelle Commune.
+const ESSENCES = [
+  { id: "grise", name: "grise", plural: "grises", col: "#b8bfd8" },
+  { id: "verte", name: "verte", plural: "vertes", col: "#3ccf8e" },
+  { id: "bleue", name: "bleue", plural: "bleues", col: "#4d8ff0" },
+  { id: "violette", name: "violette", plural: "violettes", col: "#b07cff" },
+  { id: "doree", name: "dorée", plural: "dorées", col: "#ffcf4d" }
+];
+// Rareté → [couleur, essences pour 1 doublon (= valeur d'un « doublon » demandé)]
+const RARITY_ESSENCE = {
+  "Commune": ["grise", 1], "Peu commune": ["verte", 1], "Rare": ["bleue", 1], "Ultra Rare": ["violette", 1],
+  "Légendaire": ["doree", 1], "Mythique": ["doree", 2],
+  "Shiny R": ["bleue", 2], "Shiny SR": ["violette", 2], "Shiny UR": ["doree", 2], "Shiny Stellaire": ["doree", 3]
+};
+const essenceOf = rarity => RARITY_ESSENCE[rarity] || ["grise", 1];
+const essenceInfo = id => ESSENCES.find(e => e.id === id) || ESSENCES[0];
+function getEssences(id) {
+  return Math.max(0, Number(state.essences && state.essences[id]) || 0);
+}
+function addEssences(id, n) {
+  if (!state.essences) state.essences = {};
+  state.essences[id] = getEssences(id) + n;
+}
+// « 3 essences vertes »
+function essenceText(id, n) {
+  const e = essenceInfo(id);
+  return `${formatNumber(n)} essence${n > 1 ? "s" : ""} ${n > 1 ? e.plural : e.name}`;
+}
+// Petite icône (provisoire : un cristal dessiné ; remplacée par les images img/icones/essence-*.webp)
+function essenceIcon(id, cls = "") {
+  const e = essenceInfo(id);
+  return `<i class="ess-ic ${cls}" style="--ess:${e.col}" aria-hidden="true"></i>`;
+}
+
 // Ce que chaque type favorise
 const TYPE_STAT_BIAS = {
   "Plante": "pv", "Feu": "atq", "Eau": "pv", "Électrik": "vit", "Glace": "def",
@@ -93,8 +130,14 @@ function getCardPower(card, level) {
 function getUpgradeCost(card) {
   const lvl = getCardLevel(card.key);
   if (lvl >= MAX_CARD_LEVEL) return null;
+  const [ess, per] = essenceOf(card.rarity);
+  const copies = UPGRADE_COPIES[lvl];
+  // On prend d'abord les doublons de la carte, le reste en essences de sa couleur
+  const own = Math.min(getSpareCopies(card.key), copies);
+  const need = (copies - own) * per;
   return {
-    copies: UPGRADE_COPIES[lvl],
+    copies, own, ess, need,
+    okCopies: getEssences(ess) >= need,
     coins: (RARITY_UPGRADE_COINS[card.rarity] || 20) * lvl
   };
 }
@@ -106,18 +149,19 @@ function getSpareCopies(key) {
 
 function canUpgradeCard(card) {
   const cost = getUpgradeCost(card);
-  return !!cost && getSpareCopies(card.key) >= cost.copies && state.coins >= cost.coins;
+  return !!cost && cost.okCopies && state.coins >= cost.coins;
 }
 
 function upgradeCard(card) {
   const cost = getUpgradeCost(card);
   if (!cost) { showToast("Cette carte est déjà au niveau maximum !"); return false; }
-  if (getSpareCopies(card.key) < cost.copies) {
-    showToast(`Il te faut ${cost.copies} doublon${cost.copies > 1 ? "s" : ""} de cette carte. Ouvre des boosters !`);
+  if (!cost.okCopies) {
+    showToast(`Il te manque ${essenceText(cost.ess, cost.need - getEssences(cost.ess))}. Recycle des doublons !`);
     return false;
   }
   if (!spendCoins(cost.coins)) { showToast("Pas assez de pièces."); return false; }
-  state.collection[card.key] -= cost.copies;
+  state.collection[card.key] -= cost.own;
+  if (cost.need) addEssences(cost.ess, -cost.need);
   state.cardLevels[card.key] = getCardLevel(card.key) + 1;
   state.stats.upgrades = (Number(state.stats.upgrades) || 0) + 1;
   saveState();

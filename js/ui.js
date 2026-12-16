@@ -397,16 +397,20 @@ function renderCardSheet(cardObj, ownedCount) {
     action = '<p class="cs-note cs-max">Niveau maximum atteint. Bravo !</p>';
   } else {
     const cost = getUpgradeCost(card);
-    const spare = getSpareCopies(card.key);
-    const okCopies = spare >= cost.copies;
+    const okCopies = cost.okCopies;
     const okCoins = state.coins >= cost.coins;
     const why = !okCopies
-      ? `Il te manque ${cost.copies - spare} doublon${cost.copies - spare > 1 ? "s" : ""}`
+      ? `Il te manque ${essenceText(cost.ess, cost.need - getEssences(cost.ess))} (tu en as ${formatNumber(getEssences(cost.ess))})`
       : !okCoins ? `Il te manque ${formatNumber(cost.coins - state.coins)} pièces` : "";
+    // Ce qu'il faut : ses doublons d'abord, le reste en essences de sa couleur
+    const parts = [];
+    if (cost.own) parts.push(`${cost.own} doublon${cost.own > 1 ? "s" : ""}`);
+    if (cost.need) parts.push(`${cost.need} ${essenceIcon(cost.ess)}`);
+    parts.push(`${formatNumber(cost.coins)} <i class="coin" aria-hidden="true"></i>`);
     action = `
       <button class="ec-btn cs-up" type="button" id="upgradeCardBtn" ${okCopies && okCoins ? "" : "disabled"}>
         Améliorer au niveau ${level + 1}
-        <small>${cost.copies} doublon${cost.copies > 1 ? "s" : ""} + ${formatNumber(cost.coins)} pièces · +${Math.round(LEVEL_BONUS * 100)} % sur toutes les stats</small>
+        <small>${parts.join(" + ")} · +${Math.round(LEVEL_BONUS * 100)} % sur toutes les stats</small>
       </button>
       ${why ? `<p class="cs-why">${why}</p>` : ""}`;
   }

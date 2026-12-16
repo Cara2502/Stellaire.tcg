@@ -56,7 +56,8 @@ const ARENA_OPPONENTS = [
     reward: { rewardCoins: 90 }, rewardText: "+90 pièces"
   },
   {
-    id: "master", name: "Maître Stellaire", emoji: "👑", level: 8,
+    // Niveau 6 : battable après ~2-3 mois de jeu régulier grâce aux essences (simulé le 16/12)
+    id: "master", name: "Maître Stellaire", emoji: "👑", level: 6,
     rarities: ["Mythique", "Shiny Stellaire", "Shiny UR", "Légendaire", "Mythique", "Shiny UR"],
     reward: { rewardCoins: 100, rewardShinyCard: 1 }, rewardText: "1 carte Shiny garantie et +100 pièces"
   }

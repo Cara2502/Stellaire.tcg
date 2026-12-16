@@ -390,7 +390,7 @@ function bxOpenRegions() {
   });
 }
 
-// ---------- Améliorer / Revendre ----------
+// ---------- Améliorer / Recycler ----------
 function bxOpenMore() {
   const up = planAutoUpgrade({ rarities: COLL_RARITIES, budget: state.coins });
   let dupes = 0;
@@ -399,7 +399,8 @@ function bxOpenMore() {
   box.className = "pc-more";
   box.innerHTML = `
     <button type="button" data-a="upgrade"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6 11l6-6 6 6"/></svg><span>Améliorer</span>${up.levels > 0 ? `<b>${formatNumber(up.levels)}</b>` : ""}</button>
-    <button type="button" data-a="sell"><i class="coin" aria-hidden="true"></i><span>Revendre</span>${dupes > 0 ? `<b>${formatNumber(dupes)}</b>` : ""}</button>`;
+    <button type="button" data-a="sell">${essenceIcon("violette")}<span>Recycler</span>${dupes > 0 ? `<b>${formatNumber(dupes)}</b>` : ""}</button>
+    ${essenceRowHTML()}`;
   const close = openSheet({ title: "Doublons", content: box });
   box.addEventListener("click", e => {
     const b = e.target.closest("button[data-a]");

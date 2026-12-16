@@ -108,6 +108,7 @@ function loadProfileIntoState(profile, displayPseudo) {
     activeAccount: displayPseudo,
     boosters: Math.max(guest.boosters, saved.boosters),
     coins: Math.max(guest.coins, saved.coins),
+    essences: Object.fromEntries(Object.keys(guest.essences || {}).map(id => [id, Math.max(guest.essences[id] || 0, (saved.essences || {})[id] || 0)])),
     collection,
     packs
   }));

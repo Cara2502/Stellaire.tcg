@@ -380,6 +380,7 @@ const ADM_TOOL_CATS = [
 const ADM_TOOLS = [
   { cat: "res", label: "+10 000 pièces", ic: "coin", run: () => { state.coins += 10000; } },
   { cat: "res", label: "+50 boosters", ic: "pack", run: () => { state.boosters += 50; } },
+  { cat: "res", label: "+100 essences", ic: "spark", run: () => { ESSENCES.forEach(e => addEssences(e.id, 100)); } },
   { cat: "res", label: "+5 Shiny", ic: "spark", run: () => addPacks("shiny", 5) },
   { cat: "res", label: "+3 Légendaires", ic: "crown", run: () => addPacks("legend", 3) },
   { cat: "res", label: "+3 spéciaux", ic: "map", run: () => {

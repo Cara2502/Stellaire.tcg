@@ -134,6 +134,7 @@ function mergeCloudSave(cloud) {
   }
   if ((cloud.stats.boostersOpened || 0) > (state.stats.boostersOpened || 0)) {
     state.coins = cloud.coins;
+    state.essences = Object.assign({}, cloud.essences);
     state.boosters = cloud.boosters;
     state.packs = Object.assign({}, cloud.packs);
     state.stats = Object.assign({}, cloud.stats);
