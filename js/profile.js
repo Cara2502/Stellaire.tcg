@@ -24,7 +24,7 @@ function avatarTier(card) {
 // Icône ronde (en-tête, profil, classement) : le Pokémon en buste sur un fond
 // aux couleurs de son type, avec un contour selon sa rareté
 // bg : couleur de fond choisie par le joueur (sinon les couleurs du type)
-function avatarHTML(key, size = 28, bg = null) {
+function avatarHTML(key, size = 28, bg = null, fast = false) {
   const card = key ? cardKeyToCard(key) : null;
   const ring = Math.max(1.5, Math.round(size * 0.055 * 10) / 10);
   if (!card) return `<span class="avatar avatar-empty" style="width:${size}px;height:${size}px;font-size:${Math.round(size * 0.42)}px">✦</span>`;
@@ -33,8 +33,14 @@ function avatarHTML(key, size = 28, bg = null) {
   const tier = avatarTier(card);
   // La tête du Pokémon, placée au centre du rond (js/avatar-heads.js)
   const h = avatarHead(card.dex.id);
-  const imgStyle = h ? ` style="width:${h.w}%;left:${h.l}%;top:${h.t}%"` : "";
-  return `<span class="avatar avatar-pk${h ? " has-head" : ""}${tier ? " tier-" + tier : ""}${card.shiny ? " is-shiny" : ""}" style="width:${size}px;height:${size}px;--t1:${t1};--t2:${t2};--rw:${ring}px" data-t1="${AVATAR_TYPE_COLORS[card.dex.type1] || "#8f7cff"}" data-t2="${AVATAR_TYPE_COLORS[card.dex.type2] || AVATAR_TYPE_COLORS[card.dex.type1] || "#8f7cff"}"><img src="${avatarImageUrl(card, size)}" alt="" loading="lazy" decoding="async"${imgStyle} /></span>`;
+  // fast : la miniature déjà vue dans le classeur (sur le téléphone : tout de suite là).
+  // Sinon une image plus grande, plus nette ; en attendant, la miniature est affichée à sa place.
+  const src = fast ? getSpriteThumbUrl(card.dex.id, card.shiny) : avatarImageUrl(card, size);
+  const thumb = getSpriteThumbUrl(card.dex.id, card.shiny);
+  const ph = src !== thumb ? `background:url('${thumb}') center/100% 100% no-repeat;` : "";
+  const imgStyle = h || ph ? ` style="${ph}${h ? `width:${h.w}%;left:${h.l}%;top:${h.t}%` : ""}"` : "";
+  const onload = ph ? ` onload="this.style.background=''"` : "";
+  return `<span class="avatar avatar-pk${h ? " has-head" : ""}${tier ? " tier-" + tier : ""}${card.shiny ? " is-shiny" : ""}" style="width:${size}px;height:${size}px;--t1:${t1};--t2:${t2};--rw:${ring}px" data-t1="${AVATAR_TYPE_COLORS[card.dex.type1] || "#8f7cff"}" data-t2="${AVATAR_TYPE_COLORS[card.dex.type2] || AVATAR_TYPE_COLORS[card.dex.type1] || "#8f7cff"}"><img src="${src}" alt="" loading="lazy" decoding="async"${imgStyle}${onload} /></span>`;
 }
 
 // Où est la tête d'un Pokémon sur son illustration (placée à la main pour les 1025, voir
@@ -519,7 +525,7 @@ function renderPickerGrid() {
       const b = document.createElement("button");
       b.type = "button";
       b.className = "picker-av" + (c.key === state.profile.avatar ? " is-on" : "");
-      b.innerHTML = avatarHTML(c.key, 76, bg) + `<span class="picker-av-name">${escapeHTML(c.dex.name)}</span>`;
+      b.innerHTML = avatarHTML(c.key, 76, bg, true) + `<span class="picker-av-name">${escapeHTML(c.dex.name)}</span>`;
       b.addEventListener("click", () => {
         const cb = pickerOptions && pickerOptions.onPick;
         closeCardPicker();
