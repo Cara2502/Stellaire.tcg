@@ -67,12 +67,9 @@
         <button class="nav-sub" type="button" data-tab="tower">La Tour</button>
         <button class="nav-sub" type="button" data-tab="leaderboard">Classement</button>
       </div>
+      <button class="side-link" type="button" data-group="social"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14a6.5 6.5 0 0 1 3.5 6"/></svg><span>Social</span></button>
       <button class="side-link" type="button" data-group="me"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Profil</span></button>
-      <div class="side-subs" data-group="me">
-        <button class="nav-sub" type="button" data-tab="profile">Mon profil</button>
-        <button class="nav-sub" type="button" data-tab="friends">Amis</button>
-        <button class="nav-sub admin-only" type="button" data-tab="admin" style="display:none;">Admin</button>
-      </div>
+      <button class="side-link admin-only" type="button" data-group="admin" style="display:none;"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 4.5 5.6v5.9c0 4.6 3.1 8.2 7.5 9.7 4.4-1.5 7.5-5.1 7.5-9.7V5.6z"/><path d="m8.8 12 2.2 2.2 4.2-4.4"/></svg><span>Admin</span></button>
     </nav>
   </aside>
 
@@ -81,14 +78,16 @@
     <div class="appbar-inner">
       <button class="ec-back" id="ecBack" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg><span id="ecBackLabel">Retour</span></button>
       <div class="brand">
-        <!-- Ta carte de dresseur : icône, pseudo, niveau (touche = Mon compte) -->
-        <button class="tcard" id="trainerCard" type="button" aria-label="Mon compte">
+        <!-- Ta carte de dresseur : icône, pseudo, niveau (touche = ton Profil ; invité = se connecter) -->
+        <button class="tcard" id="trainerCard" type="button" aria-label="Mon profil">
           <span class="tc-av" id="tcAvatar"></span>
           <span class="tc-txt"><b id="tcName">Invité</b><span class="tc-lv" id="tcLevel"></span></span>
         </button>
       </div>
       <div class="appbar-title" id="appbarTitle"><span>Accueil</span></div>
       <div class="appbar-right">
+        <!-- Admin (cara25 et ronflex) : un bouton doré, une touche depuis partout -->
+        <button class="appbar-admin admin-only" id="appbarAdmin" type="button" data-goto="admin" aria-label="Admin" style="display:none;"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 4.5 5.6v5.9c0 4.6 3.1 8.2 7.5 9.7 4.4-1.5 7.5-5.1 7.5-9.7V5.6z"/><path d="m8.8 12 2.2 2.2 4.2-4.4"/></svg></button>
         <button class="currency currency-coins" type="button" data-goto="shop" title="Pièces : ouvrir la boutique"><span class="currency-icon" aria-hidden="true"></span><span id="statCoins">250</span></button>
         <button class="currency currency-packs" type="button" data-goto="boosters" title="Boosters : les ouvrir"><span class="currency-icon" aria-hidden="true"></span><span id="statBoosters">2</span></button>
         <button class="appbar-gift" id="appbarGift" type="button" hidden aria-label="Récompenses à récupérer"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="8" width="17" height="4" rx="1"/><path d="M5 12v7.5a1.5 1.5 0 0 0 1.5 1.5h11a1.5 1.5 0 0 0 1.5-1.5V12M12 8v13"/><path d="M12 8C10.5 4 7 3.5 6.5 5.5S9.5 8 12 8Zm0 0c1.5-4 5-4.5 5.5-2.5S14.5 8 12 8Z"/></svg><b id="appbarGiftCount">0</b></button>
@@ -465,8 +464,8 @@
       <div class="play-hero" style="--c1:#6fd3ff;--c2:#7a5cff">
         <span class="play-hero-ic sc-hero-ic" aria-hidden="true">👥</span>
         <div class="play-hero-text">
-          <h1>Amis</h1>
-          <p>Ajoute tes amis, regarde leur classeur et échangez vos doublons.</p>
+          <h1>Social</h1>
+          <p>Tes amis, leurs échanges et leur classeur.</p>
         </div>
       </div>
       <div id="friendsRoot"></div>
@@ -571,7 +570,7 @@
     <button class="bnav-btn" type="button" data-group="binder"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H20v16H7.5A2.5 2.5 0 0 0 5 20.5z"/><path d="M5 20.5A1.5 1.5 0 0 0 6.5 22H20"/><path d="M9 7h7"/></svg><span>Classeur</span></button>
     <button class="bnav-btn bnav-main" type="button" data-group="boosters" aria-label="Boosters"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12l-1 2 1 2v12l-1 2H7l-1-2V7l1-2z"/><path d="m12 8.5 1.2 2.6 2.8.3-2.1 1.9.6 2.8L12 14.7l-2.5 1.4.6-2.8L8 11.4l2.8-.3z"/></svg><span>Boosters</span><b class="bnav-count" id="dockBoosterCount" data-n="0"></b></button>
     <button class="bnav-btn" type="button" data-group="play"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="20" height="11" rx="5.5"/><path d="M7 10.5v4M5 12.5h4"/><circle cx="15.5" cy="11.5" r="1"/><circle cx="18" cy="14" r="1"/></svg><span>Jouer</span></button>
-    <button class="bnav-btn" type="button" data-group="me"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Profil</span></button>
+    <button class="bnav-btn" type="button" data-group="social"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14a6.5 6.5 0 0 1 3.5 6"/></svg><span>Social</span></button>
   </nav>
 
   <!-- ===================== RÉVÉLATION DES CARTES ===================== -->

@@ -149,8 +149,11 @@ function admDays() {
 function admShow(page) {
   admPage = page;
   document.querySelectorAll("#admRoot .adm-page").forEach(el => el.classList.toggle("is-on", el.dataset.page === page));
-  const label = document.getElementById("ecBackLabel");
-  if (label && isTabActive("admin")) label.textContent = page === "home" ? GROUP_TITLES.me : "Admin";
+  const back = document.getElementById("ecBack");
+  if (back && isTabActive("admin")) {
+    back.hidden = page === "home"; // l'accueil de l'Admin s'ouvre par le bouton doré du haut
+    document.getElementById("ecBackLabel").textContent = "Admin";
+  }
   if (page === "site") renderAdminSite();
   else if (page === "players") renderAdminPlayers();
   else if (page === "tools") renderAdminTools();

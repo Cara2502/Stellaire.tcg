@@ -141,7 +141,7 @@ function renderTrainerCard() {
   const lvEl = document.getElementById("tcLevel");
   document.getElementById("tcName").textContent = name;
   card.classList.toggle("is-guest", !logged);
-  card.setAttribute("aria-label", logged ? `Mon compte (${name})` : "Se connecter");
+  card.setAttribute("aria-label", logged ? `Mon profil (${name})` : "Se connecter");
   if (!logged) { lvEl.textContent = "Se connecter"; lvEl.dataset.k = ""; return; }
   const lv = typeof getTrainerLevel === "function" ? getTrainerLevel() : { level: 1, progress: 0 };
   const pct = Math.round(lv.progress * 100);
@@ -149,7 +149,10 @@ function renderTrainerCard() {
   lvEl.dataset.k = `${lv.level}|${pct}`;
   lvEl.innerHTML = `Niv. ${lv.level}<span class="tc-bar"><i style="width:${Math.max(6, pct)}%"></i></span>`;
 }
-document.getElementById("trainerCard").addEventListener("click", () => document.getElementById("openAccountModalBtn").click());
+document.getElementById("trainerCard").addEventListener("click", () => {
+  if (state.activeAccount) switchTab("profile");
+  else document.getElementById("openAccountModalBtn").click();
+});
 
 function renderProfile() {
   const p = state.profile;

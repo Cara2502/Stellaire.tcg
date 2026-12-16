@@ -76,8 +76,13 @@ profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté
   défilement, tous les onglets dans `NO_SCROLL_TABS`). Pages à liste (Admin, Amis, Missions,
   Classement) : haut fixe (titre, recherche, filtres) et UNE zone qui défile au-dessus de la barre
   du bas. Barre du haut (téléphone) : à gauche la **carte de dresseur** `#trainerCard` (icône, pseudo,
-  niveau + barre, `renderTrainerCard` dans profile.js ; touche = Mon compte ; plus de logo
+  niveau + barre, `renderTrainerCard` dans profile.js ; touche = ton Profil, invité = Mon compte ; plus de logo
   « STELLAIRE »), à droite les pièces. Sur une sous-page, le bouton retour `#ecBack` la remplace.
+- **Navigation (16/12)** : barre du bas = Accueil, Classeur, Boosters, Jouer, **Social** (onglet
+  `friends`, groupe `social` ; il accueillera plus tard le marché aux enchères et la discussion).
+  Le Profil n'est plus dans la barre : il s'ouvre par la carte de dresseur (groupe `me`). Admin :
+  bouton doré bouclier `#appbarAdmin` dans la barre du haut (admins seulement, `.admin-only`),
+  groupe `admin` ; le retour du haut n'apparaît que dans les pages de l'Admin (`admShow`).
 - **Amis « le salon »** (`social.js` + `css/salon.css`, 16/12) : en haut, la rangée d'amis en ronds
   (« + » = tiroir Ajouter un ami + demandes envoyées ; anneau doré = il t'a proposé un échange, vert =
   joue en ce moment) ; « Pour toi » = échanges reçus en grand avec les vraies cartes (`tradePostHTML`)

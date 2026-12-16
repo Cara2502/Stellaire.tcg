@@ -71,16 +71,19 @@ const NAV_GROUPS = {
   boosters: ["boosters", "shop"],
   binder: ["binder"],
   play: ["play", "missions", "minigames", "battles", "expeditions", "tower", "leaderboard"],
-  me: ["profile", "friends", "admin"]
+  social: ["friends"],
+  me: ["profile"],
+  admin: ["admin"]
 };
-const HUB_GROUPS = { play: "play", me: "profile" };
+// Profil : s'ouvre par la carte de dresseur (en haut) ; Admin : par le bouton doré du haut
+const HUB_GROUPS = { play: "play", me: "profile", admin: "admin" };
 
 // Fil d'Ariane affiché en haut de la page (ordinateur)
-const GROUP_TITLES = { home: "Accueil", boosters: "Boosters", binder: "Classeur", play: "Jouer", me: "Profil" };
+const GROUP_TITLES = { home: "Accueil", boosters: "Boosters", binder: "Classeur", play: "Jouer", social: "Social", me: "Profil", admin: "Admin" };
 const TAB_TITLES = {
   home: "", boosters: "Ouvrir", shop: "Boutique", binder: "", play: "",
   missions: "Missions", minigames: "Mini-jeux", battles: "Arène", expeditions: "Expéditions", tower: "La Tour", leaderboard: "Classement",
-  profile: "Mon profil", friends: "Amis", admin: "Admin"
+  profile: "", friends: "", admin: ""
 };
 const lastTabOfGroup = {};
 
@@ -238,6 +241,7 @@ function switchTab(tabName, opts = {}) {
   const group = groupOfTab(tabName);
   lastTabOfGroup[group] = tabName;
   document.querySelectorAll(".bnav-btn, .side-link").forEach(btn => btn.classList.toggle("active", btn.dataset.group === group));
+  document.getElementById("appbarAdmin").classList.toggle("active", tabName === "admin");
   document.querySelectorAll(".seg-btn[data-tab], .nav-sub[data-tab]").forEach(btn => btn.classList.toggle("active", btn.dataset.tab === tabName));
   document.querySelectorAll(".side-subs").forEach(el => {
     const shown = Array.from(el.children).filter(b => b.style.display !== "none").length;
@@ -444,7 +448,7 @@ document.querySelectorAll(".bnav-btn, .side-link").forEach(btn => {
     const group = btn.dataset.group;
     // Jouer et Profil rouvrent toujours leur sommaire
     let tab = HUB_GROUPS[group] || lastTabOfGroup[group] || NAV_GROUPS[group][0];
-    if (tab === "admin" && !state.adminUnlocked) tab = "profile";
+    if (tab === "admin" && !state.adminUnlocked) tab = "home";
     switchTab(tab);
   });
 });
@@ -466,7 +470,15 @@ document.getElementById("claimAllBtn").addEventListener("click", () => {
     btn.click();
     n += 1;
   }
+  for (const a of ACHIEVEMENTS) {
+    if (isAchievementClaimed(a) || getAchievementProgress(a) < a.target) continue;
+    state.achievementsClaimed.push(a.id);
+    giveReward(a.reward);
+    n += 1;
+  }
   if (!n) return;
+  saveState();
+  renderAll();
   const coins = state.coins - coins0;
   const boosters = totalBoosters() - boosters0;
   const parts = [];

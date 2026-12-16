@@ -46,7 +46,7 @@ const HOME_ORBIT = [
     icon: '<rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3M16 12h.01M18 14h.01"/>' },
   { tab: "leaderboard", label: "Classement", color: "#ffd36b", count: () => (typeof starRewardAvailable === "function" && starRewardAvailable() ? 1 : 0),
     icon: '<path d="M8 21h8M12 17v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>' },
-  { tab: "friends", label: "Amis", color: "#8f7cff", count: () => (typeof socialPendingCount === "function" ? socialPendingCount() : 0),
+  { tab: "friends", label: "Social", color: "#8f7cff", count: () => (typeof socialPendingCount === "function" ? socialPendingCount() : 0),
     icon: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5 6.5-5s5.5 1.5 6.5 5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.2 0 3.8 1.2 4.5 3.5"/>' },
   { tab: "expeditions", label: "Expéditions", color: "#5b9dff", count: () => (typeof expReadyCount === "function" ? expReadyCount() : 0),
     icon: '<path d="M3 20 9 8l4 7 3-4 5 9z"/><circle cx="17" cy="6" r="2"/>' }

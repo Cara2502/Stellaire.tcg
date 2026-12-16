@@ -120,3 +120,23 @@ body[data-tab="leaderboard"] .view.active {
 #view-admin .adm-page.is-on > #adminPlayersList,
 #view-admin .adm-page.is-on > #admTools { flex: 1 1 0; }
 #adminPlayersList { align-self: stretch; }
+
+/* Bouton Admin de la barre du haut (seulement pour les admins) : une touche depuis partout */
+.appbar-admin {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--gold) 14%, transparent);
+  color: var(--gold);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--gold) 45%, transparent);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.appbar-admin svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+.appbar-admin.active { background: var(--gold); color: #1a1404; box-shadow: none; }
+.appbar-admin:active { transform: scale(0.94); }
