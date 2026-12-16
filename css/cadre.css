@@ -19,6 +19,34 @@ html, body {
   .appbar .ec-back { display: none; } /* ordinateur : le menu de gauche suffit */
 }
 
+/* Carte de dresseur (téléphone) : à gauche ta carte, à droite tes pièces.
+   Elle remplace le logo ; l'icône de droite n'est plus utile. */
+.appbar-inner > .brand { height: auto; overflow: visible; flex: 0 1 auto; min-width: 0; }
+.tcard {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.tcard:active { transform: scale(0.97); }
+.tc-av { flex: none; display: flex; padding: 2px; border-radius: 50%; box-shadow: 0 0 0 2px var(--gold); }
+.tc-txt { min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.tc-txt b { overflow: hidden; font: 800 15px/1 var(--font-num); white-space: nowrap; text-overflow: ellipsis; }
+.tc-lv { display: flex; align-items: center; gap: 7px; color: var(--gold); font: 800 11.5px/1 var(--font-num); white-space: nowrap; }
+.tc-bar { width: 64px; height: 5px; overflow: hidden; border-radius: 3px; background: var(--surface-3); }
+.tc-bar i { display: block; height: 100%; border-radius: 3px; background: var(--gold); }
+.tcard.is-guest .tc-av { box-shadow: 0 0 0 2px var(--surface-3); }
+@media (max-width: 1023px) {
+  .appbar .account-btn { display: none; }
+}
+@media (max-width: 340px) { .tc-bar { width: 44px; } }
+
 /* ---------- Pages à liste ---------- */
 body[data-tab="admin"] main.container,
 body[data-tab="friends"] main.container,

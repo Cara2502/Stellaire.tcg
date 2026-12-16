@@ -127,7 +127,29 @@ function getDisplayTitle() {
 function renderHeaderAvatar() {
   const el = document.getElementById("headerAvatar");
   if (el) el.innerHTML = avatarHTML(state.profile.avatar, 30, state.profile.avatarBg);
+  const tc = document.getElementById("tcAvatar");
+  if (tc) tc.innerHTML = avatarHTML(state.profile.avatar, 34, state.profile.avatarBg);
 }
+
+// Carte de dresseur de la barre du haut (téléphone) : pseudo + niveau et sa barre.
+// Invité : « Se connecter » à la place du niveau.
+function renderTrainerCard() {
+  const card = document.getElementById("trainerCard");
+  if (!card) return;
+  const logged = !!state.activeAccount;
+  const name = state.testProfile ? "Testeur" : (state.activeAccount || "Invité");
+  const lvEl = document.getElementById("tcLevel");
+  document.getElementById("tcName").textContent = name;
+  card.classList.toggle("is-guest", !logged);
+  card.setAttribute("aria-label", logged ? `Mon compte (${name})` : "Se connecter");
+  if (!logged) { lvEl.textContent = "Se connecter"; lvEl.dataset.k = ""; return; }
+  const lv = typeof getTrainerLevel === "function" ? getTrainerLevel() : { level: 1, progress: 0 };
+  const pct = Math.round(lv.progress * 100);
+  if (lvEl.dataset.k === `${lv.level}|${pct}`) return;
+  lvEl.dataset.k = `${lv.level}|${pct}`;
+  lvEl.innerHTML = `Niv. ${lv.level}<span class="tc-bar"><i style="width:${Math.max(6, pct)}%"></i></span>`;
+}
+document.getElementById("trainerCard").addEventListener("click", () => document.getElementById("openAccountModalBtn").click());
 
 function renderProfile() {
   const p = state.profile;
@@ -408,7 +430,7 @@ function paintMyAvatarBg() {
   const bg = state.profile.avatarBg;
   const t1 = bg || AVATAR_TYPE_COLORS[card.dex.type1] || "#8f7cff";
   const t2 = bg || AVATAR_TYPE_COLORS[card.dex.type2] || t1;
-  document.querySelectorAll("#headerAvatar .avatar-pk, #profileAvatar .avatar-pk, .acc2-av .avatar-pk").forEach(el => {
+  document.querySelectorAll("#headerAvatar .avatar-pk, #tcAvatar .avatar-pk, #profileAvatar .avatar-pk, .acc2-av .avatar-pk").forEach(el => {
     el.style.setProperty("--t1", t1);
     el.style.setProperty("--t2", t2);
   });

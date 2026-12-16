@@ -52,6 +52,7 @@ function renderStats() {
   updateSegBars();
   if (!state.adminUnlocked && isTabActive("admin")) switchTab("boosters");
   updateNavDots();
+  renderTrainerCard();
   // Avatar de la barre du haut : redessiné seulement s'il a changé
   const avatarKey = `${state.profile.avatar}|${state.profile.avatarBg}`;
   if (avatarKey !== renderStats.avatarKey) {
