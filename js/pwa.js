@@ -59,5 +59,10 @@ document.getElementById("installAppBtn").addEventListener("click", async () => {
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("/sw.js").catch(() => {});
+    // Une fois le jeu affiché : le téléphone garde en avance les images de l'interface
+    // (boosters, bannières, décors…), pour qu'elles s'affichent sans attendre
+    navigator.serviceWorker.ready.then(reg => {
+      setTimeout(() => { if (reg.active) reg.active.postMessage("warm-ui"); }, 2500);
+    }).catch(() => {});
   });
 }

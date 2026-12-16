@@ -10,12 +10,17 @@
 //    en ligne) : copie d'abord. Le « ?v= » change dès que le fichier change, donc
 //    la copie est toujours la bonne et le téléphone ne redemande rien au serveur.
 //  - Images des Pokémon (et leurs miniatures wsrv.nl) : copie d'abord (elles ne changent jamais)
+//  - Images du site (img/, polices, icônes) : la copie s'affiche tout de suite, et elle est
+//    remise à jour en arrière-plan. Gardées dans leur propre copie, qui survit aux mises à jour.
 //  - Supabase (comptes, classement) et statistiques : jamais mis en copie
 // ============================================================
 
 const BUILD = "dev"; // remplacé à chaque mise en ligne (outils/versionner.mjs)
-const SITE_CACHE = "stellaire-site-v16";
+const SITE_CACHE = "stellaire-site-v17";
 const IMAGE_CACHE = "stellaire-images-v1";
+const UI_CACHE = "stellaire-ui-v1";
+// Images de l'interface copiées en avance (rempli par outils/versionner.mjs à la mise en ligne)
+const UI_IMAGES = [];
 const MAX_IMAGES = 2500; // surtout des miniatures (~15 Ko) : de quoi garder tout le classeur
 const NETWORK_TIMEOUT_MS = 4000;
 
@@ -50,7 +55,7 @@ self.addEventListener("install", event => {
 
 self.addEventListener("activate", event => {
   event.waitUntil((async () => {
-    const keep = [SITE_CACHE, IMAGE_CACHE];
+    const keep = [SITE_CACHE, IMAGE_CACHE, UI_CACHE];
     for (const name of await caches.keys()) {
       if (keep.indexOf(name) === -1) await caches.delete(name);
     }
@@ -70,6 +75,10 @@ function isPokemonImage(url) {
   // Miniatures (getSpriteThumbUrl, pokedex.js) : wsrv.nl réduit les images de jsDelivr
   if (url.hostname === "wsrv.nl") return (url.searchParams.get("url") || "").indexOf("cdn.jsdelivr.net/gh/PokeAPI/sprites@") === 0;
   return url.hostname === "raw.githubusercontent.com" && url.pathname.indexOf("/PokeAPI/sprites/") === 0;
+}
+
+function isUiAsset(url) {
+  return url.origin === self.location.origin && /^\/(img|fonts|icons)\//.test(url.pathname);
 }
 
 function isSiteFile(url) {
@@ -128,11 +137,49 @@ async function cacheFirst(request) {
   return response;
 }
 
-// Garde au plus MAX_IMAGES images (les plus anciennes partent en premier)
+// Garde au plus MAX_IMAGES images (les plus anciennes partent en premier).
+// Relire toute la liste est lent sur iPhone : on ne le fait qu'une fois toutes les 30 s,
+// pas après chaque image (sinon les images suivantes attendaient leur tour).
+let trimAt = 0;
 async function trimImageCache(cache) {
+  const now = Date.now();
+  if (now - trimAt < 30000) return;
+  trimAt = now;
   const keys = await cache.keys();
   for (let i = 0; i < keys.length - MAX_IMAGES; i++) await cache.delete(keys[i]);
 }
+
+// Images du site : la copie tout de suite, la version en ligne pour la prochaine fois
+async function uiFirst(event) {
+  const request = event.request;
+  const cache = await caches.open(UI_CACHE);
+  const cached = await cache.match(request, { ignoreSearch: true });
+  const update = fetch(request).then(response => {
+    if (response && response.ok && response.type === "basic") cache.put(request, response.clone()).catch(() => {});
+    return response;
+  });
+  if (cached) {
+    event.waitUntil(update.catch(() => {}));
+    return cached;
+  }
+  return update;
+}
+
+// Copie en avance des images de l'interface (demandé par la page une fois ouverte)
+async function warmUi() {
+  const cache = await caches.open(UI_CACHE);
+  for (const url of UI_IMAGES) {
+    try {
+      if (await cache.match(url)) continue;
+      const response = await fetch(url);
+      if (response.ok) await cache.put(url, response);
+    } catch (e) { /* hors ligne : ce sera pour la prochaine fois */ }
+  }
+}
+
+self.addEventListener("message", event => {
+  if (event.data === "warm-ui") event.waitUntil(warmUi());
+});
 
 self.addEventListener("fetch", event => {
   const request = event.request;
@@ -140,6 +187,8 @@ self.addEventListener("fetch", event => {
   const url = new URL(request.url);
   if (isPokemonImage(url)) {
     event.respondWith(cacheFirst(request));
+  } else if (isUiAsset(url) && !url.searchParams.has("v")) {
+    event.respondWith(uiFirst(event));
   } else if (url.origin === self.location.origin && url.searchParams.has("v")) {
     event.respondWith(versionedFirst(request));
   } else if (isSiteFile(url)) {

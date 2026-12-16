@@ -313,7 +313,7 @@ function cpArt(id) {
     el.draggable = false;
   } else {
     const info = cpInfo(id);
-    el = buildCardElement(info.card, { noClick: true, eager: true });
+    el = buildCardElement(info.card, { noClick: true, eager: true, thumbW: 440 });
     el.setAttribute("aria-hidden", "true");
   }
   cp.els.set(ck, el);
@@ -552,7 +552,7 @@ function cpShowDone(id) {
   art.innerHTML = "";
   art.dataset.kind = info.kind;
   if (info.kind === "card") {
-    art.appendChild(buildCardElement(info.card, { noClick: true, eager: true }));
+    art.appendChild(buildCardElement(info.card, { noClick: true, eager: true, thumbW: 440 }));
     cpEl("cpDoneText").textContent = `${info.name} rejoint ton classeur`;
     cpEl("cpOpenNow").textContent = "Continuer mes achats";
     cpEl("cpContinue").textContent = "Voir mon classeur";
@@ -815,3 +815,19 @@ function cpInitGestures() {
   document.addEventListener("visibilitychange", () => { if (document.hidden) cpHoldEnd(false); });
   window.addEventListener("resize", () => { if (isTabActive("shop")) cpFit(); });
 })();
+
+// Au lancement du jeu, en douce : les 5 cartes du jour sont déjà sur le téléphone
+// quand on ouvre la Boutique (au lieu d'apparaître une seconde après)
+const cpWarmKeep = [];
+window.addEventListener("load", () => setTimeout(() => {
+  try {
+    for (const id of cpItems("cards")) {
+      const c = cpInfo(id).card;
+      if (!c || !c.dex || typeof getSpriteThumbUrl !== "function") continue;
+      const img = new Image();
+      img.decoding = "async";
+      img.src = getSpriteThumbUrl(c.dex.id, c.shiny, 440);
+      cpWarmKeep.push(img);
+    }
+  } catch (e) { /* la boutique n'est pas encore prête : elle chargera ses images à l'ouverture */ }
+}, 1500));

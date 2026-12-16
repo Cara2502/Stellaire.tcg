@@ -191,9 +191,20 @@ function buildCardElement(cardObj, options = {}) {
     card.style.setProperty("--t1", tc(dex.type1));
     card.style.setProperty("--t2", tc(dex.type2 || dex.type1));
     // Petite image (miniature) dans les listes, grande image au tirage et dans la fiche
-    if (!options.eager && !options.big && typeof getSpriteThumbUrl === "function") {
+    if (options.thumbW && typeof getSpriteThumbUrl === "function") {
+      // Miniature plus grande (Boutique) : nette, mais ~4 fois plus légère que l'image d'origine
+      img.src = getSpriteThumbUrl(dex.id, cardObj.shiny, options.thumbW);
+      if (typeof attachSpriteFallback === "function") attachSpriteFallback(img, dex.id, cardObj.shiny);
+    } else if (!options.eager && !options.big && typeof getSpriteThumbUrl === "function") {
       img.src = getSpriteThumbUrl(dex.id, cardObj.shiny);
       if (typeof attachSpriteFallback === "function") attachSpriteFallback(img, dex.id, cardObj.shiny);
+    } else if (typeof getSpriteThumbUrl === "function") {
+      // Grande image (fiche d'une carte, tirage) : pendant qu'elle arrive, la miniature
+      // (souvent déjà sur le téléphone) est montrée à sa place, au lieu d'un trou
+      img.style.background = `url("${getSpriteThumbUrl(dex.id, cardObj.shiny)}") center / contain no-repeat`;
+      const clear = () => { img.style.background = ""; };
+      img.addEventListener("load", clear, { once: true });
+      img.addEventListener("error", clear, { once: true });
     }
     card.innerHTML = buildVitrineInner(cardObj, { locked, level, ownedCount, statCard, tx, upgradable });
     card.querySelector(".vt-art").append(img);
