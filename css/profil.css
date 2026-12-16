@@ -1,0 +1,564 @@
+/* ============================================================
+   Profil « La scène » (choisi par Ronflex le 16/12)
+   La bannière du joueur devient un décor ; ses 3 cartes de vitrine y sont
+   exposées, debout, avec leur reflet au sol. Rien ne défile (psFit, js/profile.js).
+   ============================================================ */
+.ps {
+  --ps-cw: 166px;              /* largeur de la carte vedette (calculée par psFit) */
+  --ps-sky-b: 130px;           /* bas du décor, au-dessus des chiffres (psFit) */
+  position: relative;
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  height: var(--fit-h, calc(100dvh - 200px));
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  padding-bottom: 4px;
+}
+
+/* ---------- Le décor : la bannière, en grand, fondue en haut et en bas ---------- */
+.ps-sky {
+  position: absolute;
+  top: 46px;
+  bottom: var(--ps-sky-b);
+  left: calc(50% - 50vw);
+  width: 100vw;
+  background-color: transparent;
+  background-size: cover;
+  background-position: 50% 0%;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 70px, #000 72%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0, #000 70px, #000 72%, transparent 100%);
+  pointer-events: none;
+}
+@media (min-width: 1024px) {
+  .ps-sky { left: -24px; width: calc(100% + 48px); border-radius: 28px; }
+}
+
+/* ---------- Toi : icône, nom, niveau et titre, roue des réglages ---------- */
+.ps-id {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.ps-avatar {
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.ps-avatar .avatar { box-shadow: 0 0 0 3px var(--bg-0), 0 0 0 5px var(--gold), 0 10px 26px rgba(0, 0, 0, 0.45); }
+.ps-id-text { flex: 1; min-width: 0; }
+.ps-name {
+  margin: 0;
+  overflow: hidden;
+  font: 800 24px/1.1 var(--font-num);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6);
+}
+.ps-sub {
+  margin: 5px 0 0;
+  overflow: hidden;
+  font: 800 13px var(--font-num);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ps-sub b { color: var(--gold); }
+.ps-round {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(10, 11, 18, 0.55);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+  color: var(--text);
+  cursor: pointer;
+}
+.ps-round svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- La scène : 3 cartes debout, la vedette au milieu ---------- */
+.ps-stage {
+  --base: calc(var(--ps-cw) * 0.3);   /* hauteur laissée au reflet sous la carte vedette */
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+/* Un rayon de lumière sur la carte vedette, et le sol éclairé sous les cartes */
+.ps-stage::before,
+.ps-stage::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  pointer-events: none;
+}
+.ps-stage::before {
+  bottom: calc(var(--base) - var(--ps-cw) * 0.1);
+  width: calc(var(--ps-cw) * 2.6);
+  height: calc(var(--ps-cw) * 2.2);
+  margin-left: calc(var(--ps-cw) * -1.3);
+  background: radial-gradient(40% 48% at 50% 52%, rgba(220, 230, 255, 0.14), transparent 70%);
+}
+.ps-stage::after {
+  bottom: calc(var(--base) - var(--ps-cw) * 0.12);
+  width: calc(var(--ps-cw) * 1.9);
+  height: calc(var(--ps-cw) * 0.24);
+  margin-left: calc(var(--ps-cw) * -0.95);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(220, 230, 255, 0.22), transparent);
+}
+.ps-slot {
+  --w: var(--ps-cw);
+  --x: 0px;
+  --r: 0deg;
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: var(--base);
+  width: var(--w);
+  margin-left: calc(var(--w) / -2 + var(--x));
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  transform: rotate(var(--r));
+  transform-origin: 50% 100%;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.ps-l, .ps-r {
+  --w: calc(var(--ps-cw) * 0.77);
+  z-index: 1;
+  bottom: calc(var(--base) + var(--ps-cw) * 0.12);
+}
+.ps-l { --x: calc(var(--ps-cw) * -0.62); --r: -7deg; }
+.ps-r { --x: calc(var(--ps-cw) * 0.62); --r: 7deg; }
+.ps-slot .tcg-card { width: 100%; pointer-events: none; }
+.ps-c .ps-card { filter: drop-shadow(0 18px 26px rgba(0, 0, 0, 0.5)); }
+.ps-l .ps-card, .ps-r .ps-card, .ps-l .ps-refl, .ps-r .ps-refl { filter: brightness(0.78); }
+.ps-slot.is-empty { filter: none; }
+.ps-slot:active .ps-card { transform: scale(0.98); }
+
+/* Le reflet : la même carte, retournée sous la première, qui s'efface vers le bas.
+   Sur les cartes penchées, il penche dans l'autre sens (comme un vrai reflet). */
+.ps-refl {
+  position: absolute;
+  left: 0;
+  top: 100%;
+  width: 100%;
+  margin-top: 4px;
+  opacity: 0.16;
+  pointer-events: none;
+  transform-origin: 50% 0;
+  transform: rotate(calc(var(--r) * -2)) translateY(100%) scaleY(-1);
+  -webkit-mask-image: linear-gradient(0deg, #000, transparent 45%);
+  mask-image: linear-gradient(0deg, #000, transparent 45%);
+}
+.ps-refl .tcg-card { width: 100%; }
+
+/* Place vide de la vitrine */
+.ps-empty {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 5 / 7;
+  clip-path: polygon(7% 0, 93% 0, 100% 5%, 100% 95%, 93% 100%, 7% 100%, 0 95%, 0 5%);
+  background: rgba(10, 11, 18, 0.62);
+  box-shadow: inset 0 0 0 2px rgba(255, 211, 107, 0.55);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.ps-plus { color: var(--gold); font: 300 calc(var(--w) * 0.3) / 1 var(--font-num); }
+
+/* ---------- Les 3 chiffres ---------- */
+.ps-nums {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  display: flex;
+  padding-top: 6px;
+}
+.ps-nums div { flex: 1; text-align: center; }
+.ps-nums div + div { border-left: 1px solid var(--line); }
+.ps-nums b { display: block; font: 800 26px/1 var(--font-num); }
+.ps-nums span { display: block; margin-top: 6px; color: var(--muted); font: 700 12.5px var(--font-num); }
+
+/* ---------- Amis, Succès, Vitrine ---------- */
+.ps-acts {
+  flex: none;
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+}
+.ps-act {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 50px;
+  padding: 0;
+  border: 0;
+  border-radius: 25px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+  color: var(--text);
+  font: 800 14px var(--font-num);
+  cursor: pointer;
+}
+.ps-act svg { width: 19px; height: 19px; fill: none; stroke: var(--gold); stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+.ps-act:active { transform: scale(0.97); }
+.ps-badge {
+  position: absolute;
+  top: -5px;
+  right: 6px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border-radius: 9px;
+  background: var(--red);
+  color: #fff;
+  font: 800 10.5px/18px var(--font-num);
+  text-align: center;
+  box-shadow: 0 0 0 2.5px var(--bg-0);
+}
+
+/* ---------- Réglages (feuille ouverte par la roue dentée) ----------
+   Des groupes calmes ; chaque ligne montre ce qui est choisi (vignette, icône, titre).
+   Titre, Bio, Discord et Installer s'ouvrent dans la même feuille (bouton retour). */
+.st-sheet { height: min(86vh, 720px); max-height: 86vh; }
+.st { padding: 0 2px 6px; }
+.st-page { display: none; }
+.st-page.is-on { display: block; animation: stIn 0.22s var(--ease, ease) both; }
+@keyframes stIn { from { opacity: 0; transform: translate3d(14px, 0, 0); } to { opacity: 1; transform: none; } }
+.st-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin: 2px 0 6px;
+}
+.st-head h2 { margin: 0; font: 800 22px var(--font-num); }
+.st-back {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  margin-left: -8px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+}
+.st-back svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.st-cap { margin: 18px 4px 8px; color: var(--muted); font: 700 13px var(--font-num); }
+.st-head + .st-cap { margin-top: 6px; }
+
+.st-group {
+  overflow: hidden;
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+}
+.st-row, .st-choice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  min-height: 54px;
+  padding: 0 14px 0 16px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: 700 15px var(--font-num);
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.st-row[hidden] { display: none; }
+.st-row + .st-row::before, .st-choice + .st-choice::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50px;
+  right: 0;
+  border-top: 1px solid var(--line);
+}
+.st-choice + .st-choice::before { left: 16px; }
+.st-row:active, .st-choice:active { background: rgba(255, 255, 255, 0.04); }
+.st-ic { flex: none; width: 21px; height: 21px; fill: none; stroke: var(--gold); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.st-label { flex: none; }
+.st-val {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font: 600 14px var(--font);
+  font-style: normal;
+  text-align: right;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.st-val.is-empty { color: var(--faint); }
+.st-val.is-ok { color: var(--green); }
+.st-val.is-warn { color: var(--gold); }
+.st-chev { flex: none; width: 17px; height: 17px; fill: none; stroke: var(--faint); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+/* Aperçus à droite : la bannière en vignette, l'icône en petit */
+.st-ban {
+  flex: none;
+  width: 62px;
+  height: 34px;
+  margin-left: auto;
+  border-radius: 8px;
+  background-size: cover;
+  background-position: 50% 30%;
+  image-rendering: pixelated;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+.st-av { flex: none; display: flex; margin-left: auto; }
+
+/* Tes chiffres : une liste simple, sans flèche */
+.st-figures div {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 46px;
+  padding: 0 16px;
+  font-size: 14.5px;
+}
+.st-figures div + div::before { content: ""; position: absolute; top: 0; left: 16px; right: 0; border-top: 1px solid var(--line); }
+.st-figures span { color: var(--muted); }
+.st-figures b { font: 800 15px var(--font-num); }
+
+/* Titres : une coche dorée sur le titre choisi */
+.st-choice span { flex: 1; }
+.st-choice svg { flex: none; width: 20px; height: 20px; fill: none; stroke: var(--gold); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+.st-choice.is-on { color: var(--gold); }
+.st-choice.is-on svg { opacity: 1; }
+
+/* Bio */
+.st-bio { position: relative; }
+.st-textarea {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 112px;
+  padding: 14px 16px 30px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+  color: var(--text);
+  font: 600 16px/1.4 var(--font);
+  resize: none;
+  outline: none;
+}
+.st-textarea:focus { box-shadow: inset 0 0 0 1.5px var(--gold); }
+.st-bio em { position: absolute; right: 14px; bottom: 10px; color: var(--faint); font: 700 12px var(--font-num); font-style: normal; }
+.st-done {
+  display: block;
+  width: 100%;
+  height: 50px;
+  margin-top: 14px;
+  border: 0;
+  border-radius: 25px;
+  background: var(--gold);
+  color: #1a1404;
+  font: 800 15px var(--font-num);
+  cursor: pointer;
+}
+.st-done:active { transform: scale(0.98); }
+
+/* Discord et Installer : un texte et un bouton */
+.st-box { padding: 4px 2px; }
+.st-text, .st-box .panel-desc { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.5; }
+.st-box .discord-status { margin: 0 0 14px; padding: 14px 16px; border-radius: 16px; background: var(--surface); font-size: 14.5px; line-height: 1.45; }
+.st-box .btn-discord, .st-box .btn-secondary { width: 100%; height: 50px; border-radius: 25px; }
+
+/* ---------- Écrans courts ---------- */
+@media (max-height: 700px) {
+  .ps-avatar .avatar { width: 52px !important; height: 52px !important; }
+  .ps-name { font-size: 21px; }
+  .ps-nums b { font-size: 22px; }
+  .ps-nums span { margin-top: 4px; font-size: 12px; }
+  .ps-acts { margin-top: 10px; }
+  .ps-act { height: 44px; font-size: 13.5px; }
+  .ps-sky { top: 36px; }
+}
+@media (max-width: 350px) {
+  .ps-act { gap: 6px; font-size: 13px; }
+  .ps-act svg { width: 17px; height: 17px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ps-slot:active .ps-card, .ps-act:active { transform: none; }
+}
+
+/* ---------- Choix d'une carte de la vitrine : les vraies cartes ---------- */
+.picker-grid.is-cards { gap: 10px; }
+.picker-card {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.picker-card .tcg-card { pointer-events: none; }
+.picker-card:active { transform: scale(0.96); }
+
+/* ---------- Icônes rondes : la tête du Pokémon au centre (avatarHead, js/profile.js) ---------- */
+.avatar.avatar-pk.has-head img {
+  position: absolute;
+  z-index: 1;
+  max-width: none;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+  transform: none;
+}
+
+/* ---------- Choix de l'icône : les ronds tels qu'ils seront ---------- */
+.picker-grid.is-avatars { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 8px; }
+.picker-av {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.picker-av .avatar { width: min(76px, 100%) !important; height: auto !important; aspect-ratio: 1; }
+.picker-av.is-on .avatar { box-shadow: 0 0 0 3px var(--bg-0), 0 0 0 5px var(--gold); }
+.picker-av:active .avatar { transform: scale(0.95); }
+.picker-av-name {
+  max-width: 100%;
+  overflow: hidden;
+  font: 700 11.5px var(--font-num);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+@media (max-width: 350px) { .picker-grid.is-avatars { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* ============================================================
+   Mon compte (icône en haut à droite, et Réglages › Compte)
+   Connecté : qui je suis → Mon profil, sauvegarde, Discord, Admin,
+   déconnexion. Invité : connexion en 2 champs + Discord.
+   ============================================================ */
+#accountModal .modal-box.acc2 {
+  max-width: 480px;
+  padding: 18px 16px calc(18px + var(--safe-b));
+  background: var(--bg-0);
+  border: 0;
+  box-shadow: 0 -20px 60px rgba(0, 0, 0, 0.6);
+}
+#accountModal .modal-box.acc2::before { margin: -6px auto 10px; background: var(--surface-3); }
+.acc2-head { justify-content: space-between; margin-top: 0; }
+.acc2-close {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--muted);
+  cursor: pointer;
+}
+.acc2-close svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+.acc2-view[hidden] { display: none; }
+
+/* Qui je suis */
+.acc2-me {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  margin: 4px 0 14px;
+  padding: 14px 14px 14px 12px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.acc2-me:active { transform: scale(0.99); }
+.acc2-av { flex: none; display: flex; padding: 2px; border-radius: 50%; box-shadow: 0 0 0 2px var(--gold); }
+.acc2-id { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.acc2-id b { overflow: hidden; font: 800 20px/1.1 var(--font-num); white-space: nowrap; text-overflow: ellipsis; }
+.acc2-id small { display: flex; align-items: center; gap: 6px; color: var(--green); font: 700 13px var(--font-num); }
+.acc2-id small i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.acc2-id small.is-warn { color: var(--gold); }
+.acc2-see { flex: none; color: var(--muted); font: 700 13px var(--font-num); }
+.acc2-me .st-chev { margin-left: -6px; }
+.acc2-logout {
+  display: block;
+  width: 100%;
+  height: 50px;
+  margin-top: 14px;
+  border: 0;
+  border-radius: 25px;
+  background: var(--surface);
+  color: var(--red);
+  font: 800 15px var(--font-num);
+  cursor: pointer;
+}
+
+/* Connexion */
+.acc2-intro { margin: 0 4px 14px; color: var(--muted); font: 600 14.5px/1.45 var(--font); }
+.acc2-field { cursor: text; }
+.acc2-field input {
+  flex: 1;
+  min-width: 0;
+  height: 54px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: 600 16px var(--font);
+  outline: none;
+}
+.acc2-field input::placeholder { color: var(--faint); }
+.acc2-field:focus-within .st-ic { stroke: var(--gold); }
+.acc2-note { margin: 8px 4px 0; color: var(--faint); font: 600 13px var(--font); }
+#cloudStatusText { display: none; }
+
+/* Icône en haut à droite : point doré si la sauvegarde en ligne ne marche pas */
+.account-btn { position: relative; }
+.account-btn.is-unsaved::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 0 0 2px var(--bg-0);
+}

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#080a1a" />
   <!-- Sécurité : seules les sources nécessaires sont autorisées (en cas de changement de projet Supabase, mettre à jour connect-src) -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://raw.githubusercontent.com https://cdn.jsdelivr.net; connect-src 'self' https://fswqpmseixnhsncgvkhx.supabase.co wss://fswqpmseixnhsncgvkhx.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://raw.githubusercontent.com https://cdn.jsdelivr.net https://wsrv.nl; connect-src 'self' https://fswqpmseixnhsncgvkhx.supabase.co wss://fswqpmseixnhsncgvkhx.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
   <title>Stellaire TCG</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
@@ -23,14 +23,27 @@
   <link rel="stylesheet" href="css/mega-cards.css" />
   <link rel="stylesheet" href="css/refonte.css" />
   <link rel="stylesheet" href="css/classeur.css" />
+  <link rel="stylesheet" href="css/ecrin.css" />
+  <link rel="stylesheet" href="css/boutique.css" />
+  <link rel="stylesheet" href="css/ouvrir.css" />
+  <link rel="stylesheet" href="css/jouer.css" />
+  <link rel="stylesheet" href="css/accueil.css" />
+  <link rel="stylesheet" href="css/minijeux.css" />
+  <link rel="stylesheet" href="css/profil.css" />
+  <link rel="stylesheet" href="css/admin.css" />
+  <link rel="stylesheet" href="css/cadre.css" />
+  <link rel="stylesheet" href="css/salon.css" />
+  <link rel="stylesheet" href="css/bureau.css" />
   <!-- Statistiques de visites Vercel (activer « Analytics » dans le projet Vercel) -->
   <script defer src="/_vercel/insights/script.js"></script>
   <!-- Images des Pokémon et Supabase viennent de ce serveur : connexion ouverte en avance -->
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="preconnect" href="https://wsrv.nl" crossorigin />
 </head>
-<body>
+<body data-tab="home">
   <!-- Fond étoilé -->
   <div class="space-bg" aria-hidden="true"><div class="stars stars-1"></div><div class="stars stars-2"></div><div class="nebula"></div></div>
+  <div class="cp-glow" id="cpGlow" aria-hidden="true"></div>
 
   <!-- ===================== MENU LATÉRAL (ordinateur) ===================== -->
   <aside class="sidebar" aria-label="Menu">
@@ -48,36 +61,34 @@
       <button class="side-link" type="button" data-group="binder"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H20v16H7.5A2.5 2.5 0 0 0 5 20.5z"/><path d="M5 20.5A1.5 1.5 0 0 0 6.5 22H20"/><path d="M9 7h7"/></svg><span>Classeur</span></button>
       <button class="side-link" type="button" data-group="play"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="20" height="11" rx="5.5"/><path d="M7 10.5v4M5 12.5h4"/><circle cx="15.5" cy="11.5" r="1"/><circle cx="18" cy="14" r="1"/></svg><span>Jouer</span></button>
       <div class="side-subs" data-group="play">
+        <button class="nav-sub" type="button" data-tab="missions">Missions</button>
         <button class="nav-sub" type="button" data-tab="minigames">Mini-jeux</button>
         <button class="nav-sub" type="button" data-tab="battles">Arène</button>
-        <button class="nav-sub" type="button" data-tab="missions">Missions</button>
-      </div>
-      <button class="side-link" type="button" data-group="social"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M15.5 4.6a3.5 3.5 0 0 1 0 6.8M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/></svg><span>Dresseurs</span></button>
-      <div class="side-subs" data-group="social">
+        <button class="nav-sub" type="button" data-tab="expeditions">Expéditions</button>
+        <button class="nav-sub" type="button" data-tab="tower">La Tour</button>
         <button class="nav-sub" type="button" data-tab="leaderboard">Classement</button>
-        <button class="nav-sub" type="button" data-tab="friends">Amis</button>
       </div>
+      <button class="side-link" type="button" data-group="social"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14a6.5 6.5 0 0 1 3.5 6"/></svg><span>Social</span></button>
       <button class="side-link" type="button" data-group="me"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Profil</span></button>
-      <div class="side-subs" data-group="me">
-        <button class="nav-sub" type="button" data-tab="profile">Mon profil</button>
-        <button class="nav-sub admin-only" type="button" data-tab="admin" style="display:none;">Admin</button>
-      </div>
+      <button class="side-link admin-only" type="button" data-group="admin" style="display:none;"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 4.5 5.6v5.9c0 4.6 3.1 8.2 7.5 9.7 4.4-1.5 7.5-5.1 7.5-9.7V5.6z"/><path d="m8.8 12 2.2 2.2 4.2-4.4"/></svg><span>Admin</span></button>
     </nav>
-    <div class="side-foot">
-      Développé par <strong>Cara25</strong> et <strong>Ronflex</strong><br />
-      Projet de fan non officiel et gratuit
-    </div>
   </aside>
 
   <!-- ===================== BARRE DU HAUT ===================== -->
   <header class="appbar">
     <div class="appbar-inner">
+      <button class="ec-back" id="ecBack" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg><span id="ecBackLabel">Retour</span></button>
       <div class="brand">
-        <span class="brand-logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5c.5 4.9 2.6 8.2 9.5 10.5-6.9 2.3-9 5.6-9.5 10.5-.5-4.9-2.6-8.2-9.5-10.5C9.4 9.7 11.5 6.4 12 1.5z"/></svg></span>
-        <span class="brand-name">STELLAIRE<small>TCG</small></span>
+        <!-- Ta carte de dresseur : icône, pseudo, niveau (touche = ton Profil ; invité = se connecter) -->
+        <button class="tcard" id="trainerCard" type="button" aria-label="Mon profil">
+          <span class="tc-av" id="tcAvatar"></span>
+          <span class="tc-txt"><b id="tcName">Invité</b><span class="tc-lv" id="tcLevel"></span></span>
+        </button>
       </div>
       <div class="appbar-title" id="appbarTitle"><span>Accueil</span></div>
       <div class="appbar-right">
+        <!-- Admin (cara25 et ronflex) : un bouton doré, une touche depuis partout -->
+        <button class="appbar-admin admin-only" id="appbarAdmin" type="button" data-goto="admin" aria-label="Admin" style="display:none;"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 4.5 5.6v5.9c0 4.6 3.1 8.2 7.5 9.7 4.4-1.5 7.5-5.1 7.5-9.7V5.6z"/><path d="m8.8 12 2.2 2.2 4.2-4.4"/></svg></button>
         <button class="currency currency-coins" type="button" data-goto="shop" title="Pièces : ouvrir la boutique"><span class="currency-icon" aria-hidden="true"></span><span id="statCoins">250</span></button>
         <button class="currency currency-packs" type="button" data-goto="boosters" title="Boosters : les ouvrir"><span class="currency-icon" aria-hidden="true"></span><span id="statBoosters">2</span></button>
         <button class="appbar-gift" id="appbarGift" type="button" hidden aria-label="Récompenses à récupérer"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="8" width="17" height="4" rx="1"/><path d="M5 12v7.5a1.5 1.5 0 0 0 1.5 1.5h11a1.5 1.5 0 0 0 1.5-1.5V12M12 8v13"/><path d="M12 8C10.5 4 7 3.5 6.5 5.5S9.5 8 12 8Zm0 0c1.5-4 5-4.5 5.5-2.5S14.5 8 12 8Z"/></svg><b id="appbarGiftCount">0</b></button>
@@ -97,232 +108,155 @@
         <button class="seg-btn" type="button" data-tab="boosters">Ouvrir</button>
         <button class="seg-btn" type="button" data-tab="shop">Boutique</button>
       </div>
-      <div class="seg" data-group="play" hidden>
-        <button class="seg-btn" type="button" data-tab="minigames">Mini-jeux</button>
-        <button class="seg-btn" type="button" data-tab="battles">Arène</button>
-        <button class="seg-btn" type="button" data-tab="missions">Missions</button>
-      </div>
-      <div class="seg" data-group="social" hidden>
-        <button class="seg-btn" type="button" data-tab="leaderboard">Classement</button>
-        <button class="seg-btn" type="button" data-tab="friends">Amis</button>
-      </div>
-      <div class="seg" data-group="me" hidden>
-        <button class="seg-btn" type="button" data-tab="profile">Profil</button>
-        <button class="seg-btn admin-only" type="button" data-tab="admin" style="display:none;">Admin</button>
-      </div>
     </div>
 
     <!-- ===================== ACCUEIL ===================== -->
     <!-- Une vitrine : tes plus belles cartes, le booster à ouvrir, ta collection, ta journée -->
     <section class="view active" id="view-home">
-      <div class="hm-top">
-        <button class="hm-me" id="homeAvatarBtn" type="button" aria-label="Mon profil"><span id="homeAvatar"></span></button>
-        <div class="hm-hello">
-          <span id="homeGreeting">Bonjour</span>
-          <h1 id="homeName">Dresseur</h1>
+      <!-- Accueil « orbite » : voir js/home.js et css/accueil.css -->
+      <div class="ho" id="hoRoot">
+        <div class="ec-hello">
+          <div class="ec-hello-text">
+            <span id="homeGreeting">Bonjour</span>
+            <h1 id="homeName">Dresseur</h1>
+          </div>
+          <button class="btn-ghost home-login" id="homeLoginBtn" type="button">Se connecter</button>
         </div>
-        <span class="hm-title" id="homeTitle">Dresseur</span>
-        <button class="btn-ghost home-login" id="homeLoginBtn" type="button">Se connecter</button>
+        <div class="ho-stage" id="hoStage">
+          <div class="ho-orbit" id="hoOrbit"></div>
+        </div>
       </div>
-
-      <section class="hm-showcase" aria-label="Ta vitrine">
-        <div class="hm-halo" aria-hidden="true"></div>
-        <div class="hm-fan" id="homeBestCards"></div>
-        <p class="hm-showcase-cap" id="homeShowcaseCap"></p>
-      </section>
-
-      <button class="hm-open" id="homeOpenBtn" type="button">
-        <img class="hm-open-pack" id="homeOpenPack" src="img/boosters/standard.webp" alt="" />
-        <span class="hm-open-text"><strong id="homeOpenTitle">Boosters prêts</strong><small id="homeOpenSub"></small></span>
-        <span class="hm-open-go">Ouvrir</span>
-      </button>
-
-      <button class="hm-coll" id="homeBinderBtn" type="button">
-        <span class="hm-ring" id="homeRing" style="--p:0"><b id="homeRingPct">0 %</b></span>
-        <span class="hm-coll-text"><strong>Pokédex</strong><small id="homeDexCount">0 / 1025 Pokémon</small></span>
-        <span class="hm-coll-stats">
-          <span><b id="homeShinyCount">0</b>Shinys</span>
-          <span class="is-mega"><b id="homeMegaCount">0</b>Méga</span>
-        </span>
-      </button>
-
-      <section class="hm-today">
-        <h2 class="hm-h2">Aujourd'hui</h2>
-        <div class="hm-tasks" id="homeTodayList"></div>
-      </section>
     </section>
 
     <!-- ===================== BOOSTERS ===================== -->
     <section class="view" id="view-boosters">
-      <div class="pack-hero open-stage" id="openStage" style="--c1:#8f6cff;--c2:#2a1a6e">
-        <div class="open-stage-top">
-          <button class="open-stage-art" id="heroPackBtn" type="button" aria-label="Ouvrir un booster">
-            <span class="open-stage-rays" aria-hidden="true"></span>
-            <span class="open-stage-glow" aria-hidden="true"></span>
-            <span class="open-stage-sparks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+      <!-- Ouvrir « Épuré » : un booster, la double barre des gratuits, un bouton. Voir js/ouvrir.js et css/ouvrir.css -->
+      <div class="op" id="opRoot">
+        <h1 class="cp-sr">Ouvrir des boosters</h1>
+        <div class="op-tabs" id="opTabs" role="tablist" aria-label="Choisir un booster"></div>
+        <div class="op-others" id="opOthers" hidden></div>
+        <div class="op-stage">
+          <span class="op-halo" aria-hidden="true"></span>
+          <button class="op-art" id="heroPackBtn" type="button" aria-label="Ouvrir ce booster">
             <img id="heroPackImg" src="img/boosters/standard.webp" alt="" />
-            <span class="open-stage-tap" aria-hidden="true">Touche pour ouvrir</span>
           </button>
-          <div class="open-stage-body">
-            <h2 class="open-stage-name" id="heroPackName">Booster Standard</h2>
-            <p class="open-stage-desc" id="heroPackDesc">6 cartes • 2 boosters gratuits toutes les 2 heures</p>
-            <div class="open-stage-chips" id="heroStandardStats">
-              <span title="Boosters gratuits"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="8" width="17" height="4" rx="1"/><path d="M5 12v7.5a1.5 1.5 0 0 0 1.5 1.5h11a1.5 1.5 0 0 0 1.5-1.5V12M12 8v13"/><path d="M12 8C10.5 4 7 3.5 6.5 5.5S9.5 8 12 8Zm0 0c1.5-4 5-4.5 5.5-2.5S14.5 8 12 8Z"/></svg><b id="freeBoostersCount">2</b>/2 gratuits</span>
-              <span title="Boosters bonus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><b id="bonusBoostersCount">0</b> bonus</span>
-              <span title="Prochains boosters gratuits"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/></svg><b id="hourlyBoosterTimer">--:--</b></span>
-            </div>
-            <div class="open-stage-chips" id="heroPackStock" hidden></div>
-          </div>
         </div>
-        <div class="open-row">
-          <button class="btn-primary btn-big open-main" id="openBoosterBtn" type="button">Ouvrir un booster</button>
-          <button class="btn-open-multi big" id="openBooster5Btn" type="button" aria-label="Ouvrir 5 boosters">×5</button>
-          <button class="btn-open-multi big" id="openBooster10Btn" type="button" aria-label="Ouvrir 10 boosters">×10</button>
+        <div class="op-info" aria-live="polite">
+          <p class="op-count" id="opCount"></p>
+          <div class="op-gauge" id="opGauge" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <p class="op-sub"><span id="opSub"></span><span class="op-dot" id="opOddsDot"> · </span><button class="op-link" id="opOddsBtn" type="button">Chances</button></p>
         </div>
-        <details class="odds-box">
-          <summary>Probabilités par carte</summary>
-          <ul id="oddsList"></ul>
-        </details>
-      </div>
-
-      <div class="boosters-side">
-        <section class="block" id="packInventoryWrap">
-          <div class="block-head">
-            <h3 class="block-title">Mes boosters</h3>
-            <span class="tag" id="packInventoryCount">0</span>
-          </div>
-          <p class="block-sub">Touche un booster pour le mettre en vitrine et l'ouvrir.</p>
-          <div class="pack-grid" id="packInventoryGrid"></div>
-        </section>
+        <button class="op-btn" id="openBoosterBtn" type="button">Ouvrir</button>
+        <div class="op-qty" id="opQty" role="radiogroup" aria-label="Combien en ouvrir d'un coup">
+          <button type="button" role="radio" data-n="1">×1</button>
+          <button type="button" role="radio" data-n="5">×5</button>
+          <button type="button" role="radio" data-n="10">×10</button>
+        </div>
       </div>
     </section>
 
     <!-- ===================== BOUTIQUE ===================== -->
     <section class="view" id="view-shop">
-      <div class="page-head sh-head">
-        <h1 class="page-title">Boutique</h1>
-        <div class="shop-limit" title="Achats de boosters du jour">
-          <div class="shop-limit-dots" id="shopLimitDots" aria-hidden="true"></div>
-          <span id="shopLimitStatus">3 achats restants aujourd'hui</span>
+      <!-- Boutique « L'éventail » : cartes du jour et boosters rares. Voir js/boutique.js et css/boutique.css -->
+      <div class="cp" id="comptoir">
+        <h1 class="cp-sr">Boutique</h1>
+        <div class="cp-tabs" role="tablist" aria-label="Rayons de la boutique">
+          <button class="cp-tab" type="button" role="tab" data-cat="cards">Cartes du jour</button>
+          <button class="cp-tab" type="button" role="tab" data-cat="rare">Boosters rares<i class="cp-tab-dot" aria-hidden="true"></i></button>
         </div>
-      </div>
+        <p class="cp-when" id="cpWhen"></p>
 
-      <h2 class="sh-sec">Cette semaine <small>1 de chaque · retour lundi</small></h2>
-      <div class="sh-week">
-        <article class="sh-feat is-legend">
-          <img class="sh-feat-art" src="img/boosters/legend.webp" alt="" />
-          <h3>Légendaire</h3>
-          <p>3 cartes, dont <b>1 Légendaire garantie</b></p>
-          <span class="shop-status" id="legendPackStatus">1 disponible</span>
-          <button class="sh-buy is-gold" id="buyLegendPackBtn" type="button"><i class="coin" aria-hidden="true"></i> 4 000</button>
-        </article>
-        <article class="sh-feat is-shiny">
-          <img class="sh-feat-art" src="img/boosters/shiny.webp" alt="" />
-          <h3>Shiny</h3>
-          <p>3 cartes, <b>toutes Shiny</b></p>
-          <span class="shop-status" id="shinyPackStatus">1 disponible</span>
-          <button class="sh-buy is-holo" id="buyShinyPackBtn" type="button"><i class="coin" aria-hidden="true"></i> 1 500</button>
-        </article>
-      </div>
-
-      <article class="sh-standard">
-        <img class="sh-std-art" src="img/boosters/standard.webp" alt="" />
-        <div class="sh-std-body">
-          <h3>Booster Standard</h3>
-          <p>6 cartes de tout le Pokédex. Un Shiny ou une Méga peut s'y cacher.</p>
+        <div class="cp-main">
+          <div class="cp-stage" id="cpStage" tabindex="0" aria-roledescription="carrousel" aria-label="Glisse pour changer">
+            <div class="cp-floor" aria-hidden="true"></div>
+            <div class="cp-track" id="cpTrack"></div>
+          </div>
+          <!-- Une case par objet : son prix, on touche pour choisir -->
+          <div class="cp-pills" id="cpPills" role="radiogroup" aria-label="Choisir"></div>
+          <div class="cp-bar">
+            <div class="cp-bar-txt" aria-live="polite">
+              <p class="cp-bar-top" id="cpTop"></p>
+              <h2 class="cp-bar-name" id="cpName"></h2>
+            </div>
+            <button class="cp-btn" id="cpBuy" type="button"><small id="cpBuySub"></small><span id="cpBuyLabel">Acheter</span><i class="cp-fill" aria-hidden="true"></i></button>
+          </div>
         </div>
-        <button class="sh-buy" id="buyBoosterBtn" type="button"><i class="coin" aria-hidden="true"></i> 150</button>
-      </article>
 
-      <h2 class="sh-sec">Par type <small>6 cartes d'un seul type · <i class="coin" aria-hidden="true"></i> 250</small></h2>
-      <div class="sh-grid" id="shopTypeGrid"></div>
-
-      <h2 class="sh-sec">Par région <small>6 Pokémon d'une seule région · <i class="coin" aria-hidden="true"></i> 250</small></h2>
-      <div class="sh-grid" id="shopRegionGrid"></div>
-
-      <div class="sh-workshop">
-        <span>Trop de doublons ?</span>
-        <button class="bd-act" id="goUpgradeBtn" type="button"><span aria-hidden="true">▲</span> Améliorer<small id="shopUpgradeCount"></small></button>
-        <button class="bd-act" id="goSellBtn" type="button"><i class="coin" aria-hidden="true"></i> Revendre<small id="shopSpareCount"></small></button>
+        <!-- Après l'achat -->
+        <div class="cp-done" id="cpDone" hidden>
+          <div class="cp-done-art" id="cpDoneArt" aria-hidden="true"></div>
+          <h2 class="cp-done-title" tabindex="-1">C'est à toi !</h2>
+          <p class="cp-done-text" id="cpDoneText"></p>
+          <div class="cp-done-acts">
+            <button class="cp-btn" id="cpOpenNow" type="button">Ouvrir maintenant</button>
+            <button class="cp-link" id="cpContinue" type="button">Continuer mes achats</button>
+          </div>
+        </div>
       </div>
     </section>
 
     <!-- ===================== CLASSEUR ===================== -->
     <section class="view" id="view-binder" data-album="pokedex">
-      <!-- Classeur : voir js/classeur.js et css/classeur.css -->
-      <div class="bx-top">
-        <h1 class="page-title">Classeur</h1>
-        <span class="coin-badge" hidden><strong id="statOwned">0</strong>&nbsp;/ 2050</span>
-        <button class="bx-icon-btn" id="bxFilterBtn" type="button" aria-label="Filtres et tri">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg>
-          <b id="bxFilterCount" hidden></b>
-        </button>
-      </div>
+      <!-- Classeur « pochettes » : voir js/classeur.js et css/classeur.css -->
+      <div class="pc" id="pcRoot">
+        <div class="bx-top">
+          <div class="bx-albums" id="binderAlbums" role="tablist" aria-label="Album">
+            <button type="button" class="active" data-album="pokedex" role="tab" aria-selected="true"><span>Pokédex</span><small id="bxCountDex">0</small></button>
+            <button type="button" data-album="shiny" role="tab" aria-selected="false"><span>Shiny</span><small id="bxCountShiny">0</small></button>
+            <button type="button" data-album="mega" role="tab" aria-selected="false"><span>Méga</span><small id="bxCountMega">0</small></button>
+          </div>
+          <label class="bx-search" id="bxSearchBox" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input type="search" id="searchInput" placeholder="Chercher un Pokémon, un type…" autocomplete="off" enterkeyhint="search" />
+            <button type="button" class="bx-search-clear" id="bxSearchClear" aria-label="Effacer la recherche" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>
+            </button>
+          </label>
+          <button class="bx-icon-btn" id="bxFilterBtn" type="button" aria-label="Filtres et tri">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg>
+            <b id="bxFilterCount" hidden></b>
+          </button>
+          <button class="bx-icon-btn" id="bxMoreBtn" type="button" aria-label="Améliorer et recycler">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg>
+            <b id="bxMoreCount" hidden></b>
+          </button>
+          <button class="bx-icon-btn" id="bxSearchBtn" type="button" aria-label="Chercher une carte" aria-expanded="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          </button>
+          <span class="coin-badge" hidden><strong id="statOwned">0</strong>&nbsp;/ 2050</span>
+        </div>
 
-      <div class="bx-albums" id="binderAlbums" role="tablist" aria-label="Album">
-        <button type="button" class="active" data-album="pokedex" role="tab" aria-selected="true"><span>Pokédex</span><small id="bxCountDex">0</small></button>
-        <button type="button" data-album="shiny" role="tab" aria-selected="false"><span>Shiny</span><small id="bxCountShiny">0</small></button>
-        <button type="button" data-album="mega" role="tab" aria-selected="false"><span>Méga</span><small id="bxCountMega">0</small></button>
-      </div>
+        <button type="button" class="pc-head" id="pcHead"></button>
 
-      <div class="bx-hero">
-        <div class="bx-hero-top">
-          <div class="bx-ring" id="bxRing" style="--p:0"><b id="bxPct">0 %</b></div>
-          <div class="bx-hero-main">
-            <div class="bx-hero-n"><b id="bxOwnedN">0</b><span> / <span id="bxTotalN">1025</span></span></div>
-            <div class="bx-hero-k" id="bxHeroLabel">Pokémon dans ton Pokédex</div>
-            <button class="bx-goal" id="bxGoal" type="button" hidden></button>
+        <div class="pc-book" id="pcBook">
+          <i class="pc-ring"></i><i class="pc-ring"></i><i class="pc-ring"></i>
+          <div class="pc-page" id="binderGrid"></div>
+          <div class="bx-empty" id="bxEmpty" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <strong>Aucune carte</strong>
+            <button type="button" class="bx-empty-btn" id="bxEmptyClear">Tout effacer</button>
           </div>
         </div>
-        <div class="bx-hero-acts">
-          <button class="bx-act is-up" id="autoUpgradeBtn" type="button">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6 11l6-6 6 6"/></svg><span>Améliorer</span><small id="autoUpgradeHint"></small>
-          </button>
-          <button class="bx-act is-sell" id="openSellBtn" type="button">
-            <i class="coin" aria-hidden="true"></i><span>Revendre</span><small id="sellHint"></small>
-          </button>
+
+        <div class="pc-foot" id="pcFoot">
+          <div class="pc-nav">
+            <button type="button" class="pc-arrow" id="pcPrev" aria-label="Page précédente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+            <div class="pc-dots" id="pcDots" aria-hidden="true"></div>
+            <button type="button" class="pc-arrow" id="pcNext" aria-label="Page suivante"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+          </div>
         </div>
       </div>
+    </section>
 
-      <label class="bx-search">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <input type="search" id="searchInput" placeholder="Chercher un Pokémon, un type…" autocomplete="off" enterkeyhint="search" />
-        <button type="button" class="bx-search-clear" id="bxSearchClear" aria-label="Effacer la recherche" hidden>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>
-        </button>
-      </label>
-
-      <div class="bx-quick" id="binderOwnChips" role="tablist" aria-label="Cartes à afficher">
-        <button type="button" data-own="all" class="active">Toutes</button>
-        <button type="button" data-own="owned">Mes cartes</button>
-        <button type="button" data-own="missing">Manquantes</button>
-        <button type="button" data-own="upgrade" class="not-mega">À améliorer</button>
-        <button type="button" data-own="dupes" class="not-mega">Doublons</button>
-      </div>
-
-      <div class="bx-active" id="bxActive" hidden></div>
-
-      <nav class="bx-regions" id="bxRegions" aria-label="Aller à une région"></nav>
-
-      <div class="bx-results">
-        <span id="binderCount"></span>
-        <button class="bx-size" id="binderDensityBtn" type="button"></button>
-      </div>
-
-      <div class="bx-list" id="binderGrid"></div>
-      <div class="bx-empty" id="bxEmpty" hidden>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <strong>Aucune carte ici</strong>
-        <span>Essaie une autre recherche ou retire un filtre.</span>
-        <button type="button" class="bx-empty-btn" id="bxEmptyClear">Tout effacer</button>
-      </div>
-      <div class="bd-more" id="binderMore" aria-hidden="true"></div>
+    <!-- ===================== JOUER (choix du jeu) ===================== -->
+    <section class="view" id="view-play">
+      <div class="jh" id="jhRoot"></div>
     </section>
 
     <!-- ===================== CLASSEMENT ===================== -->
     <section class="view" id="view-leaderboard">
       <div class="play-hero" style="--c1:#ffcf4d;--c2:#c96a1a">
-        <img class="play-hero-ic" src="img/icones/classement.png" alt="" />
+        <img loading="lazy" decoding="async" class="play-hero-ic" src="img/icones/classement.png" alt="" />
         <div class="play-hero-text">
           <h1>Classement</h1>
           <p>Les meilleurs collectionneurs et les réflexes les plus rapides.</p>
@@ -368,9 +302,9 @@
     <!-- ===================== MISSIONS ===================== -->
     <section class="view" id="view-missions">
       <div class="play-hero" style="--c1:#4fe3a8;--c2:#1f8f73">
-        <img class="play-hero-ic" src="img/icones/missions.png" alt="" />
+        <img loading="lazy" decoding="async" class="play-hero-ic" src="img/icones/missions.png" alt="" />
         <div class="play-hero-text">
-          <h1>Missions et succès</h1>
+          <h1>Missions</h1>
           <p>Des récompenses chaque jour, chaque semaine… et pour toujours.</p>
         </div>
         <button class="btn-primary ms-claim-all" id="claimAllBtn" type="button" hidden>Tout récupérer</button>
@@ -391,137 +325,138 @@
         <div class="list-stack" id="questsList"></div>
       </div>
       <div class="ms-pane" data-ms="ach" hidden>
-        <p class="ms-note">Chaque succès donne une récompense et un titre pour ton profil.</p>
         <div class="list-stack" id="achievementsList"></div>
       </div>
     </section>
 
     <!-- ===================== MINI-JEUX ===================== -->
     <section class="view" id="view-minigames">
-      <div class="play-hero" style="--c1:#ff7ad1;--c2:#8f4ad8">
-        <img class="play-hero-ic" src="img/icones/minijeux.png" alt="" />
-        <div class="play-hero-text">
+      <div class="mj" id="mjRoot">
+        <div class="mj-head">
           <h1>Mini-jeux</h1>
-          <p>Gagne des pièces et des boosters en jouant.</p>
+          <button class="mg-sound-btn" type="button" id="mgSoundBtn" aria-label="Couper le son"></button>
         </div>
-        <button class="mg-sound-btn" type="button" id="mgSoundBtn" aria-label="Couper le son">🔊</button>
+        <div class="mj-grid" id="mgGrid"></div>
+        <div class="mj-chest-slot" id="mjChest"></div>
       </div>
-
-      <div class="mg-today" id="mgToday">
-        <div class="mg-today-main">
-          <span class="mg-today-label">Gains du jour</span>
-          <span class="mg-today-value"><b id="mgCoinsToday">0</b> pièces • <b id="mgBoostersToday">0</b> booster(s)</span>
-        </div>
-        <div class="mg-today-gold">
-          <span class="mg-today-label">Défis Or</span>
-          <span class="mg-gold-dots" id="mgGoldDots"></span>
-        </div>
-      </div>
-      <p class="mg-rules">Bronze <b>+10</b> · Argent <b>+25</b> · Or <b>+40</b> pièces. Ta 1<sup>re</sup> médaille d'Or du jour dans un jeu rapporte aussi <b>+1 booster</b> et <b>une carte qui te manque</b>.</p>
-
-      <div class="mg-grid" id="mgGrid"></div>
-      <p class="mg-reset" id="mgResetText">Nouveaux essais à minuit.</p>
     </section>
 
     <!-- ===================== ARÈNE ===================== -->
     <section class="view" id="view-battles">
-      <div class="play-hero" style="--c1:#ff6b5e;--c2:#9a2a4a">
-        <img class="play-hero-ic" src="img/icones/arene.png" alt="" />
-        <div class="play-hero-text">
-          <h1>Arène</h1>
-          <p>Affronte 6 dresseurs par jour ou entraîne-toi sans limite.</p>
-          <span class="play-hero-chip" id="battleStatus">6 / 6 combats</span>
-        </div>
-      </div>
+      <div class="ar" id="arRoot"></div>
+    </section>
 
-      <section class="block">
-        <div class="block-head">
-          <h3 class="block-title">Mon équipe</h3>
-          <button class="btn-ghost" type="button" id="autoTeamBtn">Équipe auto</button>
-        </div>
-        <div class="chips-row" id="teamTabs"></div>
-        <div class="team-name-row">
-          <input type="text" class="input-control" id="teamNameInput" maxlength="20" placeholder="Nom de l'équipe" aria-label="Nom de l'équipe" />
-          <span class="tag tag-gold" id="teamPower">Puissance : 0</span>
-        </div>
-        <div class="team-slots" id="teamSlots"></div>
-        <p class="hint">Touche une place pour choisir un Pokémon.</p>
-      </section>
+    <!-- ===================== LA TOUR ===================== -->
+    <section class="view" id="view-tower">
+      <div class="tw" id="twRoot"></div>
+    </section>
 
-      <section class="block">
-        <div class="block-head">
-          <h3 class="block-title">Adversaires</h3>
-        </div>
-        <details class="arena-rules">
-          <summary>Comment se passe un combat ?</summary>
-          <p>Combat tour par tour : à chaque tour, pose 1 <strong>Astre ✦</strong> sur un de tes Pokémon pour charger ses attaques, utilise tes objets (Potion, Repli…), fais battre en retraite au bon moment et profite des types (Eau bat Feu…). Le premier qui met <strong>3 Pokémon K.O.</strong> gagne. Améliore tes cartes avec tes doublons pour battre les dresseurs les plus forts !</p>
-        </details>
-        <div class="arena-list" id="arenaList"></div>
-      </section>
+    <!-- ===================== EXPÉDITIONS ===================== -->
+    <section class="view" id="view-expeditions">
+      <div class="ex" id="exRoot"></div>
     </section>
 
     <!-- ===================== PROFIL ===================== -->
     <section class="view" id="view-profile">
-      <div class="profile-col">
-      <div class="pr-hero">
-        <div class="pr-banner" id="profileBanner">
-          <button class="pr-banner-edit" type="button" id="profileBannerBtn">Bannière</button>
-        </div>
-        <div class="pr-id">
-          <button class="avatar-btn pr-avatar" type="button" id="profileAvatarBtn" aria-label="Changer d'icône de profil">
-            <span id="profileAvatar"></span>
-            <span class="avatar-edit">✎</span>
-          </button>
-          <div class="pr-id-text">
-            <h1 class="profile-name" id="profileName">Invité</h1>
-            <div class="profile-title" id="profileTitleText">Dresseur</div>
+      <div class="ps" id="psRoot">
+        <div class="ps-sky" id="profileBanner" aria-hidden="true"></div>
+        <div class="ps-id">
+          <button class="ps-avatar" type="button" id="profileAvatarBtn" aria-label="Changer d'icône de profil"><span id="profileAvatar"></span></button>
+          <div class="ps-id-text">
+            <h1 class="ps-name" id="profileName">Invité</h1>
+            <p class="ps-sub"><b id="profileLevel">Niv. 1</b> · <span id="profileTitleText">Dresseur</span></p>
           </div>
+          <button class="ps-round" type="button" id="profileSettingsBtn" aria-label="Réglages"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
         </div>
-        <p class="pr-bio" id="profileBioView"></p>
+        <div class="ps-stage" id="favoritesRow"></div>
+        <div class="ps-nums" id="profileBig"></div>
+        <nav class="ps-acts" aria-label="Mon espace">
+          <button class="ps-act" type="button" data-goto-tab="friends"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M15.5 4.6a3.5 3.5 0 0 1 0 6.8M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/></svg><span>Amis</span><b class="ps-badge" id="profileFriendsNote" hidden></b></button>
+          <button class="ps-act" type="button" id="profileAchBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5.5h2.5a2.5 2.5 0 0 1-2.8 3.6M7 5.5H4.5a2.5 2.5 0 0 0 2.8 3.6"/></svg><span>Succès</span></button>
+          <button class="ps-act" type="button" id="profileVitrineBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg><span>Vitrine</span></button>
+        </nav>
       </div>
 
-      <section class="block pr-showcase">
-        <div class="block-head">
-          <h3 class="block-title">Ma vitrine</h3>
-          <span class="tag">3 cartes favorites</span>
+      <!-- Réglages du profil : affichés dans une feuille (roue dentée) -->
+      <div class="ps-settings-home" hidden>
+      <div class="st" id="profileSettings">
+        <!-- Page principale -->
+        <div class="st-page is-on" data-page="main">
+          <div class="st-head"><h2>Réglages</h2></div>
+          <p class="st-cap">Ton profil</p>
+          <div class="st-group">
+            <button class="st-row" type="button" id="profileBannerBtn">
+              <svg class="st-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 16 5-5 4 4 3-3 6 6"/></svg>
+              <span class="st-label">Bannière</span><span class="st-ban" id="profileBannerThumb"></span><svg class="st-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+            </button>
+            <button class="st-row" type="button" id="profileIconBtn">
+              <svg class="st-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.5 18.5a6.5 6.5 0 0 1 11 0"/></svg>
+              <span class="st-label">Icône</span><span class="st-av" id="profileIconThumb"></span><svg class="st-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+            </button>
+            <button class="st-row" type="button" id="profileTitleRow" data-st="title">
+              <svg class="st-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/></svg>
+              <span class="st-label">Titre</span><em class="st-val" id="profileTitleNote"></em><svg class="st-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+            </button>
+            <button class="st-row" type="button" id="profileBioRow" data-st="bio">
+              <svg class="st-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>
+              <span class="st-label">Bio</span><em class="st-val" id="profileBioNote"></em><svg class="st-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+            </button>
+          </div>
+          <p class="st-cap">Ton compte</p>
+          <div class="st-group">
+            <button class="st-row" type="button" id="profileAccountBtn">
+              <svg class="st-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+              <span class="st-label">Compte</span><em class="st-val" id="profileAccountNote"></em><svg class="st-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+            </button>
+            <button class="st-row" type="button" id="profileDiscordRow" data-st="discord">
+              <svg class="st-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8.5c2.6-1 5.4-1 8 0M8 15.5c2.6 1 5.4 1 8 0"/><path d="M6.5 7.5 5 16l3 2 1-2M17.5 7.5 19 16l-3 2-1-2"/><circle cx="9.5" cy="12" r="1"/><circle cx="14.5" cy="12" r="1"/></svg>
+              <span class="st-label">Discord</span><em class="st-val" id="profileDiscordNote"></em><svg class="st-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+            </button>
+            <button class="st-row" type="button" id="profileInstallRow" data-st="install">
+              <svg class="st-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3"/></svg>
+              <span class="st-label">Installer l'appli</span><em class="st-val"></em><svg class="st-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+            </button>
+            <button class="st-row admin-only" type="button" id="profileAdminRow" data-goto-tab="admin" style="display:none;">
+              <svg class="st-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>
+              <span class="st-label">Admin</span><em class="st-val"></em><svg class="st-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+            </button>
+          </div>
+          <p class="st-cap">Tes chiffres</p>
+          <div class="st-group st-figures" id="profileStats"></div>
         </div>
-        <div class="pr-fav-cards" id="favoritesRow"></div>
-      </section>
 
-      <div class="stats-grid" id="profileStats"></div>
-
-      </div>
-
-      <div class="profile-col">
-      <section class="block">
-        <div class="block-head"><h3 class="block-title">Personnaliser</h3></div>
-        <div class="profile-fields">
-          <label class="field">
-            <span>Titre affiché</span>
-            <select class="select-control" id="profileTitleSelect"></select>
-          </label>
-          <label class="field">
-            <span>Bio <em id="profileBioCount"></em></span>
-            <textarea class="input-control" id="profileBio" maxlength="120" rows="2" placeholder="Quelques mots sur toi…"></textarea>
-          </label>
+        <!-- Titre -->
+        <div class="st-page" data-page="title">
+          <div class="st-head"><button class="st-back" type="button" data-st="main" aria-label="Retour"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><h2>Titre</h2></div>
+          <div class="st-group st-choices" id="profileTitleList"></div>
+          <select id="profileTitleSelect" hidden></select>
         </div>
-      </section>
 
-      <section class="block install-block" id="installPanel" style="display:none;">
-        <div class="install-row">
-          <span class="install-icon">📲</span>
-          <div>
-            <h3 class="block-title">Installer l'appli</h3>
-            <p class="block-sub" id="installText">Ajoute Stellaire sur ton écran d'accueil : il s'ouvrira en plein écran, comme une vraie appli.</p>
+        <!-- Bio -->
+        <div class="st-page" data-page="bio">
+          <div class="st-head"><button class="st-back" type="button" data-st="main" aria-label="Retour"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><h2>Bio</h2></div>
+          <div class="st-bio">
+            <textarea class="st-textarea" id="profileBio" maxlength="120" rows="3" placeholder="Quelques mots sur toi…"></textarea>
+            <em id="profileBioCount"></em>
+          </div>
+          <button class="st-done" type="button" data-st="main">OK</button>
+        </div>
+
+        <!-- Discord -->
+        <div class="st-page" data-page="discord">
+          <div class="st-head"><button class="st-back" type="button" data-st="main" aria-label="Retour"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><h2>Discord</h2></div>
+          <div class="discord-box st-box" id="discordBox"></div>
+        </div>
+
+        <!-- Installer -->
+        <div class="st-page" data-page="install">
+          <div class="st-head"><button class="st-back" type="button" data-st="main" aria-label="Retour"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><h2>Installer l'appli</h2></div>
+          <div class="st-box" id="installPanel" style="display:none;">
+            <p class="st-text" id="installText">Ajoute Stellaire sur ton écran d'accueil : il s'ouvrira en plein écran, comme une vraie appli.</p>
+            <button class="st-done" type="button" id="installAppBtn">Installer</button>
           </div>
         </div>
-        <button class="btn-primary btn-block" type="button" id="installAppBtn">Installer</button>
-      </section>
-
-      <section class="block">
-        <div class="block-head"><h3 class="block-title">Sécurité du compte</h3></div>
-        <div class="discord-box" id="discordBox"></div>
-      </section>
+      </div>
       </div>
     </section>
 
@@ -530,8 +465,8 @@
       <div class="play-hero" style="--c1:#6fd3ff;--c2:#7a5cff">
         <span class="play-hero-ic sc-hero-ic" aria-hidden="true">👥</span>
         <div class="play-hero-text">
-          <h1>Amis</h1>
-          <p>Ajoute tes amis, regarde leur classeur et échangez vos doublons.</p>
+          <h1>Social</h1>
+          <p>Tes amis, leurs échanges et leur classeur.</p>
         </div>
       </div>
       <div id="friendsRoot"></div>
@@ -539,118 +474,87 @@
 
     <!-- ===================== ADMIN (cara25 et ronflex, confirmé par Supabase) ===================== -->
     <section class="view" id="view-admin">
-      <div class="play-hero adm-hero" style="--c1:#ffcf4d;--c2:#8f7cff">
-        <span class="adm-hero-ic" aria-hidden="true">🛠️</span>
-        <div class="play-hero-text">
-          <h1>Admin</h1>
-          <p>Tableau de bord, joueurs, site et styles de cartes.</p>
-        </div>
-        <button class="btn-ghost adm-refresh" type="button" id="refreshStatsBtn" aria-label="Actualiser">↻</button>
-      </div>
-
-      <nav class="adm-tabs" id="adminTabs">
-        <button type="button" data-adm="dash" class="active"><span>📊</span>Tableau</button>
-        <button type="button" data-adm="players"><span>👥</span>Joueurs</button>
-        <button type="button" data-adm="site"><span>🛠️</span>Site</button>
-        <button type="button" data-adm="styles"><span>🎨</span>Styles</button>
-      </nav>
-
-      <div class="adm-pane" data-adm="dash">
-        <div id="adminStatsBox"></div>
-      </div>
-
-      <div class="adm-pane" data-adm="players" hidden>
-      <section class="block">
-        <div class="block-head">
-          <h3 class="block-title">👥 Joueurs</h3>
-          <span class="tag" id="adminPlayersCount">0 compte</span>
-        </div>
-        <p class="block-sub">Touche un joueur pour ouvrir sa fiche : tirages, collection, cadeaux, testeur, mot de passe.</p>
-        <label class="search-field">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-          <input type="search" id="adminPlayerSearch" placeholder="Chercher un joueur…" autocomplete="off" />
-        </label>
-        <div class="adm-sort" id="adminPlayerSort">
-          <button type="button" data-sort="recent" class="active">Actifs</button>
-          <button type="button" data-sort="cartes">Cartes</button>
-          <button type="button" data-sort="shinys">Shinys</button>
-          <button type="button" data-sort="alertes">Alertes</button>
-          <button type="button" data-sort="nom">A → Z</button>
-        </div>
-        <div class="adm-players" id="adminPlayersList"></div>
-      </section>
-
-      <section class="block">
-        <div class="block-head"><h3 class="block-title">🔑 Mot de passe oublié</h3></div>
-        <p class="block-sub">Vérifie que c'est bien le joueur qui demande, puis envoie-lui le nouveau mot de passe en privé. Ses cartes ne changent pas.</p>
-        <div class="form-stack">
-          <input type="text" class="input-control" id="adminResetPseudo" maxlength="24" placeholder="Pseudo du joueur" autocomplete="off" />
-          <input type="text" class="input-control" id="adminResetPassword" maxlength="48" placeholder="Nouveau mot de passe (6 caractères min.)" autocomplete="off" />
-          <button class="btn-primary btn-block" type="button" id="adminResetPwdBtn">Changer le mot de passe</button>
-        </div>
-      </section>
-      </div>
-
-      <div class="adm-pane" data-adm="site" hidden>
-      <section class="block">
-        <div class="block-head">
-          <h3 class="block-title">🛠️ Maintenance</h3>
-          <span class="tag tag-green" id="maintStatusPill">Site ouvert</span>
-        </div>
-        <p class="block-sub">Ferme le site aux joueurs pendant une grosse mise à jour. Les admins connectés le voient toujours.</p>
-        <div class="form-stack">
-          <input type="text" class="input-control" id="maintMessageInput" maxlength="140" placeholder="Message pour les joueurs (facultatif)" />
-          <button class="btn-primary btn-block" type="button" id="maintToggleBtn">Fermer le site (maintenance)</button>
-        </div>
-      </section>
-
-      <section class="block">
-        <div class="block-head"><h3 class="block-title">🧰 Outils de test</h3></div>
-        <p class="block-sub">Sur ton propre compte. Pour tester sans risque, utilise plutôt le site de démo (🧪).</p>
-        <div class="tool-grid">
-          <button class="tool-btn" type="button" id="adminBigPackBtn"><span>🌟</span>Pack grosses cartes</button>
-          <button class="tool-btn" type="button" id="adminGrantBtn"><span>💰</span>+5 boosters, +1 000 pièces</button>
-          <button class="tool-btn" type="button" id="adminResetMinigamesBtn"><span>🌅</span>Relancer la journée</button>
-          <button class="tool-btn danger" type="button" id="adminResetBtn"><span>🗑️</span>Effacer cet appareil</button>
-        </div>
-      </section>
-      </div>
-
-      <div class="adm-pane" data-adm="styles" hidden>
-        <section class="block style-lab">
-          <div class="block-head">
-            <h3 class="block-title">🎨 Atelier des styles</h3>
-            <span class="tag">Admins seulement</span>
+      <!-- Admin « les trois portes » : un accueil, puis 3 pages (Le site, Les joueurs, Boîte à outils).
+           Le bouton retour du haut ramène à l'accueil de l'Admin (admin.js). -->
+      <div class="adm" id="admRoot">
+        <!-- Accueil -->
+        <div class="adm-page is-on" data-page="home">
+          <div class="adm-top">
+            <h1>Admin</h1>
+            <button class="adm-round" type="button" id="refreshStatsBtn" aria-label="Actualiser"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
           </div>
-          <p class="block-sub">Les styles prévus pour les futures ressorties de cartes. Les joueurs ne les voient pas encore.</p>
-          <div class="style-lab-controls">
-            <label class="search-field">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-              <input type="search" id="styleLabSearch" placeholder="Pokémon (nom ou numéro)" autocomplete="off" />
+          <button class="adm-alert" type="button" id="admAlertBand" hidden></button>
+          <button class="adm-door" type="button" data-adm-go="site">
+            <span class="adm-door-head"><span class="adm-door-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16"/><path d="m7 15 4-4 3 3 5-6"/></svg></span>
+              <span class="adm-door-txt"><b>Le site</b><small id="admSiteSub">Visites, ouverture, testeurs</small></span><svg class="st-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span>
+            <span class="adm-door-foot"><span class="adm-big"><b id="admDoorVisits">—</b><small>visites aujourd'hui</small></span><span class="adm-bars" id="admDoorBars"></span></span>
+          </button>
+          <button class="adm-door" type="button" data-adm-go="players">
+            <span class="adm-door-head"><span class="adm-door-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M15.5 4.6a3.5 3.5 0 0 1 0 6.8M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/></svg></span>
+              <span class="adm-door-txt"><b>Les joueurs</b><small>Fiches, cadeaux, mots de passe</small></span><svg class="st-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span>
+            <span class="adm-door-foot"><span class="adm-big"><b id="admDoorPlayers">—</b><small id="admDoorActive">comptes</small></span><span class="adm-stack" id="admDoorFaces"></span></span>
+          </button>
+          <button class="adm-door" type="button" data-adm-go="tools">
+            <span class="adm-door-head"><span class="adm-door-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17v3h3l5.3-5.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg></span>
+              <span class="adm-door-txt"><b>Boîte à outils</b><small id="admToolsSub">Tests sur ton compte</small></span><svg class="st-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span>
+            <span class="adm-door-foot"><span class="adm-big"><b id="admDoorTools">—</b><small>outils</small></span><span class="adm-minitools" id="admDoorToolIcons"></span></span>
+          </button>
+        </div>
+
+        <!-- Le site -->
+        <div class="adm-page" data-page="site">
+          <h1 class="adm-h1">Le site</h1>
+          <div class="adm-scroll">
+          <div class="adm-today" id="admToday"></div>
+          <p class="st-cap">Ouverture</p>
+          <div class="st-group">
+            <button class="st-row" type="button" id="admMaintRow">
+              <svg class="st-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v8"/><path d="M6.3 7.5a8 8 0 1 0 11.4 0"/></svg>
+              <span class="st-label" id="admMaintLabel">Site ouvert</span><span class="adm-switch" id="admMaintSwitch" aria-hidden="true"></span>
+            </button>
+            <label class="st-row adm-msg">
+              <svg class="st-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>
+              <input type="text" id="maintMessageInput" maxlength="140" placeholder="Message aux joueurs (facultatif)" autocomplete="off" />
             </label>
-            <button type="button" class="btn-secondary btn-small" id="styleLabRandom">🎲 Au hasard</button>
-            <label class="style-lab-check"><input type="checkbox" id="styleLabShiny" /> Shiny</label>
-            <label class="style-lab-lvl">Niv. <input type="range" id="styleLabLevel" min="1" max="10" value="1" /><b id="styleLabLevelVal">1</b></label>
           </div>
-          <div class="style-lab-compare" id="styleLabCompare"></div>
-        </section>
+          <span id="maintStatusPill" hidden></span>
+          <button type="button" id="maintToggleBtn" hidden></button>
+          <p class="st-cap">Sur 7 et 30 jours</p>
+          <div class="st-group st-figures" id="admFigures"></div>
+          <p class="st-cap" id="admTestersCap">Testeurs</p>
+          <div class="st-group" id="admTesters"></div>
+          </div>
+        </div>
 
-        <section class="block">
-          <div class="block-head">
-            <h3 class="block-title">Galerie</h3>
-            <div class="pf-filter style-lab-tabs" id="stylePreviewTabs">
-              <button type="button" data-style="fullart" class="active">Full Art</button>
-              <button type="button" data-style="obsidienne">Obsidienne</button>
-            </div>
+        <!-- Les joueurs -->
+        <div class="adm-page" data-page="players">
+          <h1 class="adm-h1">Les joueurs <small id="adminPlayersCount"></small></h1>
+          <label class="search-field adm-search">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input type="search" id="adminPlayerSearch" placeholder="Chercher un joueur…" autocomplete="off" />
+          </label>
+          <div class="adm-sort" id="adminPlayerSort">
+            <button type="button" data-sort="recent" class="active">Actifs</button>
+            <button type="button" data-sort="alertes">Alertes</button>
+            <button type="button" data-sort="cartes">Cartes</button>
+            <button type="button" data-sort="shinys">Shiny</button>
+            <button type="button" data-sort="nom">A → Z</button>
           </div>
-          <div class="style-gallery" id="stylePreview"></div>
-        </section>
+          <div class="st-group adm-players" id="adminPlayersList"></div>
+        </div>
+
+        <!-- Boîte à outils -->
+        <div class="adm-page" data-page="tools">
+          <h1 class="adm-h1">Boîte à outils <small id="admToolsCount"></small></h1>
+          <p class="adm-warn" id="admToolsWarn" hidden>Sur le site officiel, ces outils changent ton vrai compte.</p>
+          <div class="adm-tools" id="admTools"></div>
+        </div>
       </div>
     </section>
 
     <!-- ===================== PIED DE PAGE ===================== -->
-    <footer class="site-footer">
-      <div class="footer-credits">Développé par <strong>Cara25</strong> et <strong>Ronflex</strong></div>
+    <!-- Mentions légales : cachées pour l'instant, elles iront dans les réglages -->
+    <footer class="site-footer" hidden>
       <div class="footer-meta"><span id="footerDomain">stellairetcg.vercel.app</span> • Vercel • Version 2.0</div>
       <p class="footer-legal">
         Pokémon et les noms des Pokémon sont des marques de Nintendo, Creatures Inc., GAME FREAK inc. et The Pokémon Company.
@@ -667,7 +571,7 @@
     <button class="bnav-btn" type="button" data-group="binder"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H20v16H7.5A2.5 2.5 0 0 0 5 20.5z"/><path d="M5 20.5A1.5 1.5 0 0 0 6.5 22H20"/><path d="M9 7h7"/></svg><span>Classeur</span></button>
     <button class="bnav-btn bnav-main" type="button" data-group="boosters" aria-label="Boosters"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12l-1 2 1 2v12l-1 2H7l-1-2V7l1-2z"/><path d="m12 8.5 1.2 2.6 2.8.3-2.1 1.9.6 2.8L12 14.7l-2.5 1.4.6-2.8L8 11.4l2.8-.3z"/></svg><span>Boosters</span><b class="bnav-count" id="dockBoosterCount" data-n="0"></b></button>
     <button class="bnav-btn" type="button" data-group="play"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="20" height="11" rx="5.5"/><path d="M7 10.5v4M5 12.5h4"/><circle cx="15.5" cy="11.5" r="1"/><circle cx="18" cy="14" r="1"/></svg><span>Jouer</span></button>
-    <button class="bnav-btn" type="button" data-group="social"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M15.5 4.6a3.5 3.5 0 0 1 0 6.8M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/></svg><span>Dresseurs</span></button>
+    <button class="bnav-btn" type="button" data-group="social"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14a6.5 6.5 0 0 1 3.5 6"/></svg><span>Social</span></button>
   </nav>
 
   <!-- ===================== RÉVÉLATION DES CARTES ===================== -->
@@ -688,35 +592,51 @@
 
   <!-- ===================== FENÊTRES (panneaux qui montent du bas) ===================== -->
   <div class="modal-backdrop" id="accountModal">
-    <div class="modal-box">
-      <div class="modal-head">
-        <strong id="accountModalTitle">Mon compte</strong>
-        <button class="close-btn" id="closeAccountModalBtn" type="button" aria-label="Fermer">✕</button>
+    <div class="modal-box st acc2">
+      <div class="st-head acc2-head">
+        <h2 id="accountModalTitle">Mon compte</h2>
+        <button class="acc2-close" id="closeAccountModalBtn" type="button" aria-label="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       </div>
-      <div class="acc-profile" id="accountProfileView" hidden></div>
-      <div id="accountLoginView">
-      <p class="panel-desc" id="accountStatusText"></p>
-      <p class="cloud-status" id="cloudStatusText"></p>
-      <div class="form-stack">
-        <input type="text" class="input-control" id="accountPseudoInput" placeholder="Pseudo" maxlength="24" autocomplete="username" />
-        <input type="password" class="input-control" id="accountPasswordInput" placeholder="Mot de passe (6 caractères min.)" maxlength="48" autocomplete="current-password" />
-        <button class="btn-primary btn-block" id="loginOrRegisterBtn" type="button">Connexion / Créer un compte</button>
-        <button class="btn-secondary btn-block" id="logoutAccountBtn" type="button">Déconnexion</button>
-      </div>
-      <div class="forgot-box">
-        <strong>Mot de passe oublié ?</strong>
-        <p class="panel-desc">Si tu as lié Discord dans ton profil, tu peux en choisir un nouveau. Sinon, demande à Cara25 ou Ronflex.</p>
-        <button class="btn-discord btn-block" id="discordRecoverBtn" type="button">Récupérer avec Discord</button>
-      </div>
+      <div class="acc2-view" id="accountProfileView" hidden></div>
+      <div class="acc2-view" id="accountLoginView">
+        <p class="acc2-intro" id="accountStatusText"></p>
+        <p class="cloud-status" id="cloudStatusText" hidden></p>
+        <div class="st-group">
+          <label class="st-row acc2-field">
+            <svg class="st-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/></svg>
+            <input type="text" id="accountPseudoInput" placeholder="Pseudo" maxlength="24" autocomplete="username" autocapitalize="off" spellcheck="false" />
+          </label>
+          <label class="st-row acc2-field">
+            <svg class="st-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+            <input type="password" id="accountPasswordInput" placeholder="Mot de passe (6 caractères min.)" maxlength="48" autocomplete="current-password" />
+          </label>
+        </div>
+        <button class="st-done" id="loginOrRegisterBtn" type="button">Se connecter</button>
+        <button id="logoutAccountBtn" type="button" hidden>Déconnexion</button>
+        <p class="st-cap">Mot de passe oublié ?</p>
+        <div class="st-group">
+          <button class="st-row" type="button" id="discordRecoverBtn">
+            <svg class="st-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8.5c2.6-1 5.4-1 8 0M8 15.5c2.6 1 5.4 1 8 0"/><path d="M6.5 7.5 5 16l3 2 1-2M17.5 7.5 19 16l-3 2-1-2"/><circle cx="9.5" cy="12" r="1"/><circle cx="14.5" cy="12" r="1"/></svg>
+            <span class="st-label">Récupérer avec Discord</span><em class="st-val"></em><svg class="st-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+          </button>
+        </div>
+        <p class="acc2-note">Sans Discord lié, demande à Cara25 ou Ronflex.</p>
       </div>
     </div>
   </div>
 
-  <div class="modal-backdrop" id="cardModal">
+  <!-- Fiche d'une carte : plein écran, fond tiré de l'image de la carte -->
+  <div class="modal-backdrop card-sheet" id="cardModal">
     <div class="modal-box">
-      <div class="modal-head">
-        <strong id="modalCardHeading">#001 • Bulbizarre</strong>
-        <button class="close-btn" id="closeCardModalBtn" type="button" aria-label="Fermer">✕</button>
+      <div class="cs-ambient" id="cardAmbient" aria-hidden="true"></div>
+      <div class="modal-head cs-head">
+        <button class="cs-fav" id="cardFavBtn" type="button" aria-pressed="false" aria-label="Mettre dans ma vitrine" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/></svg>
+        </button>
+        <strong id="modalCardHeading">N° 001</strong>
+        <button class="close-btn" id="closeCardModalBtn" type="button" aria-label="Fermer">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
       </div>
       <div id="modalCardPreview"></div>
       <div id="modalCardDetails" class="card-details"></div>
@@ -768,8 +688,6 @@
     </div>
   </div>
 
-  <!-- Écran de combat (rempli par js/combat.js) -->
-  <div class="cb-overlay" id="combatOverlay" role="dialog" aria-modal="true" aria-label="Combat"></div>
 
   <!-- Écran de maintenance -->
   <div class="maint-overlay" id="maintOverlay">
@@ -777,7 +695,6 @@
     <h2>Maintenance en cours</h2>
     <p id="maintMessageText">Le site est en maintenance. On revient très vite !</p>
     <button class="btn-secondary" type="button" id="maintAdminLoginBtn">Connexion admin</button>
-    <div class="maint-credit">Développé par <strong>Cara25</strong> et <strong>Ronflex</strong></div>
   </div>
 
   <div class="toast" id="toast"></div>
@@ -805,18 +722,26 @@
   <script src="js/gifts.js"></script>
   <script src="js/leaderboard.js"></script>
   <script src="js/packs.js"></script>
+  <script src="js/boutique.js"></script>
+  <script src="js/ouvrir.js"></script>
   <script src="js/classeur.js"></script>
+  <script src="js/fight.js"></script>
   <script src="js/battles.js"></script>
-  <script src="js/combat-fx.js"></script>
-  <script src="js/combat.js"></script>
+  <script src="js/tower.js"></script>
+  <script src="js/expeditions.js"></script>
+  <script src="js/jouer.js"></script>
   <script src="js/achievements.js"></script>
+  <script src="js/avatar-heads.js"></script>
   <script src="js/profile.js"></script>
   <script src="js/etoile.js"></script>
   <script src="js/social.js"></script>
+  <script src="js/marche.js"></script>
+  <script src="js/messages.js"></script>
   <script src="js/discord.js"></script>
   <script src="js/demo.js"></script>
   <script src="js/home.js"></script>
   <script src="js/pwa.js"></script>
+  <script src="js/bureau.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

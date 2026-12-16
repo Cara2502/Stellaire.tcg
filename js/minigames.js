@@ -21,6 +21,9 @@ const MG_GAMES = [
   { id: "chest", name: "Coffre Astral", tagline: "1 coffre par jour", icon: "img/icones/coffre.png", emoji: "🧰", tries: null, color: "#36e0a0" }
 ];
 
+// Décor de chaque jeu, vu dans une boule de cristal (onglet Mini-jeux et écran de lancement)
+const MG_SCENES = { star: "img/minijeux/star.webp", rain: "img/minijeux/rain.webp", seq: "img/minijeux/seq.webp", quiz: "img/minijeux/quiz.webp", chest: "img/minijeux/chest.webp" };
+
 const MG_MEDAL_NAMES = ["Aucune médaille", "Bronze", "Argent", "Or"];
 
 function mgGame(id) {
@@ -79,7 +82,9 @@ function mgBuzz(ms = 25) {
 function updateSoundButton() {
   const btn = document.getElementById("mgSoundBtn");
   if (!btn) return;
-  btn.textContent = mgSoundOn ? "🔊" : "🔇";
+  btn.innerHTML = mgSoundOn
+    ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>'
+    : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="m16 9.5 5 5M21 9.5l-5 5"/></svg>';
   btn.setAttribute("aria-label", mgSoundOn ? "Couper le son" : "Activer le son");
   btn.classList.toggle("off", !mgSoundOn);
 }
@@ -120,52 +125,63 @@ function mgTimeToMidnight() {
 function renderMinigames() {
   ensureDailyMinigameReset(state);
   const grid = document.getElementById("mgGrid");
-  if (!grid) return;
+  const chestSlot = document.getElementById("mjChest");
+  if (!grid || !chestSlot) return;
 
-  document.getElementById("mgCoinsToday").textContent = state.mgCoinsToday || 0;
-  document.getElementById("mgBoostersToday").textContent = state.mgBoostersToday || 0;
-  const dots = document.getElementById("mgGoldDots");
-  dots.innerHTML = MG_GAMES.filter(g => g.tries).map(g =>
-    `<span class="mg-gold-dot ${state.mgMedals[g.id] >= 3 ? "done" : ""}" title="${escapeHTML(g.name)}">★</span>`
-  ).join("");
-
-  grid.innerHTML = MG_GAMES.map(game => {
+  // Les 4 jeux : une boule de cristal, le nom, une seule info (les essais qui restent)
+  grid.innerHTML = MG_GAMES.filter(g => g.tries).map(game => {
     const left = mgTriesLeft(game);
-    const max = game.tries ? MAX_STAR_TRIES_PER_DAY : 1;
-    const pips = Array.from({ length: max }, (_, i) => `<i class="${i < left ? "on" : ""}"></i>`).join("");
-    const medal = game.tries ? mgMedalHTML(state.mgMedals[game.id], "sm") : "";
-    const icon = game.icon
-      ? `<img src="${game.icon}" alt="" onerror="this.replaceWith('${game.emoji}')" />`
-      : `<span class="mg-tile-q">?</span>`;
-    const status = left > 0
-      ? (game.tries ? `${left} essai${left > 1 ? "s" : ""}` : "Disponible")
-      : (game.tries ? "Reviens demain" : "Ouvert");
+    const info = left > 0 ? `${left} essai${left > 1 ? "s" : ""}` : "Demain";
     return `
-      <button class="mg-tile ${left <= 0 ? "spent" : ""} ${game.id === "chest" ? "wide" : ""}" type="button" data-game="${game.id}" style="--mg-color:${game.color}">
-        <span class="mg-tile-glow" aria-hidden="true"></span>
-        <span class="mg-tile-icon">${icon}</span>
-        <span class="mg-tile-text">
-          <span class="mg-tile-name">${escapeHTML(game.name)}</span>
-          <span class="mg-tile-tag">${escapeHTML(game.tagline)}</span>
-          <span class="mg-tile-best">${escapeHTML(mgBestText(game))}</span>
-        </span>
-        <span class="mg-tile-side">
-          ${medal}
-          <span class="mg-pips">${pips}</span>
-          <span class="mg-tile-status">${status}</span>
-        </span>
+      <button class="mj-orb${left <= 0 ? " spent" : ""}" type="button" data-game="${game.id}" style="--c:${game.color}"
+        aria-label="${escapeHTML(game.name)} : ${info}">
+        <span class="mj-ball"><img src="${MG_SCENES[game.id]}" alt="" decoding="async" /></span>
+        <b class="mj-name">${escapeHTML(game.name)}</b>
+        <span class="mj-info">${info}</span>
       </button>`;
   }).join("");
 
-  document.getElementById("mgResetText").textContent = `Nouveaux essais et nouveau coffre dans ${mgTimeToMidnight()}.`;
+  // Le coffre du jour
+  const chest = mgGame("chest");
+  const open = mgTriesLeft(chest) > 0;
+  chestSlot.innerHTML = `
+    <button class="mj-chest${open ? "" : " spent"}" type="button" data-game="chest">
+      <span class="mj-chest-ball"><img src="${MG_SCENES.chest}" alt="" decoding="async" /></span>
+      <b>${escapeHTML(chest.name)}</b>
+      <span class="mj-chest-btn">${open ? "Ouvrir" : `Dans ${mgTimeToMidnight()}`}</span>
+    </button>`;
+
   updateSoundButton();
+  mjFit();
 }
 
-(function bindMinigameHub() {
+// Les boules prennent toute la place libre, sans faire défiler l'écran
+function mjFit() {
+  const root = document.getElementById("mjRoot");
   const grid = document.getElementById("mgGrid");
-  if (grid) {
-    grid.addEventListener("click", e => {
-      const tile = e.target.closest(".mg-tile");
+  if (!root || !grid || !root.offsetParent) return;
+  if (typeof jFit === "function") jFit(root);
+  const w = grid.clientWidth, h = grid.clientHeight;
+  // Hauteur du nom et de l'info sous une boule (plus petite sur les écrans courts)
+  const orb = grid.querySelector(".mj-orb"), ball = orb && orb.querySelector(".mj-ball");
+  const label = orb && ball ? orb.offsetHeight - ball.offsetHeight : 50;
+  const gs = getComputedStyle(grid);
+  const gap = parseFloat(gs.rowGap) || 14;
+  // 2 × 2 sur téléphone, 4 sur une ligne sur ordinateur (css/bureau.css)
+  const cols = Math.max(1, gs.gridTemplateColumns.split(" ").length);
+  const rows = Math.ceil(4 / cols);
+  const cap = cols >= 4 ? 250 : 200;
+  const d = Math.floor(Math.min((w - gap * (cols - 1)) / cols - 8, (h - gap * (rows - 1)) / rows - label, cap));
+  root.style.setProperty("--orb", `${Math.max(56, d)}px`);
+}
+
+window.addEventListener("resize", () => { if (isTabActive("minigames")) mjFit(); });
+
+(function bindMinigameHub() {
+  const root = document.getElementById("mjRoot");
+  if (root) {
+    root.addEventListener("click", e => {
+      const tile = e.target.closest("[data-game]");
       if (tile) openMinigame(tile.dataset.game);
     });
   }
@@ -309,10 +325,11 @@ function showIntro(game) {
   const body = stageBody();
   body.innerHTML = `
     <div class="mg-intro">
-      <div class="mg-intro-icon">${game.icon ? `<img src="${game.icon}" alt="" />` : `<span class="mg-tile-q big">?</span>`}</div>
+      <span class="mj-ball mg-intro-ball" style="--c:${game.color}"><img src="${MG_SCENES[game.id]}" alt="" /></span>
       <h2 class="mg-intro-name">${escapeHTML(game.name)}</h2>
-      <ul class="mg-intro-rules">${MG_RULES[game.id].map(r => `<li>${escapeHTML(r)}</li>`).join("")}</ul>
-      <div class="mg-intro-medal">Médaille du jour : ${mgMedalHTML(state.mgMedals[game.id], "sm")} <span>${MG_MEDAL_NAMES[state.mgMedals[game.id]]}</span>${state.mgMedals[game.id] >= 3 ? "" : ` <em>· Or = +${MG_GOLD_BONUS_BOOSTERS} booster et 1 carte qui te manque</em>`}</div>
+      <p class="mg-intro-best">${escapeHTML(mgBestText(game))}</p>
+      <ul class="mg-intro-rules">${MG_RULES[game.id].map(r => `<li>${escapeHTML(r)}</li>`).join("")}<li>Bronze +${MG_MEDAL_COINS[1]}, Argent +${MG_MEDAL_COINS[2]}, Or +${MG_MEDAL_COINS[3]} pièces.</li></ul>
+      <div class="mg-intro-medal">Médaille du jour : ${mgMedalHTML(state.mgMedals[game.id], "sm")} <span>${MG_MEDAL_NAMES[state.mgMedals[game.id]]}</span>${state.mgMedals[game.id] >= 3 ? "" : ` <em>Or = +${MG_GOLD_BONUS_BOOSTERS} booster et 1 carte qui te manque</em>`}</div>
       <button class="btn-primary btn-block mg-play" type="button">Jouer (${left} essai${left > 1 ? "s" : ""})</button>
       <p class="mg-intro-note">L'essai est compté dès que tu lances la partie.</p>
     </div>`;
@@ -339,8 +356,11 @@ function launchGame(game) {
 
 async function requestCloseStage() {
   if (mgCurrent && !mgCurrent.finished && mgCurrent.api) {
+    // Le jeu s'arrête pendant la question, pour ne rien perdre en hésitant
+    const api = mgCurrent.api;
+    if (api.pause) api.pause();
     const ok = await askConfirm("Quitter la partie ? L'essai est déjà compté, tu garderas ton score actuel.", { confirmLabel: "Quitter" });
-    if (!ok) return;
+    if (!ok) { if (api.resume && mgCurrent && mgCurrent.api === api) api.resume(); return; }
     if (mgCurrent && !mgCurrent.finished && mgCurrent.api) mgCurrent.api.quit();
     return;
   }
@@ -865,8 +885,23 @@ function startRainGame(body, done) {
     timers.push(setTimeout(() => msg.classList.remove("show"), 500));
   }, 2100));
 
+  let pausedAt = 0;
   return {
     quit() { if (running) finish(); else { over = true; done({ score: 0, label: "Partie quittée" }); } },
+    pause() {
+      if (!running || over || pausedAt) return;
+      pausedAt = performance.now();
+      cancelAnimationFrame(raf);
+    },
+    resume() {
+      if (!pausedAt || over) { pausedAt = 0; return; }
+      const gap = performance.now() - pausedAt;
+      pausedAt = 0;
+      started += gap;
+      nextSpawn += gap;
+      last = performance.now();
+      raf = requestAnimationFrame(loop);
+    },
     cleanup() {
       over = true;
       cancelAnimationFrame(raf);
@@ -1157,15 +1192,16 @@ function startQuizGame(body, done) {
     answers.innerHTML = list.map(c => `<button class="mg-quiz-btn" type="button" data-id="${c}">${escapeHTML(quizName(c))}</button>`).join("");
     answering = true;
 
-    const t0 = performance.now();
+    qT0 = performance.now();
     const tick = now => {
-      if (!answering || over) return;
-      const p = (now - t0) / QUIZ_TIME_MS;
+      if (!answering || over || qPausedAt) return;
+      const p = (now - qT0) / QUIZ_TIME_MS;
       timerBar.style.transform = `scaleX(${Math.max(0, 1 - p)})`;
       timerBar.parentNode.classList.toggle("hurry", p > 0.7);
       if (p >= 1) { answer(null, id); return; }
       raf = requestAnimationFrame(tick);
     };
+    qTick = tick;
     raf = requestAnimationFrame(tick);
 
     answers.querySelectorAll(".mg-quiz-btn").forEach(btn => {
@@ -1195,11 +1231,20 @@ function startQuizGame(body, done) {
     timers.push(setTimeout(ask, 1400));
   };
 
+  // Pause pendant la question « Quitter ? » : le temps de la silhouette s'arrête
+  let qT0 = 0, qTick = null, qPausedAt = 0;
   hud();
   ask();
 
   return {
     quit() { end(); },
+    pause() { if (answering && !over && !qPausedAt) { qPausedAt = performance.now(); cancelAnimationFrame(raf); } },
+    resume() {
+      if (!qPausedAt) return;
+      qT0 += performance.now() - qPausedAt;
+      qPausedAt = 0;
+      if (answering && !over && qTick) raf = requestAnimationFrame(qTick);
+    },
     cleanup() { over = true; cancelAnimationFrame(raf); timers.forEach(clearTimeout); }
   };
 }

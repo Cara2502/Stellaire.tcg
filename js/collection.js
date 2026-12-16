@@ -326,6 +326,9 @@ function renderAtelierBar() {
   if (sellHint) sellHint.textContent = dupes > 0 ? formatNumber(dupes) : "";
   const sellBtn = document.getElementById("openSellBtn");
   if (sellBtn) sellBtn.classList.toggle("has-work", dupes > 0);
+  // Classeur : le bouton « … » (Améliorer / Revendre) montre les niveaux à gagner
+  const more = document.getElementById("bxMoreCount");
+  if (more) { more.textContent = up.levels > 99 ? "99+" : String(up.levels); more.hidden = !(up.levels > 0); }
 }
 
 // ============================================================
@@ -339,9 +342,11 @@ function planAutoUpgrade({ rarities, budget, teamOnly = false }) {
   const prot = getProtectedKeys();
   const cards = [];
   for (const key of Object.keys(state.collection)) {
-    if (!(state.collection[key] > 1)) continue;
+    if (!(state.collection[key] > 0)) continue;
     const card = cardKeyToCard(key);
     if (!card || !allowed.has(card.rarity)) continue;
+    // ni doublon ni essence de sa couleur : rien à faire pour cette carte
+    if (state.collection[key] < 2 && !getEssences(essenceOf(card.rarity)[0])) continue;
     if (teamOnly && !prot.has(key)) continue;
     if (getCardLevel(key) >= MAX_CARD_LEVEL) continue;
     cards.push({ card, prot: prot.has(key), rank: collRarityRank(card.rarity), power: getCardPower(card) });
@@ -349,19 +354,27 @@ function planAutoUpgrade({ rarities, budget, teamOnly = false }) {
   cards.sort((a, b) => (b.prot - a.prot) || (b.rank - a.rank) || (b.power - a.power) || (a.card.dex.id - b.card.dex.id));
 
   let coinsLeft = Math.max(0, Math.floor(budget));
+  const essLeft = {};
+  ESSENCES.forEach(e => { essLeft[e.id] = getEssences(e.id); });
   const steps = [];
+  const essUsed = {};
   let levels = 0, coins = 0, copies = 0;
   for (const { card } of cards) {
     let lvl = getCardLevel(card.key);
     let spare = getSpareCopies(card.key);
+    const [ess, per] = essenceOf(card.rarity);
     const from = lvl;
     let spentHere = 0, copiesHere = 0;
     while (lvl < MAX_CARD_LEVEL) {
       const needCopies = UPGRADE_COPIES[lvl];
       const needCoins = (RARITY_UPGRADE_COINS[card.rarity] || 20) * lvl;
-      if (spare < needCopies || coinsLeft < needCoins) break;
-      spare -= needCopies; coinsLeft -= needCoins;
-      spentHere += needCoins; copiesHere += needCopies;
+      // ses propres doublons d'abord, puis les essences de sa couleur
+      const own = Math.min(spare, needCopies);
+      const needEss = (needCopies - own) * per;
+      if (essLeft[ess] < needEss || coinsLeft < needCoins) break;
+      spare -= own; essLeft[ess] -= needEss; coinsLeft -= needCoins;
+      essUsed[ess] = (essUsed[ess] || 0) + needEss;
+      spentHere += needCoins; copiesHere += own;
       lvl += 1;
     }
     if (lvl > from) {
@@ -369,7 +382,7 @@ function planAutoUpgrade({ rarities, budget, teamOnly = false }) {
       levels += lvl - from; coins += spentHere; copies += copiesHere;
     }
   }
-  return { steps, levels, coins, copies };
+  return { steps, levels, coins, copies, essUsed };
 }
 
 function applyAutoUpgrade(plan) {
@@ -377,9 +390,10 @@ function applyAutoUpgrade(plan) {
   for (const step of plan.steps) {
     for (let lvl = step.from; lvl < step.to; lvl++) {
       const cost = getUpgradeCost(step.card);
-      if (!cost || getSpareCopies(step.card.key) < cost.copies || state.coins < cost.coins) break;
+      if (!cost || !cost.okCopies || state.coins < cost.coins) break;
       spendCoins(cost.coins);
-      state.collection[step.card.key] -= cost.copies;
+      state.collection[step.card.key] -= cost.own;
+      if (cost.need) addEssences(cost.ess, -cost.need);
       state.cardLevels[step.card.key] = getCardLevel(step.card.key) + 1;
       done += 1;
     }
@@ -410,6 +424,7 @@ function planSale({ rarities, protect, keepNext }) {
   const byRarity = {};
   COLL_RARITIES.forEach(r => { byRarity[r] = { copies: 0, coins: 0, cards: 0 }; });
   const items = [];
+  const ess = {};
   let copies = 0, coins = 0;
   for (const key of Object.keys(state.collection)) {
     const card = cardKeyToCard(key);
@@ -422,8 +437,10 @@ function planSale({ rarities, protect, keepNext }) {
     if (!allowed.has(card.rarity)) continue;
     items.push({ key, n, value });
     copies += n; coins += value;
+    const [id, per] = essenceOf(card.rarity);
+    ess[id] = (ess[id] || 0) + n * per;
   }
-  return { items, copies, coins, byRarity };
+  return { items, copies, coins, byRarity, ess };
 }
 
 function applySale(plan) {
@@ -434,6 +451,8 @@ function applySale(plan) {
     if (!card || n <= 0) continue;
     state.collection[it.key] -= n;
     gained += n * getSellValue(card.rarity);
+    const [id, per] = essenceOf(card.rarity);
+    addEssences(id, n * per);
     sold += n;
   }
   state.coins += gained;
@@ -448,6 +467,8 @@ function sellCopiesOfCard(card, n) {
   const gained = count * getSellValue(card.rarity);
   state.collection[card.key] -= count;
   state.coins += gained;
+  const [id, per] = essenceOf(card.rarity);
+  addEssences(id, count * per);
   saveState();
   return gained;
 }
@@ -465,6 +486,14 @@ function rarityChipsHTML(selected, counts, kind) {
   }).join("");
 }
 
+// Tes 5 essences, sur une ligne
+function essenceRowHTML(gain) {
+  return `<div class="ess-row">${ESSENCES.map(e => {
+    const plus = gain && gain[e.id] ? `<small>+${formatNumber(gain[e.id])}</small>` : "";
+    return `<span class="ess-chip${getEssences(e.id) || plus ? "" : " is-zero"}" title="Essences ${e.plural}">${essenceIcon(e.id)}<b>${formatNumber(getEssences(e.id))}</b>${plus}</span>`;
+  }).join("")}</div>`;
+}
+
 function openAtelier(tab = "upgrade") {
   const box = document.createElement("div");
   box.className = "atelier";
@@ -478,8 +507,9 @@ function openAtelier(tab = "upgrade") {
       </div>
       <div class="atelier-tabs" role="tablist">
         <button type="button" role="tab" class="atelier-tab${current === "upgrade" ? " active" : ""}" data-tab="upgrade" aria-selected="${current === "upgrade"}">▲ Améliorer</button>
-        <button type="button" role="tab" class="atelier-tab${current === "sell" ? " active" : ""}" data-tab="sell" aria-selected="${current === "sell"}">Revendre</button>
+        <button type="button" role="tab" class="atelier-tab${current === "sell" ? " active" : ""}" data-tab="sell" aria-selected="${current === "sell"}">Recycler</button>
       </div>
+      ${essenceRowHTML()}
       <div class="atelier-body"></div>`;
     box.querySelectorAll(".atelier-tab").forEach(b => b.addEventListener("click", () => {
       current = b.dataset.tab; render();
@@ -509,7 +539,7 @@ function renderUpgradePanel(body, rerender) {
   const more = plan.steps.length > 6 ? `<li class="ap-more">+ ${plan.steps.length - 6} autre${plan.steps.length - 6 > 1 ? "s" : ""} carte${plan.steps.length - 6 > 1 ? "s" : ""}</li>` : "";
 
   body.innerHTML = `
-    <p class="atelier-intro">Monte toutes tes cartes d'un coup avec tes doublons. Ton équipe et tes favoris passent en premier, puis les cartes les plus rares.</p>
+    <p class="atelier-intro">Monte toutes tes cartes d'un coup avec tes doublons et tes essences. Ton équipe et tes favoris passent en premier, puis les cartes les plus rares.</p>
     <div class="atelier-label">Raretés à améliorer</div>
     <div class="rar-chips">${rarityChipsHTML(p.upRarities, counts, "up")}</div>
     <div class="atelier-quick">
@@ -527,9 +557,9 @@ function renderUpgradePanel(body, rerender) {
     <div class="atelier-summary ${plan.levels ? "" : "is-empty"}">
       ${plan.levels ? `
         <div class="as-big">+${plan.levels} niveau${plan.levels > 1 ? "x" : ""}</div>
-        <div class="as-line">${plan.steps.length} carte${plan.steps.length > 1 ? "s" : ""} · ${formatNumber(plan.copies)} doublon${plan.copies > 1 ? "s" : ""} · <i class="coin" aria-hidden="true"></i> ${formatNumber(plan.coins)}</div>
+        <div class="as-line">${plan.steps.length} carte${plan.steps.length > 1 ? "s" : ""}${plan.copies ? ` · ${formatNumber(plan.copies)} doublon${plan.copies > 1 ? "s" : ""}` : ""}${ESSENCES.filter(e => plan.essUsed[e.id]).map(e => ` · ${essenceIcon(e.id)} ${formatNumber(plan.essUsed[e.id])}`).join("")} · <i class="coin" aria-hidden="true"></i> ${formatNumber(plan.coins)}</div>
         <ul class="atelier-preview">${preview}${more}</ul>`
-      : `<div class="as-line">${state.coins <= 0 ? "Plus de pièces pour l'instant." : "Rien à améliorer avec ces réglages. Ouvre des boosters pour avoir des doublons !"}</div>`}
+      : `<div class="as-line">${state.coins <= 0 ? "Plus de pièces pour l'instant." : "Rien à améliorer avec ces réglages. Recycle des doublons pour gagner des essences !"}</div>`}
     </div>
     <button type="button" class="btn-primary btn-block" id="runAutoUpgradeBtn" ${plan.levels ? "" : "disabled"}>
       ${plan.levels ? `Tout améliorer (${formatNumber(plan.coins)} pièces)` : "Tout améliorer"}
@@ -568,14 +598,15 @@ function renderUpgradePanel(body, rerender) {
 
 function renderSellPanel(body, rerender) {
   const p = collectionPrefs;
-  const plan = planSale({ rarities: p.sellRarities, protect: p.sellProtect, keepNext: p.sellKeepNext });
+  const plan = planSale({ rarities: p.sellRarities, protect: p.sellProtect, keepNext: false });
   const counts = {};
   COLL_RARITIES.forEach(r => { counts[r] = plan.byRarity[r].copies; });
-  const values = COLL_RARITIES.map(r => `<span><i style="--dot:${COLL_RARITY_COLORS[r]}"></i>${escapeHTML(r)} <b>${SELL_VALUE[r]}</b></span>`).join("");
+  const values = COLL_RARITIES.map(r => { const [id, per] = essenceOf(r); return `<span><i style="--dot:${COLL_RARITY_COLORS[r]}"></i>${escapeHTML(r)} <b>${SELL_VALUE[r]}</b> <em>${essenceIcon(id)}${per}</em></span>`; }).join("");
+  const essGain = ESSENCES.filter(e => plan.ess[e.id]).map(e => `<span>${essenceIcon(e.id)}+${formatNumber(plan.ess[e.id])}</span>`).join("");
 
   body.innerHTML = `
-    <p class="atelier-intro">Revends les doublons qui ne te servent pas. Tu gardes <b>toujours 1 exemplaire</b> de chaque carte.</p>
-    <div class="atelier-label">Raretés à revendre</div>
+    <p class="atelier-intro">Chaque doublon recyclé donne des pièces et une essence de sa couleur. Les essences montent n'importe quelle carte de la même couleur. Tu gardes <b>toujours 1 exemplaire</b>.</p>
+    <div class="atelier-label">Raretés à recycler</div>
     <div class="rar-chips">${rarityChipsHTML(p.sellRarities, counts, "sell")}</div>
     <div class="atelier-quick">
       <button type="button" data-quick="low">Communes et peu communes</button>
@@ -583,17 +614,17 @@ function renderSellPanel(body, rerender) {
       <button type="button" data-quick="none">Aucune</button>
     </div>
     <label class="atelier-toggle"><input type="checkbox" id="sellProtect" ${p.sellProtect ? "checked" : ""} /><span>Garder les doublons de mes équipes et favoris</span></label>
-    <label class="atelier-toggle"><input type="checkbox" id="sellKeepNext" ${p.sellKeepNext ? "checked" : ""} /><span>Garder assez de doublons pour le prochain niveau</span></label>
     <div class="atelier-summary sell ${plan.copies ? "" : "is-empty"}">
       ${plan.copies ? `
         <div class="as-big">+${formatNumber(plan.coins)} <i class="coin" aria-hidden="true"></i></div>
-        <div class="as-line">${formatNumber(plan.copies)} doublon${plan.copies > 1 ? "s" : ""} revendu${plan.copies > 1 ? "s" : ""} (${plan.items.length} carte${plan.items.length > 1 ? "s" : ""})</div>`
-      : `<div class="as-line">Aucun doublon à revendre avec ces réglages.</div>`}
+        <div class="as-ess">${essGain}</div>
+        <div class="as-line">${formatNumber(plan.copies)} doublon${plan.copies > 1 ? "s" : ""} recyclé${plan.copies > 1 ? "s" : ""} (${plan.items.length} carte${plan.items.length > 1 ? "s" : ""})</div>`
+      : `<div class="as-line">Aucun doublon à recycler avec ces réglages.</div>`}
     </div>
     <button type="button" class="btn-primary btn-block" id="runSellBtn" ${plan.copies ? "" : "disabled"}>
-      ${plan.copies ? `Revendre ${formatNumber(plan.copies)} doublon${plan.copies > 1 ? "s" : ""}` : "Revendre"}
+      ${plan.copies ? `Recycler ${formatNumber(plan.copies)} doublon${plan.copies > 1 ? "s" : ""}` : "Recycler"}
     </button>
-    <details class="sell-values"><summary>Prix de rachat d'un doublon</summary><div>${values}</div></details>`;
+    <details class="sell-values"><summary>Ce que rapporte un doublon</summary><div>${values}</div></details>`;
 
   body.querySelectorAll(".rar-chip").forEach(b => b.addEventListener("click", () => {
     const r = b.dataset.rarity;
@@ -607,20 +638,21 @@ function renderSellPanel(body, rerender) {
     saveCollectionPrefs(); rerender();
   }));
   body.querySelector("#sellProtect").addEventListener("change", e => { p.sellProtect = e.target.checked; saveCollectionPrefs(); rerender(); });
-  body.querySelector("#sellKeepNext").addEventListener("change", e => { p.sellKeepNext = e.target.checked; saveCollectionPrefs(); rerender(); });
   body.querySelector("#runSellBtn").addEventListener("click", async () => {
-    const fresh = planSale({ rarities: p.sellRarities, protect: p.sellProtect, keepNext: p.sellKeepNext });
+    const fresh = planSale({ rarities: p.sellRarities, protect: p.sellProtect, keepNext: false });
     if (!fresh.copies) return;
+    // Les doublons rares peuvent servir à un échange ou au Marché : on demande avant
     const rare = fresh.items.some(it => { const c = cardKeyToCard(it.key); return c && collRarityRank(c.rarity) >= collRarityRank("Ultra Rare"); });
-    const ok = await askConfirm(
-      `Revendre ${formatNumber(fresh.copies)} doublon${fresh.copies > 1 ? "s" : ""} pour ${formatNumber(fresh.coins)} pièces ?` +
-      (rare ? " Attention : il y a des cartes rares dedans, elles pourraient servir à les améliorer." : ""),
-      { confirmLabel: `Revendre (+${formatNumber(fresh.coins)} pièces)`, danger: rare });
-    if (!ok) return;
+    if (rare) {
+      const ok = await askConfirm(
+        `Recycler ${formatNumber(fresh.copies)} doublon${fresh.copies > 1 ? "s" : ""} ? Il y a des cartes rares dedans : tu ne pourras plus les échanger ni les vendre au Marché.`,
+        { confirmLabel: "Recycler" });
+      if (!ok) return;
+    }
     const res = applySale(fresh);
     renderAll();
     rerender();
-    showToast(`${formatNumber(res.sold)} doublon${res.sold > 1 ? "s" : ""} revendu${res.sold > 1 ? "s" : ""} : +${formatNumber(res.gained)} pièces !`);
+    showToast(`${formatNumber(res.sold)} doublon${res.sold > 1 ? "s" : ""} recyclé${res.sold > 1 ? "s" : ""} : +${formatNumber(res.gained)} pièces et des essences !`);
   });
 }
 
@@ -629,12 +661,13 @@ function cardSellHTML(card) {
   const spare = getSpareCopies(card.key);
   if (spare <= 0) return "";
   const v = getSellValue(card.rarity);
+  const [id, per] = essenceOf(card.rarity);
   return `
     <div class="sell-box">
-      <div class="sell-box-head"><span>Revendre</span><small>${formatNumber(spare)} doublon${spare > 1 ? "s" : ""} • ${v} pièce${v > 1 ? "s" : ""} l'unité</small></div>
+      <div class="sell-box-head"><span>Recycler</span><small>${formatNumber(spare)} doublon${spare > 1 ? "s" : ""} · ${v} <i class="coin" aria-hidden="true"></i> + ${per} ${essenceIcon(id)} l'unité</small></div>
       <div class="sell-box-actions">
-        <button type="button" class="btn-secondary" id="sellOneBtn">1 doublon (+${v})</button>
-        ${spare > 1 ? `<button type="button" class="btn-secondary" id="sellAllBtn">Les ${formatNumber(spare)} (+${formatNumber(spare * v)})</button>` : ""}
+        <button type="button" class="btn-secondary" id="sellOneBtn">1 doublon</button>
+        ${spare > 1 ? `<button type="button" class="btn-secondary" id="sellAllBtn">Les ${formatNumber(spare)}</button>` : ""}
       </div>
     </div>`;
 }
@@ -646,16 +679,18 @@ function bindCardSell(card, cardObj) {
   };
   const one = document.getElementById("sellOneBtn");
   if (one) one.addEventListener("click", () => {
+    const [id, per] = essenceOf(card.rarity);
     const g = sellCopiesOfCard(card, 1);
-    if (g) { showToast(`+${g} pièces`); refresh(); }
+    if (g) { showToast(`+${g} pièces et +${essenceText(id, per)}`); refresh(); }
   });
   const all = document.getElementById("sellAllBtn");
   if (all) all.addEventListener("click", async () => {
     const spare = getSpareCopies(card.key);
-    const ok = await askConfirm(`Revendre les ${spare} doublons de ${card.dex.name} ? Tu gardes 1 exemplaire.`, { confirmLabel: `Revendre (+${formatNumber(spare * getSellValue(card.rarity))} pièces)` });
+    const [id, per] = essenceOf(card.rarity);
+    const ok = await askConfirm(`Recycler les ${spare} doublons de ${card.dex.name} ? Tu gardes 1 exemplaire.`, { confirmLabel: `Recycler (+${formatNumber(spare * getSellValue(card.rarity))} pièces, +${essenceText(id, spare * per)})` });
     if (!ok) return;
     const g = sellCopiesOfCard(card, spare);
-    if (g) { showToast(`+${formatNumber(g)} pièces`); refresh(); }
+    if (g) { showToast(`+${formatNumber(g)} pièces et +${essenceText(id, spare * per)}`); refresh(); }
   });
 }
 
@@ -669,6 +704,4 @@ function bindCardSell(card, cardObj) {
   if (autoBtn) autoBtn.addEventListener("click", () => openAtelier("upgrade"));
   const sellBtn = document.getElementById("openSellBtn");
   if (sellBtn) sellBtn.addEventListener("click", () => openAtelier("sell"));
-  const shopSell = document.getElementById("goSellBtn");
-  if (shopSell) shopSell.addEventListener("click", () => openAtelier("sell"));
 })();

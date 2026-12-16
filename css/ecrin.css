@@ -1,0 +1,1074 @@
+/* ============================================================
+   Stellaire TCG — interface « Écrin »
+   Chargée en dernier : elle repeint tout le site.
+   Règles : 1 écran = 1 chose à faire, un seul bouton or par écran,
+   3 couleurs pour l'interface (nuit, blanc cassé, or) : la couleur
+   vient des cartes. Pas de lueurs, pas d'étoiles qui bougent.
+   ============================================================ */
+:root {
+  --bg-0: #0a0b12;
+  --bg-1: #0a0b12;
+  --surface: #14151e;
+  --surface-2: #1a1b26;
+  --surface-3: #23242f;
+  --surface-grad: none;
+  --glass: rgba(255, 255, 255, 0.04);
+  --glass-2: rgba(255, 255, 255, 0.07);
+  --glass-3: rgba(255, 255, 255, 0.11);
+  --line: #1d1e29;
+  --line-2: #2a2b37;
+  --highlight: none;
+  --text: #f5f3ee;
+  --muted: #9a98a6;
+  --faint: #5f5d6b;
+  --gold: #f3c45a;
+  --gold-2: #e0a93a;
+  --gold-grad: #f3c45a;
+  --shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+  --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.3);
+  --r-xl: 26px;
+  --r-lg: 22px;
+  --r-md: 16px;
+  --ec-btn-text: #1a1300;
+}
+
+html,
+body { background: var(--bg-0); }
+
+/* Fond : uni, sans étoiles ni nébuleuse */
+.space-bg { background: var(--bg-0); }
+.space-bg .stars,
+.space-bg .nebula { display: none; }
+
+/* ---------- Titres et textes ---------- */
+.page-title,
+.ec-title {
+  margin: 0;
+  font-family: var(--font-num);
+  font-weight: 800;
+  font-size: 30px;
+  line-height: 1.1;
+  letter-spacing: 0;
+  color: var(--text);
+  background: none;
+  -webkit-text-fill-color: currentColor;
+  text-shadow: none;
+}
+
+/* ---------- Boutons ---------- */
+.btn-primary,
+.ec-btn {
+  border: 0;
+  border-radius: 16px;
+  background: var(--gold);
+  color: var(--ec-btn-text);
+  font-family: var(--font-num);
+  font-weight: 800;
+  box-shadow: none;
+  text-shadow: none;
+}
+.btn-primary:hover:not(:disabled) { background: #f7cf72; box-shadow: none; transform: none; }
+.btn-primary::before,
+.btn-primary::after { display: none; }
+.btn-secondary,
+.btn-ghost,
+.btn-glass {
+  border: 0;
+  border-radius: 16px;
+  background: var(--surface-2);
+  color: var(--text);
+  box-shadow: none;
+}
+.ec-btn {
+  display: block;
+  width: 100%;
+  padding: 16px;
+  font-size: 17px;
+  text-align: center;
+  cursor: pointer;
+}
+.ec-btn small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.7;
+}
+.ec-btn:active { transform: scale(0.98); }
+.ec-btn:disabled { opacity: 0.45; }
+
+/* ---------- Barre du haut (téléphone) ----------
+   Seulement les pièces et l'avatar ; le titre de l'écran est dans la page. */
+.appbar {
+  background: rgba(10, 11, 18, 0.92);
+  border-bottom: 0;
+}
+.appbar .brand-logo {
+  background: var(--gold);
+  box-shadow: none;
+}
+.appbar .brand-name small { color: var(--gold); }
+.currency,
+.account-btn {
+  height: 36px;
+  border: 0;
+  background: var(--surface);
+  box-shadow: none;
+}
+.currency-coins .currency-icon {
+  width: 18px;
+  height: 18px;
+  background: radial-gradient(circle at 35% 35%, #ffe7a3, var(--gold) 55%, #a8741c);
+  box-shadow: none;
+}
+.currency-coins .currency-icon::before { display: none; }
+/* Le nombre de boosters est déjà sur le bouton du milieu en bas */
+.currency-packs { display: none; }
+.appbar-gift {
+  background: var(--surface);
+  border: 0;
+  box-shadow: none;
+}
+
+/* ---------- Barre du bas ---------- */
+.bottom-nav {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-width: none;
+  height: calc(70px + var(--safe-b));
+  padding: 0 6px var(--safe-b);
+  border-radius: 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: #0d0e16;
+  box-shadow: none;
+}
+.bottom-nav::before { display: none; }
+.bnav-btn {
+  gap: 4px;
+  color: #6f6d7c;
+  font-family: var(--font-num);
+  font-size: 11px;
+  font-weight: 700;
+}
+.bnav-btn.active { color: var(--gold); }
+.bnav-btn.active svg {
+  stroke: var(--gold);
+  transform: none;
+  filter: none;
+}
+.bnav-btn:not(.bnav-main).active::before { display: none; }
+.bnav-btn:not(.bnav-main).active span { opacity: 1; }
+.bnav-main {
+  width: 58px;
+  height: 58px;
+  margin-top: -24px;
+  border-radius: 20px;
+  background: var(--gold);
+  color: var(--ec-btn-text);
+  box-shadow: 0 0 0 5px var(--bg-0);
+}
+.bnav-main.active { box-shadow: 0 0 0 5px var(--bg-0), 0 0 0 7px rgba(243, 196, 90, 0.35); }
+.bnav-main:active { transform: scale(0.94); }
+.bnav-count {
+  top: -5px;
+  right: -5px;
+  background: var(--text);
+  color: var(--bg-0);
+  box-shadow: 0 0 0 3px var(--bg-0);
+  font-weight: 800;
+}
+/* Un seul chiffre là où il y a quelque chose à faire, en or et non en rouge */
+.has-dot::after,
+.bnav-btn.has-dot::after { background: var(--gold); box-shadow: 0 0 0 2px #0d0e16; }
+.bnav-btn.has-dot[data-dot]::after { color: var(--ec-btn-text); }
+
+.container { padding-bottom: calc(70px + var(--safe-b) + 30px); }
+
+/* ---------- Menu sur le côté (ordinateur) ---------- */
+.sidebar {
+  background: #0d0e16;
+  border-right: 1px solid var(--line);
+  box-shadow: none;
+}
+.side-link.active {
+  background: var(--surface);
+  color: var(--gold);
+  box-shadow: none;
+}
+.side-link.active svg { stroke: var(--gold); filter: none; }
+
+/* ---------- Sous-onglets : de simples pastilles ---------- */
+.seg {
+  display: flex;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.seg[data-active]::before { display: none; }
+.seg-btn {
+  flex: none;
+  min-height: 36px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font: 700 14px/1 var(--font-num);
+}
+.seg-btn.active {
+  background: var(--text);
+  color: var(--bg-0);
+}
+
+/* ---------- Panneaux ---------- */
+.block,
+.panel,
+.card-panel {
+  background: var(--surface);
+  border: 0;
+  box-shadow: none;
+}
+
+/* ---------- Fenêtres qui montent du bas ---------- */
+.modal-backdrop { background: rgba(5, 5, 10, 0.72); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.modal-box {
+  background: var(--bg-0);
+  border: 0;
+  border-top: 1px solid var(--line);
+  box-shadow: none;
+}
+.close-btn {
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface-2);
+  box-shadow: none;
+}
+
+/* ============================================================
+   Accueil
+   ============================================================ */
+#view-home { max-width: 560px; margin: 0 auto; }
+.ec-hello {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 4px 0;
+}
+.ec-me { flex: none; border-radius: 50%; }
+.ec-hello-text { flex: 1; min-width: 0; }
+.ec-hello-text span { color: var(--muted); font-size: 14px; }
+.ec-hello-text h1 {
+  margin: 2px 0 0;
+  font: 800 26px/1.1 var(--font-num);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ec-hello .home-login { padding: 9px 14px; font-weight: 700; }
+.ec-hello .home-login[hidden] { display: none; }
+
+.ec-hero {
+  margin-top: 20px;
+  padding: 20px;
+  border-radius: 26px;
+  background:
+    radial-gradient(120% 70% at 50% 0%, rgba(243, 196, 90, 0.15), transparent 65%),
+    var(--surface);
+}
+.ec-hero-top {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.ec-hero-pack {
+  flex: none;
+  width: 88px;
+  height: 132px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.ec-hero-text strong {
+  display: block;
+  font: 800 22px/1.15 var(--font-num);
+}
+.ec-hero-text small {
+  display: block;
+  margin-top: 8px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.ec-hero .ec-btn { margin-top: 18px; }
+.ec-hero.is-empty { background: var(--surface); }
+.ec-hero.is-empty .ec-hero-pack { opacity: 0.4; filter: grayscale(1); }
+.ec-hero.is-empty .ec-btn { background: var(--surface-3); color: var(--text); }
+
+.ec-coll {
+  display: block;
+  width: 100%;
+  margin-top: 26px;
+  padding: 0 4px;
+  text-align: left;
+  color: var(--text);
+}
+.ec-coll-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.ec-coll-head > span { font: 800 19px var(--font-num); }
+.ec-coll-head b { font: 800 15px var(--font-num); }
+.ec-coll-head i { font-style: normal; color: var(--faint); }
+.ec-bar {
+  display: block;
+  height: 6px;
+  margin-top: 10px;
+  border-radius: 3px;
+  background: #1d1e29;
+  overflow: hidden;
+}
+.ec-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--gold);
+}
+.ec-coll small {
+  display: block;
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.ec-todo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-top: 20px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--text);
+  font: 700 15px var(--font-num);
+  text-align: left;
+}
+.ec-todo[hidden] { display: none; }
+.ec-todo b {
+  min-width: 28px;
+  height: 28px;
+  padding: 0 8px;
+  display: grid;
+  place-items: center;
+  border-radius: 99px;
+  background: var(--gold);
+  color: var(--ec-btn-text);
+  font-weight: 800;
+}
+.ec-todo span { flex: 1; }
+.ec-todo svg,
+.ec-row svg.ec-chev {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: var(--faint);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ec-show { margin-top: 26px; }
+.ec-sec-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 0 4px 12px;
+}
+.ec-sec-head h2 { margin: 0; font: 800 19px var(--font-num); }
+.ec-sec-head button { color: var(--gold); font: 700 14px var(--font-num); }
+.ec-row3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.ec-slot { min-width: 0; }
+.ec-empty-slot {
+  aspect-ratio: 5 / 7;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: #0f1018;
+  box-shadow: inset 0 0 0 1px #23232f;
+  font: 800 26px var(--font-num);
+  color: #2c2c3a;
+}
+
+/* ============================================================
+   Bouton retour (pages de Jouer et de Profil) et titres de page
+   ============================================================ */
+.seg-wrap { display: flex; align-items: center; gap: 8px; }
+.seg-wrap[hidden] { display: none; }
+.ec-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 38px;
+  padding: 0 14px 0 8px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font: 700 14px var(--font-num);
+}
+.ec-back[hidden] { display: none; }
+.ec-back svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ec-page-head { padding: 8px 4px 18px; }
+.ec-h2 {
+  margin: 30px 4px 12px;
+  font: 800 19px var(--font-num);
+}
+.ec-narrow,
+#view-play { max-width: 560px; margin: 0 auto; }
+
+/* En-têtes des pages Missions, Mini-jeux, Arène, Classement, Amis : sobres */
+.play-hero {
+  padding: 4px 4px 18px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.play-hero::before,
+.play-hero::after { display: none; }
+.play-hero-ic { width: 44px; height: 44px; filter: none; }
+.play-hero-text h1 {
+  font: 800 30px/1.1 var(--font-num);
+  color: var(--text);
+  background: none;
+  -webkit-text-fill-color: currentColor;
+  text-shadow: none;
+}
+.play-hero-text p { color: var(--muted); }
+
+/* ============================================================
+   Jouer : 4 grandes tuiles
+   ============================================================ */
+.ec-tiles { display: grid; gap: 12px; }
+@media (min-width: 700px) { .ec-tiles { grid-template-columns: 1fr 1fr; } }
+.ec-tile {
+  position: relative;
+  display: block;
+  min-height: 128px;
+  border-radius: 22px;
+  overflow: hidden;
+  background: var(--surface);
+  color: var(--text);
+  text-align: left;
+}
+.ec-tile img {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 46%;
+  height: 100%;
+  object-fit: cover;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 55%);
+  mask-image: linear-gradient(90deg, transparent, #000 55%);
+}
+.ec-tile-text {
+  position: relative;
+  display: block;
+  width: 62%;
+  padding: 22px 0 20px 22px;
+}
+.ec-tile strong { display: block; font: 800 21px var(--font-num); }
+.ec-tile small {
+  display: block;
+  margin-top: 5px;
+  font-size: 14px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+.ec-tile em {
+  display: inline-block;
+  margin-top: 10px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(243, 196, 90, 0.14);
+  color: var(--gold);
+  font: 800 12px var(--font-num);
+  font-style: normal;
+}
+.ec-tile em[hidden] { display: none; }
+.ec-tile:active { transform: scale(0.985); }
+
+/* ============================================================
+   Profil
+   ============================================================ */
+#view-profile .pr-hero {
+  border: 0;
+  border-radius: 24px;
+  background: var(--surface);
+  box-shadow: none;
+}
+#view-profile .profile-name { font: 800 24px var(--font-num); }
+#view-profile .profile-title { color: var(--muted); }
+.ec-big3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: 20px;
+  text-align: center;
+}
+.ec-big3 b { display: block; font: 800 24px var(--font-num); }
+.ec-big3 span { font-size: 13px; color: var(--muted); }
+.ec-sec-note { font-size: 13px; color: var(--faint); }
+#view-profile .pr-fav {
+  min-height: 0;
+  aspect-ratio: 5 / 7;
+  border: 0;
+  border-radius: 10px;
+  background: #0f1018;
+  box-shadow: inset 0 0 0 1px #23232f;
+}
+#view-profile .pr-fav.filled { background: none; box-shadow: none; }
+
+.ec-list { margin-top: 24px; }
+.ec-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 15px 4px;
+  border-top: 1px solid var(--line);
+  color: var(--text);
+  text-align: left;
+}
+.ec-row > svg:first-child {
+  flex: none;
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ec-row span { flex: 1; font: 700 16px var(--font-num); }
+.ec-row em { font-style: normal; font-size: 14px; color: var(--faint); }
+.ec-figures {
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 4px 16px;
+}
+.ec-figures div {
+  display: flex;
+  justify-content: space-between;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  font-size: 15px;
+}
+.ec-figures div:first-child { border-top: 0; }
+.ec-figures span { color: var(--muted); }
+.ec-figures b { font-family: var(--font-num); }
+
+/* Le bouton central garde son icône foncée sur l'or */
+.bnav-main svg,
+.bnav-main.active svg { stroke: var(--ec-btn-text); }
+.appbar-gift b { background: var(--gold); color: var(--ec-btn-text); box-shadow: 0 0 0 2px var(--bg-0); }
+
+/* ============================================================
+   Boosters : le paquet au centre, sans rayons ni étincelles
+   ============================================================ */
+.pack-hero.open-stage {
+  border: 0;
+  border-radius: 26px;
+  background:
+    radial-gradient(80% 55% at 50% 30%, rgba(243, 196, 90, 0.13), transparent 70%),
+    var(--surface);
+  box-shadow: none;
+}
+.pack-hero.open-stage::before,
+.pack-hero.open-stage::after,
+.open-stage-rays,
+.open-stage-sparks { display: none; }
+.open-stage-glow { opacity: 0.35; animation: none; }
+.open-stage-art img { animation: none; filter: none; }
+.open-stage-name {
+  font: 800 26px var(--font-num);
+  color: var(--text);
+  background: none;
+  -webkit-text-fill-color: currentColor;
+  text-shadow: none;
+}
+.open-stage-chips span {
+  border: 0;
+  background: var(--bg-0);
+  box-shadow: none;
+}
+.btn-open-multi {
+  border: 0;
+  border-radius: 16px;
+  background: var(--surface-2);
+  color: var(--text);
+  box-shadow: none;
+}
+.odds-box { border: 0; background: none; }
+
+.appbar { background: var(--bg-0); }
+
+/* ============================================================
+   Fiche d'une carte : plein écran sur téléphone
+   ============================================================ */
+.card-sheet { align-items: stretch; background: rgba(5, 5, 10, 0.86); }
+.card-sheet .modal-box {
+  position: relative;
+  isolation: isolate;
+  max-width: 480px;
+  max-height: none;
+  height: 100%;
+  margin: 0 auto;
+  padding: calc(10px + var(--safe-t)) 20px calc(28px + var(--safe-b));
+  border: 0;
+  border-radius: 0;
+  background: var(--bg-0);
+  overflow-x: hidden;
+  animation: csIn 0.38s var(--ease) both;
+}
+.card-sheet .modal-box::before { display: none; }
+@keyframes csIn { from { opacity: 0; transform: translateY(24px) scale(0.985); } }
+@media (min-width: 640px) {
+  .card-sheet { align-items: center; padding: 24px; }
+  .card-sheet .modal-box { height: auto; max-height: calc(100vh - 48px); border-radius: 28px; padding-top: 14px; }
+}
+/* Le fond : l'image de la carte, immense et floue, puis un voile */
+.cs-ambient {
+  position: absolute;
+  inset: -10% -30% auto;
+  height: 70%;
+  z-index: -1;
+  background: center 30% / cover no-repeat;
+  filter: blur(44px) saturate(1.4);
+  opacity: 0.5;
+  transform: translateZ(0);
+  pointer-events: none;
+}
+.cs-ambient::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(10, 11, 18, 0.1), var(--bg-0) 92%);
+}
+.cs-head {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  margin: 0 -6px 14px;
+}
+.cs-head strong {
+  grid-column: 2;
+  grid-row: 1;
+  text-align: center;
+  font: 700 15px var(--font-num);
+  color: #d6d3e4;
+}
+.cs-head .close-btn,
+.cs-fav {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.09);
+  color: var(--text);
+  cursor: pointer;
+}
+.cs-head .close-btn { grid-column: 3; }
+.cs-head .close-btn svg,
+.cs-fav svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.cs-fav { grid-column: 1; grid-row: 1; }
+.cs-head .close-btn { grid-row: 1; }
+.cs-fav.on { background: var(--gold); color: var(--ec-btn-text); }
+.cs-fav.on svg { fill: currentColor; }
+.cs-fav:active { transform: scale(0.9); }
+
+#modalCardPreview { display: flex; justify-content: center; padding: 4px 0 0; }
+#modalCardPreview .tcg-card { width: min(100%, 300px); margin: 0; }
+@media (max-height: 700px) { #modalCardPreview .tcg-card { width: min(100%, 250px); } }
+
+.cs-status {
+  margin: 18px 0 0;
+  text-align: center;
+  font-size: 14px;
+  color: var(--muted);
+}
+.cs-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin: 14px 0 0;
+  padding: 14px 0;
+  border-radius: 18px;
+  background: var(--surface);
+  text-align: center;
+}
+.cs-stats span { display: block; font: 700 12px var(--font-num); color: var(--muted); }
+.cs-stats b { display: block; margin-top: 2px; font: 800 24px var(--font-num); }
+.cs-stats small { display: block; font: 700 12px var(--font-num); color: var(--gold); }
+.card-sheet .card-details { margin: 0; padding: 0; background: none; border: 0; }
+.cs-up { margin-top: 14px; }
+.cs-why { margin: 8px 0 0; text-align: center; font-size: 13px; color: var(--muted); }
+.cs-note {
+  margin: 14px 0 0;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--surface);
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.cs-max { color: var(--gold); text-align: center; font-weight: 700; }
+.cs-lore {
+  margin: 18px 4px 0;
+  font-size: 15px;
+  line-height: 1.55;
+  color: #c9c6d6;
+}
+.cs-lore:empty { display: none; }
+.card-sheet .sell-box {
+  margin-top: 18px;
+  padding: 14px 16px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--surface);
+}
+.card-sheet .sell-box-actions .btn-secondary { background: var(--bg-0); }
+.card-sheet .mega-sheet { margin-top: 14px; }
+.card-sheet .mega-sheet-base { border: 0; background: var(--surface); }
+.card-sheet .bx-nav { top: 30%; background: rgba(10, 11, 18, 0.65); }
+
+/* ============================================================
+   Ouverture d'un booster : plus calme, la carte plus grande.
+   Les rayons ne restent que pour annoncer une belle carte (aura).
+   ============================================================ */
+.rv-pack-rays:not([class*="aura-"]) { display: none; }
+.rv-pack-scene.deck-ready .rv-pack-rays { animation: none; opacity: 0; transition: opacity 0.6s ease; }
+.rv-deck { --cw: min(300px, 78vw, calc((100svh - 330px) * 0.714)); }
+.seg-wrap { background: var(--bg-0); }
+.open-main.is-empty { background: var(--surface-3); color: var(--text); box-shadow: none; }
+/* Récapitulatif d'un seul booster : le tirage centré dans l'écran, pas collé en haut */
+@media (max-width: 760px) {
+  .reveal-stage-center:has(> .rv-grid-scene.few) {
+    display: flex;
+    flex-direction: column;
+    justify-content: safe center;
+    padding-bottom: calc(150px + var(--safe-b, 0px));
+  }
+  .reveal-stage-center > .rv-grid-scene.few { width: 100%; box-sizing: border-box; }
+}
+
+/* ============================================================
+   Missions, quêtes et succès
+   ============================================================ */
+.ms-tabs {
+  display: flex;
+  gap: 24px;
+  margin: 4px 0 14px;
+  padding: 0 2px;
+  box-shadow: inset 0 -1px 0 var(--line);
+}
+.ms-tabs button {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 6px;
+  height: 42px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--faint);
+}
+.ms-tabs small { font: 700 16px var(--font-num); }
+.ms-tabs strong { font: 700 13px var(--font-num); color: var(--faint); }
+.ms-tabs button::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--gold);
+  transform: scaleX(0);
+  transition: transform 0.3s var(--ease);
+}
+.ms-tabs button.active { background: none; color: var(--text); }
+.ms-tabs button.active::after { transform: scaleX(1); }
+.ms-dot { top: 8px; right: -10px; width: 7px; height: 7px; background: var(--gold); box-shadow: none; }
+
+.list-stack { gap: 8px; }
+.mission-row,
+#view-missions .mission-row {
+  padding: 14px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--surface);
+}
+.mission-row.is-ready { border: 0; background: var(--surface); }
+.mission-row.is-ready .ms-ic { background: var(--gold); box-shadow: none; color: var(--ec-btn-text); }
+.ms-ic::before { background: var(--surface); }
+.mission-row .panel-desc { color: var(--muted); }
+.mission-row.is-claimed { opacity: 0.55; }
+.mission-row > .btn-primary { min-height: 40px; padding: 0 16px; border-radius: 14px; background: var(--gold); color: var(--ec-btn-text); box-shadow: none; font-size: 14px; }
+.ms-claim-all { background: var(--gold); color: var(--ec-btn-text); box-shadow: none; }
+
+/* ============================================================
+   Mini-jeux
+   ============================================================ */
+.mg-sound-btn { border: 0; border-radius: 50%; background: var(--surface); font-size: 17px; }
+.mg-today {
+  padding: 16px 18px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--surface);
+}
+.mg-today-label { font: 700 13px var(--font-num); letter-spacing: 0; text-transform: none; color: var(--muted); }
+.mg-today-value { font: 700 15px var(--font-num); }
+.mg-today-value b { font-size: 22px; }
+.mg-gold-dot { border: 0; background: var(--bg-0); color: var(--faint); }
+.mg-gold-dot.done { background: var(--gold); color: var(--ec-btn-text); box-shadow: none; }
+.mg-rules { margin: 12px 4px 18px; font-size: 13.5px; color: var(--muted); }
+
+.mg-grid { gap: 8px; }
+.mg-tile {
+  gap: 14px;
+  padding: 14px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--surface);
+}
+.mg-tile-glow { display: none; }
+.mg-tile-icon {
+  width: 56px;
+  height: 56px;
+  border: 0;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--mg-color) 22%, var(--bg-0));
+  box-shadow: none;
+}
+.mg-tile:not(.spent) .mg-tile-icon img { animation: none; }
+.mg-tile-name { font: 800 16.5px var(--font-num); }
+.mg-tile-tag { font-size: 13px; }
+.mg-tile-best { color: var(--faint); font: 700 12px var(--font-num); }
+.mg-pips i.on { box-shadow: none; }
+.mg-tile-status { font: 700 12px var(--font-num); }
+.mg-tile.spent { filter: none; opacity: 0.5; }
+.mg-sound-btn { display: grid; place-items: center; width: 44px; height: 44px; color: var(--text); }
+.mg-sound-btn svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.mg-sound-btn.off { opacity: 1; color: var(--faint); }
+
+/* ============================================================
+   Éléments communs : étiquettes, pastilles, champs, blocs
+   ============================================================ */
+.block { border-radius: 22px; }
+.block-title { font: 800 18px var(--font-num); }
+.tag,
+.pill { border: 0; background: var(--surface-3); color: var(--muted); font: 700 12.5px var(--font-num); }
+.tag-gold, .pill-gold { background: rgba(243, 196, 90, 0.14); color: var(--gold); }
+.tag-green, .pill-green { background: rgba(243, 196, 90, 0.14); color: var(--gold); }
+.chip-btn { border: 0; background: var(--surface-2); color: var(--muted); font: 700 14px var(--font-num); }
+.chip-btn.active { background: var(--text); color: var(--bg-0); }
+.input-control { border: 0; border-radius: 14px; background: var(--bg-0); }
+.block .input-control { background: var(--bg-0); }
+.input-control:focus { border: 0; background: var(--bg-0); box-shadow: 0 0 0 2px var(--gold); }
+.hint { color: var(--faint); }
+.play-hero-chip { border: 0; background: rgba(243, 196, 90, 0.14); color: var(--gold); }
+
+/* ============================================================
+   Arène
+   ============================================================ */
+.team-name-row { gap: 8px; }
+#teamNameInput { min-height: 44px; font: 700 16px var(--font-num); }
+.team-slots { gap: 8px; }
+.team-slot {
+  min-height: 104px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--bg-0);
+}
+.team-slot:not(.filled) { color: var(--faint); }
+.team-slot.filled { border: 0; background: var(--bg-0); }
+.arena-card { border: 0; background: var(--surface); }
+.arena-card.is-done { opacity: 0.55; }
+
+/* Petit message en bas : une pastille claire, lisible sur tout */
+.toast {
+  width: max-content;
+  max-width: min(340px, calc(100vw - 40px));
+  padding: 12px 20px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--text);
+  color: var(--bg-0);
+  font: 700 14.5px/1.35 var(--font-num);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* ============================================================
+   Classement et Amis : lignes plates, podium sobre
+   ============================================================ */
+.list-row,
+.podium-list .list-row:nth-child(n) {
+  border: 0;
+  border-radius: 20px;
+  background: var(--surface);
+}
+.list-row.is-you { box-shadow: inset 0 0 0 2px var(--gold); }
+.lb-you, .lb-pod.is-you .lb-pod-name { color: var(--gold); }
+.rank-banner { color: var(--muted); }
+.lb-pod-av .avatar,
+.lb-pod.p1 .lb-pod-av .avatar { box-shadow: 0 0 0 3px var(--pc, #c0c6d8); }
+.lb-pod-step {
+  border: 0;
+  border-radius: 18px 18px 0 0;
+  background: var(--surface);
+  box-shadow: none;
+}
+.lb-pod.p1 .lb-pod-step { background: linear-gradient(180deg, rgba(243, 196, 90, 0.22), var(--surface)); }
+.lb-pod-step b { text-shadow: none; }
+.seg-inline .seg-btn.chip-btn.active { background: var(--text); color: var(--bg-0); box-shadow: none; }
+
+/* Amis : dans un bloc, les lignes prennent le fond de la page (pas de cadre dans le cadre) */
+
+.sc-trade-cards small { letter-spacing: 0; text-transform: none; font: 700 12.5px var(--font-num); }
+.sc-trade-arrow { color: var(--gold); }
+.sc-tile { border: 0; border-radius: 14px; background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--rc) 22%, transparent), transparent 70%), var(--surface-2); box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--rc) 70%, transparent); }
+
+/* ============================================================
+   Mouvement : arrivée des pages, retour au toucher, chiffres
+   ============================================================ */
+/* La page entière glisse à peine ; ses blocs arrivent l'un après l'autre */
+.view.active { animation: ecView 0.32s var(--ease) both; }
+@keyframes ecView { from { opacity: 0; } }
+.view.ec-enter > *,
+.view.ec-enter .list-stack > *,
+.view.ec-enter .mg-grid > *,
+.view.ec-enter .ec-tiles > * {
+  animation: ecRise 0.46s var(--ease) both;
+}
+.view.ec-enter > :nth-child(2), .view.ec-enter .list-stack > :nth-child(2), .view.ec-enter .mg-grid > :nth-child(2), .view.ec-enter .ec-tiles > :nth-child(2) { animation-delay: 40ms; }
+.view.ec-enter > :nth-child(3), .view.ec-enter .list-stack > :nth-child(3), .view.ec-enter .mg-grid > :nth-child(3), .view.ec-enter .ec-tiles > :nth-child(3) { animation-delay: 80ms; }
+.view.ec-enter > :nth-child(4), .view.ec-enter .list-stack > :nth-child(4), .view.ec-enter .mg-grid > :nth-child(4), .view.ec-enter .ec-tiles > :nth-child(4) { animation-delay: 120ms; }
+.view.ec-enter > :nth-child(5), .view.ec-enter .list-stack > :nth-child(5), .view.ec-enter .mg-grid > :nth-child(5) { animation-delay: 160ms; }
+.view.ec-enter > :nth-child(n+6), .view.ec-enter .list-stack > :nth-child(n+6), .view.ec-enter .mg-grid > :nth-child(n+6) { animation-delay: 200ms; }
+/* Le Classeur a sa propre arrivée de cartes ; la barre des régions reste collée */
+.view.ec-enter .bx-list,
+.view.ec-enter .bx-regions { animation: none; }
+@keyframes ecRise { from { opacity: 0; transform: translateY(14px); } }
+
+/* Tout ce qui se touche s'enfonce un peu */
+.ec-tile, .ec-row, .mg-tile, .arena-card, .list-row[data-pseudo],
+.ec-hero, .ec-todo, .bx-goal, .bnav-btn, .currency, .ec-back, .seg-btn, .chip-btn, .btn-primary, .btn-secondary, .btn-ghost {
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.18s var(--ease), background 0.2s ease, color 0.2s ease, opacity 0.2s ease;
+}
+.ec-tile:active, .ec-row:active, .mg-tile:active, .list-row[data-pseudo]:active,
+.ec-todo:active, .currency:active, .ec-back:active, .seg-btn:active, .chip-btn:active,
+.btn-primary:active:not(:disabled), .btn-secondary:active:not(:disabled), .btn-ghost:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.bnav-btn:active svg { transform: scale(0.88); }
+.bnav-btn svg { transition: transform 0.2s var(--ease); }
+.bnav-btn.active:not(.bnav-main) svg { animation: ecNavPop 0.4s var(--ease); }
+@keyframes ecNavPop { 40% { transform: scale(1.18) translateY(-2px); } }
+
+/* Cartes du Classeur : sur ordinateur, elles se soulèvent au survol */
+@media (hover: hover) and (pointer: fine) {
+  .bx-grid > .tcg-card, .bx-grid > .bx-slot, .mg-tile, .ec-tile { transition: transform 0.25s var(--ease), filter 0.25s ease; }
+  .bx-grid > .tcg-card:hover { transform: translateY(-4px); filter: brightness(1.06); }
+  .bx-grid > .bx-slot:hover, .ec-tile:hover { transform: translateY(-3px); }
+}
+
+/* Un chiffre qui monte saute un peu */
+.ec-bump { display: inline-block; animation: ecBump 0.5s var(--ease); }
+@keyframes ecBump { 30% { transform: scale(1.16); color: var(--gold); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .view.active, .view.ec-enter > *, .view.ec-enter .list-stack > *, .view.ec-enter .mg-grid > *, .view.ec-enter .ec-tiles > *,
+  .bnav-btn.active svg, .ec-bump, .card-sheet .modal-box { animation: none; }
+}
+
+/* Volets qui montent du bas (filtres, achats…) : même fond que la page */
+.sheet { background: var(--bg-0); border: 0; box-shadow: 0 -20px 60px rgba(0, 0, 0, 0.6); }
+@media (min-width: 640px) { .sheet { border: 0; } }
+.sheet-title { font: 800 20px var(--font-num); }
+.sheet-handle { background: var(--surface-3); }
+.sheet-backdrop.open { background: rgba(5, 5, 10, 0.72); }
+.bx-sheet h3 { color: var(--faint); }
+
+.hm-slot .vt-up, .ec-slot .vt-up { display: none; }
+
+/* ============================================================
+   Écran d'un mini-jeu : fond de la page, lueur de la couleur du jeu
+   ============================================================ */
+.mg-stage {
+  background:
+    radial-gradient(ellipse at 50% 110%, color-mix(in srgb, var(--mg-color, #f3c45a) 26%, transparent), transparent 62%),
+    var(--bg-0);
+}
+.mg-close { width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--surface); }
+.mg-stage-name { font: 800 18px var(--font-num); }
+.mg-stage-tag { font-size: 12.5px; }
+.mg-hud-chip { border: 0; background: var(--surface); font-family: var(--font-num); }
+.mg-hud-chip.gold { background: rgba(243, 196, 90, 0.14); }
+.mg-intro-icon {
+  border: 0;
+  border-radius: 34px;
+  background: color-mix(in srgb, var(--mg-color) 22%, var(--surface));
+  box-shadow: 0 20px 50px color-mix(in srgb, var(--mg-color) 28%, transparent);
+}
+.mg-intro-name { font: 800 28px var(--font-num); }
+.mg-intro-rules { border: 0; border-radius: 20px; background: var(--surface); padding: 16px 18px 16px 34px; font-size: 14.5px; }
+.mg-intro-medal { flex-wrap: wrap; justify-content: center; gap: 4px 8px; font: 700 14px var(--font-num); color: var(--muted); }
+.mg-intro-medal span { color: var(--text); }
+.mg-intro-medal em { flex-basis: 100%; font-weight: 600; font-size: 13px; }
+.mg-intro-note { font-size: 12.5px; }
+.mg-arena { border: 0; border-radius: 26px; background: rgba(255, 255, 255, 0.03); }
+
+/* Médailles : bronze, argent, or (argent et or n'avaient pas leurs couleurs) */
+.mg-medal.m2 { --m1: #ffffff; --m2: #c3cad6; --m3: #56606f; }
+.mg-medal.m3 { --m1: #fff4c2; --m2: #f3c45a; --m3: #8a5a00; }
+.mg-result-medal-name { text-transform: none; letter-spacing: 0; font: 700 16px var(--font-num); }
+.mg-result-score { font: 800 44px/1.1 var(--font-num); }
+.mg-tier { border: 0; background: var(--surface); font-family: var(--font-num); }
+.mg-gain { border: 0; font-family: var(--font-num); }
+.mg-gain.zero { background: var(--surface); color: var(--muted); }
+
+/* Mes boosters : tuiles plates, le booster choisi entouré d'or */
+#packInventoryWrap { padding: 18px; }
+.pack-tile {
+  border: 0;
+  border-radius: 18px;
+  background: radial-gradient(80% 60% at 50% 35%, color-mix(in srgb, var(--c1) 22%, transparent), transparent 75%), var(--bg-0);
+}
+.pack-tile.is-on { box-shadow: inset 0 0 0 2px var(--gold); }
+.pack-tile-art img { filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.5)); }
+.pack-tile-count { background: var(--gold); color: var(--ec-btn-text); box-shadow: none; font-family: var(--font-num); }
+.pack-tile-name { font-family: var(--font-num); }
+
+/* Clavier : la carte ou la case qui a le focus est entourée d'or */
+.tcg-card:focus-visible,
+.bx-slot:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; border-radius: 10px; }
+.tcg-card:focus:not(:focus-visible) { outline: none; }

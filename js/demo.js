@@ -219,8 +219,8 @@ const DEMO_TOOLS = [
   } },
   { section: "Tirages (animations)", label: "💖 Pack 4 Shiny Stellaire", run: () => demoPack(d => getShinyRarity(d) === "Shiny Stellaire", true), noSave: true },
 
-  { section: "Temps", label: "🌅 Passer au jour suivant", run: () => { state.minigameDay = null; state.missionDay = null; state.battleDay = null; } },
-  { section: "Temps", label: "📅 Passer à la semaine suivante", run: () => { state.weekKey = null; state.shinyPackWeek = null; state.legendPackWeek = null; state.starWeek = null; } },
+  { section: "Temps", label: "🌅 Passer au jour suivant", run: () => { state.minigameDay = null; state.missionDay = null; state.battleDay = null; state.shopCards = null; state.legendPackDay = null; state.shinyPackDay = null; } },
+  { section: "Temps", label: "📅 Passer à la semaine suivante", run: () => { state.weekKey = null; state.starWeek = null; } },
   { section: "Temps", label: "⏱️ Recharger les boosters gratuits", run: () => { state.boosterHour = null; } },
 
   { section: "Progression", label: "✅ Finir missions et quêtes", run: () => {

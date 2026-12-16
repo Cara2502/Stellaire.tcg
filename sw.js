@@ -9,29 +9,34 @@
 //  - Code et style avec « ?v=… » (ajouté par outils/versionner.mjs à chaque mise
 //    en ligne) : copie d'abord. Le « ?v= » change dès que le fichier change, donc
 //    la copie est toujours la bonne et le téléphone ne redemande rien au serveur.
-//  - Images des Pokémon : copie d'abord (elles ne changent jamais)
+//  - Images des Pokémon (et leurs miniatures wsrv.nl) : copie d'abord (elles ne changent jamais)
+//  - Images du site (img/, polices, icônes) : la copie s'affiche tout de suite, et elle est
+//    remise à jour en arrière-plan. Gardées dans leur propre copie, qui survit aux mises à jour.
 //  - Supabase (comptes, classement) et statistiques : jamais mis en copie
 // ============================================================
 
 const BUILD = "dev"; // remplacé à chaque mise en ligne (outils/versionner.mjs)
-const SITE_CACHE = "stellaire-site-v4";
+const SITE_CACHE = "stellaire-site-v33";
 const IMAGE_CACHE = "stellaire-images-v1";
-const MAX_IMAGES = 1500;
+const UI_CACHE = "stellaire-ui-v1";
+// Images de l'interface copiées en avance (rempli par outils/versionner.mjs à la mise en ligne)
+const UI_IMAGES = [];
+const MAX_IMAGES = 2500; // surtout des miniatures (~15 Ko) : de quoi garder tout le classeur
 const NETWORK_TIMEOUT_MS = 4000;
 
 // Copiés dès l'installation pour que le jeu s'ouvre même hors ligne
 const SITE_FILES = [
   "/",
   "/manifest.webmanifest", "/favicon.svg", "/icons/icon-192.png",
-  "/css/style.css", "/css/mega-cards.css", "/css/refonte.css", "/css/classeur.css",
+  "/css/style.css", "/css/mega-cards.css", "/css/refonte.css", "/css/classeur.css", "/css/ecrin.css", "/css/boutique.css", "/css/ouvrir.css", "/css/jouer.css", "/css/accueil.css", "/css/minijeux.css", "/css/profil.css", "/css/admin.css", "/css/cadre.css", "/css/salon.css", "/css/bureau.css",
   "/fonts/nunito-400-900-latin.woff2", "/fonts/nunito-italic-400-800-latin.woff2", "/fonts/gabarito-400-900-latin.woff2",
   // Même ordre que dans index.html
   "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.min.js",
   "/js/config.js", "/js/pokemon-data.js", "/js/pokedex.js", "/js/stats.js", "/js/state.js", "/js/cards.js",
   "/js/mega-cards.js", "/js/reveal.js", "/js/minigames.js", "/js/sons.js", "/js/ui.js", "/js/ui-kit.js",
   "/js/collection.js", "/js/admin.js", "/js/accounts.js", "/js/cloud.js", "/js/gifts.js", "/js/leaderboard.js",
-  "/js/packs.js", "/js/classeur.js", "/js/battles.js", "/js/combat-fx.js", "/js/combat.js", "/js/achievements.js",
-  "/js/profile.js", "/js/etoile.js", "/js/social.js", "/js/discord.js", "/js/demo.js", "/js/home.js",
+  "/js/packs.js", "/js/boutique.js", "/js/ouvrir.js", "/js/classeur.js", "/js/fight.js", "/js/battles.js", "/js/tower.js", "/js/expeditions.js", "/js/jouer.js", "/js/achievements.js",
+  "/js/avatar-heads.js", "/js/profile.js", "/js/etoile.js", "/js/social.js", "/js/marche.js", "/js/messages.js", "/js/bureau.js", "/js/discord.js", "/js/demo.js", "/js/home.js",
   "/js/pwa.js", "/js/main.js"
 ];
 
@@ -50,7 +55,7 @@ self.addEventListener("install", event => {
 
 self.addEventListener("activate", event => {
   event.waitUntil((async () => {
-    const keep = [SITE_CACHE, IMAGE_CACHE];
+    const keep = [SITE_CACHE, IMAGE_CACHE, UI_CACHE];
     for (const name of await caches.keys()) {
       if (keep.indexOf(name) === -1) await caches.delete(name);
     }
@@ -67,7 +72,13 @@ self.addEventListener("activate", event => {
 
 function isPokemonImage(url) {
   if (url.hostname === "cdn.jsdelivr.net") return url.pathname.indexOf("/gh/PokeAPI/sprites@") === 0;
+  // Miniatures (getSpriteThumbUrl, pokedex.js) : wsrv.nl réduit les images de jsDelivr
+  if (url.hostname === "wsrv.nl") return (url.searchParams.get("url") || "").indexOf("cdn.jsdelivr.net/gh/PokeAPI/sprites@") === 0;
   return url.hostname === "raw.githubusercontent.com" && url.pathname.indexOf("/PokeAPI/sprites/") === 0;
+}
+
+function isUiAsset(url) {
+  return url.origin === self.location.origin && /^\/(img|fonts|icons)\//.test(url.pathname);
 }
 
 function isSiteFile(url) {
@@ -126,11 +137,49 @@ async function cacheFirst(request) {
   return response;
 }
 
-// Garde au plus MAX_IMAGES images (les plus anciennes partent en premier)
+// Garde au plus MAX_IMAGES images (les plus anciennes partent en premier).
+// Relire toute la liste est lent sur iPhone : on ne le fait qu'une fois toutes les 30 s,
+// pas après chaque image (sinon les images suivantes attendaient leur tour).
+let trimAt = 0;
 async function trimImageCache(cache) {
+  const now = Date.now();
+  if (now - trimAt < 30000) return;
+  trimAt = now;
   const keys = await cache.keys();
   for (let i = 0; i < keys.length - MAX_IMAGES; i++) await cache.delete(keys[i]);
 }
+
+// Images du site : la copie tout de suite, la version en ligne pour la prochaine fois
+async function uiFirst(event) {
+  const request = event.request;
+  const cache = await caches.open(UI_CACHE);
+  const cached = await cache.match(request, { ignoreSearch: true });
+  const update = fetch(request).then(response => {
+    if (response && response.ok && response.type === "basic") cache.put(request, response.clone()).catch(() => {});
+    return response;
+  });
+  if (cached) {
+    event.waitUntil(update.catch(() => {}));
+    return cached;
+  }
+  return update;
+}
+
+// Copie en avance des images de l'interface (demandé par la page une fois ouverte)
+async function warmUi() {
+  const cache = await caches.open(UI_CACHE);
+  for (const url of UI_IMAGES) {
+    try {
+      if (await cache.match(url)) continue;
+      const response = await fetch(url);
+      if (response.ok) await cache.put(url, response);
+    } catch (e) { /* hors ligne : ce sera pour la prochaine fois */ }
+  }
+}
+
+self.addEventListener("message", event => {
+  if (event.data === "warm-ui") event.waitUntil(warmUi());
+});
 
 self.addEventListener("fetch", event => {
   const request = event.request;
@@ -138,6 +187,8 @@ self.addEventListener("fetch", event => {
   const url = new URL(request.url);
   if (isPokemonImage(url)) {
     event.respondWith(cacheFirst(request));
+  } else if (isUiAsset(url) && !url.searchParams.has("v")) {
+    event.respondWith(uiFirst(event));
   } else if (url.origin === self.location.origin && url.searchParams.has("v")) {
     event.respondWith(versionedFirst(request));
   } else if (isSiteFile(url)) {

@@ -116,7 +116,9 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
-  overscroll-behavior-y: none;
+  /* « contain » garde le rebond naturel de l'iPhone en bout de page (« none » le coupait :
+     le défilement paraissait dur) tout en empêchant le « tirer pour recharger » */
+  overscroll-behavior-y: contain;
 }
 
 body.no-scroll {
@@ -130,6 +132,20 @@ html:has(body.no-scroll) {
   overflow: hidden;
   overscroll-behavior: none;
 }
+
+/* Accueil, Boutique, Ouvrir, Classeur, Jouer, Arène, Tour et Expéditions tiennent pile dans l'écran : la page ne monte ni ne descend */
+body[data-tab="home"], body[data-tab="shop"], body[data-tab="boosters"], body[data-tab="binder"], body[data-tab="play"],
+body[data-tab="battles"], body[data-tab="tower"], body[data-tab="expeditions"], body[data-tab="minigames"], body[data-tab="profile"],
+html:has(body[data-tab="minigames"]), html:has(body[data-tab="profile"]), html:has(body[data-tab="home"]), html:has(body[data-tab="binder"]),
+html:has(body[data-tab="shop"]), html:has(body[data-tab="boosters"]), html:has(body[data-tab="play"]),
+html:has(body[data-tab="battles"]), html:has(body[data-tab="tower"]), html:has(body[data-tab="expeditions"]) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+/* Au lancement (iPhone), la page doit pouvoir défiler un instant pour que Safari calcule
+   la vraie hauteur de l'écran ; sinon la barre du bas reste trop haute (voir vpSettle) */
+html.vp-free, html.vp-free body { overflow: visible !important; }
 
 button {
   font: inherit;
@@ -1994,69 +2010,8 @@ textarea.input-control {
   color: var(--text);
 }
 
-/* ============================================================
-   Boutique
-   ============================================================ */
-.shop-limit {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 14px;
-  border-radius: 999px;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--muted);
-  background: var(--glass);
-  border: 1px solid var(--line);
-}
-
-.shop-limit-dots {
-  display: flex;
-  gap: 5px;
-}
-
-.shop-limit-dots span {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.12);
-}
-
-.shop-limit-dots span.on {
-  background: var(--green);
-  box-shadow: 0 0 10px rgba(54, 224, 160, 0.7);
-}
-
-/* ---- Vitrine de la semaine ---- */
-.vitrine {
-  display: grid;
-  gap: 12px;
-}
-
-@media (min-width: 640px) {
-  .vitrine { grid-template-columns: 1fr 1fr; }
-}
-
 @keyframes holoSlide {
   to { background-position: 300% 0; }
-}
-
-.shop-status {
-  align-self: flex-start;
-  padding: 3px 10px;
-  border-radius: 999px;
-  font-size: 11.5px;
-  font-weight: 600;
-}
-
-.shop-status.ok {
-  color: var(--green);
-  background: rgba(54, 224, 160, 0.12);
-}
-
-.shop-status.off {
-  color: var(--red);
-  background: rgba(255, 92, 122, 0.12);
 }
 
 /* ============================================================
@@ -4555,68 +4510,10 @@ textarea.input-control {
   color: var(--faint);
 }
 
-.player-badge {
-  padding: 2px 7px;
-  border-radius: 99px;
-  font-size: 10px;
-  font-weight: 600;
-  color: #c7ccff;
-  background: rgba(88, 101, 242, 0.3);
-}
-
-.player-badge.admin {
-  color: var(--gold);
-  background: rgba(255, 209, 102, 0.15);
-}
-
-.player-badge.tester {
-  color: #7ff0c8;
-  background: rgba(54, 224, 160, 0.15);
-}
-
 .btn-small {
   padding: 7px 10px;
   font-size: 12px;
   white-space: nowrap;
-}
-
-.player-badge.locked {
-  color: var(--red);
-  background: rgba(255, 92, 122, 0.15);
-}
-
-.tool-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.tool-btn {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-  min-height: 92px;
-  padding: 12px;
-  border-radius: var(--r-md);
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--line);
-  font-size: 13px;
-  font-weight: 600;
-  text-align: left;
-}
-
-.tool-btn span {
-  font-size: 24px;
-}
-
-.tool-btn:active {
-  transform: scale(0.97);
-}
-
-.tool-btn.danger {
-  color: var(--red);
-  border-color: rgba(255, 92, 122, 0.35);
 }
 
 /* ============================================================
@@ -6555,138 +6452,6 @@ textarea.input-control {
   padding-left: 12px;
 }
 
-.acc-profile {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.acc-hero {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 14px;
-  border-radius: var(--r-lg);
-  background:
-    radial-gradient(120% 120% at 0% 0%, rgba(143, 124, 255, 0.25), transparent 60%),
-    var(--surface-2);
-  border: 1px solid var(--line-2);
-}
-
-.acc-avatar .avatar {
-  box-shadow: 0 0 0 2px var(--violet), 0 0 18px rgba(143, 124, 255, 0.5);
-}
-
-.acc-id {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-}
-
-.acc-id strong {
-  font-family: var(--font-brand);
-  font-size: 18px;
-  letter-spacing: 0.5px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.acc-title {
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--gold);
-}
-
-.acc-admin {
-  margin-left: 4px;
-  padding: 1px 6px;
-  border-radius: 6px;
-  font-size: 10px;
-  letter-spacing: 1px;
-  color: #1a1030;
-  background: var(--gold-grad);
-}
-
-.acc-cloud {
-  font-size: 12px;
-  color: var(--muted);
-}
-
-.acc-stats {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
-}
-
-.acc-stats div {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding: 10px 4px;
-  border-radius: var(--r-md);
-  background: var(--surface-2);
-  border: 1px solid var(--line);
-}
-
-.acc-stats strong {
-  font-size: 17px;
-  font-variant-numeric: tabular-nums;
-}
-
-.acc-stats span {
-  font-size: 11px;
-  color: var(--muted);
-}
-
-.acc-best {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 14px;
-  border-radius: var(--r-md);
-  background: rgba(255, 211, 107, 0.08);
-  border: 1px solid rgba(255, 211, 107, 0.25);
-  font-size: 13px;
-}
-
-.acc-best span {
-  color: var(--muted);
-}
-
-.acc-best strong {
-  flex: 1;
-  min-width: 0;
-  text-align: right;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.acc-best em {
-  font-style: normal;
-  font-weight: 800;
-  color: var(--gold);
-}
-
-.acc-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.acc-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-
-.acc-logout {
-  color: var(--red);
-}
-
 /* ============================================================
    Ouverture : rayons derrière le booster, bannière de rareté, jauge
    ============================================================ */
@@ -7856,23 +7621,6 @@ main.container {
 }
 
 /* Bannière dans la fenêtre « Mon compte » */
-.acc-hero[style*="bannieres"] {
-  position: relative;
-  min-height: 96px;
-  background-size: cover;
-  background-position: center;
-  image-rendering: pixelated;
-  overflow: hidden;
-  isolation: isolate;
-}
-
-.acc-hero[style*="bannieres"]::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(90deg, rgba(8, 10, 26, 0.85), rgba(8, 10, 26, 0.35));
-}
 
 /* ============================================================
    Admin : liste des joueurs
@@ -7911,116 +7659,13 @@ main.container {
   border-color: transparent;
 }
 
-.adm-players {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.adm-player {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  min-width: 0;
-  padding: 10px 12px;
-  border-radius: var(--r-md);
-  background: var(--glass);
-  border: 1px solid var(--line);
-  text-align: left;
-  transition: background 0.2s ease, border-color 0.2s ease;
-}
-
-.adm-player:hover,
-.adm-player:active {
-  background: var(--glass-2);
-  border-color: var(--line-2);
-}
-
-.adm-player-av {
-  flex-shrink: 0;
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  font-size: 18px;
-  font-weight: 800;
-  color: #0b0d1c;
-  background: linear-gradient(135deg, var(--c), color-mix(in srgb, var(--c) 55%, #000));
-}
-
-.adm-player-main {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.adm-player-name {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 6px;
-  min-width: 0;
-}
-
-.adm-player-name strong {
-  font-size: 15px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  max-width: 100%;
-}
-
-.adm-player-main small {
-  font-size: 12.5px;
-  color: var(--muted);
-}
-
-.adm-player-go {
-  flex-shrink: 0;
-  font-size: 22px;
-  color: var(--faint);
-}
-
 /* ============================================================
    Admin : fiche d'un joueur
    ============================================================ */
-.sheet:has(.pf) {
-  max-width: 760px;
-  max-height: 92vh;
-  padding-top: 0;
-  overflow: hidden;
-}
-
-.sheet:has(.pf) .sheet-handle {
-  position: absolute;
-  z-index: 5;
-  left: 50%;
-  translate: -50% 0;
-  background: rgba(255, 255, 255, 0.5);
-}
-
-.sheet:has(.pf) .sheet-content {
-  margin: 0 -14px;
-}
-
-.pf {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
 
 .pf-loading {
   padding: 40px 20px;
   text-align: center;
-}
-
-.pf-hero {
-  position: relative;
-  padding: 0 16px 12px;
 }
 
 .pf-banner {
@@ -8118,60 +7763,6 @@ main.container {
   overflow-wrap: anywhere;
 }
 
-.pf-tabs {
-  position: sticky;
-  top: 0;
-  z-index: 4;
-  display: flex;
-  gap: 4px;
-  padding: 8px 12px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  overscroll-behavior-x: contain;
-  background: linear-gradient(180deg, #151939 80%, rgba(21, 25, 57, 0));
-}
-
-.pf-tabs::-webkit-scrollbar {
-  display: none;
-}
-
-.pf-tabs button {
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 9px 13px;
-  border-radius: 12px;
-  font-size: 13.5px;
-  font-weight: 700;
-  color: var(--muted);
-  background: var(--surface);
-  border: 1px solid var(--line);
-}
-
-.pf-tabs button i {
-  font-style: normal;
-  font-size: 11px;
-  padding: 1px 6px;
-  border-radius: 99px;
-  background: rgba(255, 255, 255, 0.1);
-}
-
-.pf-tabs button.active {
-  color: #331a00;
-  background: var(--gold-grad);
-  border-color: transparent;
-}
-
-.pf-tabs button.active i {
-  background: rgba(0, 0, 0, 0.15);
-}
-
-.pf-pane {
-  padding: 4px 16px 16px;
-  min-width: 0;
-}
-
 .pf-h {
   margin: 18px 0 8px;
   font-size: 13px;
@@ -8198,44 +7789,6 @@ main.container {
   font-size: 12.5px;
   line-height: 1.4;
   color: var(--muted);
-}
-
-.pf-stats {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
-}
-
-.pf-stats div,
-.pf-luck div {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding: 10px 4px;
-  border-radius: 12px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  text-align: center;
-}
-
-.pf-stats strong,
-.pf-luck strong {
-  font-size: 17px;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-}
-
-.pf-stats strong small {
-  font-size: 11px;
-  color: var(--faint);
-}
-
-.pf-stats span,
-.pf-luck span {
-  font-size: 11px;
-  color: var(--muted);
-  line-height: 1.25;
 }
 
 .pf-packs {
@@ -8280,38 +7833,6 @@ main.container {
   line-height: 1.2;
 }
 
-.pf-luck {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
-}
-
-.pf-luck .pf-luck-best {
-  grid-column: 1 / -1;
-  flex-direction: row;
-  justify-content: flex-start;
-  gap: 12px;
-  padding: 8px 12px;
-  text-align: left;
-  border-color: color-mix(in srgb, var(--rc) 55%, transparent);
-  background: linear-gradient(90deg, color-mix(in srgb, var(--rc) 18%, transparent), transparent), var(--surface);
-}
-
-.pf-luck-best img {
-  width: 56px;
-  height: 56px;
-  object-fit: contain;
-}
-
-.pf-luck-best span {
-  font-size: 12px;
-}
-
-.pf-luck-best b {
-  font-size: 15px;
-  color: var(--text);
-}
-
 .pf-best {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -8320,41 +7841,6 @@ main.container {
 
 @media (min-width: 560px) {
   .pf-best { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .pf-stats { grid-template-columns: repeat(8, minmax(0, 1fr)); }
-}
-
-.pf-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.pf-list li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  font-size: 13px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-}
-
-.pf-list li > span {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  overflow-wrap: anywhere;
-}
-
-.pf-list small {
-  font-size: 11.5px;
-  color: var(--faint);
 }
 
 .pf-facts li span {
@@ -8610,42 +8096,6 @@ main.container {
 }
 
 /* Compte */
-.pf-actions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin-bottom: 14px;
-}
-
-.pf-actions button {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  grid-template-rows: auto auto;
-  column-gap: 10px;
-  align-items: center;
-  padding: 12px;
-  border-radius: 14px;
-  text-align: left;
-  background: var(--surface);
-  border: 1px solid var(--line);
-}
-
-.pf-actions button span {
-  grid-row: 1 / 3;
-  font-size: 22px;
-}
-
-.pf-actions button b {
-  font-size: 13.5px;
-}
-
-.pf-actions button small {
-  font-size: 11.5px;
-  color: var(--faint);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 
 /* ---------- Accueil : collection détaillée ---------- */
 
@@ -8857,19 +8307,6 @@ main.container {
 /* ============================================================
    Admin : sous-onglets et atelier des styles
    ============================================================ */
-.adm-hero-ic {
-  position: relative;
-  z-index: 1;
-  flex-shrink: 0;
-  display: grid;
-  place-items: center;
-  width: 56px;
-  height: 56px;
-  border-radius: 18px;
-  font-size: 30px;
-  background: rgba(0, 0, 0, 0.25);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-}
 
 .adm-refresh {
   position: relative;
@@ -8881,131 +8318,8 @@ main.container {
   font-size: 18px;
 }
 
-.adm-tabs {
-  position: sticky;
-  top: calc(var(--appbar-h) + var(--safe-t) + 64px);
-  z-index: 30;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
-  padding: 6px;
-  margin-bottom: 14px;
-  border-radius: 18px;
-  background: color-mix(in srgb, var(--surface) 92%, transparent);
-  border: 1px solid var(--line);
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.3);
-}
-
-.adm-tabs button {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding: 7px 2px;
-  border-radius: 13px;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--muted);
-  border: 1px solid transparent;
-}
-
-.adm-tabs button span {
-  font-size: 18px;
-  line-height: 1;
-}
-
-.adm-tabs button.active {
-  color: #fff;
-  background: linear-gradient(180deg, rgba(255, 209, 102, 0.25), rgba(255, 209, 102, 0.06));
-  border-color: rgba(255, 209, 102, 0.55);
-}
-
 .adm-pane > .block:first-child {
   margin-top: 0;
-}
-
-.style-lab-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin: 12px 0;
-}
-
-.style-lab-controls .search-field {
-  flex: 1 1 100%;
-  margin: 0;
-}
-
-.style-lab-check,
-.style-lab-lvl {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 11px;
-  border-radius: 999px;
-  font-size: 13px;
-  font-weight: 700;
-  background: var(--surface-2);
-  border: 1px solid var(--line);
-}
-
-.style-lab-lvl input {
-  width: 90px;
-  accent-color: var(--gold);
-}
-
-.style-lab-lvl b {
-  min-width: 18px;
-  text-align: center;
-}
-
-.style-lab-compare {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-  max-width: 560px;
-  margin: 0 auto;
-}
-
-.style-lab-col {
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.style-lab-col figcaption {
-  text-align: center;
-  font-size: 12.5px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
-.style-lab-tabs {
-  margin: 0;
-}
-
-.style-gallery {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 156px;
-  gap: 12px;
-  padding: 6px 2px 10px;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  overscroll-behavior-x: contain;
-  scrollbar-width: thin;
-}
-
-.style-gallery .tcg-card {
-  scroll-snap-align: start;
-}
-
-@media (min-width: 1024px) {
-  .style-gallery { grid-auto-columns: 200px; }
 }
 
 /* ============================================================
@@ -9251,8 +8565,6 @@ main.container {
 .cb2 .cb-dock { position: relative; z-index: 2; }
 
 /* Admin : action dangereuse (remise à zéro d'un joueur) */
-.pf-actions button.pf-danger { border-color: rgba(255, 92, 122, 0.45); background: rgba(255, 92, 122, 0.1); }
-.pf-actions button.pf-danger b { color: #ff9db0; }
 
 /* ============================================================
    Photos de profil : le Pokémon en buste, fond de la couleur de son type,
@@ -9644,128 +8956,7 @@ main.container {
   cursor: pointer;
 }
 
-.sc-loading {
-  padding: 24px 4px;
-  text-align: center;
-}
-
-.sc-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  text-align: center;
-}
-
-.sc-empty-ic {
-  font-size: 44px;
-}
-
-.sc-add-row {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 8px;
-}
-
-.sc-add-row .input-control {
-  flex: 1;
-  min-width: 0;
-}
-
-.sc-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.sc-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--surface);
-  color: inherit;
-  font: inherit;
-  text-align: left;
-}
-
-button.sc-row {
-  cursor: pointer;
-}
-
-button.sc-row:active {
-  transform: scale(0.985);
-}
-
-.sc-row-text {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.sc-row-text strong {
-  font-size: 15px;
-}
-
-.sc-row-text small {
-  font-size: 12.5px;
-  color: var(--muted);
-  overflow-wrap: anywhere;
-}
-
-.sc-seen {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  color: var(--faint) !important;
-}
-
-.sc-online {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #36e0a0;
-  box-shadow: 0 0 8px #36e0a0;
-}
-
-.sc-chev {
-  font-size: 22px;
-  color: var(--faint);
-}
-
-.sc-hist .tag {
-  flex: none;
-}
-
 /* Échanges */
-.sc-trades {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.sc-trade {
-  padding: 12px;
-  border: 1px solid rgba(111, 211, 255, 0.3);
-  border-radius: 16px;
-  background: linear-gradient(160deg, rgba(111, 211, 255, 0.08), rgba(122, 92, 255, 0.08));
-}
-
-.sc-trade-head {
-  font-size: 14px;
-}
-
-.sc-trade-msg {
-  margin: 6px 0 0;
-  font-size: 13px;
-  font-style: italic;
-  color: var(--muted);
-}
 
 .sc-trade-cards {
   display: grid;
@@ -9794,25 +8985,6 @@ button.sc-row:active {
 .sc-trade-arrow {
   font-size: 22px;
   color: #6fd3ff;
-}
-
-.sc-trade-warn {
-  margin: 0 0 8px;
-  font-size: 12.5px;
-  color: #ffb37a;
-}
-
-.sc-trade-actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-}
-
-.sc-trade-wait {
-  margin-right: auto;
-  font-size: 13px;
-  color: var(--faint);
 }
 
 /* Tuiles de cartes (petites images) */
@@ -9921,41 +9093,6 @@ button.sc-row:active {
 .sc-friend-hero h3 {
   margin: 0;
   font-size: 21px;
-}
-
-.sc-friend-title {
-  display: block;
-  font-size: 13px;
-  font-weight: 700;
-  color: #f2c94c;
-}
-
-.sc-friend-stats {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-
-.sc-friend-stats div {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 10px;
-  border-radius: 12px;
-  background: var(--surface);
-}
-
-.sc-friend-stats strong {
-  font-size: 20px;
-}
-
-.sc-friend-stats span {
-  font-size: 12px;
-  color: var(--muted);
-}
-
-.sc-danger {
-  color: #ff8a8a;
 }
 
 .sc-step-title {
@@ -10191,3 +9328,6 @@ button.sc-row:active {
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='8' r='4.2'/%3E%3Cpath d='M3.5 21c.6-4.6 4-7.3 8.5-7.3s7.900 2.700 8.500 7.300z'/%3E%3C/svg%3E") center / contain no-repeat;
   }
 }
+
+/* Pied de page caché (mentions à venir dans les réglages) */
+.site-footer[hidden] { display: none !important; }

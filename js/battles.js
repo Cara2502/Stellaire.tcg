@@ -1,11 +1,9 @@
 // ============================================================
-// Stellaire TCG — Équipes et Arène
-// Le joueur compose jusqu'à 3 équipes de 6 Pokémon (parmi ses cartes)
-// et affronte les dresseurs de l'Arène (1 essai par dresseur et par jour).
-// Le combat lui-même (règles, IA, écran animé) est dans combat.js.
-// ============================================================
+// Stellaire TCG — Arène « stratège »
+// Tu ranges tes 3 Pokémon face à l'équipe adverse, puis le combat se joue
+// tout seul (moteur et écran : js/fight.js). 6 dresseurs, 1 essai chacun par jour.
 
-// Table des types (attaquant → défenseur) : fort ×1,4 • peu efficace ×0,75 • sans effet ×0,5 (moveTypeMult dans combat.js)
+// Table des types (attaquant → défenseur) : fort ×1,4 • peu efficace ×0,75 • sans effet ×0,5 (typeMult dans fight.js)
 const TYPE_CHART = {
   "Normal":   { strong: [], weak: ["Roche", "Acier"], immune: ["Spectre"] },
   "Feu":      { strong: ["Plante", "Glace", "Insecte", "Acier"], weak: ["Feu", "Eau", "Roche", "Dragon"], immune: [] },
@@ -58,20 +56,14 @@ const ARENA_OPPONENTS = [
     reward: { rewardCoins: 90 }, rewardText: "+90 pièces"
   },
   {
-    id: "master", name: "Maître Stellaire", emoji: "👑", level: 8,
+    // Niveau 6 : battable après ~2-3 mois de jeu régulier grâce aux essences (simulé le 16/12)
+    id: "master", name: "Maître Stellaire", emoji: "👑", level: 6,
     rarities: ["Mythique", "Shiny Stellaire", "Shiny UR", "Légendaire", "Mythique", "Shiny UR"],
     reward: { rewardCoins: 100, rewardShinyCard: 1 }, rewardText: "1 carte Shiny garantie et +100 pièces"
   }
 ];
 
-// Entraînement : sans limite et sans récompense, contre une équipe aussi forte que la tienne
-const TRAINING_OPPONENT = {
-  id: "training", name: "Entraînement", emoji: "🎯", level: 1, bg: "novice", mirror: true, noImg: true, training: true,
-  rarities: [], reward: {}, rewardText: "Aucune (combat pour s'entraîner)"
-};
-
-const findOpponent = id => (id === TRAINING_OPPONENT.id ? TRAINING_OPPONENT : ARENA_OPPONENTS.find(o => o.id === id));
-
+const findOpponent = id => ARENA_OPPONENTS.find(o => o.id === id);
 // Ciel du jour : un type est mis à l'honneur, ses attaques font +20 % de dégâts
 const ARENA_SKIES = {
   "Normal": "Ciel paisible", "Feu": "Ciel ardent", "Eau": "Pluie d'étoiles", "Plante": "Ciel fleuri",
@@ -106,7 +98,7 @@ function seededRandom(seedText) {
 
 // Niveau moyen et raretés de l'équipe du joueur (pour le Rival et l'Entraînement)
 function getMirrorSpec() {
-  const cards = getTeamCards(state.teams[state.activeTeam]);
+  const cards = getLineup();
   if (!cards.length) return { level: 1, rarities: ["Commune", "Commune", "Peu commune"] };
   const level = Math.max(1, Math.round(cards.reduce((s, c) => s + getCardLevel(c.key), 0) / cards.length));
   return { level, rarities: cards.map(c => c.rarity) };
@@ -114,12 +106,12 @@ function getMirrorSpec() {
 
 function getOpponentTeam(opp) {
   // L'Entraînement change à chaque fois, les dresseurs gardent la même équipe toute la journée
-  const rand = opp.training ? Math.random : seededRandom(`${getTodayKey()}:${opp.id}`);
+  const rand = seededRandom(`${getTodayKey()}:${opp.id}`);
   const spec = opp.mirror ? getMirrorSpec() : { level: opp.level || 1, rarities: opp.rarities };
   const skyType = opp.typed ? getArenaSky().type : null;
   const hasType = d => !skyType || d.type1 === skyType || d.type2 === skyType;
   const used = new Set();
-  return spec.rarities.map(rarity => {
+  return spec.rarities.slice(0, LINEUP_SIZE).map(rarity => {
     const shiny = rarity.indexOf("Shiny") === 0;
     let all = shiny ? DEX.filter(d => getShinyRarity(d) === rarity) : DEX.filter(d => d.normalRarity === rarity);
     if (skyType) {
@@ -157,250 +149,215 @@ function giveBattleReward(opp) {
   return bonusCard;
 }
 
-// ---- Lancer un combat (le moteur et l'écran sont dans combat.js) ----
-function startBattle(oppId) {
-  if (cb) return;
-  ensureDailyBattleReset(state);
-  const opp = findOpponent(oppId);
-  const saved = loadBattleProgress();
-  if (saved) {
-    // Un combat est déjà en cours : on le reprend
-    openCombatScreen(saved, finishBattle);
-    return;
-  }
-  if (!opp) return;
+
+// ============================================================
+// Ton équipe : les 3 premiers Pokémon de l'équipe active
+// ============================================================
+const LINEUP_SIZE = 3;
+
+function getLineup() {
+  return getTeamCards(state.teams[state.activeTeam]).slice(0, LINEUP_SIZE);
+}
+
+// Tes meilleures cartes (par puissance), sans celles déjà choisies
+function bestOwnedCards(exclude, n) {
+  const ex = new Set(exclude || []);
+  return Object.keys(state.collection)
+    .filter(k => state.collection[k] > 0 && !ex.has(k))
+    .map(cardKeyToCard).filter(Boolean)
+    .map(c => Object.assign(c, { power: getCardPower(c) }))
+    .sort((a, b) => b.power - a.power)
+    .slice(0, n);
+}
+
+// Équipe incomplète : on la complète avec tes meilleures cartes
+function ensureLineup() {
   const team = state.teams[state.activeTeam];
-  const myCards = getTeamCards(team);
-  if (!myCards.length) {
-    showToast("Ajoute d'abord des Pokémon à ton équipe !");
-    return;
-  }
-  if (!opp.training) {
-    if (state.battlesDone.includes(opp.id)) {
-      showToast(`Tu as déjà affronté ${opp.name} aujourd'hui : reviens demain !`);
-      return;
-    }
-    // L'essai du jour est compté dès le début (pas de « recommencer » en rechargeant)
-    state.battlesDone.push(opp.id);
-    state.battlesUsed = state.battlesDone.length;
-    updateMissionProgress("m-9", 1);
-    saveState();
-  }
-  const battle = createBattle(opp, myCards, getOpponentTeam(opp));
-  saveBattleProgress(battle);
-  openCombatScreen(battle, finishBattle);
-  renderArena();
-}
-
-// Victoire parfaite : aucun de tes Pokémon K.O.
-const PERFECT_BONUS = 20;
-
-// Fin du combat : récompenses (appelé une seule fois par combat)
-function finishBattle(b) {
-  const opp = findOpponent(b.opp);
-  let bonusCard = null;
-  let perfect = false;
-  if (b.winner === "me" && opp && !opp.training) {
-    state.stats.battlesWon += 1;
-    updateMissionProgress("w-1", 1);
-    if (opp.id === "master") {
-      state.stats.masterWins += 1;
-      updateMissionProgress("w-5", 1);
-    }
-    bonusCard = giveBattleReward(opp);
-    perfect = b.me.mons.every(m => !m.ko) && b.winnerReason !== "time";
-    if (perfect) giveReward({ rewardCoins: PERFECT_BONUS });
-  }
+  const have = getTeamCards(team).map(c => c.key);
+  if (have.length >= LINEUP_SIZE) return;
+  const add = bestOwnedCards(have, LINEUP_SIZE - have.length).map(c => c.key);
+  if (!add.length) return;
+  team.members = have.concat(add).concat(team.members.filter(k => !have.includes(k) && !add.includes(k))).slice(0, TEAM_SIZE);
   saveState();
-  return { bonusCard, perfect };
 }
 
-// ---- Affichage de l'onglet Combats ----
+function setLineupSlot(i, key) {
+  const team = state.teams[state.activeTeam];
+  const keys = getLineup().map(c => c.key);
+  const j = keys.indexOf(key);
+  if (j >= 0) [keys[i], keys[j]] = [keys[j], keys[i]];
+  else keys[i] = key;
+  team.members = keys.filter(Boolean).concat(team.members.filter(k => !keys.includes(k))).slice(0, TEAM_SIZE);
+  saveState();
+}
+
+const toFightMons = cards => cards.map(c => makeFightMon(c, c.level || getCardLevel(c.key)));
+
+// ============================================================
+// L'écran de l'Arène
+// ============================================================
+let arSel = null;   // dresseur affiché
+let arSlot = -1;    // place de ton équipe sélectionnée (pour échanger)
+const PERFECT_BONUS = 20; // victoire sans perdre un seul Pokémon
+
+const arOppName = opp => (opp.typed ? `Spécialiste ${getArenaSky().type}` : opp.name);
+const arDone = id => state.battlesDone.includes(id);
+
+function arOppIcon(opp) {
+  return opp.noImg ? `<span class="ar-emo">${opp.emoji}</span>` : `<img src="img/arene/${opp.id}.webp" alt="" />`;
+}
+
+function arRewardHTML(opp) {
+  const r = opp.reward || {};
+  return [
+    r.rewardCoins ? `<span class="j-pill is-gold">${FT_ICONS.coin}+${r.rewardCoins}</span>` : "",
+    r.rewardBoosters ? `<span class="j-pill">${FT_ICONS.booster}+${r.rewardBoosters}</span>` : "",
+    r.rewardShinyCard ? `<span class="j-pill is-shiny">✦ Shiny</span>` : ""
+  ].join("");
+}
+
 function renderBattles() {
   ensureDailyBattleReset(state);
-  renderTeamEditor();
-  renderArena();
-}
+  localStorage.removeItem("stellaire_tcg_combat_v1"); // ancien combat au tour par tour
+  ensureLineup();
+  const root = document.getElementById("arRoot");
+  if (!root) return;
+  if (!arSel || !findOpponent(arSel)) arSel = (ARENA_OPPONENTS.find(o => !arDone(o.id)) || ARENA_OPPONENTS[ARENA_OPPONENTS.length - 1]).id;
+  const opp = findOpponent(arSel);
+  const foes = getOpponentTeam(opp);
+  const mine = getLineup();
+  const foeDex = foes.map(c => c.dex);
+  const done = arDone(opp.id);
+  const left = ARENA_OPPONENTS.length - state.battlesDone.length;
 
-function renderTeamEditor() {
-  const tabs = document.getElementById("teamTabs");
-  const slots = document.getElementById("teamSlots");
-  const nameInput = document.getElementById("teamNameInput");
-  const powerEl = document.getElementById("teamPower");
-  const team = state.teams[state.activeTeam];
+  const opps = ARENA_OPPONENTS.map(o => `<button type="button" class="ar-opp${o.id === opp.id ? " is-on" : ""}${arDone(o.id) ? " is-done" : ""}" data-opp="${o.id}" aria-label="${escapeHTML(arOppName(o))}${arDone(o.id) ? " (déjà affronté)" : ""}">${arOppIcon(o)}${arDone(o.id) ? `<i>${FT_ICONS.check}</i>` : ""}</button>`).join("");
 
-  tabs.innerHTML = "";
-  state.teams.forEach((t, i) => {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "chip-btn" + (i === state.activeTeam ? " active" : "");
-    b.textContent = t.name;
-    b.addEventListener("click", () => {
-      state.activeTeam = i;
-      saveState();
-      renderBattles();
-    });
-    tabs.appendChild(b);
-  });
+  const foeHTML = foes.map(c => `<div class="ar-foe"><div class="ar-card">${arCard(c, c.level)}</div><div class="ar-dots">${[c.dex.type1, c.dex.type2].filter(Boolean).map(t => `<i style="background:${TYPE_COLORS[t]}" title="${t}"></i>`).join("")}</div></div>`).join("");
 
-  if (document.activeElement !== nameInput) nameInput.value = team.name;
-
-  const cards = getTeamCards(team);
-  slots.innerHTML = "";
-  for (let i = 0; i < TEAM_SIZE; i++) {
-    const key = team.members[i];
-    const card = key && (state.collection[key] || 0) > 0 ? cardKeyToCard(key) : null;
-    const slot = document.createElement("button");
-    slot.type = "button";
-    slot.className = "team-slot" + (card ? " filled" : "");
-    if (card) {
-      slot.setAttribute("data-rarity", card.rarity);
-      slot.innerHTML = `
-        <img src="${getSpriteUrl(card.dex.id, card.shiny)}" alt="" loading="lazy" />
-        <span class="team-slot-name">${escapeHTML(card.dex.name)}${card.shiny ? " ✨" : ""}</span>
-        <span class="team-slot-power">⚔ ${getCardPower(card)}</span>
-        <span class="team-slot-remove" aria-label="Retirer">✕</span>`;
-    } else {
-      slot.innerHTML = `<span class="team-slot-plus">+</span><span class="team-slot-name">Place ${i + 1}</span>`;
-    }
-    slot.addEventListener("click", e => {
-      if (card && e.target.classList.contains("team-slot-remove")) {
-        team.members.splice(i, 1);
-        saveState();
-        renderBattles();
-        return;
-      }
-      openCardPicker({
-        title: `${team.name} • place ${i + 1}`,
-        exclude: team.members.filter((k, idx) => idx !== i),
-        sortByPower: true,
-        onPick: pickedKey => {
-          const members = team.members.slice();
-          if (i < members.length) members[i] = pickedKey; else members.push(pickedKey);
-          team.members = members.slice(0, TEAM_SIZE);
-          saveState();
-          renderBattles();
-          renderStats();
-        }
-      });
-    });
-    slots.appendChild(slot);
-  }
-  powerEl.textContent = `Puissance : ${getTeamPower(cards, true)} • ${cards.length} / ${TEAM_SIZE} Pokémon`;
-}
-
-function renderArena() {
-  const list = document.getElementById("arenaList");
-  const status = document.getElementById("battleStatus");
-  const total = ARENA_OPPONENTS.length;
-  const left = Math.max(0, total - state.battlesDone.length);
-  status.textContent = `${left} / ${total} combat${left > 1 ? "s" : ""} restant${left > 1 ? "s" : ""} aujourd'hui`;
-  status.className = "pill " + (left > 0 ? "pill-gold" : "pill-red");
-
-  const teamCards = getTeamCards(state.teams[state.activeTeam]);
-  const ongoing = loadBattleProgress();
-  const sky = getArenaSky();
-  const skyColor = TYPE_COLORS[sky.type] || "#ffd166";
-  list.innerHTML = "";
-
-  // Ciel du jour
-  const skyBox = document.createElement("div");
-  skyBox.className = "arena-sky";
-  skyBox.style.setProperty("--tc", skyColor);
-  skyBox.innerHTML = `<span class="arena-sky-ic">${typeEmoji(sky.type)}</span><div><small>Ciel du jour</small><strong>${escapeHTML(sky.name)}</strong><span>Les attaques <b>${escapeHTML(sky.type)}</b> font +20 % de dégâts aujourd'hui (pour toi et pour les dresseurs).</span></div>`;
-  list.appendChild(skyBox);
-
-  if (ongoing) {
-    const o = findOpponent(ongoing.opp);
-    const banner = document.createElement("div");
-    banner.className = "arena-resume";
-    banner.innerHTML = `<span>⚔️ Combat en cours contre <strong>${escapeHTML(o.name)}</strong> (${ongoing.me.eclats} ✦ ${ongoing.foe.eclats})</span><button class="btn-primary" type="button">Reprendre</button>`;
-    banner.querySelector("button").addEventListener("click", () => startBattle(o.id));
-    list.appendChild(banner);
+  let mineHTML = "";
+  for (let i = 0; i < LINEUP_SIZE; i++) {
+    const c = mine[i];
+    const tag = c ? matchupTag(c.dex, foeDex) : 0;
+    mineHTML += `<button type="button" class="ar-slot${arSlot === i ? " is-sel" : ""}" data-slot="${i}" aria-label="Place ${i + 1}${c ? " : " + escapeHTML(c.dex.name) : " : vide"}">
+      <b class="ar-num">${i + 1}</b>
+      ${c ? `<div class="ar-card">${arCard(c, getCardLevel(c.key))}${tag ? `<em class="ar-tag ${tag > 0 ? "is-up" : "is-down"}">${tag > 0 ? "▲ Fort" : "▼ Faible"}</em>` : ""}</div>` : `<div class="ar-card ar-empty">${FT_ICONS.plus}</div>`}
+    </button>`;
   }
 
-  // Entraînement libre
-  const tr = document.createElement("div");
-  tr.className = "arena-card arena-training";
-  tr.innerHTML = `
-    <div class="arena-head">
-      <span class="arena-emoji">${TRAINING_OPPONENT.emoji}</span>
-      <div>
-        <strong>Entraînement libre</strong>
-        <div class="panel-desc">Sans limite, sans récompense, contre une équipe de ta force.</div>
-      </div>
-    </div>
-    <button class="btn-secondary" type="button">${ongoing && ongoing.opp === "training" ? "Reprendre l'entraînement" : "S'entraîner"}</button>`;
-  const trBtn = tr.querySelector("button");
-  trBtn.disabled = !teamCards.length || (!!ongoing && ongoing.opp !== "training");
-  trBtn.addEventListener("click", () => startBattle("training"));
-  list.appendChild(tr);
+  const bench = bestOwnedCards(mine.map(c => c.key), 5);
+  const benchHTML = bench.map(c => `<button type="button" class="ar-bn" data-key="${c.key}" aria-label="Mettre ${escapeHTML(c.dex.name)}">${ftThumb({ card: c })}</button>`).join("")
+    + `<button type="button" class="ar-bn ar-bn-more" data-more="1" aria-label="Choisir dans toute ma collection">${FT_ICONS.plus}</button>`;
 
-  ARENA_OPPONENTS.forEach(opp => {
-    const oppCards = getOpponentTeam(opp);
-    const isOngoing = !!ongoing && ongoing.opp === opp.id;
-    const done = state.battlesDone.includes(opp.id);
-    const lvl = oppCards.length ? oppCards[0].level : opp.level;
-    const name = opp.typed ? `Spécialiste ${sky.type}` : opp.name;
-    const extra = opp.typed ? `Son équipe est 100 % ${escapeHTML(sky.type)} et profite du Ciel du jour.`
-      : opp.mirror ? "Il copie la force de ton équipe : mêmes raretés, même niveau."
-      : "";
-    const icon = opp.noImg ? opp.emoji : `<img src="img/arene/${opp.id}.webp" alt="" loading="lazy" onerror="this.replaceWith('${opp.emoji}')" />`;
-    const card = document.createElement("div");
-    card.className = "arena-card" + (done && !isOngoing ? " is-done" : "");
-    if (opp.typed) card.style.setProperty("--tc", skyColor);
-    card.innerHTML = `
-      <div class="arena-head">
-        <span class="arena-emoji">${icon}</span>
-        <div class="arena-id">
-          <strong>${escapeHTML(name)}</strong>${opp.mirror || opp.typed ? ' <span class="arena-new">Nouveau</span>' : ""}
-          <small>Niveau ${lvl} · Puissance <b>${getTeamPower(oppCards, false)}</b></small>
-        </div>
-      </div>
-      <div class="arena-team">${oppCards.map(c => `<figure><img src="${getSpriteUrl(c.dex.id, c.shiny)}" alt="${escapeHTML(c.dex.name)}" loading="lazy" /><figcaption>${escapeHTML(c.dex.type1)}</figcaption></figure>`).join("")}</div>
-      ${extra ? `<p class="arena-extra">${extra}</p>` : ""}
-      <div class="arena-foot">
-        <span class="arena-reward"><small>Récompense</small>${escapeHTML(opp.rewardText)}</span>
-        <button class="btn-primary" type="button">${isOngoing ? "Reprendre" : done ? "Battu ✓" : "Combattre"}</button>
-      </div>
-    `;
-    const btn = card.querySelector("button");
-    btn.disabled = !isOngoing && (done || !teamCards.length || !!ongoing);
-    btn.addEventListener("click", () => startBattle(opp.id));
-    list.appendChild(card);
+  const chance = mine.length ? fightChance(toFightMons(mine), toFightMons(foes)) : 0;
+  const tone = chance >= 60 ? "good" : chance >= 35 ? "mid" : "bad";
+
+  let go;
+  if (!mine.length) go = `<button type="button" class="j-btn" disabled>Ouvre des boosters d'abord</button>`;
+  else if (done) go = `<button type="button" class="j-btn is-off" disabled>${left > 0 ? "Déjà affronté aujourd'hui" : "De retour demain"}</button>`;
+  else go = `<button type="button" class="j-btn" id="arGo">Combattre</button><button type="button" class="j-sq" id="arDirect" aria-label="Résultat direct">${FT_ICONS.skip}</button>`;
+
+  root.innerHTML = `
+    <div class="ar-opps" role="tablist" aria-label="Dresseurs">${opps}</div>
+    <div class="ar-head"><h1 class="ar-name">${escapeHTML(arOppName(opp))}</h1><div class="ar-rew">${arRewardHTML(opp)}</div></div>
+    <div class="ar-foes">${foeHTML}</div>
+    <div class="ar-vs"><i></i><b>VS</b><i></i></div>
+    <div class="ar-mine">${mineHTML}</div>
+    <div class="ar-bench"><span class="ar-swap" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg></span>${benchHTML}</div>
+    <div class="ar-chance is-${tone}" aria-label="Chances de gagner : ${chance} %"><b>${chance} %</b><i><s style="width:${chance}%"></s></i></div>
+    <div class="ar-acts">${go}</div>`;
+  jFit(root);
+}
+
+function arCard(c, lvl) {
+  const wrap = document.createElement("div");
+  wrap.appendChild(buildCardElement(c, { noClick: true, level: lvl }));
+  return wrap.innerHTML;
+}
+
+function arPickFor(i) {
+  const keys = getLineup().map(c => c.key);
+  openCardPicker({
+    title: `Place ${i + 1}`,
+    exclude: keys.filter((k, j) => j !== i),
+    sortByPower: true,
+    onPick: key => { setLineupSlot(i, key); arSlot = -1; renderBattles(); }
   });
-  const bonus = document.createElement("p");
-  bonus.className = "hint";
-  bonus.textContent = `Victoire parfaite (aucun de tes Pokémon K.O.) : +${PERFECT_BONUS} pièces en plus.`;
-  list.appendChild(bonus);
 }
 
-// Petit symbole pour chaque type (Ciel du jour)
-function typeEmoji(t) {
-  return ({ "Normal": "☁️", "Feu": "🔥", "Eau": "💧", "Plante": "🌿", "Électrik": "⚡", "Glace": "❄️", "Combat": "🥊", "Poison": "☠️",
-    "Sol": "🏜️", "Vol": "🌪️", "Psy": "🔮", "Insecte": "🐞", "Roche": "☄️", "Spectre": "👻", "Dragon": "🐉", "Ténèbres": "🌑",
-    "Acier": "⚙️", "Fée": "✨" })[t] || "🌤️";
-}
-
-document.getElementById("teamNameInput").addEventListener("input", e => {
-  const name = e.target.value.trim().slice(0, 20);
-  if (!name) return;
-  state.teams[state.activeTeam].name = name;
-  saveState();
-  const active = document.querySelector("#teamTabs .chip-btn.active");
-  if (active) active.textContent = name;
+document.getElementById("arRoot").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b || b.disabled) return;
+  if (b.dataset.opp) { arSel = b.dataset.opp; arSlot = -1; renderBattles(); return; }
+  if (b.dataset.slot != null) {
+    const i = Number(b.dataset.slot);
+    const keys = getLineup().map(c => c.key);
+    if (!keys[i]) { arPickFor(i); return; }
+    if (arSlot === i) { arPickFor(i); return; }              // 2e appui : toute la collection
+    if (arSlot >= 0 && keys[arSlot]) { setLineupSlot(i, keys[arSlot]); arSlot = -1; renderBattles(); return; } // échange
+    arSlot = i; renderBattles(); return;
+  }
+  if (b.dataset.key) {
+    const keys = getLineup().map(c => c.key);
+    const i = arSlot >= 0 ? arSlot : keys.length < LINEUP_SIZE ? keys.length : LINEUP_SIZE - 1;
+    setLineupSlot(i, b.dataset.key); arSlot = -1; renderBattles(); return;
+  }
+  if (b.dataset.more) { arPickFor(arSlot >= 0 ? arSlot : Math.min(getLineup().length, LINEUP_SIZE - 1)); return; }
+  if (b.id === "arGo") arFight(false);
+  if (b.id === "arDirect") arFight(true);
 });
 
-document.getElementById("autoTeamBtn").addEventListener("click", () => {
-  const owned = Object.keys(state.collection).filter(k => state.collection[k] > 0).map(cardKeyToCard).filter(Boolean);
-  if (!owned.length) {
-    showToast("Ouvre d'abord quelques boosters !");
-    return;
-  }
-  owned.sort((a, b) => getCardPower(b) - getCardPower(a));
-  state.teams[state.activeTeam].members = owned.slice(0, TEAM_SIZE).map(c => c.key);
+// ---- Le combat ----
+function arFight(direct) {
+  ensureDailyBattleReset(state);
+  const opp = findOpponent(arSel);
+  const mine = getLineup();
+  if (!opp || !mine.length || arDone(opp.id)) return;
+  // L'essai du jour est compté tout de suite (et les récompenses données) : recharger ne change rien
+  state.battlesDone.push(opp.id);
+  state.battlesUsed = state.battlesDone.length;
+  updateMissionProgress("m-9", 1);
+  const me = toFightMons(mine);
+  const foe = toFightMons(getOpponentTeam(opp));
+  const result = simulateFight(me, foe);
+  const gain = finishBattle(opp, result);
   saveState();
-  renderBattles();
   renderStats();
-  showToast("Équipe remplie avec tes 6 Pokémon les plus puissants !");
-});
+  playFight({ title: arOppName(opp), me, foe, result, direct, onDone: () => arShowEnd(opp, result, gain) });
+}
+
+function finishBattle(opp, result) {
+  const gain = { win: result.winner === "me", perfect: false, coins: 0, boosters: 0, card: null };
+  if (!gain.win) return gain;
+  state.stats.battlesWon += 1;
+  updateMissionProgress("w-1", 1);
+  if (opp.id === "master") {
+    state.stats.masterWins += 1;
+    updateMissionProgress("w-5", 1);
+  }
+  gain.card = giveBattleReward(opp);
+  gain.coins = opp.reward.rewardCoins || 0;
+  gain.boosters = opp.reward.rewardBoosters || 0;
+  gain.perfect = result.me.every(m => m.hp > 0);
+  if (gain.perfect) { giveReward({ rewardCoins: PERFECT_BONUS }); gain.coins += PERFECT_BONUS; }
+  return gain;
+}
+
+function arShowEnd(opp, result, gain) {
+  const koFoe = result.foe.filter(m => m.hp <= 0).length;
+  const koMe = result.me.filter(m => m.hp <= 0).length;
+  const mvp = result.me.slice().sort((a, b) => b.ko - a.ko || b.hp - a.hp)[0];
+  const left = ARENA_OPPONENTS.length - state.battlesDone.length;
+  const rewards = [];
+  if (gain.coins) rewards.push({ icon: FT_ICONS.coin, value: `+${gain.coins}`, label: "pièces" });
+  if (gain.boosters) rewards.push({ icon: FT_ICONS.booster, value: `+${gain.boosters}`, label: "booster" });
+  if (gain.card) rewards.push({ icon: `<img src="${getSmallSprite(gain.card.dex.id, true)}" alt="" />`, value: escapeHTML(gain.card.dex.name), label: "Shiny" });
+  rewards.push({ icon: FT_ICONS.sword, value: `${left} / ${ARENA_OPPONENTS.length}`, label: "combats" });
+  ftShowResult({
+    big: gain.win ? "Victoire" : "Défaite",
+    tone: gain.win ? "win" : "lose",
+    pills: `${gain.perfect ? `<span class="j-pill is-gold">★ Parfait</span>` : ""}<span class="j-pill">${koFoe} – ${koMe}</span>`,
+    hero: mvp ? `<div class="ft-mvp"><div class="ft-card">${ftCardHTML(mvp)}</div>${mvp.ko ? `<span class="ft-mvp-tag">MVP · ${mvp.ko} K.O.</span>` : ""}</div>` : "",
+    rewards,
+    button: { label: "Continuer", fn: () => { arSel = null; if (isTabActive("battles")) renderBattles(); } }
+  });
+}

@@ -126,6 +126,17 @@ function cardTexts(dex) {
   return t;
 }
 
+// Une carte qu'on peut ouvrir : au doigt, à la souris, et au clavier (Tab puis Entrée)
+function makeCardClickable(card, label, open) {
+  card.tabIndex = 0;
+  card.setAttribute("role", "button");
+  card.setAttribute("aria-label", label);
+  card.addEventListener("click", open);
+  card.addEventListener("keydown", e => {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); }
+  });
+}
+
 // Carte au style « Obsidienne » : verre noir, coins coupés, néon de la couleur de la rareté.
 // Toutes les tailles (classeur, révélation, fenêtre) sont proportionnelles à la largeur de la carte.
 function buildCardElement(cardObj, options = {}) {
@@ -168,12 +179,40 @@ function buildCardElement(cardObj, options = {}) {
     card.querySelector(".fa-art").prepend(img);
     // Couleur du type sur la carte elle-même (le cadre et le panneau en dépendent)
     card.style.setProperty("--tc", card.querySelector(".fa-inner").style.getPropertyValue("--tc"));
-    if (!options.noClick) card.addEventListener("click", () => openCardModal(cardObj, ownedCount));
+    if (!options.noClick) makeCardClickable(card, dex.name, () => openCardModal(cardObj, ownedCount));
     return card;
   }
 
-  // Style « Obsidienne » : verre noir, coins coupés, néon de la rareté
+  // Style « Vitrine » (style actuel) : l'illustration remplit toute la carte
   const tx = cardTexts(dex);
+  if (style !== "obsidienne") {
+    card.classList.add("style-vitrine");
+    const tc = (t) => TYPE_GLOW_COLORS[t] || "#9fb3d1";
+    card.style.setProperty("--t1", tc(dex.type1));
+    card.style.setProperty("--t2", tc(dex.type2 || dex.type1));
+    // Petite image (miniature) dans les listes, grande image au tirage et dans la fiche
+    if (options.thumbW && typeof getSpriteThumbUrl === "function") {
+      // Miniature plus grande (Boutique) : nette, mais ~4 fois plus légère que l'image d'origine
+      img.src = getSpriteThumbUrl(dex.id, cardObj.shiny, options.thumbW);
+      if (typeof attachSpriteFallback === "function") attachSpriteFallback(img, dex.id, cardObj.shiny);
+    } else if (!options.eager && !options.big && typeof getSpriteThumbUrl === "function") {
+      img.src = getSpriteThumbUrl(dex.id, cardObj.shiny);
+      if (typeof attachSpriteFallback === "function") attachSpriteFallback(img, dex.id, cardObj.shiny);
+    } else if (typeof getSpriteThumbUrl === "function") {
+      // Grande image (fiche d'une carte, tirage) : pendant qu'elle arrive, la miniature
+      // (souvent déjà sur le téléphone) est montrée à sa place, au lieu d'un trou
+      img.style.background = `url("${getSpriteThumbUrl(dex.id, cardObj.shiny)}") center / contain no-repeat`;
+      const clear = () => { img.style.background = ""; };
+      img.addEventListener("load", clear, { once: true });
+      img.addEventListener("error", clear, { once: true });
+    }
+    card.innerHTML = buildVitrineInner(cardObj, { locked, level, ownedCount, statCard, tx, upgradable });
+    card.querySelector(".vt-art").append(img);
+    if (!options.noClick) makeCardClickable(card, dex.name, () => openCardModal(cardObj, ownedCount));
+    return card;
+  }
+
+  // Style « Obsidienne » (ancien) : verre noir, coins coupés, néon de la rareté
   let body;
   if (locked) {
     body = `<div class="ob-missing">Manquante</div>`;
@@ -207,8 +246,41 @@ function buildCardElement(cardObj, options = {}) {
     card.appendChild(up);
   }
 
-  if (!options.noClick) card.addEventListener("click", () => openCardModal(cardObj, ownedCount));
+  if (!options.noClick) makeCardClickable(card, dex.name, () => openCardModal(cardObj, ownedCount));
   return card;
+}
+
+// ---------- Style « Vitrine » ----------
+// Le Pokémon est posé sur un décor dessiné en CSS aux couleurs de ses types (--t1, --t2) :
+// aucune illustration à fabriquer, ça marche pour les 1025. Nom, types, rareté et stats
+// sur un bandeau sombre en bas ; la rareté se lit au cadre (--rf) et à sa couleur (--ra).
+function buildVitrineInner(cardObj, o) {
+  const dex = cardObj.dex;
+  const typeDots = [dex.type1, dex.type2].filter(Boolean)
+    .map(t => `<i style="background:${TYPE_GLOW_COLORS[t] || "#9fb3d1"}"></i>`).join("");
+  const typeText = [dex.type1, dex.type2].filter(Boolean).map(escapeHTML).join(" · ");
+  let chips = `<span class="vt-chip">N° ${o.tx.no}</span>`;
+  let band;
+  if (o.locked) {
+    band = `<span class="vt-name">${o.tx.name}</span><span class="vt-missing">À trouver</span>`;
+  } else {
+    const st = getCardStats(o.statCard, o.level);
+    if (o.level > 1) chips += `<span class="vt-chip">Niv. ${o.level}</span>`;
+    if (o.ownedCount > 1) chips += `<span class="vt-chip">×${o.ownedCount}</span>`;
+    chips += `<span class="vt-chip vt-pv">PV ${st.pv}</span>`;
+    if (o.upgradable) chips += '<span class="vt-up" title="Amélioration possible" aria-label="Amélioration possible"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6 11l6-6 6 6"/></svg></span>';
+    band = `
+      <span class="vt-name">${o.tx.name}</span>
+      <div class="vt-row"><span class="vt-types">${typeDots}<em>${typeText}</em></span><span class="vt-rar">${escapeHTML(cardObj.rarity)}</span></div>
+      <div class="vt-stats"><span>ATQ <b>${st.atq}</b></span><span>DÉF <b>${st.def}</b></span><span>VIT <b>${st.vit}</b></span></div>`;
+  }
+  return `
+    <div class="vt-frame"></div>
+    <div class="vt-inner">
+      <div class="vt-art"></div>
+      <div class="vt-top">${chips}</div>
+      <div class="vt-band">${band}</div>
+    </div>`;
 }
 
 // ---------- Style « Full Art » ----------
@@ -391,8 +463,16 @@ function attachCardTilt(card) {
   glare.setAttribute("aria-hidden", "true");
   card.appendChild(glare);
   let raf = 0;
+  // La taille de la carte AU REPOS : mesurer la carte déjà penchée la faisait trembler
+  // (elle change de forme en penchant, donc la position de la souris aussi, etc.)
+  let rest = null;
   const move = e => {
-    const r = card.getBoundingClientRect();
+    if (!rest) {
+      card.classList.add("tilt-measure");
+      rest = card.getBoundingClientRect();
+      card.classList.remove("tilt-measure");
+    }
+    const r = rest;
     const x = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
     const y = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
     cancelAnimationFrame(raf);
@@ -405,6 +485,7 @@ function attachCardTilt(card) {
     });
   };
   const leave = () => {
+    rest = null;
     cancelAnimationFrame(raf);
     card.classList.remove("is-tilting");
     card.style.setProperty("--rx", "0deg");

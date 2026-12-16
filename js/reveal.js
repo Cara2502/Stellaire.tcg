@@ -146,6 +146,22 @@ function preloadCardImages(cards, onProgress) {
   return Promise.race([Promise.all(jobs), new Promise(r => setTimeout(r, 15000))]);
 }
 
+// Miniatures des cartes tirées (celles du classeur et de l'accueil), en tâche de fond
+// pendant l'animation : elles s'affichent tout de suite une fois l'ouverture finie.
+function rvPrefetchThumbs(cards) {
+  const seen = new Set();
+  for (const c of cards) {
+    const src = c.mega ? megaThumb(c.mega) : getSpriteThumbUrl(c.dex.id, c.shiny);
+    if (seen.has(src)) continue;
+    seen.add(src);
+    const img = new Image();
+    img.fetchPriority = "low";
+    img.decoding = "async";
+    img.src = src;
+    rvImageKeep.push(img);
+  }
+}
+
 // Décode à l'avance les images des cartes déjà construites (cachées sous leur dos) :
 // sans ça, le téléphone décode l'image du Pokémon au moment même du retournement (saccade).
 function rvDecodeImages(root) {
@@ -157,10 +173,8 @@ function rvDecodeImages(root) {
 
 function renderCounters() {
   document.getElementById("statBoosters").textContent = totalBoosters();
-  const fe = document.getElementById("freeBoostersCount"); if (fe) fe.textContent = state.hourlyFree;
-  const be = document.getElementById("bonusBoostersCount"); if (be) be.textContent = state.boosters;
   document.getElementById("statOwned").textContent = Object.keys(state.collection).length;
-  renderOpenButtons();
+  if (typeof renderOpenButtons === "function") renderOpenButtons();
 }
 
 // ============================================================
@@ -180,7 +194,7 @@ function openPacks(packId, n) {
     if (ensureAllResets(state)) { saveState(); renderAll(); }
     const have = totalBoosters();
     if (have <= 0) {
-      showToast("Plus de booster ! Ils reviennent toutes les 2 heures, ou passe par la boutique.");
+      showToast("Plus de booster ! Ils reviennent toutes les 2 heures.");
       return false;
     }
     if (have < n) {
@@ -216,50 +230,7 @@ function openPacks(packId, n) {
   return true;
 }
 
-// Boutons « Ouvrir ×1 / ×5 / ×10 » : pour le booster mis en vitrine
-function renderOpenButtons() {
-  const id = typeof selectedPackId === "string" ? selectedPackId : "standard";
-  const have = packsAvailable(id);
-  const main = document.getElementById("openBoosterBtn");
-  if (main) {
-    main.disabled = have <= 0;
-    main.textContent = have > 0 ? "Ouvrir un booster" : (id === "standard" ? "Plus de booster" : "Plus de ce booster");
-  }
-  [5, 10].forEach(n => {
-    const b = document.getElementById(`openBooster${n}Btn`);
-    if (b) {
-      b.disabled = have < n;
-      b.title = have < n ? `Il faut ${n} boosters` : `Ouvrir ${n} boosters d'un coup`;
-    }
-  });
-}
-
-// La vitrine de l'onglet Ouvrir montre le booster choisi dans « Mes boosters »
-function renderBoosterHero() {
-  const id = typeof selectedPackId === "string" ? selectedPackId : "standard";
-  const isStd = id === "standard";
-  const info = isStd ? null : getPackInfo(id);
-  const stage = document.getElementById("openStage");
-  if (stage) {
-    stage.style.setProperty("--c1", isStd ? "#8f6cff" : info.colors[0]);
-    stage.style.setProperty("--c2", isStd ? "#2a1a6e" : info.colors[1]);
-  }
-  const img = document.getElementById("heroPackImg");
-  if (img && img.getAttribute("src") !== getPackImage(id)) img.src = getPackImage(id);
-  const name = document.getElementById("heroPackName");
-  const desc = document.getElementById("heroPackDesc");
-  const stock = document.getElementById("heroPackStock");
-  const std = document.getElementById("heroStandardStats");
-  if (name) name.textContent = isStd ? "Booster Standard" : info.name;
-  if (desc) desc.textContent = isStd ? "6 cartes • 2 gratuits toutes les 2 heures" : info.desc;
-  if (stock) {
-    stock.hidden = isStd;
-    if (!isStd) stock.innerHTML = `<span><b>×${packsAvailable(id)}</b> en stock</span>`;
-  }
-  if (std) std.hidden = !isStd;
-  if (stage) stage.classList.toggle("is-empty", packsAvailable(id) <= 0);
-  renderOpenButtons();
-}
+// L'affichage de l'onglet Ouvrir (booster choisi, boutons) est dans js/ouvrir.js
 
 // ============================================================
 // Lancement
@@ -310,6 +281,14 @@ function startFullscreenReveal(cards, packId, opts = {}) {
     spot: null
   };
 
+  // Téléchargement des images lancé tout de suite, avant même d'afficher le booster
+  const preload = preloadCardImages(drawn, (n, total) => {
+    // Si le joueur a déjà ouvert le booster, il voit où en est le chargement
+    if (!rv || rv.token !== token || !rv.wantOpen) return;
+    const hint = rvStage().querySelector(".rv-hint");
+    if (hint) hint.innerHTML = `<strong>Préparation des cartes… ${n} / ${total}</strong>`;
+  });
+
   const overlay = document.getElementById("revealOverlay");
   document.body.classList.add("no-scroll");
   overlay.classList.add("open");
@@ -322,12 +301,7 @@ function startFullscreenReveal(cards, packId, opts = {}) {
   rvSetCounter(packs > 1 ? `${packs} boosters · ${drawn.length} cartes` : rvPackName(rv.packId).replace(/^Booster /, ""));
 
   rvShowPack();
-  preloadCardImages(drawn, (n, total) => {
-    // Si le joueur a déjà ouvert le booster, il voit où en est le chargement
-    if (!rv || rv.token !== token || !rv.wantOpen) return;
-    const hint = rvStage().querySelector(".rv-hint");
-    if (hint) hint.innerHTML = `<strong>Préparation des cartes… ${n} / ${total}</strong>`;
-  }).then(() => {
+  preload.then(() => {
     if (!rv || rv.token !== token) return;
     rv.ready = true;
     if (rv.wantOpen) rvTearPack();
@@ -508,6 +482,8 @@ function rvTearPack() {
   if (!rv.multi && !scene.querySelector(".rv-deck")) rvBuildDeck(scene);
   // Pendant la déchirure : on s'assure que les images des cartes sont prêtes à s'afficher
   rvDecodeImages(rvStage());
+  // … et on télécharge déjà leurs miniatures (classeur, accueil, profil après l'ouverture)
+  rvPrefetchThumbs(rv.cards);
 
   const tearAt = fast ? 0 : fromSwipe ? 120 : 340;
   rvLater(() => {
@@ -1654,18 +1630,6 @@ function closeReveal(options = {}) {
       renderAll();
       openPacks(packId, n);
     }
-  });
-
-  // Ouvre le booster mis en vitrine dans « Mes boosters »
-  const pick = () => (typeof selectedPackId === "string" ? selectedPackId : "standard");
-  document.getElementById("openBoosterBtn").addEventListener("click", () => openPacks(pick(), 1));
-  // Toucher le booster de la vitrine l'ouvre aussi
-  document.getElementById("heroPackBtn").addEventListener("click", () => {
-    if (!document.getElementById("openBoosterBtn").disabled) openPacks(pick(), 1);
-  });
-  [5, 10].forEach(n => {
-    const b = document.getElementById(`openBooster${n}Btn`);
-    if (b) b.addEventListener("click", () => openPacks(pick(), n));
   });
 
   window.addEventListener("resize", () => { if (revealActive) rvFxResize(); });

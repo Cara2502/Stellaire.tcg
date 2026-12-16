@@ -1,0 +1,432 @@
+/* ============================================================
+   Boutique « L'éventail » (js/boutique.js)
+   Onglets Cartes du jour / Boosters rares, grand éventail, cases de prix,
+   barre d'achat compacte en bas. Chargé après ecrin.css.
+   ============================================================ */
+
+/* La couleur du booster glisse d'une teinte à l'autre */
+@property --cp-col {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #9b7bff;
+}
+
+/* ---------- Toute la page prend la couleur du booster ---------- */
+.cp-glow {
+  --cp-col: #9b7bff;
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(80% 46% at 50% 42%, color-mix(in srgb, var(--cp-col) 34%, transparent), transparent 72%),
+    linear-gradient(180deg, color-mix(in srgb, var(--cp-col) 9%, transparent), transparent 32%, transparent 70%, color-mix(in srgb, var(--cp-col) 6%, transparent));
+  transition: --cp-col 0.5s ease;
+}
+body[data-tab="shop"] .cp-glow { display: block; }
+/* Le fond uni de la page s'efface pour laisser voir la lumière (la page garde sa couleur de nuit) */
+body[data-tab="shop"] { background: transparent; }
+body[data-tab="shop"] .space-bg { display: none; }
+/* La barre du haut laisse passer la couleur, le bas de page (mentions) n'est pas affiché ici */
+body[data-tab="shop"] .appbar { background: transparent; border-bottom: 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
+body[data-tab="shop"] .site-footer { display: none; }
+
+/* ---------- « Ouvrir   Boutique » : deux titres, celui de la page en blanc ---------- */
+.seg-wrap { background: transparent; }
+.seg[data-group="boosters"] { gap: 22px; align-items: baseline; }
+.seg[data-group="boosters"] .seg-btn {
+  min-height: 0;
+  padding: 2px 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--faint);
+  font: 800 26px / 1.1 var(--font-num);
+  letter-spacing: -0.01em;
+  transition: color 0.2s ease;
+}
+.seg[data-group="boosters"] .seg-btn:hover { color: var(--muted); }
+.seg[data-group="boosters"] .seg-btn.active { background: none; color: var(--text); }
+.seg[data-group="boosters"] .seg-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
+
+.cp {
+  --cp-col: #9b7bff;
+  --cp-surf: rgba(255, 255, 255, 0.045);
+  --cp-line: rgba(255, 255, 255, 0.07);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: var(--cp-h, calc(100dvh - 230px));
+  transition: --cp-col 0.5s ease;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.cp-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; }
+
+/* ---------- Onglets (deux moitiés) ---------- */
+.cp-tabs {
+  display: flex;
+  gap: 4px;
+  width: 100%;
+  max-width: 460px;
+  margin: 8px auto 0;
+  padding: 4px;
+  box-sizing: border-box;
+  border-radius: 16px;
+  background: var(--cp-surf);
+  box-shadow: inset 0 0 0 1px var(--cp-line);
+}
+.cp-tab {
+  position: relative;
+  flex: 1;
+  height: 38px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--faint);
+  font: 800 14px var(--font-num);
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.cp-tab.is-on { background: rgba(255, 255, 255, 0.09); color: var(--text); }
+.cp-tab:not(.is-on):hover { color: var(--muted); }
+.cp-tab-dot { position: absolute; top: 11px; margin-left: 6px; width: 6px; height: 6px; border-radius: 50%; background: var(--gold); }
+.cp-tab-dot[hidden] { display: none; }
+
+.cp-when {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 12px 0 0;
+  color: var(--faint);
+  font: 700 12.5px var(--font-num);
+}
+.cp-when svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+
+/* ---------- L'éventail ---------- */
+.cp-main { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.cp-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 150px;
+  margin: 0 calc(-1 * var(--cp-pad, 16px));
+  overflow: hidden;
+  touch-action: pan-y;
+  outline: none;
+  cursor: grab;
+  -webkit-tap-highlight-color: transparent;
+}
+.cp-stage.is-dragging { cursor: grabbing; }
+.cp-stage:focus-visible::after {
+  content: "";
+  position: absolute;
+  inset: 6px calc(var(--cp-pad, 16px) + 6px);
+  border-radius: 22px;
+  outline: 2px solid var(--gold);
+  pointer-events: none;
+}
+/* Ombre au sol, de la couleur de la carte */
+.cp-floor {
+  position: absolute;
+  left: 50%;
+  top: calc(50% + var(--ch, 238px) / 2 - 10px);
+  width: min(300px, 80%);
+  height: 34px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--cp-col) 30%, rgba(0, 0, 0, 0.7)), transparent);
+  pointer-events: none;
+}
+.cp-track { position: absolute; inset: 0; }
+.cp-slot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--cw, 170px);
+  height: var(--ch, 238px);
+  margin: calc(var(--ch, 238px) / -2) 0 0 calc(var(--cw, 170px) / -2);
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+.cp-slot[hidden] { display: none; }
+.cp-slot-in {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  filter: brightness(calc(1 - var(--dim, 0)));
+  transition: filter 0.3s ease;
+}
+.cp-slot .tcg-card { width: 100%; box-shadow: 0 18px 30px rgba(0, 0, 0, 0.5); }
+.cp-pack {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+  -webkit-user-drag: none;
+}
+.cp-slot.is-center .cp-pack { filter: drop-shadow(0 20px 24px rgba(0, 0, 0, 0.55)); }
+.cp-slot.is-wait .cp-pack { filter: grayscale(0.7) brightness(0.55); }
+
+/* Carte achetée : voilée, coche verte au milieu */
+.cp-mark, .cp-favdot, .cp-veil { display: none; }
+/* Carte mystère : l'intérieur est flouté (le cadre de la rareté reste net), un « ? » au milieu.
+   On la touche (ou « Dévoiler ») pour la découvrir. */
+.cp-slot.is-hidden .cp-veil, .cp-slot.is-revealing .cp-veil {
+  position: absolute;
+  inset: 4.5% 5%;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  clip-path: polygon(10% 0, 100% 0, 100% 93%, 90% 100%, 0 100%, 0 7%);
+  background: rgba(16, 16, 30, 0.12);
+  -webkit-backdrop-filter: blur(10px) saturate(1.4);
+  backdrop-filter: blur(10px) saturate(1.4);
+}
+.cp-veil b {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.35);
+  font: 800 27px var(--font-num);
+  color: #fff;
+}
+.cp-slot.is-revealing .cp-veil { animation: cpVeilOut 0.55s ease forwards; }
+.cp-slot.is-revealing .tcg-card { animation: cpReveal 0.6s var(--ease); }
+@keyframes cpVeilOut { to { opacity: 0; } }
+@keyframes cpReveal { 0% { transform: scale(0.95); } 45% { transform: scale(1.05); } }
+.cp-slot.is-bought .cp-slot-in::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(10, 11, 18, 0.6);
+  clip-path: polygon(7% 0, 100% 0, 100% 95%, 93% 100%, 0 100%, 0 5%);
+}
+.cp-slot.is-bought .cp-mark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  margin: -23px 0 0 -23px;
+  border-radius: 50%;
+  background: #3ccf8e;
+  color: #06261a;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+}
+.cp-slot.is-bought .cp-mark svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+/* Coup de cœur : petite étoile rose dans le coin */
+.cp-slot.is-fav .cp-favdot {
+  position: absolute;
+  right: -7px;
+  top: -7px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #ff8fd8;
+  color: #3a0a2c;
+  box-shadow: 0 0 0 3px var(--bg-0, #0b0b12);
+}
+.cp-slot.is-left .cp-favdot { right: auto; left: -7px; }
+.cp-favdot svg { width: 13px; height: 13px; fill: currentColor; }
+
+.cp-track.cp-pop .cp-slot.is-center .cp-slot-in { animation: cpPop 0.42s var(--ease); }
+.cp-track.cp-bump { animation: cpBump 0.35s var(--ease); }
+@keyframes cpPop { from { opacity: 0; transform: scale(0.92) translateY(10px); } }
+@keyframes cpBump { 30% { transform: translateX(-10px); } 65% { transform: translateX(7px); } }
+
+/* ---------- Cases de prix ---------- */
+.cp-pills {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  max-width: 460px;
+  margin: 10px auto 0;
+}
+.cp-pill {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--cp-surf);
+  box-shadow: inset 0 0 0 1px var(--cp-line);
+  color: var(--text);
+  font: 800 13px var(--font-num);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, transform 0.15s var(--ease);
+  -webkit-tap-highlight-color: transparent;
+}
+.cp-pill:active { transform: scale(0.95); }
+.cp-pill-bar { width: 16px; height: 3px; border-radius: 2px; background: var(--rc); flex: none; }
+.cp-pill-txt { display: inline-flex; align-items: center; gap: 4px; }
+.cp-pill.is-done { color: var(--faint); }
+.cp-pill.is-on { background: var(--text); color: var(--bg-0, #0b0b12); box-shadow: none; }
+.cp-pill .cp-star { width: 11px; height: 11px; fill: #ff8fd8; flex: none; }
+.cp-pill .cp-check { width: 16px; height: 16px; fill: none; stroke: #3ccf8e; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.cp-pill .coin { width: 12px; height: 12px; }
+/* Boosters rares : 2 cases plus larges, nom + prix sur une ligne */
+.cp-pills[data-n="2"] .cp-pill { flex-direction: row; gap: 8px; }
+.cp-pill-sub { display: inline-flex; align-items: center; gap: 4px; margin-left: 4px; opacity: 0.7; }
+.cp-pill:focus-visible, .cp-btn:focus-visible, .cp-tab:focus-visible, .cp-link:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+
+/* ---------- Barre d'achat ---------- */
+.cp-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: 460px;
+  min-height: 72px;
+  margin: 12px auto 4px;
+  padding: 0 10px 0 16px;
+  box-sizing: border-box;
+  border-radius: 22px;
+  background: var(--cp-surf);
+  box-shadow: inset 0 0 0 1px var(--cp-line), 0 12px 30px rgba(0, 0, 0, 0.3);
+}
+.cp-bar-txt { flex: 1; min-width: 0; }
+.cp-bar-top { display: flex; align-items: center; gap: 6px; margin: 0; white-space: nowrap; overflow: hidden; font: 800 11px var(--font-num); }
+.cp-rar { text-transform: uppercase; letter-spacing: 0.07em; }
+.cp-sep { width: 3px; height: 3px; border-radius: 50%; background: var(--faint); flex: none; }
+.cp-miss { color: #7ff0b4; font-size: 11.5px; }
+.cp-have { color: var(--faint); font-size: 11.5px; }
+.cp-fav { display: inline-flex; align-items: center; gap: 4px; color: #ff8fd8; font-size: 11.5px; }
+.cp-fav .cp-star { width: 11px; height: 11px; fill: currentColor; }
+.cp-bar-name { margin: 3px 0 0; font: 800 21px / 1.15 var(--font-num); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.cp-btn {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 128px;
+  height: 52px;
+  padding: 0 10px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 15px;
+  background: var(--gold);
+  color: #1a1300;
+  font: 800 17px var(--font-num);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 0.18s var(--ease), background 0.2s ease, color 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+}
+.cp-btn > span { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 6px; }
+.cp-btn > small { position: relative; z-index: 1; order: 2; font: 800 10px var(--font-num); letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.7; }
+.cp-btn > small:empty { display: none; }
+.cp-btn .coin { width: 16px; height: 16px; flex: none; }
+.cp-btn .cp-check { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.cp-btn:active:not(:disabled) { transform: scale(0.97); }
+.cp-btn:hover:not(:disabled) { background: #f7cf72; }
+/* Trop cher ou pas encore revenu : gris, « Il manque » / « Revient » au-dessus */
+.cp-btn.is-off, .cp-btn:disabled { background: rgba(255, 255, 255, 0.07); color: var(--text); cursor: default; }
+.cp-btn.is-off > small { order: 0; color: var(--muted); opacity: 1; }
+.cp-btn.is-off > span { font-size: 16px; }
+.cp-btn.is-reveal { background: var(--text); color: var(--bg-0, #0b0b12); }
+.cp-btn.is-reveal:hover { background: #fff; }
+.cp-btn.is-owned { background: rgba(127, 240, 180, 0.1); color: #7ff0b4; font-size: 15px; }
+/* Appui long : le bouton se remplit d'un or plus clair */
+.cp-fill {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: #ffe39a;
+  transform-origin: left center;
+  transform: scaleX(var(--p, 0));
+  pointer-events: none;
+}
+.cp-btn:not(.is-hold) .cp-fill { display: none; }
+.cp-btn.is-hold { touch-action: none; }
+.cp-btn.is-holding { transform: scale(0.98); }
+
+/* ---------- Après l'achat ---------- */
+.cp.is-done .cp-main, .cp.is-done .cp-tabs, .cp.is-done .cp-when { display: none; }
+.cp-done {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 10px 0 20px;
+}
+.cp-done[hidden] { display: none; }
+.cp-done-art { display: grid; place-items: center; height: clamp(240px, 40dvh, 330px); animation: cpDoneIn 0.55s var(--ease) both; }
+.cp-done-art .tcg-card { width: clamp(160px, 27dvh, 220px); box-shadow: 0 24px 40px rgba(0, 0, 0, 0.5), 0 0 50px color-mix(in srgb, var(--cp-col) 30%, transparent); }
+.cp-done-art img {
+  width: clamp(130px, 26dvh, 170px);
+  aspect-ratio: 2 / 3;
+  object-fit: contain;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 24px 22px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 34px color-mix(in srgb, var(--cp-col) 35%, transparent));
+}
+@keyframes cpDoneIn { from { opacity: 0; translate: 0 40px; scale: 0.85; } }
+.cp-done-title { margin: 8px 0 0; font: 800 32px var(--font-num); outline: none; animation: cpDoneUp 0.45s 0.15s var(--ease) both; }
+.cp-done-text { margin: 8px 0 0; color: var(--muted); font-size: 15px; font-weight: 600; animation: cpDoneUp 0.45s 0.22s var(--ease) both; }
+.cp-done-acts { display: flex; flex-direction: column; align-items: stretch; gap: 6px; width: 100%; max-width: 420px; margin-top: 30px; animation: cpDoneUp 0.45s 0.3s var(--ease) both; }
+.cp-done-acts .cp-btn { width: auto; height: 56px; border-radius: 18px; }
+@keyframes cpDoneUp { from { opacity: 0; transform: translateY(12px); } }
+.cp-link {
+  height: 48px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: var(--muted);
+  font: 700 15px var(--font-num);
+  cursor: pointer;
+}
+.cp-link:hover { color: var(--text); }
+
+/* ---------- Volet des chances ---------- */
+.cp-odds-sheet { padding: 0 4px 6px; }
+.cp-odds-intro { margin: 0 0 10px; color: var(--muted); font-size: 14px; }
+.cp-odd-list { display: flex; flex-direction: column; }
+.cp-odd { display: flex; align-items: center; gap: 12px; padding: 12px 2px; border-bottom: 1px solid rgba(255, 255, 255, 0.06); font-size: 15px; }
+.cp-odd:last-child { border-bottom: 0; }
+.cp-odd i { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.cp-odd span { flex: 1; font-weight: 600; }
+.cp-odd b { font: 800 15px var(--font-num); font-variant-numeric: tabular-nums; }
+.cp-odds-extra { margin: 14px 0 0; padding: 12px 14px; border-radius: 14px; background: rgba(255, 255, 255, 0.04); color: var(--muted); font-size: 13.5px; line-height: 1.45; }
+.cp-odds-extra b { color: var(--text); }
+
+/* ---------- Très petits téléphones ---------- */
+@media (max-width: 359px) {
+  .cp-btn { width: 108px; }
+}
+
+/* ---------- Ordinateur ---------- */
+@media (min-width: 900px) {
+  .cp-stage { margin-inline: 0; max-height: 460px; }
+}
+
+/* ---------- Moins d'animations ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .cp, .cp-glow, .cp-tab, .cp-pill { transition: none; }
+  .cp-track, .cp-slot-in, .cp-slot .tcg-card, .cp-veil, .cp-done-art, .cp-done-title, .cp-done-text, .cp-done-acts { animation: none !important; }
+}

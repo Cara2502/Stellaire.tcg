@@ -207,6 +207,9 @@ const MEGA_CARDS = [
 ];
 
 function megaImage(m) { return `img/mega/${m.code}.webp`; }
+// Miniature (320 px, ~30 Ko au lieu de ~190 Ko) pour l'album et les listes.
+// Fabriquée par outils/miniatures-mega.py (à relancer après une nouvelle illustration).
+function megaThumb(m) { return `img/mega/mini/${m.code}.webp`; }
 
 function getMegaStats(m, level) {
   const [hp, atk, def, spa, spd, spe] = m.base;
@@ -218,51 +221,49 @@ function getMegaStats(m, level) {
   return out;
 }
 
+// options.big : grande illustration (fiche de la carte, ouverture des boosters) ;
+// sinon la miniature, bien plus légère (classeur, listes)
 function buildMegaCard(m, options = {}) {
-  const { ownedCount = 1, level = 1, locked = false } = options;
+  const { ownedCount = 1, level = 1, locked = false, big = false } = options;
   const esc = escapeHTML;
   const col = (t) => MEGA_TYPE_COLORS[t] || "#b48cff";
-  const tc = col(m.types[0]);
-  const tc2 = col(m.types[1] || m.types[0]);
-  const types = m.types.map(t => `<b style="--c:${col(t)}">${esc(t)}</b>`).join("");
-  let panel = '<div class="mg-missing">Manquante</div>';
-  if (!locked) {
+  // Style « Vitrine » version Méga : même carte que les classiques, avec un cadre prisme
+  // et un fil prisme au-dessus du nom
+  const dots = m.types.map(t => `<i style="background:${col(t)}"></i>`).join("");
+  const fullName = `Méga-${esc(m.nom)}${m.forme ? " " + esc(m.forme) : ""}`;
+  let chips = `<span class="vt-chip">${esc(m.code)}</span>`;
+  let band;
+  if (locked) {
+    band = `<span class="vt-name">${fullName}</span><span class="vt-missing">À trouver</span>`;
+  } else {
     const st = getMegaStats(m, level);
-    const stat = (k, label) => `<div class="mg-s"><span class="k">${label}</span><span class="bar"><i style="width:${Math.min(100, Math.round(st[k] / 1.8))}%"></i></span><span class="v">${st[k]}</span></div>`;
-    panel = `
-      <div class="mg-row"><span class="mg-rar">Méga</span><span class="mg-types">${types}</span></div>
-      <div class="mg-stats">${stat("pv", "PV")}${stat("atq", "ATQ")}${stat("def", "DÉF")}${stat("vit", "VIT")}</div>
-      <p class="mg-lore">${esc(m.lore)}</p>
-      <footer class="mg-foot"><span>× ${ownedCount} · Niv. ${level}</span><span>Stellaire TCG · ${m.code}/${MEGA_TOTAL}</span></footer>`;
+    if (level > 1) chips += `<span class="vt-chip">Niv. ${level}</span>`;
+    if (ownedCount > 1) chips += `<span class="vt-chip">×${ownedCount}</span>`;
+    band = `
+      <span class="vt-name">${fullName}</span>
+      <div class="vt-row"><span class="vt-types">${dots}<em>${m.types.map(esc).join(" · ")}</em></span><span class="vt-rar">Méga</span></div>
+      <div class="vt-stats"><span>ATQ <b>${st.atq}</b></span><span>DÉF <b>${st.def}</b></span><span>VIT <b>${st.vit}</b></span></div>`;
   }
   const card = document.createElement("div");
-  card.className = "tcg-card style-mega" + (locked ? " locked" : "");
+  card.className = "tcg-card style-vitrine is-mega" + (locked ? " locked" : "");
   card.setAttribute("data-rarity", "Méga");
-  card.style.setProperty("--tc", tc);
-  card.style.setProperty("--tc2", tc2);
   card.innerHTML = `
-    <div class="mg-frame"></div>
-    <div class="mg-bezel"></div>
-    <div class="mg-inner">
-      <div class="mg-illu" role="img" aria-label="Méga-${esc(m.nom)}${m.forme ? " " + esc(m.forme) : ""}"></div>
-      <div class="mg-shade" aria-hidden="true"></div>
-      <div class="mg-holo" aria-hidden="true"></div>
-      <div class="mg-spark" aria-hidden="true"></div>
-      <header class="mg-head">
-        <div class="mg-name"><small>Méga-</small>${esc(m.nom)}${m.forme ? `<em>${esc(m.forme)}</em>` : ""}</div>
-      </header>
-      <section class="mg-panel">${panel}</section>
-    </div>
-    <div class="mg-sweep" aria-hidden="true"></div>
-    <i class="mg-gem tl" aria-hidden="true"></i><i class="mg-gem br" aria-hidden="true"></i>`;
+    <div class="vt-frame"></div>
+    <div class="vt-inner">
+      <div class="mv-illu" role="img" aria-label="${fullName}"></div>
+      <div class="vt-top">${chips}</div>
+      <div class="vt-band"><i class="mv-line"></i>${band}</div>
+    </div>`;
   // Illustration en fond (comme le Full Art : Safari dessine mal les <img> dans un cadre découpé)
   const probe = new Image();
   probe.onload = () => {
-    card.querySelector(".mg-illu").style.backgroundImage = `url("${probe.src}")`;
+    card.querySelector(".mv-illu").style.backgroundImage = `url("${probe.src}")`;
     card.style.filter = "none";
     requestAnimationFrame(() => requestAnimationFrame(() => { card.style.filter = ""; }));
   };
-  probe.src = megaImage(m);
+  // Miniature absente (pas encore fabriquée) : la grande image prend le relais
+  if (!big) probe.onerror = () => { probe.onerror = null; probe.src = megaImage(m); };
+  probe.src = big ? megaImage(m) : megaThumb(m);
   return card;
 }
 
@@ -308,6 +309,15 @@ function megaPoolFor(packId) {
   return MEGA_CARDS;
 }
 
+// Quelle Méga : 1 fois sur 2, une de celles que le joueur n'a pas encore (s'il en manque dans la
+// liste), sinon n'importe laquelle. rand : Math.random, ou un tirage fixe (Expéditions).
+const MEGA_MISSING_CHANCE = 0.5;
+function pickMega(pool, rand = Math.random) {
+  const missing = rand() < MEGA_MISSING_CHANCE ? pool.filter(m => !(state.megas && state.megas[m.code] > 0)) : [];
+  const list = missing.length ? missing : pool;
+  return list[Math.floor(rand() * list.length)];
+}
+
 // Un booster vient d'être tiré : avec un peu de chance, sa plus petite carte devient une Méga
 function addMegaLuck(cards, packId) {
   const chance = packId === "legend" ? MEGA_CHANCE_LEGEND : MEGA_CHANCE;
@@ -318,7 +328,7 @@ function addMegaLuck(cards, packId) {
   cards.forEach((c, i) => {
     if (RARITY_LOW_TO_HIGH.indexOf(c.rarity) < RARITY_LOW_TO_HIGH.indexOf(cards[low].rarity)) low = i;
   });
-  cards[low] = megaCardObj(pool[Math.floor(Math.random() * pool.length)]);
+  cards[low] = megaCardObj(pickMega(pool));
   return cards;
 }
 
@@ -337,9 +347,11 @@ function addMegaToCollection(code) {
 function buildMegaCardElement(cardObj, options = {}) {
   const m = cardObj.mega;
   const count = options.ownedCount != null ? options.ownedCount : megaOwned(m.code);
-  const card = buildMegaCard(m, { ownedCount: Math.max(1, count), level: 1, locked: !!options.locked });
+  const card = buildMegaCard(m, { ownedCount: Math.max(1, count), level: 1, locked: !!options.locked,
+    // Même règle que buildCardElement : grande image si « big » ou « eager » (ouverture, vitrine)
+    big: !!(options.big || options.eager) });
   card.classList.add("is-mega");
-  if (!options.noClick) card.addEventListener("click", () => openMegaModal(m));
+  if (!options.noClick) makeCardClickable(card, megaFullName(m), () => openMegaModal(m));
   return card;
 }
 
@@ -348,25 +360,26 @@ function openMegaModal(m) {
   const modal = document.getElementById("cardModal");
   const owned = megaOwned(m.code);
   const base = megaBaseDex(m);
-  document.getElementById("modalCardHeading").textContent = `${m.code} • ${megaFullName(m)}`;
+  document.getElementById("modalCardHeading").textContent = `${m.code} · Méga`;
+  if (typeof setCardAmbient === "function") setCardAmbient(megaThumb(m), "Méga");
+  if (typeof renderCardFav === "function") renderCardFav(megaCardObj(m), 0);
   const preview = document.getElementById("modalCardPreview");
   preview.innerHTML = "";
-  const el = buildMegaCardElement(megaCardObj(m), { ownedCount: owned, locked: owned <= 0, noClick: true });
-  el.style.maxWidth = "320px";
-  el.style.margin = "0 auto";
+  const el = buildMegaCardElement(megaCardObj(m), { ownedCount: owned, locked: owned <= 0, noClick: true, big: true });
   preview.appendChild(el);
   if (typeof attachCardTilt === "function") attachCardTilt(el);
   const where = base.category === "legendary" || base.category === "mythical"
     ? "les boosters standard, ses boosters de type et de région, et plus souvent dans le Booster Légendaire"
     : "les boosters standard et ses boosters de type et de région";
   document.getElementById("modalCardDetails").innerHTML = `
+    <p class="cs-status">${owned > 0 ? `${owned} exemplaire${owned > 1 ? "s" : ""}` : "Pas encore dans ton classeur"}</p>
     <div class="mega-sheet">
-      <p class="mega-sheet-base"><img src="${getSpriteUrl(base.id, false)}" alt="" loading="lazy" />
-        <span>Méga-Évolution de <b>#${String(base.id).padStart(3, "0")} ${escapeHTML(base.name)}</b></span></p>
-      <p class="upgrade-note">${owned > 0
-        ? `Tu as ${owned} exemplaire${owned > 1 ? "s" : ""} de cette carte Méga.`
-        : `Pas encore trouvée. Elle se cache dans ${where} (environ 1 booster sur ${Math.round(1 / MEGA_CHANCE)} contient une Méga).`}</p>
-    </div>`;
+      <p class="mega-sheet-base"><img src="${getSpriteThumbUrl(base.id, false, 120)}" alt="" loading="lazy" />
+        <span>Méga-Évolution de <b>N° ${String(base.id).padStart(3, "0")} ${escapeHTML(base.name)}</b></span></p>
+    </div>
+    ${owned > 0 ? "" : `<p class="cs-note">Elle se cache dans ${where}. Environ 1 booster sur ${Math.round(1 / MEGA_CHANCE)} contient une Méga.</p>`}
+    <p class="cs-lore">${escapeHTML(m.lore || "")}</p>`;
+  if (!modal.classList.contains("open")) modal.querySelector(".modal-box").scrollTop = 0;
   modal.classList.add("open");
 }
 

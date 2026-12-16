@@ -44,13 +44,15 @@ function createDefaultState() {
   return {
     // Boosters et pièces
     boosters: 0,                        // boosters « bonus » (achetés / gagnés) : ne disparaissent jamais
-    hourlyFree: HOURLY_BOOSTER_REFILL,  // boosters gratuits, remis à 2 toutes les 2 heures
+    hourlyFree: HOURLY_BOOSTER_REFILL,  // boosters gratuits : +2 toutes les 2 heures, jusqu'à 6
     boosterHour: getCurrentHourKey(),
     coins: 150,
+    essences: { grise: 0, verte: 0, bleue: 0, violette: 0, doree: 0 }, // doublons recyclés (stats.js)
     resetAt: 0,                         // date de la dernière remise à zéro par l'équipe
     packs: {},                          // boosters spéciaux : { "type:Feu": 2, "region:1": 1, "shiny": 1 }
-    shinyPackWeek: null,                // semaine du dernier Booster Shiny acheté
-    legendPackWeek: null,               // semaine du dernier Booster Légendaire acheté
+    shinyPackDay: null,                 // jour du dernier Booster Shiny acheté (1 tous les 2 jours)
+    legendPackDay: null,                // jour du dernier Booster Légendaire acheté (1 tous les 2 jours)
+    shopCards: null,                    // cartes du jour de la boutique : { day, keys: ["25_N"…] ×5, bought: [false…] ×5, seen: dévoilées }
 
     // Cartes
     collection: {},                     // { "25_N": 2, "25_S": 1 } = numéro + Normal/Shiny → nombre d'exemplaires
@@ -96,10 +98,8 @@ function createDefaultState() {
     battleDay: today,
     battlesUsed: 0,
     battlesDone: [],                    // dresseurs déjà affrontés aujourd'hui (1 essai chacun)
-
-    // Boutique (limite d'achats de boosters par jour)
-    shopDay: today,
-    shopBuys: 0,
+    tower: { day: today, tries: 0, best: 0, run: null }, // La Tour : montée en cours, record (js/tower.js)
+    expeditions: [],                    // { place, dur (h), keys: [3 cartes], start, power } (js/expeditions.js)
 
     // Étoile filante (classement de la semaine)
     starWeek: { week, ms: 0 },
@@ -112,13 +112,20 @@ function createDefaultState() {
 }
 
 // ---------- Remises à zéro ----------
-// Boosters gratuits : remis à 2 toutes les 2 heures (ils ne s'accumulent pas).
+// Boosters gratuits : +2 à chaque créneau de 2 heures, gardés jusqu'à 6 (FREE_BOOSTER_CAP).
 // Comparaison de texte AAAA-MM-JJ-HH : si l'horloge de l'appareil recule, rien n'est redonné.
+function hourKeyTime(key) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})-(\d{2})$/.exec(key || "");
+  return m ? new Date(+m[1], +m[2] - 1, +m[3], +m[4]).getTime() : NaN;
+}
 function ensureHourlyBoosterReset(s) {
   const currentHour = getCurrentHourKey();
   if (typeof s.boosterHour !== "string" || s.boosterHour < currentHour) {
+    // Nombre de créneaux passés depuis la dernière fois (au moins 1 ; heure d'été comprise)
+    const gap = Math.round((hourKeyTime(currentHour) - hourKeyTime(s.boosterHour)) / (BOOSTER_REFILL_HOURS * 3600000));
+    const slots = Number.isFinite(gap) && gap >= 1 ? gap : FREE_BOOSTER_CAP;
     s.boosterHour = currentHour;
-    s.hourlyFree = HOURLY_BOOSTER_REFILL;
+    s.hourlyFree = Math.min(FREE_BOOSTER_CAP, (Number(s.hourlyFree) || 0) + slots * HOURLY_BOOSTER_REFILL);
     return true;
   }
   return false;
@@ -150,10 +157,6 @@ function ensureDailyMissionReset(s) {
 
 function ensureDailyBattleReset(s) {
   const today = getTodayKey();
-  if (s.shopDay !== today) {
-    s.shopDay = today;
-    s.shopBuys = 0;
-  }
   if (s.battleDay !== today) {
     s.battleDay = today;
     s.battlesUsed = 0;
@@ -178,6 +181,7 @@ function ensureAllResets(s) {
   ensureDailyMinigameReset(s);
   ensureDailyMissionReset(s);
   ensureDailyBattleReset(s);
+  if (s.tower && s.tower.day !== getTodayKey()) { s.tower.day = getTodayKey(); s.tower.tries = 0; }
   ensureWeeklyReset(s);
   return hourChanged;
 }
@@ -297,12 +301,68 @@ function sanitizePacks(packs) {
   return out;
 }
 
+// Cartes du jour de la boutique : 5 numéros de cartes existants + ce qui a été acheté
+function sanitizeShopCards(sc) {
+  if (!sc || typeof sc !== "object" || !Array.isArray(sc.keys) || sc.keys.length !== 5) return null;
+  const day = validDay(sc.day, null);
+  if (!day) return null;
+  const keys = sc.keys.map(k => {
+    const m = CARD_KEY_RE.exec(String(k));
+    return m && DEX[Number(m[1]) - 1] ? String(k) : null;
+  });
+  if (keys.includes(null)) return null;
+  const bought = keys.map((_, i) => Array.isArray(sc.bought) && sc.bought[i] === true);
+  const seen = keys.map((_, i) => Array.isArray(sc.seen) && sc.seen[i] === true);
+  return { day, keys, bought, seen };
+}
+
 function sanitizeTeams(teams) {
   const out = [];
   for (let i = 0; i < MAX_TEAMS; i++) {
     const t = Array.isArray(teams) ? teams[i] : null;
     const name = t && typeof t.name === "string" && t.name.trim() ? t.name.trim().slice(0, 20) : `Équipe ${i + 1}`;
     out.push({ name, members: sanitizeCardKeyList(t && t.members, TEAM_SIZE) });
+  }
+  return out;
+}
+
+// La Tour : la montée en cours garde ses 3 Pokémon, leur vie, ses bonus et sa cagnotte
+const TOWER_BONUS_RE = /^(heal|shield|speed|coins|power|type:[A-Za-zÀ-ÿ]{2,12})$/;
+function sanitizeTower(t, today) {
+  const src = t && typeof t === "object" ? t : {};
+  const out = { day: validDay(src.day, today), tries: clampInt(src.tries, 0, 5, 0), best: clampInt(src.best, 0, 10, 0), run: null };
+  const r = src.run && typeof src.run === "object" ? src.run : null;
+  const keys = r ? sanitizeCardKeyList(r.keys, 3) : [];
+  if (r && keys.length) {
+    const bonusList = (list, max) => (Array.isArray(list) ? list.filter(b => typeof b === "string" && TOWER_BONUS_RE.test(b)).slice(0, max) : []);
+    const choices = bonusList(r.choices, 3);
+    out.run = {
+      floor: clampInt(r.floor, 1, 10, 1),
+      keys,
+      hp: Array.isArray(r.hp) ? keys.map((_, i) => clampInt(r.hp[i], 0, 100000, 0)) : null,
+      bonuses: bonusList(r.bonuses, 12),
+      pot: clampInt(r.pot, 0, 100000, 0),
+      double: clampInt(r.double, 0, 30, 0),
+      choices: choices.length ? choices : null,
+      boosters: clampInt(r.boosters, 0, 10, 0),
+      legend: clampInt(r.legend, 0, 10, 0)
+    };
+  }
+  return out;
+}
+
+// Expéditions en cours (3 au plus, une par lieu)
+function sanitizeExpeditions(list) {
+  if (!Array.isArray(list)) return [];
+  const out = [];
+  for (const e of list) {
+    if (!e || typeof e !== "object" || !/^(foret|grotte|volcan|pic|ruines)$/.test(e.place)) continue;
+    if (out.some(x => x.place === e.place) || ![1, 4, 8].includes(e.dur)) continue;
+    const keys = sanitizeCardKeyList(e.keys, 3);
+    const start = Number(e.start);
+    if (!keys.length || !Number.isFinite(start) || start <= 0 || start > Date.now() + 600000) continue;
+    out.push({ place: e.place, dur: e.dur, keys, start: Math.round(start), power: clampInt(e.power, 0, 100000, 0) });
+    if (out.length >= 3) break;
   }
   return out;
 }
@@ -339,12 +399,15 @@ function sanitizeState(source) {
   const s = createDefaultState();
 
   s.boosters = clampInt(src.boosters, 0, 100000, d.boosters);
-  s.hourlyFree = clampInt(src.hourlyFree, 0, HOURLY_BOOSTER_REFILL, d.hourlyFree);
+  s.hourlyFree = clampInt(src.hourlyFree, 0, FREE_BOOSTER_CAP, d.hourlyFree);
   s.boosterHour = typeof src.boosterHour === "string" && HOUR_RE.test(src.boosterHour) ? src.boosterHour : d.boosterHour;
   s.coins = clampInt(src.coins, 0, 10000000, d.coins);
+  const ess = src.essences && typeof src.essences === "object" ? src.essences : {};
+  for (const id of Object.keys(d.essences)) s.essences[id] = clampInt(ess[id], 0, 10000000, 0);
   s.packs = sanitizePacks(src.packs);
-  s.shinyPackWeek = validWeek(src.shinyPackWeek, null);
-  s.legendPackWeek = validWeek(src.legendPackWeek, null);
+  s.shinyPackDay = validDay(src.shinyPackDay, null);
+  s.legendPackDay = validDay(src.legendPackDay, null);
+  s.shopCards = sanitizeShopCards(src.shopCards);
 
   s.collection = sanitizeCollection(src.collection);
   s.cardLevels = {};
@@ -407,8 +470,9 @@ function sanitizeState(source) {
   s.battlesDone = Array.isArray(src.battlesDone)
     ? [...new Set(src.battlesDone.filter(id => typeof id === "string" && /^[a-z]{1,20}$/.test(id)))].slice(0, MAX_BATTLES_PER_DAY)
     : [];
-  s.shopDay = validDay(src.shopDay, d.shopDay);
-  s.shopBuys = clampInt(src.shopBuys, 0, MAX_SHOP_BOOSTERS_PER_DAY, 0);
+
+  s.tower = sanitizeTower(src.tower, d.tower.day);
+  s.expeditions = sanitizeExpeditions(src.expeditions);
 
   const sw = src.starWeek && typeof src.starWeek === "object" ? src.starWeek : {};
   s.starWeek = { week: validWeek(sw.week, d.starWeek.week), ms: clampInt(sw.ms, 0, 100000, 0) };

@@ -134,13 +134,17 @@ function mergeCloudSave(cloud) {
   }
   if ((cloud.stats.boostersOpened || 0) > (state.stats.boostersOpened || 0)) {
     state.coins = cloud.coins;
+    state.essences = Object.assign({}, cloud.essences);
     state.boosters = cloud.boosters;
     state.packs = Object.assign({}, cloud.packs);
     state.stats = Object.assign({}, cloud.stats);
     state.profile = cloud.profile;
     state.teams = cloud.teams;
     state.activeTeam = cloud.activeTeam;
+    state.tower = cloud.tower;
+    state.expeditions = cloud.expeditions;
   }
+  state.tower.best = Math.max(state.tower.best || 0, (cloud.tower && cloud.tower.best) || 0);
   return added;
 }
 
@@ -193,6 +197,7 @@ function applyMaintenance() {
   pill.textContent = maintenance.on ? "Site en maintenance" : "Site ouvert";
   pill.className = "pill " + (maintenance.on ? "pill-red" : "pill-green");
   document.getElementById("maintToggleBtn").textContent = maintenance.on ? "Rouvrir le site" : "Fermer le site (maintenance)";
+  if (typeof admSyncMaint === "function") admSyncMaint(); // interrupteur de l'Admin
 }
 
 let lastMaintenancePoll = 0;

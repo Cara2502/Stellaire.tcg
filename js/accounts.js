@@ -108,6 +108,7 @@ function loadProfileIntoState(profile, displayPseudo) {
     activeAccount: displayPseudo,
     boosters: Math.max(guest.boosters, saved.boosters),
     coins: Math.max(guest.coins, saved.coins),
+    essences: Object.fromEntries(Object.keys(guest.essences || {}).map(id => [id, Math.max(guest.essences[id] || 0, (saved.essences || {})[id] || 0)])),
     collection,
     packs
   }));
@@ -123,71 +124,73 @@ function renderAccountBadge() {
   const btn = document.getElementById("openAccountModalBtn");
   btn.classList.toggle("is-guest", !state.activeAccount);
   btn.setAttribute("aria-label", state.activeAccount ? `Mon compte (${state.activeAccount})` : "Se connecter");
-  document.getElementById("accountStatusText").innerHTML = DEMO_MODE
-    ? (state.activeAccount
-      ? `Connecté au site de test en tant que <strong style="color:var(--accent-cyan)">${escapeHTML(state.activeAccount)}</strong>. Tu joues avec un <strong>profil de test</strong> : ta vraie progression n'est jamais touchée.`
-      : "Connecte-toi avec ton compte Stellaire habituel. Seuls les admins et les testeurs peuvent entrer.")
-    : state.activeAccount
-    ? `Connecté en tant que <strong style="color:var(--accent-cyan)">${escapeHTML(state.activeAccount)}</strong>. Ta progression est enregistrée automatiquement.`
-    : "Mode <strong>Invité</strong>. Choisis un <strong>pseudo</strong> et un <strong>mot de passe</strong> (sans e-mail) pour créer ou retrouver ton compte.";
+  document.getElementById("accountStatusText").textContent = DEMO_MODE
+    ? "Connecte-toi avec ton compte Stellaire habituel. Seuls les admins et les testeurs peuvent entrer."
+    : "Pas encore de compte ? Choisis un pseudo et un mot de passe : il est créé tout de suite, sans e-mail.";
+  // Petit point sur l'icône en haut à droite : la sauvegarde en ligne ne marche pas
+  btn.classList.toggle("is-unsaved", !!state.activeAccount && !DEMO_MODE && !state.testProfile && cloudState.available !== null && !cloudState.active);
 }
 
 function closeAccountModal() {
   document.getElementById("accountModal").classList.remove("open");
 }
 
-// Connecté : une fiche joueur (et plus le formulaire de connexion)
+// Connecté : qui je suis (touche = mon profil), la sauvegarde, Discord,
+// l'Admin et la déconnexion. La même fenêtre s'ouvre depuis Réglages › Compte.
+const ACC_CHEV = '<svg class="st-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+const ACC_IC = {
+  cloud: '<path d="M7 18h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.6 9.1 4.5 4.5 0 0 0 7 18z"/>',
+  discord: '<path d="M8 8.5c2.6-1 5.4-1 8 0M8 15.5c2.6 1 5.4 1 8 0"/><path d="M6.5 7.5 5 16l3 2 1-2M17.5 7.5 19 16l-3 2-1-2"/><circle cx="9.5" cy="12" r="1"/><circle cx="14.5" cy="12" r="1"/>',
+  admin: '<path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6z"/>',
+  flask: '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3"/><path d="M7.5 15h9"/>'
+};
+const accIc = name => `<svg class="st-ic" viewBox="0 0 24 24" aria-hidden="true">${ACC_IC[name]}</svg>`;
+
+function accSaveRow() {
+  if (DEMO_MODE || state.testProfile) {
+    return `<div class="st-row">${accIc("flask")}<span class="st-label">Profil de test</span><em class="st-val is-warn">rien n'est sauvegardé</em></div>`;
+  }
+  let val = '<em class="st-val is-warn">en attente</em>';
+  if (cloudState.available === false) val = '<em class="st-val is-warn">injoignable</em>';
+  else if (cloudState.active && cloudState.lastPush) val = `<em class="st-val is-ok">${escapeHTML(timeAgo(new Date(cloudState.lastPush).toISOString()))}</em>`;
+  else if (cloudState.active) val = '<em class="st-val is-ok">activée</em>';
+  return `<div class="st-row">${accIc("cloud")}<span class="st-label">Sauvegarde en ligne</span>${val}</div>`;
+}
+
 function renderAccountProfile() {
   const box = document.getElementById("accountProfileView");
-  const keys = Object.keys(state.collection).filter(k => state.collection[k] > 0);
-  const shinies = keys.filter(k => k.endsWith("_S")).length;
-  let best = null;
-  let bestPower = 0;
-  let upgraded = 0;
-  for (const k of keys) {
-    const c = cardKeyToCard(k);
-    if (!c) continue;
-    const p = getCardPower(c);
-    if (p > bestPower) { bestPower = p; best = c; }
-    if (getCardLevel(k) > 1) upgraded += 1;
-  }
-  const title = getDisplayTitle();
+  const p = state.profile || {};
   const isAdmin = !!state.adminUnlocked;
-  const cloud = DEMO_MODE
-    ? "🧪 Profil de test : rien n'est envoyé sur ton vrai compte."
-    : (cloudState.active ? "☁️ Sauvegarde en ligne active" : "☁️ Sauvegarde en ligne en attente");
+  const ok = DEMO_MODE || state.testProfile || cloudState.active;
   box.innerHTML = `
-    <div class="acc-hero" style="${getBannerStyle(state.profile && state.profile.banner)}">
-      <div class="acc-avatar">${avatarHTML(state.profile && state.profile.avatar, 64, state.profile && state.profile.avatarBg)}</div>
-      <div class="acc-id">
-        <strong>${escapeHTML(state.activeAccount || "")}</strong>
-        <span class="acc-title">${escapeHTML(title)}${isAdmin ? ' <b class="acc-admin">ADMIN</b>' : ""}</span>
-        <span class="acc-cloud">${escapeHTML(cloud)}</span>
-      </div>
+    <button class="acc2-me" type="button" data-acc="profile">
+      <span class="acc2-av">${avatarHTML(p.avatar, 60, p.avatarBg)}</span>
+      <span class="acc2-id">
+        <b>${escapeHTML(state.activeAccount || "")}</b>
+        <small class="${ok ? "" : "is-warn"}"><i></i>${ok ? "Connecté" : "Connecté, pas encore sauvegardé"}</small>
+      </span>
+      <span class="acc2-see">Mon profil</span>${ACC_CHEV}
+    </button>
+    <div class="st-group">
+      ${accSaveRow()}
+      ${DEMO_MODE ? "" : `<button class="st-row" type="button" data-acc="discord">${accIc("discord")}<span class="st-label">Discord</span>
+        <em class="st-val${p.discordLinked ? " is-ok" : ""}">${p.discordLinked ? "Lié" : "À lier"}</em>${ACC_CHEV}</button>`}
+      ${isAdmin ? `<button class="st-row" type="button" data-acc="admin">${accIc("admin")}<span class="st-label">Admin</span><em class="st-val"></em>${ACC_CHEV}</button>` : ""}
     </div>
-    <div class="acc-stats">
-      <div><strong>${formatNumber(keys.length)}</strong><span>cartes</span></div>
-      <div><strong>${formatNumber(shinies)}</strong><span>Shinys</span></div>
-      <div><strong>${formatNumber(upgraded)}</strong><span>améliorées</span></div>
-      <div><strong>${formatNumber(state.coins)}</strong><span>pièces</span></div>
-    </div>
-    ${best ? `<div class="acc-best"><span>Ta carte la plus forte</span><strong>${escapeHTML(best.dex.name)}${best.shiny ? " ✨" : ""}</strong><em>⚔ ${bestPower}</em></div>` : ""}
-    <div class="acc-actions">
-      <button class="btn-primary btn-block" type="button" data-acc="profile">Voir mon profil</button>
-      <div class="acc-row">
-        <button class="btn-secondary" type="button" data-acc="binder">Mon classeur</button>
-        <button class="btn-secondary" type="button" data-acc="avatar">Changer d'icône</button>
-      </div>
-      ${isAdmin ? '<button class="btn-secondary btn-block acc-admin-btn" type="button" data-acc="admin">🛡️ Espace admin</button>' : ""}
-      <button class="btn-ghost btn-block acc-logout" type="button" data-acc="logout">Se déconnecter</button>
-    </div>`;
+    <button class="acc2-logout" type="button" data-acc="logout">Se déconnecter</button>`;
   box.querySelectorAll("[data-acc]").forEach(b => b.addEventListener("click", () => {
     const what = b.dataset.acc;
     closeAccountModal();
     if (what === "logout") { document.getElementById("logoutAccountBtn").click(); return; }
-    if (what === "avatar") { switchTab("profile"); setTimeout(() => { const a = document.getElementById("profileAvatarBtn"); if (a) a.click(); }, 120); return; }
+    if (what === "discord") {
+      switchTab("profile");
+      setTimeout(() => { openProfileSettings(); stShow("discord"); }, 120);
+      return;
+    }
     switchTab(what);
   }));
+  // Les icônes de Pokémon prennent la couleur de fond choisie
+  if (typeof paintMyAvatarBg === "function") paintMyAvatarBg();
 }
 
 document.getElementById("openAccountModalBtn").addEventListener("click", () => {

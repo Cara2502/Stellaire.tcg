@@ -1,35 +1,38 @@
 // ============================================================
-// Stellaire TCG — Classeur
-// 3 albums (Pokédex = cartes normales, Shiny, Méga), un résumé de l'album
-// (progression, prochain objectif, Améliorer / Revendre), la recherche,
-// 5 choix rapides, une fiche « Filtres et tri », puis les cartes rangées
-// par région, avec une barre des régions qui suit le défilement.
-// Les cartes arrivent au fil du défilement (jamais 2 050 d'un coup).
+// Stellaire TCG — Classeur « pochettes »
+// 3 albums (Pokédex = cartes normales, Shiny, Méga). Les cartes sont rangées
+// dans des pages de 9 pochettes, région par région ; on tourne les pages
+// (glisser, flèches, clavier). L'écran tient en entier : rien ne défile.
 // Le tri et la recherche avancée sont dans js/collection.js (filterAndSortBinder).
 // ============================================================
 
 let binderAlbum = "pokedex"; // "pokedex" | "shiny" | "mega"
 function isMegaAlbum() { return binderAlbum === "mega"; }
 
-const BX_CHUNK = 30;
-let bx = { items: [], shown: 0, sig: "", grid: null, regions: [] };
-let bxObserver = null;
-let bxActiveGen = 0;
+// 9 pochettes par page (3 × 3). Sur ordinateur, le classeur est ouvert : deux pages
+// côte à côte, donc 18 pochettes à chaque fois (css/bureau.css).
+const BX_DESK = matchMedia("(min-width: 1024px)");
+const bxSpread = () => BX_DESK.matches;
+const bxPer = () => bxSpread() ? 18 : 9;
+const bxCols = () => 3;
+// items : les cartes dans l'ordre ; pages : { title, range, k, n, from, to } ; page : la page affichée
+let bx = { items: [], pages: [], page: 0, sig: "", regions: [] };
 
 const bxEl = id => document.getElementById(id);
 const bxSearch = () => ((bxEl("searchInput") || {}).value || "").trim();
 const bxPad = n => String(n).padStart(3, "0");
-const BX_ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX"];
 
 const BX_SORTS = [
   ["id", "N° du Pokédex"], ["rarity", "Les plus rares"], ["power", "Les plus fortes"],
   ["level", "Niveau"], ["count", "Exemplaires"], ["name", "Nom"],
   ["pv", "PV"], ["atq", "Attaque"], ["def", "Défense"], ["vit", "Vitesse"]
 ];
+const BX_OWN = [["all", "Toutes"], ["owned", "Mes cartes"], ["missing", "Manquantes"], ["upgrade", "À améliorer"], ["dupes", "Doublons"]];
 const BX_RARITIES = {
   pokedex: [["Commune", "#c98a5a"], ["Peu commune", "#8fd6b4"], ["Rare", "#6fb8ff"], ["Ultra Rare", "#c48cff"], ["Légendaire", "#ffd45a"], ["Mythique", "#ff8fd0"]],
   shiny: [["Shiny R", "#bfe9ff"], ["Shiny SR", "#ffd1f0"], ["Shiny UR", "#d9c8ff"], ["Shiny Stellaire", "#fff1c4"]]
 };
+const PC_ICON_DOWN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
 
 function bxTypeColor(t) {
   if (TYPE_GLOW_COLORS[t]) return TYPE_GLOW_COLORS[t];
@@ -61,69 +64,24 @@ function bxRegionStats() {
   return stats;
 }
 
-// ---------- Résumé de l'album (appelé aussi par renderStats, js/ui.js) ----------
-// Renvoie les comptes par région quand il a dû les calculer (renderBinder les réutilise)
+// Nombre de cartes de chaque album, sur les onglets (appelé aussi par renderStats, js/ui.js)
 function renderBinderProgress() {
-  const dexN = bxOwnedCount("_N");
-  const shinyN = bxOwnedCount("_S");
-  const megaN = typeof countOwnedMegas === "function" ? countOwnedMegas() : 0;
   const setText = (id, v) => { const el = bxEl(id); if (el) el.textContent = v; };
-  setText("bxCountDex", formatNumber(dexN));
-  setText("bxCountShiny", formatNumber(shinyN));
-  setText("bxCountMega", formatNumber(megaN));
-
-  let n, total, label;
-  if (binderAlbum === "mega") { n = megaN; total = MEGA_TOTAL; label = "cartes Méga trouvées"; }
-  else if (binderAlbum === "shiny") { n = shinyN; total = TOTAL_DEX; label = "Pokémon Shiny trouvés"; }
-  else { n = dexN; total = TOTAL_DEX; label = "Pokémon dans ton Pokédex"; }
-  const pct = total ? n / total * 100 : 0;
-  setText("bxOwnedN", formatNumber(n));
-  setText("bxTotalN", formatNumber(total));
-  setText("bxHeroLabel", label);
-  setText("bxPct", `${Math.floor(pct)} %`);
-  const ring = bxEl("bxRing");
-  if (ring) ring.style.setProperty("--p", pct.toFixed(1));
-
-  // Prochain objectif : la région la plus avancée qui n'est pas finie
-  const goal = bxEl("bxGoal");
-  if (!goal) return null;
-  let text = "", act = null, stats = null;
-  if (!dexN && !shinyN && !megaN) {
-    text = "Ouvre ton premier booster";
-    act = () => switchTab("boosters");
-  } else if (binderAlbum === "mega") {
-    const left = MEGA_TOTAL - megaN;
-    if (left > 0) {
-      text = `Encore ${left} Méga à trouver`;
-      act = () => bxApply({ ownedFilter: "missing" });
-    }
-  } else {
-    stats = bxRegionStats();
-    const open = stats.filter(s => s.n < s.total);
-    const best = open.filter(s => s.n > 0).sort((a, b) => b.n / b.total - a.n / a.total)[0] || open[0];
-    if (best) {
-      const left = best.total - best.n;
-      text = `${best.name} : encore ${left} carte${left > 1 ? "s" : ""}`;
-      act = () => bxApply({ genFilter: String(best.gen), ownedFilter: "missing" });
-    }
-  }
-  goal.hidden = !text;
-  goal.innerHTML = text
-    ? `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/></svg><span>${escapeHTML(text)}</span><svg class="bx-goal-go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>`
-    : "";
-  goal.onclick = act;
-  return stats;
+  setText("bxCountDex", formatNumber(bxOwnedCount("_N")));
+  setText("bxCountShiny", formatNumber(bxOwnedCount("_S")));
+  setText("bxCountMega", formatNumber(typeof countOwnedMegas === "function" ? countOwnedMegas() : 0));
 }
 
-// Applique des filtres d'un coup (objectif, effacer…) puis remonte vers les cartes
-function bxApply(changes, scroll = true) {
-  Object.assign(binderFilter, changes);
-  renderBinder();
-  const anchor = document.querySelector("#view-binder .bx-search");
-  if (scroll && anchor && anchor.offsetParent) {
-    const top = anchor.getBoundingClientRect().top + window.scrollY - bxStickyTop() - 10;
-    window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+function bxFilterCount() {
+  let n = 0;
+  if (binderFilter.ownedFilter !== "all") n++;
+  if (!isMegaAlbum()) {
+    if (binderFilter.genFilter !== "all") n++;
+    if (binderFilter.typeFilter !== "all") n++;
+    if (binderFilter.rarityFilter !== "all") n++;
+    if (collectionPrefs.sort !== "id") n++;
   }
+  return n;
 }
 
 function bxClearAll() {
@@ -132,189 +90,222 @@ function bxClearAll() {
   saveCollectionPrefs();
   const input = bxEl("searchInput");
   if (input) input.value = "";
+  bxCloseSearch();
   renderBinder();
 }
 
-function bxStickyTop() {
-  const bar = document.querySelector(".appbar");
-  return bar && getComputedStyle(bar).position !== "static" ? bar.getBoundingClientRect().height : 0;
+// Referme le champ de recherche (vide)
+function bxCloseSearch() {
+  const box = bxEl("bxSearchBox");
+  const btn = bxEl("bxSearchBtn");
+  if (box) box.hidden = true;
+  if (btn) { btn.setAttribute("aria-expanded", "false"); btn.classList.remove("on"); }
+}
+
+// ---------- Les pages ----------
+function bxBuildPages(items, grouped) {
+  const pages = [];
+  const push = (from, to, title, k, n) => {
+    let range = "";
+    const a = items[from], b = items[to - 1];
+    if (a.mega) range = `${a.mega.code} – ${b.mega.code}`;
+    else if (grouped) range = `${bxPad(a.dex.id)} – ${bxPad(b.dex.id)}`;
+    pages.push({ from, to, title, range, k, n, gen: grouped ? a.dex.gen : 0 });
+  };
+  if (grouped) {
+    let i = 0;
+    while (i < items.length) {
+      const gen = items[i].dex.gen;
+      let j = i;
+      while (j < items.length && items[j].dex.gen === gen) j++;
+      const n = Math.ceil((j - i) / bxPer());
+      for (let k = 0; k < n; k++) {
+        const from = i + k * bxPer();
+        push(from, Math.min(j, from + bxPer()), bxRegionName(gen), k + 1, n);
+      }
+      i = j;
+    }
+  } else {
+    let title = "Méga";
+    if (bxSearch()) title = "Recherche";
+    else if (!isMegaAlbum()) title = (BX_SORTS.find(s => s[0] === collectionPrefs.sort) || ["", "Cartes"])[1];
+    const n = Math.ceil(items.length / bxPer());
+    for (let k = 0; k < n; k++) {
+      const from = k * bxPer();
+      push(from, Math.min(items.length, from + bxPer()), title, k + 1, n);
+    }
+  }
+  return pages;
+}
+
+function bxPageOf(i) {
+  const p = bx.pages.findIndex(pg => i >= pg.from && i < pg.to);
+  return p < 0 ? 0 : p;
 }
 
 // ---------- Rendu ----------
 function renderBinder() {
-  const regionStats = renderBinderProgress();
+  renderBinderProgress();
   const view = bxEl("view-binder");
   if (!view) return;
   view.dataset.album = binderAlbum;
   view.classList.toggle("album-mega", isMegaAlbum());
   const q = bxSearch();
 
-  let items, count, grouped = false;
+  let items, grouped = false;
   if (isMegaAlbum()) {
     const own = binderFilter.ownedFilter;
-    const list = MEGA_CARDS.filter(m => {
+    items = MEGA_CARDS.filter(m => {
       if (!megaMatchesSearch(m, q)) return false;
       const n = megaOwned(m.code);
       if (own === "owned") return n > 0;
       if (own === "missing") return n <= 0;
       return true;
-    });
-    items = list.map(m => ({ mega: m }));
-    count = list.length;
+    }).map(m => ({ mega: m }));
   } else {
-    const list = getFilteredBinderEntries();
-    count = list.length;
-    grouped = collectionPrefs.sort === "id";
-    if (grouped) {
-      items = [];
-      let gen = 0;
-      for (const e of list) {
-        if (e.dex.gen !== gen) { gen = e.dex.gen; items.push({ head: gen }); }
-        items.push(e);
-      }
-    } else {
-      items = list;
-    }
+    items = getFilteredBinderEntries();
+    grouped = collectionPrefs.sort === "id" && !q;
   }
 
-  bx.regions = isMegaAlbum() ? [] : (regionStats || bxRegionStats());
-  bxRenderControls(count, grouped, items);
-  const sig = [binderAlbum, q, collectionPrefs.sort, bxCols(),
+  bx.regions = isMegaAlbum() ? [] : bxRegionStats();
+  const sig = [binderAlbum, q, collectionPrefs.sort,
     binderFilter.genFilter, binderFilter.ownedFilter, binderFilter.rarityFilter, binderFilter.typeFilter].join("|");
-  bxFeedStart(items, sig);
-  if (typeof renderAtelierBar === "function") renderAtelierBar();
-  bxSpy(true);
-}
+  const keep = sig === bx.sig ? bx.page : 0;
+  bx.items = items;
+  bx.pages = items.length ? bxBuildPages(items, grouped) : [];
+  bx.page = Math.min(keep, Math.max(0, bx.pages.length - 1));
+  bx.sig = sig;
 
-function bxCols() { return collectionPrefs.cols === 2 ? 2 : 3; }
-
-// Puces « Toutes / Mes cartes… », filtres posés, barre des régions, nombre de cartes
-function bxRenderControls(count, grouped, items) {
-  const own = binderFilter.ownedFilter;
-  document.querySelectorAll("#binderOwnChips [data-own]").forEach(b => {
-    b.classList.toggle("active", b.dataset.own === own);
-    if (b.dataset.own === "owned") b.textContent = isMegaAlbum() ? "Mes Méga" : "Mes cartes";
-  });
-
-  // Filtres posés (on les retire d'un appui)
-  const active = [];
-  if (!isMegaAlbum()) {
-    if (binderFilter.genFilter !== "all") active.push(["genFilter", bxRegionName(binderFilter.genFilter)]);
-    if (binderFilter.typeFilter !== "all") active.push(["typeFilter", binderFilter.typeFilter]);
-    if (binderFilter.rarityFilter !== "all") active.push(["rarityFilter", binderFilter.rarityFilter]);
-    if (collectionPrefs.sort !== "id") active.push(["sort", `Tri : ${(BX_SORTS.find(s => s[0] === collectionPrefs.sort) || ["", ""])[1]}`]);
-  }
-  const box = bxEl("bxActive");
-  if (box) {
-    box.hidden = !active.length;
-    box.innerHTML = active.map(([k, label]) => `<button type="button" data-k="${k}">${escapeHTML(label)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button>`).join("")
-      + (active.length > 1 ? '<button type="button" class="bx-active-all" data-k="all">Tout effacer</button>' : "");
-  }
   const fc = bxEl("bxFilterCount");
-  if (fc) { fc.textContent = active.length; fc.hidden = !active.length; }
-
-  // Barre des régions : seulement quand les cartes sont rangées par région
-  const bar = bxEl("bxRegions");
-  if (bar) {
-    const heads = new Set(items.filter(i => i.head).map(i => i.head));
-    const show = grouped && heads.size > 1;
-    bar.hidden = !show;
-    if (show) {
-      bar.innerHTML = bx.regions.map(r => `<button type="button" data-gen="${r.gen}"${heads.has(r.gen) ? "" : " disabled"}>${escapeHTML(r.name)}<small>${r.n === r.total ? "✓" : Math.floor(r.n / r.total * 100) + " %"}</small></button>`).join("");
-      bxActiveGen = 0;
-    }
-  }
-
-  const cnt = bxEl("binderCount");
-  if (cnt) {
-    cnt.textContent = `${formatNumber(count)} carte${count > 1 ? "s" : ""}${isMegaAlbum() ? " Méga" : ""}`;
-  }
-  const size = bxEl("binderDensityBtn");
-  if (size) {
-    const three = bxCols() === 3;
-    size.innerHTML = three
-      ? '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="5" height="7" rx="1"/><rect x="9.5" y="3" width="5" height="7" rx="1"/><rect x="16" y="3" width="5" height="7" rx="1"/><rect x="3" y="14" width="5" height="7" rx="1"/><rect x="9.5" y="14" width="5" height="7" rx="1"/><rect x="16" y="14" width="5" height="7" rx="1"/></svg><span>3 par ligne</span>'
-      : '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="18" rx="1.5"/><rect x="13" y="3" width="8" height="18" rx="1.5"/></svg><span>2 par ligne</span>';
-    size.setAttribute("aria-label", three ? "Afficher 2 cartes par ligne" : "Afficher 3 cartes par ligne");
-  }
-  const empty = bxEl("bxEmpty");
-  if (empty) empty.hidden = count > 0;
+  const nf = bxFilterCount();
+  if (fc) { fc.textContent = nf; fc.hidden = !nf; }
   const search = bxEl("searchInput");
   if (search) search.placeholder = isMegaAlbum() ? "Chercher une Méga" : "Chercher un Pokémon, un type…";
   const clear = bxEl("bxSearchClear");
-  if (clear) clear.hidden = !bxSearch();
+  if (clear) clear.hidden = !q;
+  const empty = bxEl("bxEmpty");
+  if (empty) empty.hidden = items.length > 0;
+
+  if (typeof renderAtelierBar === "function") renderAtelierBar();
+  bxPaintPage(0);
+  pcFit(); // après le titre de la page : la place restante dépend de lui
 }
 
-// ---------- Cartes au fil du défilement ----------
-function bxFeedStart(items, sig) {
-  const list = bxEl("binderGrid");
-  if (!list) return;
-  const keep = sig === bx.sig ? bx.shown : 0;
-  // Autre filtre, autre tri : on repart du haut de la liste
-  if (!keep && bx.sig && list.offsetParent) {
-    const top = list.getBoundingClientRect().top + window.scrollY - bxStickyTop() - 160;
-    if (window.scrollY > top) window.scrollTo(0, Math.max(0, top));
-  }
-  list.innerHTML = "";
-  list.dataset.cols = bxCols();
-  bx = Object.assign(bx, { items, shown: 0, sig, grid: null });
-  bxFeedMore(Math.max(BX_CHUNK, keep));
-  const more = bxEl("binderMore");
-  if (more && !bxObserver && "IntersectionObserver" in window) {
-    bxObserver = new IntersectionObserver(es => {
-      if (es.some(e => e.isIntersecting)) bxFeedMore(BX_CHUNK);
-    }, { rootMargin: "0px 0px 1000px 0px" });
-    bxObserver.observe(more);
-  }
-}
+// Dessine la page affichée ; dir = -1 / 1 pour la faire glisser depuis le côté
+function bxPaintPage(dir) {
+  const grid = bxEl("binderGrid");
+  const head = bxEl("pcHead");
+  const pg = bx.pages[bx.page];
+  if (!grid || !head) return;
 
-function bxFeedMore(n) {
-  const list = bxEl("binderGrid");
-  if (!list || bx.shown >= bx.items.length) return;
-  const end = Math.min(bx.items.length, bx.shown + n);
-  for (let i = bx.shown; i < end; i++) {
-    const it = bx.items[i];
-    if (it.head) {
-      const sec = bxSection(it.head);
-      list.appendChild(sec);
-      bx.grid = sec.querySelector(".bx-grid");
-      continue;
+  grid.innerHTML = "";
+  grid.hidden = !pg;
+  const spread = bxSpread();
+  grid.classList.toggle("is-spread", spread);
+  const book = bxEl("pcBook");
+  if (book) {
+    book.classList.toggle("is-spread", spread);
+    if (spread && !book.querySelector(".pc-spine")) book.insertAdjacentHTML("afterbegin", '<i class="pc-spine" aria-hidden="true"></i>');
+  }
+  if (pg) {
+    // Ordinateur : deux pages (9 + 9) ; téléphone : une seule
+    const leaves = spread ? [0, 1].map(() => {
+      const leaf = document.createElement("div");
+      leaf.className = "pc-leaf";
+      grid.appendChild(leaf);
+      return leaf;
+    }) : [grid];
+    for (let i = pg.from; i < pg.to; i++) {
+      const sleeve = document.createElement("div");
+      sleeve.className = "pc-sleeve";
+      const el = bxBuild(bx.items[i]);
+      el.dataset.bxi = i;
+      // La page est à l'écran : ses images se chargent tout de suite, pas « quand elles seront visibles »
+      el.querySelectorAll("img").forEach(img => { img.loading = "eager"; });
+      sleeve.appendChild(el);
+      leaves[spread && i - pg.from >= 9 ? 1 : 0].appendChild(sleeve);
     }
-    if (!bx.grid) {
-      bx.grid = document.createElement("div");
-      bx.grid.className = "bx-grid";
-      list.appendChild(bx.grid);
+    for (let i = pg.to - pg.from; i < bxPer(); i++) {
+      leaves[spread && i >= 9 ? 1 : 0].insertAdjacentHTML("beforeend", '<div class="pc-sleeve is-blank" aria-hidden="true"></div>');
     }
-    const el = bxBuild(it);
-    el.dataset.bxi = i;
-    bx.grid.appendChild(el);
+    grid.classList.remove("pc-in-l", "pc-in-r");
+    if (dir) { void grid.offsetWidth; grid.classList.add(dir > 0 ? "pc-in-r" : "pc-in-l"); }
   }
-  bx.shown = end;
-  // Le bas de la liste est encore à l'écran : on continue (l'observateur ne se redéclenche pas tout seul)
-  requestAnimationFrame(() => {
-    const m = bxEl("binderMore");
-    if (!m || !m.offsetParent || bx.shown >= bx.items.length) return;
-    if (m.getBoundingClientRect().top < window.innerHeight + 1000) bxFeedMore(BX_CHUNK);
-  });
+
+  // Titre de la page : région (ou tri / recherche), numéros, cartes possédées sur la page
+  if (pg) {
+    let own = 0;
+    for (let i = pg.from; i < pg.to; i++) {
+      const it = bx.items[i];
+      if (it.mega ? megaOwned(it.mega.code) > 0 : (state.collection[it.key] || 0) > 0) own++;
+    }
+    const canJump = pg.gen && bx.pages.some(p => p.gen !== pg.gen);
+    head.disabled = !canJump;
+    head.innerHTML = `<span class="pc-head-l"><small>Page ${pg.k} / ${pg.n}</small>`
+      + `<b>${escapeHTML(pg.title)}${pg.range ? ` <span>${escapeHTML(pg.range)}</span>` : ""}${canJump ? PC_ICON_DOWN : ""}</b></span>`
+      + `<span class="pc-own${own === pg.to - pg.from ? " is-full" : ""}">${own} / ${pg.to - pg.from}</span>`;
+    head.setAttribute("aria-label", canJump ? `${pg.title}, page ${pg.k} sur ${pg.n} : changer de région` : `${pg.title}, page ${pg.k} sur ${pg.n}`);
+  } else {
+    head.disabled = true;
+    head.innerHTML = "";
+  }
+
+  // Points : où l'on est dans la région (7 au plus)
+  const dots = bxEl("pcDots");
+  if (dots) {
+    const n = pg ? Math.min(7, pg.n) : 0;
+    const at = pg ? (pg.n <= 7 ? pg.k - 1 : Math.round((pg.k - 1) / (pg.n - 1) * 6)) : -1;
+    dots.innerHTML = Array.from({ length: n }, (_, i) => `<i${i === at ? ' class="on"' : ""}></i>`).join("");
+  }
+  const prev = bxEl("pcPrev"), next = bxEl("pcNext");
+  if (prev) prev.disabled = bx.page <= 0;
+  if (next) next.disabled = bx.page >= bx.pages.length - 1;
+  const nav = document.querySelector("#pcFoot .pc-nav");
+  if (nav) nav.style.visibility = bx.pages.length > 1 ? "" : "hidden";
+  bxPrefetch();
 }
 
-function bxSection(gen) {
-  const r = bx.regions[gen - 1] || { name: bxRegionName(gen), n: 0, total: 0 };
-  const pct = r.total ? r.n / r.total * 100 : 0;
-  const done = r.total && r.n === r.total;
-  const sec = document.createElement("section");
-  sec.className = "bx-sec" + (done ? " is-done" : "");
-  sec.id = `bx-sec-${gen}`;
-  sec.dataset.gen = gen;
-  sec.innerHTML = `
-    <header class="bx-sec-head">
-      <img class="bx-sec-pack" src="img/boosters/region-${gen}.webp" alt="" loading="lazy" decoding="async" />
-      <div class="bx-sec-title"><h2>${escapeHTML(r.name)}</h2><small>Génération ${BX_ROMAN[gen] || gen}</small></div>
-      <div class="bx-sec-n">${done ? '<span class="bx-done">Complet</span>' : ""}<b>${r.n}</b> / ${r.total}</div>
-      <span class="bx-sec-bar"><i style="width:${pct.toFixed(1)}%"></i></span>
-    </header>
-    <div class="bx-grid"></div>`;
-  return sec;
+// ---------- Images chargées à l'avance : les 2 pages suivantes et la précédente ----------
+const bxFetched = new Set();
+function bxImageOf(it) {
+  if (it.mega) return "";
+  if ((state.collection[it.key] || 0) > 0) return getSpriteThumbUrl(it.dex.id, it.shiny);
+  return getSmallSprite(it.dex.id, false);
+}
+function bxWarm(urls) {
+  for (const url of urls) {
+    if (!url || bxFetched.has(url)) continue;
+    bxFetched.add(url);
+    const img = new Image();
+    img.decoding = "async";
+    img.src = url;
+  }
+}
+function bxPrefetch() {
+  const run = () => {
+    const urls = [];
+    for (const p of [bx.page + 1, bx.page + 2, bx.page - 1]) {
+      const pg = bx.pages[p];
+      if (pg) for (let i = pg.from; i < pg.to; i++) urls.push(bxImageOf(bx.items[i]));
+    }
+    bxWarm(urls);
+  };
+  if ("requestIdleCallback" in window) requestIdleCallback(run, { timeout: 600 });
+  else setTimeout(run, 120);
+}
+
+// Au lancement du jeu, en douce : la première page du Pokédex est prête avant d'ouvrir le Classeur
+window.addEventListener("load", () => setTimeout(() => {
+  if (typeof DEX === "undefined" || !state || !state.collection) return;
+  bxWarm(DEX.slice(0, 18).map(d => bxImageOf({ dex: d, shiny: false, key: `${d.id}_N` })));
+}, 2500));
+
+function bxGo(p) {
+  if (p < 0 || p >= bx.pages.length || p === bx.page) return false;
+  const dir = p > bx.page ? 1 : -1;
+  bx.page = p;
+  bxPaintPage(dir);
+  return true;
 }
 
 function bxBuild(it) {
@@ -327,62 +318,114 @@ function bxBuild(it) {
   return bxSlot(it);
 }
 
-// Carte manquante : un emplacement vide avec l'ombre du Pokémon (petite image, légère à charger)
+// Carte manquante : une pochette vide avec l'ombre du Pokémon, son numéro et son nom
 function bxSlot(it) {
   const b = document.createElement("button");
   b.type = "button";
   b.className = "bx-slot" + (it.shiny ? " is-shiny" : "");
   b.setAttribute("aria-label", `${it.dex.name} : carte manquante`);
-  b.innerHTML = `<span class="bx-slot-n">${bxPad(it.dex.id)}</span><span class="bx-slot-art"><img src="${getSmallSprite(it.dex.id, false)}" alt="" loading="lazy" decoding="async" /></span><span class="bx-slot-name">${escapeHTML(it.dex.name)}</span>`;
+  b.innerHTML = `<span class="bx-slot-n">${bxPad(it.dex.id)}</span><span class="bx-slot-art"><img src="${getSmallSprite(it.dex.id, false)}" alt="" decoding="async" /></span><span class="bx-slot-name">${escapeHTML(it.dex.name)}</span>`;
   b.addEventListener("click", () => openCardModal(it, 0));
   return b;
 }
 
-// ---------- Barre des régions : suit le défilement, un appui y emmène ----------
-function bxSpy(force) {
-  const bar = bxEl("bxRegions");
-  if (!bar || bar.hidden || !bar.offsetParent) return;
-  const line = bar.getBoundingClientRect().bottom + 24;
-  const secs = document.querySelectorAll("#binderGrid .bx-sec");
-  let cur = secs.length ? Number(secs[0].dataset.gen) : 0;
-  for (const sec of secs) {
-    if (sec.getBoundingClientRect().top <= line) cur = Number(sec.dataset.gen);
-    else break;
-  }
-  if (cur === bxActiveGen && !force) return;
-  bxActiveGen = cur;
-  bar.querySelectorAll("button").forEach(b => {
-    const on = Number(b.dataset.gen) === cur;
-    b.classList.toggle("active", on);
-    if (on) {
-      const left = b.offsetLeft - (bar.clientWidth - b.offsetWidth) / 2;
-      bar.scrollTo({ left: Math.max(0, left), behavior: force ? "auto" : "smooth" });
-    }
+// ---------- Taille : l'écran entier, les pochettes aussi grandes que possible ----------
+function pcFit() {
+  const root = bxEl("pcRoot");
+  if (!root || !root.offsetParent) return;
+  if (typeof jFit === "function") jFit(root);
+  const book = bxEl("pcBook");
+  if (!book) return;
+  const cs = getComputedStyle(book);
+  // La largeur vient de la page entière : le classeur se resserre ensuite autour des pochettes
+  const bleed = parseFloat(getComputedStyle(root).getPropertyValue("--bleed")) || 0;
+  const w = root.clientWidth + 2 * bleed - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  const h = book.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  const gap = 4, pad = 4; // écart entre pochettes, bord de la pochette autour de la carte
+  const n = bxCols();
+  // Ordinateur : 2 pages de 3 colonnes, séparées par la reliure
+  const spine = bxSpread() ? Math.round(Math.max(36, Math.min(56, w * 0.035))) : 0;
+  const cols = bxSpread() ? 2 * n : n;
+  const byW = (w - spine - (cols - (bxSpread() ? 2 : 1)) * gap) / cols;
+  const byH = ((h - (n - 1) * gap) / n - pad) / 1.4 + pad;
+  root.style.setProperty("--cols", cols);
+  root.style.setProperty("--spine", `${spine}px`);
+  root.style.setProperty("--sw", `${Math.max(40, Math.floor(Math.min(byW, byH)))}px`);
+}
+
+window.addEventListener("resize", () => { if (isTabActive("binder")) pcFit(); });
+// Passage téléphone ↔ ordinateur : les pages n'ont plus la même taille (9 ou 18), on les refait
+// en restant sur la même carte.
+BX_DESK.addEventListener("change", () => {
+  if (!bx.items.length) return;
+  const first = (bx.pages[bx.page] || {}).from || 0;
+  bx.pages = bxBuildPages(bx.items, bx.pages.some(p => p.gen));
+  bx.page = bxPageOf(first);
+  bxPaintPage(0);
+  pcFit();
+});
+
+// ---------- Choisir une région ----------
+function bxOpenRegions() {
+  if (isMegaAlbum()) return;
+  const box = document.createElement("div");
+  box.className = "pc-regions";
+  const firstOf = gen => bx.pages.findIndex(p => p.gen === gen);
+  const cur = (bx.pages[bx.page] || {}).gen;
+  box.innerHTML = bx.regions.map(r => {
+    const at = firstOf(r.gen);
+    const pct = r.total ? r.n / r.total * 100 : 0;
+    return `<button type="button" data-p="${at}"${at < 0 ? " disabled" : ""}${r.gen === cur ? ' class="on"' : ""}>`
+      + `<span class="pc-reg-name">${escapeHTML(r.name)}</span>`
+      + `<span class="pc-reg-n">${r.n === r.total ? '<b class="pc-reg-done">✓</b>' : ""}${r.n} / ${r.total}</span>`
+      + `<span class="pc-reg-bar"><i style="width:${pct.toFixed(1)}%"></i></span></button>`;
+  }).join("");
+  const close = openSheet({ title: "Régions", content: box });
+  box.addEventListener("click", e => {
+    const b = e.target.closest("button[data-p]");
+    if (!b || b.disabled) return;
+    const p = Number(b.dataset.p);
+    close();
+    if (p !== bx.page) { bx.page = p; bxPaintPage(0); }
   });
 }
 
-function bxJump(gen) {
-  const idx = bx.items.findIndex(it => it.head === gen);
-  if (idx < 0) return;
-  if (idx >= bx.shown) bxFeedMore(idx - bx.shown + BX_CHUNK);
-  const sec = bxEl(`bx-sec-${gen}`);
-  if (!sec) return;
-  const bar = bxEl("bxRegions");
-  const off = bxStickyTop() + (bar ? bar.getBoundingClientRect().height : 0) + 4;
-  window.scrollTo({ top: sec.getBoundingClientRect().top + window.scrollY - off, behavior: "smooth" });
+// ---------- Améliorer / Recycler ----------
+function bxOpenMore() {
+  const up = planAutoUpgrade({ rarities: COLL_RARITIES, budget: state.coins });
+  let dupes = 0;
+  for (const k of Object.keys(state.collection)) dupes += getSpareCopies(k);
+  const box = document.createElement("div");
+  box.className = "pc-more";
+  box.innerHTML = `
+    <button type="button" data-a="upgrade"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6 11l6-6 6 6"/></svg><span>Améliorer</span>${up.levels > 0 ? `<b>${formatNumber(up.levels)}</b>` : ""}</button>
+    <button type="button" data-a="sell">${essenceIcon("violette")}<span>Recycler</span>${dupes > 0 ? `<b>${formatNumber(dupes)}</b>` : ""}</button>
+    ${essenceRowHTML()}`;
+  const close = openSheet({ title: "Doublons", content: box });
+  box.addEventListener("click", e => {
+    const b = e.target.closest("button[data-a]");
+    if (!b) return;
+    close();
+    setTimeout(() => openAtelier(b.dataset.a), 230);
+  });
 }
 
 // ---------- Fiche « Filtres et tri » ----------
 function bxOpenFilters() {
-  if (isMegaAlbum()) return;
   const box = document.createElement("div");
   box.className = "bx-sheet";
-  const chip = (group, value, label, on, extra = "") =>
-    `<button type="button" class="bx-chip${on ? " on" : ""}" data-g="${group}" data-v="${escapeHTML(value)}"${extra}>${label}</button>`;
+  const chip = (group, value, label, on) =>
+    `<button type="button" class="bx-chip${on ? " on" : ""}" data-g="${group}" data-v="${escapeHTML(value)}">${label}</button>`;
   const paint = () => {
+    const mega = isMegaAlbum();
     const rar = BX_RARITIES[binderAlbum] || BX_RARITIES.pokedex;
-    const count = bx.items.filter(i => !i.head).length;
+    const own = mega ? BX_OWN.slice(0, 3) : BX_OWN;
+    const count = bx.items.length;
     box.innerHTML = `
+      <section><h3>Afficher</h3><div class="bx-chips">
+        ${own.map(([v, l]) => chip("ownedFilter", v, mega && v === "owned" ? "Mes Méga" : l, binderFilter.ownedFilter === v)).join("")}
+      </div></section>
+      ${mega ? "" : `
       <section><h3>Trier par</h3><div class="bx-chips">
         ${BX_SORTS.slice(0, 6).map(([v, l]) => chip("sort", v, l, collectionPrefs.sort === v)).join("")}
       </div><div class="bx-chips bx-chips-sm">
@@ -396,10 +439,7 @@ function bxOpenFilters() {
       </div></section>
       <section><h3>Région</h3><div class="bx-chips">
         ${bx.regions.map(r => chip("genFilter", String(r.gen), `${escapeHTML(r.name)}<small>${r.n}/${r.total}</small>`, binderFilter.genFilter === String(r.gen))).join("")}
-      </div></section>
-      <section><h3>Taille des cartes</h3><div class="bx-chips">
-        ${chip("cols", "3", "3 par ligne", bxCols() === 3)}${chip("cols", "2", "2 par ligne, plus grandes", bxCols() === 2)}
-      </div></section>
+      </div></section>`}
       <footer class="bx-sheet-foot">
         <button type="button" class="bx-sheet-clear" data-act="clear">Tout effacer</button>
         <button type="button" class="bx-sheet-go" data-act="go">${count ? `Voir ${formatNumber(count)} carte${count > 1 ? "s" : ""}` : "Aucune carte"}</button>
@@ -412,15 +452,14 @@ function bxOpenFilters() {
     if (!b) return;
     if (b.dataset.act === "go") { close(); return; }
     if (b.dataset.act === "clear") {
-      Object.assign(binderFilter, { genFilter: "all", typeFilter: "all", rarityFilter: "all" });
+      Object.assign(binderFilter, { genFilter: "all", typeFilter: "all", rarityFilter: "all", ownedFilter: "all" });
       collectionPrefs.sort = "id";
       saveCollectionPrefs();
     } else if (b.dataset.g === "sort") {
       collectionPrefs.sort = b.dataset.v;
       saveCollectionPrefs();
-    } else if (b.dataset.g === "cols") {
-      collectionPrefs.cols = Number(b.dataset.v) === 2 ? 2 : 3;
-      saveCollectionPrefs();
+    } else if (b.dataset.g === "ownedFilter") {
+      binderFilter.ownedFilter = b.dataset.v;
     } else if (b.dataset.g) {
       binderFilter[b.dataset.g] = binderFilter[b.dataset.g] === b.dataset.v ? "all" : b.dataset.v;
     } else return;
@@ -437,24 +476,19 @@ let bxNav = { on: false, i: -1 };
 
 function bxNavOpen(i) {
   const it = bx.items[i];
-  if (!it || it.head) return;
+  if (!it) return;
   bxNav = { on: true, i };
   if (it.mega) openMegaModal(it.mega);
   else openCardModal(it, state.collection[it.key] || 0);
+  // La page du classeur suit, pour retrouver la carte en refermant
+  const p = bxPageOf(i);
+  if (p !== bx.page) { bx.page = p; bxPaintPage(0); }
   bxNavPaint();
 }
 
 function bxNavStep(dir) {
   if (!bxNav.on) return;
-  let j = bxNav.i + dir;
-  while (bx.items[j] && bx.items[j].head) j += dir;
-  if (bx.items[j]) bxNavOpen(j);
-}
-
-function bxNavHas(dir) {
-  let j = bxNav.i + dir;
-  while (bx.items[j] && bx.items[j].head) j += dir;
-  return !!bx.items[j];
+  if (bx.items[bxNav.i + dir]) bxNavOpen(bxNav.i + dir);
 }
 
 function bxNavPaint() {
@@ -469,8 +503,8 @@ function bxNavPaint() {
     prev.addEventListener("click", () => bxNavStep(-1));
     box.querySelector(".bx-nav.next").addEventListener("click", () => bxNavStep(1));
   }
-  prev.hidden = !(bxNav.on && bxNavHas(-1));
-  box.querySelector(".bx-nav.next").hidden = !(bxNav.on && bxNavHas(1));
+  prev.hidden = !(bxNav.on && bx.items[bxNav.i - 1]);
+  box.querySelector(".bx-nav.next").hidden = !(bxNav.on && bx.items[bxNav.i + 1]);
 }
 
 (function initCardNav() {
@@ -520,25 +554,104 @@ function setBinderAlbum(album) {
     b.setAttribute("aria-selected", on ? "true" : "false");
   });
   bx.sig = "";
-  const view = bxEl("view-binder");
-  if (view && view.offsetParent) {
-    const top = view.getBoundingClientRect().top + window.scrollY - bxStickyTop();
-    if (window.scrollY > top) window.scrollTo(0, Math.max(0, top));
-  }
   renderBinder();
+}
+
+// ---------- Tourner les pages : glisser au doigt ----------
+function pcInitSwipe() {
+  const book = bxEl("pcBook");
+  const grid = bxEl("binderGrid");
+  if (!book || !grid) return;
+  let g = null;
+  let raf = 0;
+  let leaving = false;
+  // Une seule mise à jour par image affichée (un téléphone envoie jusqu'à 120 mouvements par seconde)
+  const paint = () => {
+    raf = 0;
+    if (!g) return;
+    grid.style.transform = `translate3d(${g.dx}px, 0, 0)`;
+    grid.style.opacity = String(1 - Math.min(0.4, Math.abs(g.dx) / 800));
+  };
+  book.addEventListener("pointerdown", e => {
+    if (e.button !== 0 || bx.pages.length < 2 || leaving) return;
+    g = { x: e.clientX, y: e.clientY, dx: 0, drag: false, id: e.pointerId, pts: [[e.clientX, performance.now()]] };
+  });
+  book.addEventListener("pointermove", e => {
+    if (!g || e.pointerId !== g.id) return;
+    const dx = e.clientX - g.x, dy = e.clientY - g.y;
+    if (!g.drag) {
+      if (Math.abs(dx) < 6) return;
+      if (Math.abs(dy) > Math.abs(dx)) { g = null; return; }
+      g.drag = true;
+      g.x = e.clientX; // la page part de là où est le doigt, sans petit saut
+      try { book.setPointerCapture(e.pointerId); } catch (_) {}
+      grid.classList.remove("pc-in-l", "pc-in-r");
+      grid.style.transition = "none";
+      return;
+    }
+    // Première ou dernière page : ça résiste de plus en plus, comme un élastique
+    const edge = (dx > 0 && bx.page <= 0) || (dx < 0 && bx.page >= bx.pages.length - 1);
+    g.dx = edge ? Math.sign(dx) * 70 * (1 - Math.exp(-Math.abs(dx) / 140)) : dx;
+    g.edge = edge;
+    g.pts.push([e.clientX, performance.now()]);
+    if (g.pts.length > 12) g.pts.shift();
+    if (!raf) raf = requestAnimationFrame(paint);
+  });
+  const end = e => {
+    if (!g || e.pointerId !== g.id) return;
+    const was = g;
+    g = null;
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    if (!was.drag) return;
+    swiped = Date.now();
+    // Vitesse du doigt sur ses ~80 dernières ms
+    const pts = was.pts;
+    const [x1, t1] = pts[pts.length - 1];
+    let k = pts.length - 1;
+    while (k > 0 && t1 - pts[k - 1][1] < 80) k--;
+    const v = t1 > pts[k][1] ? (x1 - pts[k][0]) / (t1 - pts[k][1]) : 0;
+    const w = book.clientWidth || 360;
+    const flick = Math.abs(v) > 0.3 && Math.sign(v) === Math.sign(was.dx);
+    const go = !was.edge && (Math.abs(was.dx) > w * 0.2 || flick);
+    if (!go) {
+      // Retour en douceur à sa place
+      grid.style.transition = "transform 0.3s var(--ease), opacity 0.3s var(--ease)";
+      grid.style.transform = "";
+      grid.style.opacity = "";
+      return;
+    }
+    // La page continue dans le sens du geste, à la vitesse du doigt…
+    const dir = was.dx < 0 ? 1 : -1;
+    const rest = w * 0.55 - Math.abs(was.dx);
+    const dur = Math.round(Math.max(90, Math.min(200, Math.abs(v) > 0.1 ? 2 * Math.max(rest, 0) / Math.abs(v) : 200)));
+    leaving = true;
+    grid.style.transition = `transform ${dur}ms cubic-bezier(.3,.6,.5,1), opacity ${dur}ms linear`;
+    grid.style.transform = `translate3d(${-dir * w * 0.55}px, 0, 0)`;
+    grid.style.opacity = "0";
+    setTimeout(() => {
+      // … puis la suivante arrive du côté opposé
+      grid.style.transition = "none";
+      grid.style.transform = "";
+      grid.style.opacity = "";
+      bxGo(bx.page + dir);
+      void grid.offsetWidth;
+      grid.style.transition = "";
+      leaving = false;
+    }, dur);
+  };
+  // Un glissement n'ouvre pas la carte sous le doigt
+  let swiped = 0;
+  book.addEventListener("click", ev => {
+    if (Date.now() - swiped < 400) { ev.stopPropagation(); ev.preventDefault(); }
+  }, true);
+  book.addEventListener("pointerup", end);
+  book.addEventListener("pointercancel", end);
 }
 
 // ---------- Branchements ----------
 (function initClasseur() {
   document.querySelectorAll("#binderAlbums [data-album]").forEach(b => {
     b.addEventListener("click", () => { if (b.dataset.album !== binderAlbum) setBinderAlbum(b.dataset.album); });
-  });
-  document.querySelectorAll("#binderOwnChips [data-own]").forEach(b => {
-    b.addEventListener("click", () => {
-      binderFilter.ownedFilter = b.dataset.own;
-      b.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "nearest" });
-      renderBinder();
-    });
   });
   const input = bxEl("searchInput");
   let t = 0;
@@ -555,35 +668,38 @@ function setBinderAlbum(album) {
     renderBinder();
     input.focus();
   });
+  const sbtn = bxEl("bxSearchBtn");
+  const sbox = bxEl("bxSearchBox");
+  if (sbtn && sbox) sbtn.addEventListener("click", () => {
+    const open = sbox.hidden;
+    if (!open && input && input.value) { input.focus(); return; }
+    sbox.hidden = !open;
+    sbtn.setAttribute("aria-expanded", open ? "true" : "false");
+    sbtn.classList.toggle("on", open);
+    if (open && input) input.focus();
+  });
+  // Toucher la loupe ne doit pas d'abord retirer le curseur du champ (sinon il se referme puis se rouvre)
+  if (sbtn && sbox) sbtn.addEventListener("pointerdown", e => { if (!sbox.hidden) e.preventDefault(); });
+  if (input && sbox) input.addEventListener("blur", e => {
+    if (!input.value && e.relatedTarget !== sbtn) bxCloseSearch();
+  });
   const fbtn = bxEl("bxFilterBtn");
   if (fbtn) fbtn.addEventListener("click", bxOpenFilters);
-  const act = bxEl("bxActive");
-  if (act) act.addEventListener("click", e => {
-    const b = e.target.closest("button[data-k]");
-    if (!b) return;
-    const k = b.dataset.k;
-    if (k === "all") { bxClearAll(); return; }
-    if (k === "sort") { collectionPrefs.sort = "id"; saveCollectionPrefs(); }
-    else binderFilter[k] = "all";
-    renderBinder();
-  });
-  const bar = bxEl("bxRegions");
-  if (bar) bar.addEventListener("click", e => {
-    const b = e.target.closest("button[data-gen]");
-    if (b && !b.disabled) bxJump(Number(b.dataset.gen));
-  });
-  const size = bxEl("binderDensityBtn");
-  if (size) size.addEventListener("click", () => {
-    collectionPrefs.cols = bxCols() === 3 ? 2 : 3;
-    saveCollectionPrefs();
-    renderBinder();
-  });
+  const mbtn = bxEl("bxMoreBtn");
+  if (mbtn) mbtn.addEventListener("click", bxOpenMore);
+  const head = bxEl("pcHead");
+  if (head) head.addEventListener("click", bxOpenRegions);
+  const prev = bxEl("pcPrev"), next = bxEl("pcNext");
+  if (prev) prev.addEventListener("click", () => bxGo(bx.page - 1));
+  if (next) next.addEventListener("click", () => bxGo(bx.page + 1));
   const emptyClear = bxEl("bxEmptyClear");
   if (emptyClear) emptyClear.addEventListener("click", bxClearAll);
-
-  let raf = 0;
-  window.addEventListener("scroll", () => {
-    if (raf) return;
-    raf = requestAnimationFrame(() => { raf = 0; bxSpy(false); });
-  }, { passive: true });
+  // Flèches du clavier (ordinateur), hors fiche de carte et hors champ de texte
+  document.addEventListener("keydown", e => {
+    if (!isTabActive("binder") || bxNav.on || document.body.classList.contains("no-scroll")) return;
+    if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+    if (e.key === "ArrowRight") bxGo(bx.page + 1);
+    if (e.key === "ArrowLeft") bxGo(bx.page - 1);
+  });
+  pcInitSwipe();
 })();

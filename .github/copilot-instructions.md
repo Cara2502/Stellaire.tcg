@@ -46,56 +46,121 @@ correspondre à la fonction SQL `est_admin`).
 
 `index.html` + `css/style.css` + scripts classiques `js/*.js` chargés **dans l'ordre** (portée
 globale partagée, pas de modules) : config, pokemon-data, pokedex, stats, state, cards,
-minigames, sons, ui, ui-kit, admin, accounts, cloud, leaderboard, packs, battles, achievements,
+minigames, sons, ui, ui-kit, admin, accounts, cloud, leaderboard, packs, boutique, battles, achievements,
 profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté dans
 `index.html` ET dans la liste `SITE_FILES` de `sw.js`.
 
 - `config.js` : taux de rareté, `DEMO_MODE` (vrai en local ou sur une adresse `-git-…vercel.app`),
-  boosters gratuits (2 toutes les 2 h), `MAX_SHOP_BOOSTERS_PER_DAY = 3`, `BOOSTER_SIZE = 6`,
-  `STANDARD_BOOSTER_PRICE = 150`, constantes des mini-jeux.
+  boosters gratuits (+2 toutes les 2 h, gardés jusqu'à 6 : `FREE_BOOSTER_CAP`), `BOOSTER_SIZE = 6`, constantes des mini-jeux.
 - `pokedex.js` : les 1025 Pokémon, raretés, descriptions (`buildLore`, ~880 textes différents).
 - `stats.js` : stats des cartes (PV/ATQ/DÉF/VIT selon rareté + types), niveaux 1→10 (+12 %/niveau),
-  amélioration avec doublons + pièces (`upgradeCard`), `getCardPower`, `cardKeyToCard`.
+  amélioration avec doublons ou essences + pièces (`upgradeCard`, `getUpgradeCost`), `getCardPower`, `cardKeyToCard`.
 - `state.js` : état du joueur, remises à zéro (2 h / jour / semaine), `sanitizeState` (TOUTE
   sauvegarde passe par là : chaque nouveau champ doit y être ajouté), `let state` à la fin.
 - `cards.js` : `buildCardElement` (cartes **Obsidienne**, textes préparés une fois par Pokémon),
   tirages (`poolOfRarity` : Pokémon de chaque rareté triés une seule fois, `RARITY_LOW_TO_HIGH`),
   missions, style Full Art, `TYPE_GLOW_COLORS` et `attachCardTilt` (carte qu'on incline).
-- `packs.js` : boosters de type / région / Shiny (1 500, 1/semaine) / Légendaire (4 000, 1/semaine),
-  boutique, atelier, limite 3 achats/jour.
+- `packs.js` : boosters de type / région / Shiny (1 500) / Légendaire (4 000), tirages.
+  `ouvrir.js` : l'onglet Ouvrir. `boutique.js` : la Boutique (cartes du jour, boosters rares).
 - `battles.js` : Arène, 6 dresseurs + Entraînement libre, 1 essai par dresseur et par jour,
   duels au tour par tour selon les stats.
 - `minigames.js` : (démo) Étoile Filante, Pluie de Météores, Constellation, Silhouette Mystère,
   Coffre Astral.
+- **Cadre fixe** (`css/cadre.css`, 16/12) : la page entière ne défile jamais (`html, body` sans
+  défilement, tous les onglets dans `NO_SCROLL_TABS`). Pages à liste (Admin, Amis, Missions,
+  Classement) : haut fixe (titre, recherche, filtres) et UNE zone qui défile au-dessus de la barre
+  du bas. Barre du haut (téléphone) : à gauche la **carte de dresseur** `#trainerCard` (icône, pseudo,
+  niveau + barre, `renderTrainerCard` dans profile.js ; touche = ton Profil, invité = Mon compte ; plus de logo
+  « STELLAIRE »), à droite les pièces. Sur une sous-page, le bouton retour `#ecBack` la remplace.
+- **Navigation (16/12)** : barre du bas = Accueil, Classeur, Boosters, Jouer, **Social** (onglet
+  `friends`, groupe `social` ; il accueillera plus tard le marché aux enchères et la discussion).
+  Le Profil n'est plus dans la barre : il s'ouvre par la carte de dresseur (groupe `me`). Admin :
+  bouton doré bouclier `#appbarAdmin` dans la barre du haut (admins seulement, `.admin-only`),
+  groupe `admin` ; le retour du haut n'apparaît que dans les pages de l'Admin (`admShow`).
+- **Amis « le salon »** (`social.js` + `css/salon.css`, 16/12) : en haut, la rangée d'amis en ronds
+  (« + » = tiroir Ajouter un ami + demandes envoyées ; anneau doré = il t'a proposé un échange, vert =
+  joue en ce moment) ; « Pour toi » = échanges reçus en grand avec les vraies cartes (`tradePostHTML`)
+  puis demandes d'amis ; « Récemment » = propositions en attente + derniers échanges. Fiche d'un ami :
+  cartes, Shiny, « que tu n'as pas » (chargé à part). Le choix d'un échange (3 étapes) est inchangé.
+- **Marché « la vitrine »** (`js/marche.js`, CSS en bas de `css/salon.css`, base : `supabase/mise-a-jour-3.1-marche.sql`, 16/12) :
+  Social a deux pastilles en haut, Amis · Marché (+ bouton doré « Vendre »). Vitrine = grille de 2 cartes
+  avec prix et temps restant (rouge sous 1 h), filtres Tout / Shiny / Légendaires / Bientôt fini / Mes
+  enchères / Mes ventes. Règles : on vend un DOUBLON contre des pièces (durée 1 h, 6 h, 24 h ou 3 j) ; la
+  carte est mise de côté ; les pièces de celui qui est en tête aussi, rendues s'il est dépassé
+  (`marche_recu`, appelé avec `social_etat`) ; à la fin, carte au gagnant et prix − 5 % au vendeur ;
+  personne n'a enchéri = la carte revient. Enchère dans les 2 dernières minutes = +2 min. Prochaine
+  enchère minimum = prix + 5 % arrondi à 10 (`marcheMin`, même calcul que `marche_minimum`). Site de test :
+  ventes « test » séparées.
+- **Messages** (`js/messages.js`, CSS en bas de `css/salon.css`, base : `supabase/mise-a-jour-3.2-messages.sql`, 16/12) :
+  3e pastille de Social (point doré = non lus, comptés dans la pastille de Social). Liste : les
+  discussions (dernier message, heure, nombre de non lus), puis « Tes autres amis ». Discussion = grand
+  tiroir (`openChat(pseudo, { vente })`), nouveaux messages chargés toutes les 6 s tant qu'il est ouvert.
+  On n'écrit qu'à ses amis ; 500 caractères max ; 10 messages / 30 s max. Une vente du Marché peut être
+  jointe (« Écrire à … » dans le tiroir d'une vente, si le vendeur est un ami) ; « Envoyer un message »
+  dans la fiche d'un ami.
+- **Essences** (`js/stats.js` `ESSENCES` / `RARITY_ESSENCE`, 16/12) : grise (Commune), verte (Peu
+  commune), bleue (Rare, Shiny R ×2), violette (Ultra Rare, Shiny SR ×2), dorée (Légendaire, Mythique ×2,
+  Shiny UR ×2, Shiny Stellaire ×3). Recycler un doublon donne ses pièces + ses essences
+  (`state.essences`). Monter une carte : chaque « doublon » demandé = un doublon de la carte (pris
+  d'abord) ou ses essences. Icônes provisoires `.ess-ic` (cristal CSS) en attendant les images de
+  Ronflex (`img/icones/essence-<couleur>.webp`). Maître de l'Arène passé au niveau 6 (simulé : ~15 %
+  après 2 mois de jeu régulier, ~50 % après 3).
+- **Ordinateur** (`css/bureau.css` chargé en dernier + `js/bureau.js`, 16/12) : tout est dans
+  `@media (min-width: 1024px)`, rien ne change sur téléphone. Pas de barre du haut : `bureau.js` déplace
+  la carte de dresseur (`#trainerCard`) en haut du menu de gauche (`.side-me`) et `.appbar-right` en bas
+  (`.side-wallet` : pièces, boosters, cadeau ; bouclier Admin et bouton compte cachés). Classeur ouvert
+  sur 2 pages (18 pochettes, `bxSpread()`, reliure `.pc-spine`) ; Jouer en grille 3 × 2 d'affiches ;
+  Mini-jeux sur une ligne ; Messages en 2 colonnes (liste + discussion, `openChat(p, { host })`) ;
+  Admin : les 3 portes côte à côte. Tremblements corrigés : `vpSettle` (ui.js) ne tourne que sur écran
+  tactile, et l'inclinaison des cartes mesure la carte au repos (`.tilt-measure`).
+- **Succès en médailles** (`renderAchievements` dans achievements.js, CSS dans `css/salon.css`) :
+  mur d'hexagones (or = obtenue, or brillant = à récupérer, gris qui se remplit d'or = en cours) ;
+  toucher une médaille ouvre un tiroir (progrès, récompense, titre, « Récupérer »).
 - `accounts.js` / `cloud.js` : comptes pseudo + mot de passe (empreinte PBKDF2 côté client),
   sauvegarde en ligne via fonctions Supabase `tcg_*`, mode maintenance (`site_config`).
-- `admin.js` : onglet Admin (stats, liste des joueurs triable, **fiche joueur** à onglets :
-  Aperçu, Tirages (une ligne par booster ouvert, champ `openLog` de la sauvegarde ; les
-  anciennes sauvegardes n'ont que `dropLog`), Collection, Donner (colis), Compte ; mot de
-  passe oublié, maintenance, aperçu des styles de cartes, outils de test).
+  Fenêtre « Mon compte » (`#accountModal`, icône en haut à droite et Réglages › Compte, CSS en fin
+  de `css/profil.css`) : connecté = qui je suis (touche → Profil), sauvegarde en ligne, Discord,
+  Admin, Se déconnecter (`renderAccountProfile`) ; invité = Connexion (2 champs) + Discord.
+  Point doré sur l'icône (`.is-unsaved`) si la sauvegarde en ligne ne marche pas.
+- `admin.js` (+ `css/admin.css`) : onglet Admin « les trois portes » (choisi le 16/12). Accueil :
+  bandeau rouge des joueurs à regarder + 3 portes (Le site, Les joueurs, Boîte à outils) ; chaque
+  porte ouvre une page (`admShow`, le bouton retour du haut revient à l'accueil). Le site :
+  chiffres + barres 14 jours, interrupteur de maintenance (`admSyncMaint`, appelé par
+  `applyMaintenance` de cloud.js), testeurs. Les joueurs : recherche + tris. Boîte à outils :
+  `ADM_TOOLS` (26 outils en 6 familles de couleur, `testOnly`/`realOnly`). **Fiche joueur**
+  (`openAdminPlayer`, feuille `.st-sheet`, mêmes lignes que les Réglages) : en-tête bannière,
+  derniers boosters, puis petites pages Cadeau (colis), Tirages (`openLog` ; les anciennes
+  sauvegardes n'ont que `dropLog`), Collection, Chiffres, Alertes, Mot de passe ; Testeur,
+  copier la sauvegarde, remise à zéro. Plus d'atelier des styles.
 - `demo.js` : uniquement sur le site de test. Écran d'accès (admins + testeurs, RPC `acces_demo`),
   on y joue avec un **profil de test séparé** (jamais envoyé en ligne ni au classement),
   boîte à outils 🧪 (ressources infinies…). La maintenance ne ferme jamais le site de test.
 - `home.js` : écran d'accueil (collection seulement : Pokédex, plus belles cartes, régions,
   « Aujourd'hui »). Au lancement, le jeu ouvre l'onglet **Ouvrir** (boosters), pas l'accueil.
-- Section **Jouer** : onglets illustrés (icônes `img/icones/`), en-têtes `.play-hero`.
+- Section **Jouer** (`jouer.js` + `css/jouer.css`) : liste de 6 lignes illustrées (`img/jouer/`) : Arène,
+  Expéditions, La Tour, Missions, Mini-jeux, Classement ; une seule info par ligne, dorée si quelque chose
+  attend. Jouer, Arène, Tour et Expéditions tiennent dans l'écran et ne défilent pas (`jFit`, `NO_SCROLL_TABS`).
   **Missions, quêtes de la semaine et succès** sont regroupés dans l'onglet Missions.
 - `profile.js` : profil avec **bannière** (`state.profile.banner`, images `img/bannieres/`),
   vitrine de 3 cartes favorites, stats. `collection.js` : classeur (tri, recherche avancée « type:feu »,
-  « atq>100 », « shiny »…, revente des doublons, « Tout améliorer »).
+  « atq>100 », « shiny »…, recyclage des doublons (pièces + essences), « Tout améliorer »).
 - `reveal.js` : ouverture des boosters (déchirer au doigt, ×1/×5/×10, paquet ou grille,
-  particules, bannière de rareté, jauge). `combat.js` : combats de l'Arène façon jeu de cartes
-  (Pokémon actif + banc, Astres = énergie, objets, IA, coups critiques).
+  particules, bannière de rareté, jauge). `fight.js` : combat **automatique** 3 contre 3
+  (`simulateFight` calcule tout, `playFight` le rejoue en ×1/×2/×4 ou saute au résultat, `ftShowResult` = écran
+  de fin). `battles.js` : l'**Arène stratège** (6 dresseurs, 1 essai chacun par jour ; on range ses 3 Pokémon
+  face à l'équipe adverse, ▲ Fort / ▼ Faible selon les types). `tower.js` : **La Tour** (10 étages, 1 montée
+  par jour, bonus entre les étages, encaisser ou tout perdre à moitié, `state.tower`). `expeditions.js` :
+  **Expéditions** (5 lieux `img/lieux/`, 3 Pokémon pendant 1/4/8 h, résultat tiré au retour, `state.expeditions`).
 - `mega-cards.js` (+ `css/mega-cards.css`) : les 94 cartes **Méga** (`MEGA_CARDS`, codes M01…M94,
   illustrations `img/mega/Mxx.webp`, pas de Shiny). Rangées à part dans `state.megas`
   ({ "M02": 1 }), jamais dans `state.collection`. Taux dans `config.js` (`MEGA_CHANCE` 2 % par
   booster, `MEGA_CHANCE_LEGEND` 10 %) : au plus 1 Méga par booster, à la place de la plus petite
-  carte (`addMegaLuck`). Album « Méga » dans le Classeur, Méga-Évolution animée à l'ouverture.
+  carte (`addMegaLuck`) ; 1 fois sur 2 parmi celles qui manquent (`pickMega`, aussi pour les Expéditions). Album « Méga » dans le Classeur, Méga-Évolution animée à l'ouverture.
   **Site de test seulement** pour l'instant : avant `main`, vérifier la sauvegarde en ligne et le
   classement côté Supabase (champ `megas`).
 - Style des cartes du jeu : **Obsidienne** (`buildCardElement`). Le style « Halo », rejeté par
-  Ronflex, a été supprimé (14/12). L'atelier des styles de l'Admin ne montre plus qu'Obsidienne et
-  Full Art. Toute carte : pas d'animation permanente dans les listes (voir `css/refonte.css`).
+  Ronflex, a été supprimé (14/12). L'atelier des styles de l'Admin a été retiré
+  (16/12). Toute carte : pas d'animation permanente dans les listes (voir `css/refonte.css`).
   Dos des cartes (ouverture) : en CSS, `RV_BACK_HTML` dans `reveal.js` (aucune image).
   La fiche d'une carte s'incline sous le doigt (`attachCardTilt`).
 - `sons.js` : sons de l'ouverture des boosters fabriqués par Web Audio (aucun fichier), même
@@ -136,15 +201,59 @@ profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté
 - Style **Full Art** codé : `buildCardElement(carte, { style: "fullart" })`. Illustrations = rendus
   **Pokémon HOME** (`getHomeSpriteUrl`, pokedex.js : les 1025, Shinys compris). Décor choisi par
   `fullArtBackground()` (cards.js) selon le numéro du Pokémon : `img/fullart/<type>.png` et
-  `<type>-2..4`, `legendaire-1..3`, `mythique-1..3`, `shiny` et `shiny-2..4`. Visible seulement
-  dans Admin → Styles (atelier), pour de futures ressorties.
+  `<type>-2..4`, `legendaire-1..3`, `mythique-1..3`, `shiny` et `shiny-2..4`. Plus affiché nulle part
+  depuis le retrait de l'atelier (16/12) ; gardé pour de futures ressorties.
 - Combats : chaque adversaire a son décor `img/arene/fond-<id>.png` (sinon ciel étoilé).
-- Classeur : 3 albums (Pokédex = normales, Shiny, Méga : `binderAlbum` dans `mega-cards.js`),
-  choix « Toutes / Mes cartes / Manquantes / À améliorer / Doublons », 4 boutons Région, Type,
-  Rareté, Tri. Plus de pages : défilement continu (`bxFeedStart` dans `classeur.js`).
-  Taille des cartes (2 ou 3 par ligne) gardée sur l'appareil (`collectionPrefs.cols`).
-- Boutique : vitrine de la semaine, Standard, puis grilles « Par type » et « Par région » ; on
-  touche un booster pour l'acheter (`openShopPackSheet` dans `packs.js`).
+- Profil **« la scène »** (`renderProfile` / `renderProfileStage` / `psFit` dans `js/profile.js`, `css/profil.css`,
+  choisi par Ronflex le 16/12) : la bannière du joueur sert de décor, ses 3 cartes favorites y sont debout (la
+  vedette `favorites[0]` au milieu, les deux autres penchées et plus sombres) avec leur reflet au sol ; puis
+  3 chiffres (cartes, Shiny, Méga) et 3 boutons (Amis, Succès, Vitrine) ; sans défilement. Tout le reste
+  (bannière, icône, compte, installer, « Tes chiffres », titre, bio, Discord, Admin) est dans `#profileSettings`,
+  déplacé dans une feuille « Réglages » par la roue dentée (`openProfileSettings`) puis remis en place.
+  Réglages (`.st-*` dans `css/profil.css`) : groupes Ton profil (Bannière, Icône, Titre, Bio, avec un aperçu à
+  droite), Ton compte (Compte, Discord, Installer, Admin), Tes chiffres ; Titre, Bio, Discord et Installer sont des
+  petites pages dans la même feuille (`stShow(page)`, bouton retour). `renderProfileSettings` remplit les aperçus.
+  Le choix d'une carte de la vitrine montre les vraies cartes (`openCardPicker({ cards: true })`) ; le choix de
+  l'icône montre les icônes rondes telles qu'elles seront (`openCardPicker({ avatars: true })`).
+- Icônes de profil rondes (`avatarHTML`, `avatarHead` dans `js/profile.js`) : la TÊTE du Pokémon est au centre.
+  `js/avatar-heads.js` donne, pour les 1025, le centre et la taille de la tête sur l'illustration officielle
+  (placés à la main) ; le rond montre 1,9 × la tête. Sans donnée : l'ancien cadrage (zoom ×1,32).
+- Barre du bas trop haute au lancement sur iPhone (`vpSettle` dans `js/ui.js`) : elle ne se recale qu'après un vrai
+  défilement ; `vpSettle` rallonge la page un instant (`#vpPad`), la fait défiler d'1 pixel puis remet tout. Lancé au
+  chargement, à chaque changement de page et quand la taille visible change (pages sans défilement seulement).
+- Mini-jeux **« les orbes »** (`renderMinigames` / `mjFit` dans `js/minigames.js`, `css/minijeux.css`, choisi par
+  Ronflex le 16/12) : chaque jeu dans une boule de cristal avec son décor (`img/minijeux/*.webp`, images faites par
+  Ronflex), une seule info (les essais), le Coffre Astral en bas ; sans défilement. Record, médaille et pièces des
+  médailles sont sur l'écran de lancement du jeu.
+- Accueil **« orbite »** (`js/home.js`, `css/accueil.css`, choisi par Ronflex le 15/12, « Toi au centre ») :
+  bonjour en haut, puis ton avatar au centre dans l'anneau doré du niveau (« Niv. 18 ») et 8 raccourcis
+  en cercle (Classeur, Boutique, Missions, Arène, Mini-jeux, Classement, Amis, Expéditions), une couleur
+  chacun, pastille rouge quand quelque chose attend. Niveau de dresseur = 1 + cartes différentes / 25
+  (normales, Shiny, Méga), calculé, jamais enregistré (`getTrainerLevel`). Rien ne défile (`homeFit`).
+- Classeur **« pochettes »** (`js/classeur.js`, `css/classeur.css`, choisi par Ronflex le 15/12) :
+  3 albums en onglets (Pokédex = normales, Shiny, Méga), sur la même ligne que filtres, « … » et loupe.
+  Pages de 9 pochettes (3 × 3, Ronflex refuse le 2 × 2), reliure en haut pour donner toute la largeur
+  aux cartes. Région par région (« Kanto 019 – 027 », cartes possédées sur la page à droite du titre) ; images des pages voisines chargées à l'avance (`bxPrefetch`) ; on tourne les pages en
+  glissant, avec les flèches ou au clavier. Toucher le titre de la page ouvre le choix de la région.
+  Loupe, « Filtres et tri » (Afficher, Tri, Rareté, Type, Région) et « … » (Améliorer / Recycler).
+  Rien ne défile : la taille des pochettes suit la hauteur de l'écran (`pcFit`).
+- Boosters rares : Légendaire = 5 cartes (4 Ultra Rare + 1 Légendaire / Mythique), Shiny = 5 cartes
+  toutes Shiny, la dernière Shiny SR ou mieux (`LEGEND_PACK_SIZE`, `SHINY_PACK_SIZE` dans `packs.js`).
+- Boutique **« L'éventail »** (`js/boutique.js`, `css/boutique.css`, choisie par Ronflex le 15/12) :
+  2 onglets. **Cartes du jour** : 5 cartes par joueur (Commune, Peu commune, Rare, Ultra Rare +
+  un « coup de cœur » Légendaire / Mythique / Shiny), tirées une fois par jour en priorité parmi
+  celles qui manquent (`state.shopCards`), prix selon la rareté (`SHOP_CARD_PRICES` : 100 → 75 000).
+  **Boosters rares** : Légendaire et Shiny, un de chaque tous les 2 jours (`legendPackDay`,
+  `shinyPackDay`). Les boosters Standard, de type et de région ne s'achètent plus. Grand éventail
+  qu'on fait glisser, cases de prix dessous, barre d'achat en bas ; appui long à partir de 3 500.
+  Écran « C'est à toi ! » après l'achat. Améliorer / Recycler sont dans le Classeur.
+- Onglet Ouvrir **« Épuré »** (`js/ouvrir.js`, `css/ouvrir.css`, choisi par Ronflex le 15/12) :
+  tout sur un écran. 3 mots en haut (Standard, Légendaire, Shiny + leur nombre ; « Autres » seulement
+  si le joueur a encore des boosters de type / région), un grand booster sur une lueur de sa couleur,
+  le nombre, la double barre dorée des 2 gratuits (il y tient), un grand bouton, ×1 / ×5 / ×10 dessous.
+  Légendaire / Shiny à 0 : le bouton mène au rayon de la Boutique.
+- Boutique et Ouvrir **ne défilent pas** (demandé par Ronflex) : la page est bloquée
+  (`body[data-tab]` dans style.css) et chacune prend pile la hauteur libre (`cpFit`, `opFit`).
 - Designs gardés pour de futures **ressorties** de cartes : **Full Art**, **Aquarelle**,
   **Constellation**. Maquettes et CSS dans `_maquettes/designs-cartes/` (dossier hors Git,
   sur l'ordinateur de Ronflex).
