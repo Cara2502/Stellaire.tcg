@@ -452,3 +452,54 @@ button.st-row { width: 100%; border: 0; background: none; color: inherit; text-a
   #friendsRoot > .mq-grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
   #friendsRoot > .so-tabs { max-width: 600px; }
 }
+
+/* ============================================================
+   Social › Messages : la liste et la discussion
+   ============================================================ */
+.so-tabs button { position: relative; padding: 0 14px; }
+.so-tabs button i { position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 2px var(--bg-0); }
+
+.ms-list { display: flex; flex-direction: column; }
+.ms-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 68px; padding: 8px 2px; border: 0; background: none; color: var(--text); text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ms-row + .ms-row { border-top: 1px solid var(--line); }
+.ms-row .fr-main small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ms-row.is-unread .fr-main small { color: var(--text); font-weight: 700; }
+.ms-av { flex: none; position: relative; display: flex; }
+.ms-av.is-on::after { content: ""; position: absolute; right: 1px; bottom: 1px; width: 12px; height: 12px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 3px var(--bg-0); }
+.ms-side { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.ms-side small { color: var(--faint); font: 700 11.5px var(--font-num); }
+.ms-side i { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--gold); color: #1a1404; font: 800 11.5px/20px var(--font-num); font-style: normal; text-align: center; }
+.ms-row.is-unread .ms-side small { color: var(--gold); }
+
+/* La discussion : un grand tiroir, seule la conversation défile */
+.sheet:has(.ms-chat) { height: 86vh; height: 86dvh; max-height: 86dvh; }
+.sheet:has(.ms-chat) .sheet-content { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.ms-chat { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+.ms-head { display: flex; align-items: center; gap: 10px; padding: 0 4px 10px; border-bottom: 1px solid var(--line); }
+.ms-head .fr-main small.is-ok { color: var(--green); }
+.ms-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 8px; padding: 6px 2px; }
+.ms-hello { margin: auto; color: var(--muted); font: 700 14px var(--font); text-align: center; }
+.ms-msg { max-width: 80%; align-self: flex-start; display: flex; flex-direction: column; gap: 6px; padding: 9px 13px 6px; border-radius: 18px 18px 18px 5px; background: var(--surface); }
+.ms-msg.me { align-self: flex-end; border-radius: 18px 18px 5px 18px; background: var(--gold); color: #1a1404; }
+.ms-msg p { margin: 0; font: 600 14.5px/1.38 var(--font); white-space: pre-wrap; overflow-wrap: anywhere; }
+.ms-msg small { align-self: flex-end; opacity: 0.55; font: 700 10.5px var(--font-num); }
+.ms-attach { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 12px 8px 8px; border: 0; border-radius: 14px; background: var(--surface-2); color: var(--text); text-align: left; cursor: pointer; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 40%, transparent); }
+.ms-msg.me .ms-attach { background: rgba(26, 20, 4, 0.14); color: #1a1404; box-shadow: none; }
+.ms-msg.me .ms-attach small { color: rgba(26, 20, 4, 0.7); }
+.ms-attach.is-done { opacity: 0.6; }
+.ms-pin { display: flex; align-items: center; gap: 8px; }
+.ms-pin[hidden] { display: none; }
+.ms-pin .ms-attach { flex: 1; }
+.ms-unpin { flex: none; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: var(--surface); color: var(--muted); cursor: pointer; }
+.ms-unpin .fr-ic { width: 16px; height: 16px; }
+.ms-input { display: flex; align-items: center; gap: 8px; height: 52px; padding: 0 6px 0 18px; border-radius: 26px; background: var(--surface); }
+.ms-input input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; color: var(--text); font: 600 16px var(--font); outline: none; }
+.ms-input input::placeholder { color: var(--faint); }
+.ms-input button { flex: none; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: var(--gold); color: #1a1404; cursor: pointer; }
+.ms-input button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+@media (min-width: 1024px) { #friendsRoot > .ms-list, #friendsRoot > .fr-cap { max-width: 600px; } }
+@media (max-width: 380px) {
+  .so-tabs { gap: 4px; }
+  .so-tabs button { padding: 0 12px; }
+  .so-tabs .so-sell { width: 38px; padding: 0; justify-content: center; font-size: 0; gap: 0; }
+}

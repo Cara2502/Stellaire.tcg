@@ -16,7 +16,7 @@
 // ============================================================
 
 const BUILD = "dev"; // remplacé à chaque mise en ligne (outils/versionner.mjs)
-const SITE_CACHE = "stellaire-site-v29";
+const SITE_CACHE = "stellaire-site-v30";
 const IMAGE_CACHE = "stellaire-images-v1";
 const UI_CACHE = "stellaire-ui-v1";
 // Images de l'interface copiées en avance (rempli par outils/versionner.mjs à la mise en ligne)
@@ -36,7 +36,7 @@ const SITE_FILES = [
   "/js/mega-cards.js", "/js/reveal.js", "/js/minigames.js", "/js/sons.js", "/js/ui.js", "/js/ui-kit.js",
   "/js/collection.js", "/js/admin.js", "/js/accounts.js", "/js/cloud.js", "/js/gifts.js", "/js/leaderboard.js",
   "/js/packs.js", "/js/boutique.js", "/js/ouvrir.js", "/js/classeur.js", "/js/fight.js", "/js/battles.js", "/js/tower.js", "/js/expeditions.js", "/js/jouer.js", "/js/achievements.js",
-  "/js/avatar-heads.js", "/js/profile.js", "/js/etoile.js", "/js/social.js", "/js/marche.js", "/js/discord.js", "/js/demo.js", "/js/home.js",
+  "/js/avatar-heads.js", "/js/profile.js", "/js/etoile.js", "/js/social.js", "/js/marche.js", "/js/messages.js", "/js/discord.js", "/js/demo.js", "/js/home.js",
   "/js/pwa.js", "/js/main.js"
 ];
 

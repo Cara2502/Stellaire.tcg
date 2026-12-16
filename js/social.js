@@ -28,7 +28,8 @@ function socialPendingCount() {
   if (!d) return 0;
   // + les enchères du Marché où quelqu'un t'a dépassé
   const outbid = typeof marche !== "undefined" && marche.data ? marche.data.ventes.filter(v => v.j_ai && !v.en_tete && !v.moi).length : 0;
-  return d.recues.length + d.echanges.filter(e => !e.moi_de && e.statut === "attente").length + outbid;
+  const unread = typeof msgUnread === "function" ? msgUnread() : 0; // + les messages non lus
+  return d.recues.length + d.echanges.filter(e => !e.moi_de && e.statut === "attente").length + outbid + unread;
 }
 
 async function fetchSocial(force) {
@@ -48,6 +49,7 @@ async function fetchSocial(force) {
       social.at = Date.now();
       await collectTradeResults(cred);
       if (typeof marcheCollect === "function") await marcheCollect(); // pièces remboursées, ventes conclues
+      if (typeof fetchMessages === "function") fetchMessages(force); // pastille des messages non lus
     }
   } finally {
     social.busy = false;
@@ -113,6 +115,7 @@ const FR_IC = {
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   x: '<path d="M6 6l12 12M18 6 6 18"/>',
   swap: '<path d="M4 8h14l-4-4M20 16H6l4 4"/>',
+  chat: '<path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12z"/>',
   book: '<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19"/>',
   trash: '<path d="M4 7h16M9.5 7V4h5v3M6 7l1 13h10l1-13"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/>',
@@ -167,6 +170,7 @@ function renderFriends() {
     return;
   }
   if (socialView === "marche") { renderMarche(root); return; }
+  if (socialView === "messages") { renderMessages(root); return; }
   const incoming = d.echanges.filter(e => !e.moi_de && e.statut === "attente");
   const outgoing = d.echanges.filter(e => e.moi_de && e.statut === "attente");
   const finished = d.echanges.filter(e => e.statut !== "attente").slice(0, 8);
@@ -344,11 +348,13 @@ function openFriend(pseudo) {
     </div>
     <button type="button" class="st-done fr-go" data-act="trade">${frIc("swap")}Proposer un échange</button>
     <div class="st-group">
+      <button type="button" class="st-row" data-act="chat">${frIc("chat", "st-ic")}<span class="st-label">Envoyer un message</span><em class="st-val"></em><svg class="st-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
       <button type="button" class="st-row" data-act="binder">${frIc("book", "st-ic")}<span class="st-label">Voir son classeur</span><em class="st-val"></em><svg class="st-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
       <button type="button" class="st-row fr-danger" data-act="remove">${frIc("trash", "st-ic")}<span class="st-label">Retirer des amis</span></button>
     </div>`;
   const close = openSheet({ content: box });
   box.querySelector('[data-act="trade"]').addEventListener("click", () => { close(); openTradeComposer(a.pseudo); });
+  box.querySelector('[data-act="chat"]').addEventListener("click", () => { close(); openChat(a.pseudo); });
   box.querySelector('[data-act="binder"]').addEventListener("click", () => { close(); openFriendBinder(a.pseudo); });
   box.querySelector('[data-act="remove"]').addEventListener("click", async () => { if (await removeFriend(a.pseudo)) close(); });
   // Combien de ses cartes te manquent (chargé à part, la fiche s'ouvre tout de suite)

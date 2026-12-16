@@ -110,6 +110,7 @@ function socialTabsHTML() {
   return `<div class="so-tabs">
     <button type="button" class="${socialView === "amis" ? "on" : ""}" data-so="amis">Amis</button>
     <button type="button" class="${socialView === "marche" ? "on" : ""}" data-so="marche">Marché</button>
+    <button type="button" class="${socialView === "messages" ? "on" : ""}" data-so="messages">Messages${typeof msgUnread === "function" && msgUnread() ? "<i></i>" : ""}</button>
     <span></span>
     ${socialView === "marche" ? `<button type="button" class="so-sell" data-sell>${'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'}Vendre</button>` : ""}
   </div>`;
@@ -121,6 +122,7 @@ function bindSocialTabs(root) {
     root.scrollTop = 0;
     renderFriends();
     if (socialView === "marche") fetchMarche();
+    if (socialView === "messages") fetchMessages();
   }));
   const sell = root.querySelector("[data-sell]");
   if (sell) sell.addEventListener("click", openMarcheVendre);
@@ -239,7 +241,8 @@ function openMarcheVente(id) {
     : `<p class="fr-cap"><span>Ton enchère</span><span>Tu as ${marcheCoin(true)} ${formatNumber(state.coins)}</span></p>
       <div class="mq-stepper"><button type="button" data-step="-1" aria-label="Moins">−</button><b data-amount></b><button type="button" data-step="1" aria-label="Plus">+</button></div>
       <button type="button" class="st-done" data-bid></button>
-      <p class="mq-note">Tes pièces sont mises de côté tant que tu es en tête. Si quelqu'un te dépasse, elles te reviennent.</p>`}`;
+      <p class="mq-note">Tes pièces sont mises de côté tant que tu es en tête. Si quelqu'un te dépasse, elles te reviennent.</p>`}
+    ${!v.moi && socialFriend(v.vendeur) ? `<button type="button" class="st-done mq-ghost" data-write>Écrire à ${escapeHTML(v.vendeur)}</button>` : ""}`;
   box.querySelector(".mq-det-card").appendChild(buildCardElement(cardKeyToCard(v.carte), { ownedCount: 1, noClick: true }));
   const close = openSheet({ content: box });
 
@@ -283,6 +286,8 @@ function openMarcheVente(id) {
       paint();
     }
   });
+  const write = box.querySelector("[data-write]");
+  if (write) write.addEventListener("click", () => { close(); openChat(v.vendeur, { vente: { id: v.id, carte: v.carte, prix: v.prix, fin: v.fin, statut: "ouverte" } }); });
   const cancel = box.querySelector("[data-cancel]");
   if (cancel) cancel.addEventListener("click", async () => { if (await marcheAnnuler(cancel, id)) close(); });
 

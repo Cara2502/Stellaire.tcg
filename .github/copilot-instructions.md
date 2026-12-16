@@ -90,7 +90,14 @@ profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté
   (`marche_recu`, appelé avec `social_etat`) ; à la fin, carte au gagnant et prix − 5 % au vendeur ;
   personne n'a enchéri = la carte revient. Enchère dans les 2 dernières minutes = +2 min. Prochaine
   enchère minimum = prix + 5 % arrondi à 10 (`marcheMin`, même calcul que `marche_minimum`). Site de test :
-  ventes « test » séparées. Messages (discussion) : pas encore fait.
+  ventes « test » séparées.
+- **Messages** (`js/messages.js`, CSS en bas de `css/salon.css`, base : `supabase/mise-a-jour-3.2-messages.sql`, 16/12) :
+  3e pastille de Social (point doré = non lus, comptés dans la pastille de Social). Liste : les
+  discussions (dernier message, heure, nombre de non lus), puis « Tes autres amis ». Discussion = grand
+  tiroir (`openChat(pseudo, { vente })`), nouveaux messages chargés toutes les 6 s tant qu'il est ouvert.
+  On n'écrit qu'à ses amis ; 500 caractères max ; 10 messages / 30 s max. Une vente du Marché peut être
+  jointe (« Écrire à … » dans le tiroir d'une vente, si le vendeur est un ami) ; « Envoyer un message »
+  dans la fiche d'un ami.
 - **Succès en médailles** (`renderAchievements` dans achievements.js, CSS dans `css/salon.css`) :
   mur d'hexagones (or = obtenue, or brillant = à récupérer, gris qui se remplit d'or = en cours) ;
   toucher une médaille ouvre un tiroir (progrès, récompense, titre, « Récupérer »).
