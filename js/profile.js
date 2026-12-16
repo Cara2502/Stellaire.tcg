@@ -117,8 +117,7 @@ function renderProfile() {
   const bannerId = getBannerId(p.banner);
   document.getElementById("profileBanner").setAttribute("style", getBannerStyle(bannerId));
   document.getElementById("profileBanner").dataset.banner = bannerId;
-  const bannerInfo = PROFILE_BANNERS.find(b => b.id === bannerId);
-  document.getElementById("profileBannerNote").textContent = bannerInfo ? bannerInfo.name : "";
+  document.getElementById("profileBannerThumb").setAttribute("style", getBannerStyle(bannerId));
 
   renderProfileStage();
 
@@ -137,6 +136,7 @@ function renderProfile() {
   fn.textContent = pending ? String(pending) : "";
   fn.hidden = !pending;
   document.getElementById("profileAccountNote").textContent = state.activeAccount ? "Connecté" : "Se connecter";
+  renderProfileSettings();
 
   // Tes chiffres (dans Réglages) : une liste calme
   const best = state.stats.bestStarMs;
@@ -153,7 +153,33 @@ function renderProfile() {
 
   renderDiscordBox();
   renderInstallPanel();
+  stSyncRows();
   psFit();
+}
+
+// ---------- Réglages : ce que montrent les lignes (aperçus à droite) ----------
+function renderProfileSettings() {
+  const p = state.profile;
+  document.getElementById("profileIconThumb").innerHTML = avatarHTML(p.avatar, 30, p.avatarBg);
+  const title = getDisplayTitle();
+  document.getElementById("profileTitleNote").textContent = title;
+  document.getElementById("profileBioNote").textContent = p.bio ? p.bio : "Aucune";
+  document.getElementById("profileBioNote").classList.toggle("is-empty", !p.bio);
+  document.getElementById("profileTitleList").innerHTML = getUnlockedTitles().map(t =>
+    `<button class="st-choice${t === title ? " is-on" : ""}" type="button" data-title="${escapeHTML(t)}">`
+    + `<span>${escapeHTML(t)}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></button>`
+  ).join("");
+  const dn = document.getElementById("profileDiscordNote");
+  const linked = !DEMO_MODE && state.activeAccount && !state.testProfile && p.discordLinked;
+  dn.textContent = linked ? "Lié" : (DEMO_MODE || !state.activeAccount || state.testProfile ? "—" : "À lier");
+  dn.className = "st-val" + (linked ? " is-ok" : (dn.textContent === "À lier" ? " is-warn" : ""));
+}
+
+// Installer : la ligne n'apparaît que si le téléphone peut installer l'appli
+function stSyncRows() {
+  const panel = document.getElementById("installPanel");
+  const row = document.getElementById("profileInstallRow");
+  if (panel && row) row.hidden = panel.style.display === "none";
 }
 
 // ---------- La scène : les 3 cartes de la vitrine, debout dans le décor ----------
@@ -229,17 +255,51 @@ function psFit() {
 window.addEventListener("resize", () => { if (isTabActive("profile")) psFit(); });
 
 // ---------- Réglages : une feuille qui reprend titre, bio, bannière, compte… ----------
+function stShow(page) {
+  const box = document.getElementById("profileSettings");
+  box.querySelectorAll(".st-page").forEach(el => el.classList.toggle("is-on", el.dataset.page === page));
+  const sc = box.closest(".sheet-content");
+  if (sc) sc.scrollTop = 0;
+  if (page === "bio") setTimeout(() => document.getElementById("profileBio").focus(), 60);
+}
+
 function openProfileSettings() {
   const box = document.getElementById("profileSettings");
   const home = document.querySelector(".ps-settings-home");
   if (!box || !home) return;
+  renderProfileSettings();
+  renderInstallPanel();
+  stSyncRows();
+  stShow("main");
   const close = openSheet({
-    title: "Réglages",
     content: box,
-    onClose: () => setTimeout(() => { if (!box.closest(".sheet-backdrop.open")) home.appendChild(box); }, 240)
+    onClose: () => {
+      box._close = null;
+      setTimeout(() => { if (!box.closest(".sheet-backdrop.open")) home.appendChild(box); }, 240);
+    }
   });
   box._close = close;
+  const sheet = box.closest(".sheet");
+  if (sheet) sheet.classList.add("st-sheet");
 }
+
+document.getElementById("profileSettings").addEventListener("click", e => {
+  const box = document.getElementById("profileSettings");
+  const go = e.target.closest("[data-st]");
+  if (go) { stShow(go.dataset.st); return; }
+  const t = e.target.closest("[data-title]");
+  if (t) {
+    const sel = document.getElementById("profileTitleSelect");
+    sel.innerHTML = "";
+    sel.add(new Option(t.dataset.title, t.dataset.title));
+    sel.value = t.dataset.title;
+    sel.dispatchEvent(new Event("change"));
+    setTimeout(() => stShow("main"), 180);
+    return;
+  }
+  // Aller vers une autre page (Admin) : on ferme d'abord la feuille
+  if (e.target.closest("[data-goto-tab]") && box._close) box._close();
+});
 
 document.getElementById("profileSettingsBtn").addEventListener("click", openProfileSettings);
 document.getElementById("profileVitrineBtn").addEventListener("click", () => psPickFavorite(0));
@@ -298,6 +358,7 @@ document.getElementById("profileBio").addEventListener("input", e => {
   state.profile.bio = e.target.value.slice(0, 120);
   document.getElementById("profileBioCount").textContent = `${state.profile.bio.length} / 120`;
   saveState();
+  renderProfileSettings();
 });
 
 // ============================================================

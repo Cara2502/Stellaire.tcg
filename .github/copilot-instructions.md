@@ -150,6 +150,9 @@ profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté
   3 chiffres (cartes, Shiny, Méga) et 3 boutons (Amis, Succès, Vitrine) ; sans défilement. Tout le reste
   (bannière, icône, compte, installer, « Tes chiffres », titre, bio, Discord, Admin) est dans `#profileSettings`,
   déplacé dans une feuille « Réglages » par la roue dentée (`openProfileSettings`) puis remis en place.
+  Réglages (`.st-*` dans `css/profil.css`) : groupes Ton profil (Bannière, Icône, Titre, Bio, avec un aperçu à
+  droite), Ton compte (Compte, Discord, Installer, Admin), Tes chiffres ; Titre, Bio, Discord et Installer sont des
+  petites pages dans la même feuille (`stShow(page)`, bouton retour). `renderProfileSettings` remplit les aperçus.
   Le choix d'une carte de la vitrine montre les vraies cartes (`openCardPicker({ cards: true })`) ; le choix de
   l'icône garde la liste de petits Pokémon.
 - Barre du bas trop haute au lancement sur iPhone (`vpSettle` dans `js/ui.js`) : elle ne se recale qu'après un vrai
