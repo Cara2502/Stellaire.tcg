@@ -26,7 +26,9 @@ function socialNeedsAccount() {
 function socialPendingCount() {
   const d = social.data;
   if (!d) return 0;
-  return d.recues.length + d.echanges.filter(e => !e.moi_de && e.statut === "attente").length;
+  // + les enchères du Marché où quelqu'un t'a dépassé
+  const outbid = typeof marche !== "undefined" && marche.data ? marche.data.ventes.filter(v => v.j_ai && !v.en_tete && !v.moi).length : 0;
+  return d.recues.length + d.echanges.filter(e => !e.moi_de && e.statut === "attente").length + outbid;
 }
 
 async function fetchSocial(force) {
@@ -45,6 +47,7 @@ async function fetchSocial(force) {
       };
       social.at = Date.now();
       await collectTradeResults(cred);
+      if (typeof marcheCollect === "function") await marcheCollect(); // pièces remboursées, ventes conclues
     }
   } finally {
     social.busy = false;
@@ -163,6 +166,7 @@ function renderFriends() {
     fetchSocial(true);
     return;
   }
+  if (socialView === "marche") { renderMarche(root); return; }
   const incoming = d.echanges.filter(e => !e.moi_de && e.statut === "attente");
   const outgoing = d.echanges.filter(e => e.moi_de && e.statut === "attente");
   const finished = d.echanges.filter(e => e.statut !== "attente").slice(0, 8);
@@ -210,7 +214,7 @@ function renderFriends() {
       </div>`;
   }).join("");
 
-  root.innerHTML = `${strip}
+  root.innerHTML = `${socialTabsHTML()}${strip}
     <p class="fr-cap"><span>Pour toi</span>${forYou ? `<span>${forYou}</span>` : ""}</p>
     ${feed}
     ${recent ? `<p class="fr-cap"><span>Récemment</span></p><div class="st-group">${recent}</div>` : ""}`;
@@ -221,6 +225,7 @@ function renderFriends() {
     if (c) slot.prepend(buildCardElement(c, { ownedCount: 1, noClick: true }));
   });
 
+  bindSocialTabs(root);
   root.querySelector("[data-add-friend]").addEventListener("click", openAddFriend);
   root.querySelectorAll("[data-accept]").forEach(b => b.addEventListener("click", () => answerFriend(b, b.dataset.accept, true)));
   root.querySelectorAll("[data-refuse]").forEach(b => b.addEventListener("click", () => answerFriend(b, b.dataset.refuse, false)));
@@ -240,7 +245,7 @@ function tradePostHTML(e) {
   return `<article class="fr-post">
     <header class="fr-post-h">
       <button type="button" class="fr-who${f && socialIsOnline(f.vu) ? " is-on" : ""}" data-friend="${escapeHTML(f ? f.pseudo : who)}">${avatarHTML(f ? f.avatar : null, 38)}</button>
-      <span class="fr-main"><b>${escapeHTML(who)} te propose un échange</b><small>${e.cree_le ? timeAgo(e.cree_le) : ""}</small></span>
+      <span class="fr-main"><b>${escapeHTML(who)} te propose un échange</b><small>${e.le ? timeAgo(e.le) : ""}</small></span>
     </header>
     ${e.message ? `<p class="fr-bubble">${escapeHTML(e.message)}</p>` : ""}
     <div class="fr-duo">

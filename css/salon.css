@@ -374,3 +374,81 @@ button.st-row { width: 100%; border: 0; background: none; color: inherit; text-a
   #friendsRoot > .fr-empty { max-width: 600px; }
   #achievementsList.ach-wall { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
 }
+
+/* ============================================================
+   Social : les pastilles Amis · Marché, et le Marché « vitrine »
+   ============================================================ */
+.so-tabs { display: flex; align-items: center; gap: 6px; margin: 0 0 14px; }
+.so-tabs > span { flex: 1; }
+.so-tabs button {
+  height: 38px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 19px;
+  background: var(--surface);
+  color: var(--muted);
+  font: 800 14px var(--font-num);
+  cursor: pointer;
+}
+.so-tabs button.on { background: var(--text); color: var(--bg-0); }
+.so-tabs .so-sell { display: inline-flex; align-items: center; gap: 6px; padding: 0 16px 0 12px; background: var(--gold); color: #1a1404; }
+.so-tabs .so-sell svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; }
+
+.mq-coin { flex: none; display: inline-block; width: 15px; height: 15px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ffe7a3, var(--gold) 55%, #a8741c); vertical-align: -2px; }
+.mq-coin.is-s { width: 12px; height: 12px; }
+.mq-time { flex: none; display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px; border-radius: 12px; background: var(--surface-2); color: var(--muted); font: 800 11.5px var(--font-num); white-space: nowrap; }
+.mq-time.is-hot { background: rgba(255, 92, 122, 0.14); color: #ff8fa3; }
+.mq-time svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+
+.mq-filters { display: flex; gap: 6px; margin: 0 -16px 12px; padding: 0 16px; overflow-x: auto; scrollbar-width: none; }
+.mq-filters::-webkit-scrollbar { display: none; }
+.mq-filters button { flex: none; padding: 8px 13px; border: 0; border-radius: 999px; background: var(--surface); color: var(--muted); font: 700 13px var(--font-num); cursor: pointer; }
+.mq-filters button.on { background: var(--gold); color: #1a1404; }
+
+.mq-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 10px; }
+.mq-cell { display: flex; flex-direction: column; gap: 7px; padding: 0; border: 0; background: none; color: var(--text); text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.mq-cell:active .tcg-card { transform: scale(0.97); }
+.mq-cw { position: relative; display: block; }
+.mq-cw .tcg-card { width: 100%; transition: transform 0.15s ease; }
+.mq-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 2px; }
+.mq-row b { display: inline-flex; align-items: center; gap: 5px; font: 800 15px var(--font-num); }
+.mq-tag { padding: 0 2px; color: var(--muted); font: 800 11.5px var(--font-num); }
+.mq-tag.is-ok, .fr-main .is-ok { color: var(--green); }
+.mq-tag.is-out, .fr-main .is-out { color: #ff8fa3; }
+.mq-mini-btn { flex: none; display: inline-flex; align-items: center; height: 34px; padding: 0 14px; border-radius: 17px; background: var(--gold); color: #1a1404; font: 800 13px var(--font-num); }
+.fr-line[data-vente] { cursor: pointer; }
+
+/* Tiroir d'une vente */
+.mq-det { display: flex; align-items: center; gap: 14px; }
+.mq-det-card { flex: none; width: 132px; }
+.mq-det-card .tcg-card { width: 100%; }
+.mq-det-info { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.mq-det-info small { color: var(--muted); font: 700 12.5px var(--font-num); }
+.mq-seller { display: inline-flex; align-items: center; gap: 8px; }
+.mq-seller b { font: 800 14px var(--font-num); }
+.mq-p { display: inline-flex; align-items: center; gap: 7px; font: 800 26px var(--font-num); }
+.mq-p .mq-coin { width: 18px; height: 18px; }
+.mq-bids .st-row { min-height: 48px; }
+.mq-gold { color: var(--gold) !important; }
+.mq-muted { color: var(--muted); font-weight: 600; }
+.mq-stepper { display: flex; align-items: center; gap: 10px; height: 56px; padding: 0 8px; border-radius: 18px; background: var(--surface); }
+.mq-stepper button { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: var(--surface-3); color: var(--text); font: 800 20px var(--font-num); cursor: pointer; }
+.mq-stepper button:disabled { opacity: 0.35; }
+.mq-stepper b { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; font: 800 22px var(--font-num); }
+.mq-stepper b .mq-coin { width: 17px; height: 17px; }
+.mq-sheet .st-done { margin-top: 12px; }
+.mq-sheet .st-done:disabled { opacity: 0.45; }
+.mq-ghost { background: var(--surface-3) !important; color: var(--text) !important; }
+.mq-note { margin: 10px 4px 0; color: var(--muted); font: 600 12.5px/1.4 var(--font); text-align: center; }
+.mq-lead { color: var(--green); font-weight: 700; }
+.mq-cap0 { margin-top: 0; }
+.mq-picked { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 14px; border: 0; border-radius: 18px; background: var(--surface); color: var(--text); text-align: left; cursor: pointer; }
+.mq-picked em { font-style: normal; color: var(--gold); font: 800 13px var(--font-num); }
+.mq-seg { display: flex; gap: 6px; }
+.mq-seg button { flex: 1; height: 42px; border: 0; border-radius: 14px; background: var(--surface); color: var(--muted); font: 800 14px var(--font-num); cursor: pointer; }
+.mq-seg button.on { background: var(--text); color: var(--bg-0); }
+
+@media (min-width: 1024px) {
+  #friendsRoot > .mq-grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+  #friendsRoot > .so-tabs { max-width: 600px; }
+}

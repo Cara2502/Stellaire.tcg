@@ -82,6 +82,15 @@ profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté
   joue en ce moment) ; « Pour toi » = échanges reçus en grand avec les vraies cartes (`tradePostHTML`)
   puis demandes d'amis ; « Récemment » = propositions en attente + derniers échanges. Fiche d'un ami :
   cartes, Shiny, « que tu n'as pas » (chargé à part). Le choix d'un échange (3 étapes) est inchangé.
+- **Marché « la vitrine »** (`js/marche.js`, CSS en bas de `css/salon.css`, base : `supabase/mise-a-jour-3.1-marche.sql`, 16/12) :
+  Social a deux pastilles en haut, Amis · Marché (+ bouton doré « Vendre »). Vitrine = grille de 2 cartes
+  avec prix et temps restant (rouge sous 1 h), filtres Tout / Shiny / Légendaires / Bientôt fini / Mes
+  enchères / Mes ventes. Règles : on vend un DOUBLON contre des pièces (durée 1 h, 6 h, 24 h ou 3 j) ; la
+  carte est mise de côté ; les pièces de celui qui est en tête aussi, rendues s'il est dépassé
+  (`marche_recu`, appelé avec `social_etat`) ; à la fin, carte au gagnant et prix − 5 % au vendeur ;
+  personne n'a enchéri = la carte revient. Enchère dans les 2 dernières minutes = +2 min. Prochaine
+  enchère minimum = prix + 5 % arrondi à 10 (`marcheMin`, même calcul que `marche_minimum`). Site de test :
+  ventes « test » séparées. Messages (discussion) : pas encore fait.
 - **Succès en médailles** (`renderAchievements` dans achievements.js, CSS dans `css/salon.css`) :
   mur d'hexagones (or = obtenue, or brillant = à récupérer, gris qui se remplit d'or = en cours) ;
   toucher une médaille ouvre un tiroir (progrès, récompense, titre, « Récupérer »).
