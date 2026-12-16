@@ -87,10 +87,10 @@ async function collectTradeResults(cred) {
     changed = true;
     if (r.data === "accepte") {
       socialAdjustCard(e.demande, 1);
-      showToast(`🎉 ${e.vers} a accepté l'échange : tu reçois ${socialCardLabel(e.demande)} !`);
+      showToast(`🎉 ${tradeWho(e, "vers")} a accepté l'échange : tu reçois ${socialCardLabel(e.demande)} !`);
     } else {
       socialAdjustCard(e.donne, 1); // la carte mise de côté revient
-      const why = r.data === "refuse" ? `${e.vers} a refusé l'échange` : r.data === "expire" ? "Échange sans réponse depuis 7 jours" : "Échange annulé";
+      const why = r.data === "refuse" ? `${tradeWho(e, "vers")} a refusé l'échange` : r.data === "expire" ? "Échange sans réponse depuis 7 jours" : "Échange annulé";
       showToast(`${why} : ${socialCardLabel(e.donne)} est revenue dans ton classeur.`);
     }
   }
@@ -98,19 +98,60 @@ async function collectTradeResults(cred) {
 }
 
 // ============================================================
-// Onglet « Amis »
+// Onglet « Amis » : le salon
+//  - en haut, tes amis en ronds (vert = joue en ce moment,
+//    or = il t'attend : échange proposé) ; le « + » pour en ajouter ;
+//  - « Pour toi » : les échanges reçus en grand, avec les vraies
+//    cartes, puis les demandes d'amis ;
+//  - « Récemment » : tes propositions en attente et les derniers échanges.
 // ============================================================
+const FR_IC = {
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  x: '<path d="M6 6l12 12M18 6 6 18"/>',
+  swap: '<path d="M4 8h14l-4-4M20 16H6l4 4"/>',
+  book: '<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19"/>',
+  trash: '<path d="M4 7h16M9.5 7V4h5v3M6 7l1 13h10l1-13"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/>',
+  people: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14a6.5 6.5 0 0 1 3.5 6"/>'
+};
+function frIc(name, cls = "fr-ic") {
+  return `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${FR_IC[name]}</svg>`;
+}
+
+function socialIsOnline(iso) {
+  return !!iso && Date.now() - new Date(iso).getTime() < 15 * 60000;
+}
+
+// Pseudo affiché d'un échange (« de » / « vers » peuvent être des clés en minuscules)
+function tradeWho(e, side) {
+  return e[side + "_pseudo"] || e[side];
+}
+
+function socialFriend(name) {
+  const d = social.data;
+  const k = String(name || "").toLowerCase();
+  return d ? d.amis.find(a => a.pseudo.toLowerCase() === k || a.pseudo_key === k) : null;
+}
+
+// Petite vignette ronde d'une carte (sprite + couleur de rareté)
+function socialThumb(key) {
+  const c = cardKeyToCard(key);
+  if (!c) return "";
+  return `<span class="fr-th" style="--rc:${COLL_RARITY_COLORS[c.rarity] || "#b8bfd8"}"><img src="${getSmallSprite(c.dex.id, c.shiny)}" alt="" loading="lazy" decoding="async" /></span>`;
+}
+
 function renderFriends() {
   const root = document.getElementById("friendsRoot");
   if (!root) return;
   if (socialNeedsAccount()) {
     root.innerHTML = `
-      <section class="block sc-empty">
-        <div class="sc-empty-ic">👥</div>
-        <h3 class="block-title">Joue avec tes amis</h3>
-        <p class="panel-desc">Crée un compte (ou connecte-toi) pour ajouter des amis, voir leur classeur et échanger tes doublons.</p>
-        <button type="button" class="btn-primary" id="scLogin">Créer un compte / Me connecter</button>
-      </section>`;
+      <div class="fr-empty">
+        <span class="fr-empty-ic">${frIc("people", "")}</span>
+        <b>Joue avec tes amis</b>
+        <p>Connecte-toi pour ajouter des amis, voir leur classeur et échanger tes doublons.</p>
+        <button type="button" class="st-done" id="scLogin">Me connecter</button>
+      </div>`;
     root.querySelector("#scLogin").addEventListener("click", () => {
       document.getElementById("openAccountModalBtn").click();
     });
@@ -118,128 +159,130 @@ function renderFriends() {
   }
   const d = social.data;
   if (!d) {
-    root.innerHTML = '<p class="panel-desc sc-loading">Chargement de tes amis…</p>';
+    root.innerHTML = '<p class="fr-loading">Chargement de tes amis…</p>';
     fetchSocial(true);
     return;
   }
   const incoming = d.echanges.filter(e => !e.moi_de && e.statut === "attente");
   const outgoing = d.echanges.filter(e => e.moi_de && e.statut === "attente");
   const finished = d.echanges.filter(e => e.statut !== "attente").slice(0, 8);
+  const waiting = new Set(incoming.map(e => String(tradeWho(e, "de")).toLowerCase()));
 
-  root.innerHTML = `
-    <section class="block sc-add">
-      <div class="block-head"><h3 class="block-title">Ajouter un ami</h3><span class="tag">${d.amis.length} ami${d.amis.length > 1 ? "s" : ""}</span></div>
-      <form class="sc-add-row" id="scAddForm">
-        <input type="text" class="input-control" id="scAddInput" maxlength="24" placeholder="Pseudo de ton ami" autocomplete="off" autocapitalize="off" />
-        <button type="submit" class="btn-primary">Ajouter</button>
-      </form>
-      <p class="panel-desc">Astuce : touche un joueur dans le classement pour l'ajouter.</p>
-    </section>
+  // Rangée d'amis : ceux qui t'attendent, puis ceux qui jouent, puis les plus récemment vus
+  const rank = a => (waiting.has(a.pseudo.toLowerCase()) || waiting.has(a.pseudo_key) ? 0 : socialIsOnline(a.vu) ? 1 : 2);
+  const friends = d.amis.slice().sort((a, b) => rank(a) - rank(b) || new Date(b.vu || 0) - new Date(a.vu || 0));
+  const strip = `<div class="fr-strip">
+    <button type="button" class="fr-story" data-add-friend>
+      <span class="fr-ring fr-ring-add">${frIc("plus")}${d.envoyees.length ? `<i class="fr-badge">${d.envoyees.length}</i>` : ""}</span><b>Ajouter</b>
+    </button>
+    ${friends.map(a => {
+      const r = rank(a);
+      return `<button type="button" class="fr-story" data-friend="${escapeHTML(a.pseudo)}">
+        <span class="fr-ring${r === 0 ? " is-new" : r === 1 ? " is-on" : ""}">${avatarHTML(a.avatar, 56)}</span><b>${escapeHTML(a.pseudo)}</b>
+      </button>`;
+    }).join("")}
+  </div>`;
 
-    ${d.recues.length ? `<section class="block">
-      <h3 class="block-title">Demandes reçues</h3>
-      <div class="sc-list">${d.recues.map(r => `
-        <div class="sc-row">
-          ${avatarHTML(r.avatar, 40)}
-          <span class="sc-row-text"><strong>${escapeHTML(r.pseudo)}</strong><small>veut devenir ton ami</small></span>
-          <button type="button" class="btn-primary btn-small" data-accept="${escapeHTML(r.pseudo)}">Accepter</button>
-          <button type="button" class="btn-ghost btn-small" data-refuse="${escapeHTML(r.pseudo)}" aria-label="Refuser">✕</button>
-        </div>`).join("")}</div>
-    </section>` : ""}
+  const forYou = incoming.length + d.recues.length;
+  const feed = forYou ? incoming.map(tradePostHTML).join("") + d.recues.map(r => `
+    <div class="fr-post fr-req">
+      ${avatarHTML(r.avatar, 44)}
+      <span class="fr-main"><b>${escapeHTML(r.pseudo)}</b><small>veut devenir ton ami</small></span>
+      <button type="button" class="fr-round" data-refuse="${escapeHTML(r.pseudo)}" aria-label="Refuser">${frIc("x")}</button>
+      <button type="button" class="fr-round is-gold" data-accept="${escapeHTML(r.pseudo)}" aria-label="Accepter">${frIc("check")}</button>
+    </div>`).join("")
+    : `<div class="fr-post fr-calm"><b>Rien de neuf pour l'instant</b><small>${d.amis.length ? "Touche un ami en haut pour lui proposer un échange." : "Touche le + pour ajouter ton premier ami."}</small></div>`;
 
-    ${incoming.length || outgoing.length ? `<section class="block">
-      <h3 class="block-title">Échanges en cours</h3>
-      <div class="sc-trades">
-        ${incoming.map(e => tradeCardHTML(e, "in")).join("")}
-        ${outgoing.map(e => tradeCardHTML(e, "out")).join("")}
-      </div>
-    </section>` : ""}
+  const recent = outgoing.map(e => `
+      <div class="st-row fr-line">
+        <span class="fr-pair">${socialThumb(e.donne)}${socialThumb(e.demande)}</span>
+        <span class="fr-main"><b>${escapeHTML(tradeWho(e, "vers"))}</b><small>Proposé · en attente</small></span>
+        <button type="button" class="fr-link" data-trade-cancel="${Number(e.id)}">Annuler</button>
+      </div>`).join("") + finished.map(e => {
+    const other = e.moi_de ? tradeWho(e, "vers") : tradeWho(e, "de");
+    const gave = e.moi_de ? e.donne : e.demande;
+    const got = e.moi_de ? e.demande : e.donne;
+    const [label, cls] = { accepte: ["Fait", " is-ok"], refuse: ["Refusé", ""], annule: ["Annulé", ""], expire: ["Expiré", ""] }[e.statut] || [e.statut, ""];
+    return `<div class="st-row fr-line">
+        <span class="fr-pair">${socialThumb(gave)}${socialThumb(got)}</span>
+        <span class="fr-main"><b>${escapeHTML(other)}</b><small>${escapeHTML(socialCardLabel(gave))} contre ${escapeHTML(socialCardLabel(got))}</small></span>
+        <em class="st-val${cls}">${label}</em>
+      </div>`;
+  }).join("");
 
-    <section class="block">
-      <h3 class="block-title">Mes amis</h3>
-      ${d.amis.length ? `<div class="sc-list">${d.amis.map(a => `
-        <button type="button" class="sc-row sc-friend" data-friend="${escapeHTML(a.pseudo)}">
-          ${avatarHTML(a.avatar, 44)}
-          <span class="sc-row-text">
-            <strong>${escapeHTML(a.pseudo)}</strong>
-            <small>${a.titre ? `${escapeHTML(a.titre)} • ` : ""}${Number(a.cartes) || 0} cartes • ${Number(a.shinys) || 0} ✨</small>
-            <small class="sc-seen">${socialSeen(a.vu)}</small>
-          </span>
-          <span class="sc-chev">›</span>
-        </button>`).join("")}</div>`
-      : '<p class="panel-desc">Pas encore d\'amis. Ajoute un pseudo ci-dessus, ou touche un joueur dans le classement.</p>'}
-    </section>
+  root.innerHTML = `${strip}
+    <p class="fr-cap"><span>Pour toi</span>${forYou ? `<span>${forYou}</span>` : ""}</p>
+    ${feed}
+    ${recent ? `<p class="fr-cap"><span>Récemment</span></p><div class="st-group">${recent}</div>` : ""}`;
 
-    ${d.envoyees.length ? `<section class="block">
-      <h3 class="block-title">Demandes envoyées</h3>
-      <div class="sc-list">${d.envoyees.map(r => `
-        <div class="sc-row">
-          <span class="sc-row-text"><strong>${escapeHTML(r.pseudo)}</strong><small>en attente de réponse</small></span>
-          <button type="button" class="btn-ghost btn-small" data-unsend="${escapeHTML(r.pseudo)}">Annuler</button>
-        </div>`).join("")}</div>
-    </section>` : ""}
-
-    ${finished.length ? `<section class="block">
-      <h3 class="block-title">Derniers échanges</h3>
-      <div class="sc-list">${finished.map(e => {
-        const other = e.moi_de ? e.vers : e.de;
-        const gave = e.moi_de ? e.donne : e.demande;
-        const got = e.moi_de ? e.demande : e.donne;
-        const label = { accepte: "✅ Fait", refuse: "❌ Refusé", annule: "Annulé", expire: "⏳ Expiré" }[e.statut] || e.statut;
-        return `<div class="sc-row sc-hist">
-          <span class="sc-row-text"><strong>${escapeHTML(other)}</strong>
-          <small>${e.statut === "accepte" ? `Tu as donné ${escapeHTML(socialCardLabel(gave))}, reçu ${escapeHTML(socialCardLabel(got))}` : `${escapeHTML(socialCardLabel(gave))} ↔ ${escapeHTML(socialCardLabel(got))}`}</small></span>
-          <span class="tag">${label}</span>
-        </div>`;
-      }).join("")}</div>
-    </section>` : ""}`;
-
-  root.querySelector("#scAddForm").addEventListener("submit", e => {
-    e.preventDefault();
-    const input = root.querySelector("#scAddInput");
-    addFriend(input.value, () => { input.value = ""; });
+  // Les vraies cartes des échanges reçus
+  root.querySelectorAll("[data-card]").forEach(slot => {
+    const c = cardKeyToCard(slot.dataset.card);
+    if (c) slot.prepend(buildCardElement(c, { ownedCount: 1, noClick: true }));
   });
+
+  root.querySelector("[data-add-friend]").addEventListener("click", openAddFriend);
   root.querySelectorAll("[data-accept]").forEach(b => b.addEventListener("click", () => answerFriend(b, b.dataset.accept, true)));
   root.querySelectorAll("[data-refuse]").forEach(b => b.addEventListener("click", () => answerFriend(b, b.dataset.refuse, false)));
-  root.querySelectorAll("[data-unsend]").forEach(b => b.addEventListener("click", () => removeFriend(b.dataset.unsend, true)));
   root.querySelectorAll("[data-friend]").forEach(b => b.addEventListener("click", () => openFriend(b.dataset.friend)));
   root.querySelectorAll("[data-trade-ok]").forEach(b => b.addEventListener("click", () => answerTrade(b, Number(b.dataset.tradeOk), true)));
   root.querySelectorAll("[data-trade-no]").forEach(b => b.addEventListener("click", () => answerTrade(b, Number(b.dataset.tradeNo), false)));
   root.querySelectorAll("[data-trade-cancel]").forEach(b => b.addEventListener("click", () => cancelTrade(b, Number(b.dataset.tradeCancel))));
 }
 
-function socialSeen(iso) {
-  if (!iso) return "";
-  const min = (Date.now() - new Date(iso).getTime()) / 60000;
-  if (min < 15) return '<i class="sc-online"></i> Joue en ce moment';
-  return `Vu ${timeAgo(iso)}`;
+// Un échange reçu, en grand : qui, son petit mot, les 2 cartes, Refuser / Accepter
+function tradePostHTML(e) {
+  const who = tradeWho(e, "de");
+  const f = socialFriend(who);
+  const have = Number(state.collection[e.demande]) || 0;
+  const canAccept = have >= 2;
+  const isNew = !(Number(state.collection[e.donne]) > 0);
+  return `<article class="fr-post">
+    <header class="fr-post-h">
+      <button type="button" class="fr-who${f && socialIsOnline(f.vu) ? " is-on" : ""}" data-friend="${escapeHTML(f ? f.pseudo : who)}">${avatarHTML(f ? f.avatar : null, 38)}</button>
+      <span class="fr-main"><b>${escapeHTML(who)} te propose un échange</b><small>${e.cree_le ? timeAgo(e.cree_le) : ""}</small></span>
+    </header>
+    ${e.message ? `<p class="fr-bubble">${escapeHTML(e.message)}</p>` : ""}
+    <div class="fr-duo">
+      <figure data-card="${escapeHTML(e.demande)}"><figcaption>Tu donnes</figcaption></figure>
+      <span class="fr-swap">${frIc("swap")}</span>
+      <figure data-card="${escapeHTML(e.donne)}">${isNew ? '<i class="fr-new">Nouvelle !</i>' : ""}<figcaption>Tu reçois</figcaption></figure>
+    </div>
+    ${canAccept ? "" : '<p class="fr-warn">Il te faut un doublon de ta carte pour accepter.</p>'}
+    <div class="fr-btns">
+      <button type="button" class="fr-btn" data-trade-no="${Number(e.id)}">Refuser</button>
+      <button type="button" class="fr-btn is-gold" data-trade-ok="${Number(e.id)}"${canAccept ? "" : " disabled"}>Accepter</button>
+    </div>
+  </article>`;
 }
 
-function tradeCardHTML(e, dir) {
-  const mine = dir === "in" ? e.demande : e.donne; // ce que JE donne
-  const theirs = dir === "in" ? e.donne : e.demande; // ce que je reçois
-  const who = dir === "in" ? e.de : e.vers;
-  const have = Number(state.collection[e.demande]) || 0;
-  const canAccept = dir === "in" && have >= 2;
-  return `<div class="sc-trade">
-    <div class="sc-trade-head">${dir === "in"
-      ? `<strong>${escapeHTML(who)}</strong> te propose un échange`
-      : `Proposé à <strong>${escapeHTML(who)}</strong>`}</div>
-    ${e.message ? `<p class="sc-trade-msg">« ${escapeHTML(e.message)} »</p>` : ""}
-    <div class="sc-trade-cards">
-      <div><small>Tu donnes</small>${socialTile(mine, 0, "disabled")}</div>
-      <span class="sc-trade-arrow">⇄</span>
-      <div><small>Tu reçois</small>${socialTile(theirs, 0, "disabled")}</div>
-    </div>
-    ${dir === "in"
-      ? `${canAccept ? "" : '<p class="sc-trade-warn">Il te faut un doublon de cette carte pour accepter.</p>'}
-         <div class="sc-trade-actions">
-           <button type="button" class="btn-primary btn-small" data-trade-ok="${Number(e.id)}"${canAccept ? "" : " disabled"}>Accepter</button>
-           <button type="button" class="btn-ghost btn-small" data-trade-no="${Number(e.id)}">Refuser</button>
-         </div>`
-      : `<div class="sc-trade-actions"><span class="sc-trade-wait">En attente…</span>
-           <button type="button" class="btn-ghost btn-small" data-trade-cancel="${Number(e.id)}">Annuler</button></div>`}
-  </div>`;
+// Le « + » : ajouter un ami (et revoir les demandes envoyées)
+function openAddFriend() {
+  const d = social.data;
+  const box = document.createElement("div");
+  box.className = "fr-sheet";
+  box.innerHTML = `
+    <form class="fr-addform">
+      <label class="fr-field">${frIc("user")}<input type="text" maxlength="24" placeholder="Pseudo de ton ami" autocomplete="off" autocapitalize="off" enterkeyhint="send" /></label>
+      <button type="submit" class="st-done">Envoyer la demande</button>
+    </form>
+    <p class="fr-tip">Tu peux aussi toucher un joueur dans le Classement.</p>
+    ${d && d.envoyees.length ? `<p class="fr-cap"><span>Demandes envoyées</span><span>${d.envoyees.length}</span></p>
+      <div class="st-group">${d.envoyees.map(r => `
+        <div class="st-row fr-line">${avatarHTML(r.avatar || null, 36)}
+          <span class="fr-main"><b>${escapeHTML(r.pseudo)}</b><small>en attente de réponse</small></span>
+          <button type="button" class="fr-link" data-unsend="${escapeHTML(r.pseudo)}">Annuler</button></div>`).join("")}</div>` : ""}`;
+  const close = openSheet({ title: "Ajouter un ami", content: box });
+  const input = box.querySelector("input");
+  box.querySelector("form").addEventListener("submit", e => {
+    e.preventDefault();
+    addFriend(input.value, close);
+  });
+  box.querySelectorAll("[data-unsend]").forEach(b => b.addEventListener("click", () => {
+    b.disabled = true;
+    b.closest(".fr-line").remove();
+    removeFriend(b.dataset.unsend, true);
+  }));
 }
 
 // ---------- Amis : actions ----------
@@ -279,29 +322,35 @@ async function removeFriend(pseudo, onlyRequest) {
 
 // ---------- Fiche d'un ami ----------
 function openFriend(pseudo) {
-  const d = social.data;
-  const a = d && d.amis.find(x => x.pseudo === pseudo);
+  const a = socialFriend(pseudo);
   if (!a) return;
   const box = document.createElement("div");
-  box.className = "sc-sheet";
+  box.className = "fr-sheet";
   box.innerHTML = `
-    <div class="sc-friend-hero">
-      ${avatarHTML(a.avatar, 64)}
-      <div><h3>${escapeHTML(a.pseudo)}</h3>
-        <span class="sc-friend-title">${escapeHTML(a.titre || "Dresseur")}</span>
-        <small class="sc-seen">${socialSeen(a.vu)}</small></div>
+    <div class="fr-id">${avatarHTML(a.avatar, 84)}
+      <h3>${escapeHTML(a.pseudo)}</h3>
+      <small>${escapeHTML(a.titre || DEFAULT_TITLE)}</small>
+      ${a.vu ? `<small class="${socialIsOnline(a.vu) ? "is-on" : ""}">${socialIsOnline(a.vu) ? "● Joue en ce moment" : `Vu ${timeAgo(a.vu)}`}</small>` : ""}
     </div>
-    <div class="sc-friend-stats">
-      <div><strong>${Number(a.cartes) || 0}</strong><span>cartes</span></div>
-      <div><strong>${Number(a.shinys) || 0}</strong><span>Shinys</span></div>
+    <div class="fr-nums">
+      <div><b>${formatNumber(Number(a.cartes) || 0)}</b><span>cartes</span></div>
+      <div><b>${formatNumber(Number(a.shinys) || 0)}</b><span>Shiny</span></div>
+      <div><b class="is-gold" data-missing>…</b><span>que tu n'as pas</span></div>
     </div>
-    <button type="button" class="btn-primary btn-block" data-act="trade">🔁 Proposer un échange</button>
-    <button type="button" class="btn-ghost btn-block" data-act="binder">📖 Voir son classeur</button>
-    <button type="button" class="btn-ghost btn-block sc-danger" data-act="remove">Retirer des amis</button>`;
+    <button type="button" class="st-done fr-go" data-act="trade">${frIc("swap")}Proposer un échange</button>
+    <div class="st-group">
+      <button type="button" class="st-row" data-act="binder">${frIc("book", "st-ic")}<span class="st-label">Voir son classeur</span><em class="st-val"></em><svg class="st-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+      <button type="button" class="st-row fr-danger" data-act="remove">${frIc("trash", "st-ic")}<span class="st-label">Retirer des amis</span></button>
+    </div>`;
   const close = openSheet({ content: box });
   box.querySelector('[data-act="trade"]').addEventListener("click", () => { close(); openTradeComposer(a.pseudo); });
   box.querySelector('[data-act="binder"]').addEventListener("click", () => { close(); openFriendBinder(a.pseudo); });
   box.querySelector('[data-act="remove"]').addEventListener("click", async () => { if (await removeFriend(a.pseudo)) close(); });
+  // Combien de ses cartes te manquent (chargé à part, la fiche s'ouvre tout de suite)
+  loadFriendCollection(a.pseudo).then(col => {
+    const el = box.querySelector("[data-missing]");
+    if (el) el.textContent = col ? formatNumber(Object.keys(col).filter(k => !(state.collection[k] > 0)).length) : "–";
+  });
 }
 
 async function loadFriendCollection(pseudo) {
@@ -451,7 +500,7 @@ async function answerTrade(btn, id, ok) {
       socialAdjustCard(e.donne, 1);
       saveState();
       renderAll();
-      showTradeReceived(e.donne, e.de);
+      showTradeReceived(e.donne, tradeWho(e, "de"));
     } else {
       showToast("Échange refusé.");
     }

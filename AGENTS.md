@@ -78,6 +78,14 @@ profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté
   du bas. Barre du haut (téléphone) : à gauche la **carte de dresseur** `#trainerCard` (icône, pseudo,
   niveau + barre, `renderTrainerCard` dans profile.js ; touche = Mon compte ; plus de logo
   « STELLAIRE »), à droite les pièces. Sur une sous-page, le bouton retour `#ecBack` la remplace.
+- **Amis « le salon »** (`social.js` + `css/salon.css`, 16/12) : en haut, la rangée d'amis en ronds
+  (« + » = tiroir Ajouter un ami + demandes envoyées ; anneau doré = il t'a proposé un échange, vert =
+  joue en ce moment) ; « Pour toi » = échanges reçus en grand avec les vraies cartes (`tradePostHTML`)
+  puis demandes d'amis ; « Récemment » = propositions en attente + derniers échanges. Fiche d'un ami :
+  cartes, Shiny, « que tu n'as pas » (chargé à part). Le choix d'un échange (3 étapes) est inchangé.
+- **Succès en médailles** (`renderAchievements` dans achievements.js, CSS dans `css/salon.css`) :
+  mur d'hexagones (or = obtenue, or brillant = à récupérer, gris qui se remplit d'or = en cours) ;
+  toucher une médaille ouvre un tiroir (progrès, récompense, titre, « Récupérer »).
 - `accounts.js` / `cloud.js` : comptes pseudo + mot de passe (empreinte PBKDF2 côté client),
   sauvegarde en ligne via fonctions Supabase `tcg_*`, mode maintenance (`site_config`).
   Fenêtre « Mon compte » (`#accountModal`, icône en haut à droite et Réglages › Compte, CSS en fin

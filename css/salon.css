@@ -1,0 +1,376 @@
+/* ============================================================
+   Stellaire TCG — Amis (« le salon ») et Succès (médailles)
+   ============================================================ */
+
+/* ---------- Amis : la rangée d'amis en ronds ---------- */
+.fr-strip {
+  display: flex;
+  gap: 10px;
+  margin: 0 -16px;
+  padding: 4px 16px 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.fr-strip::-webkit-scrollbar { display: none; }
+.fr-story {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 72px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.fr-story b {
+  max-width: 72px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 700 12.5px var(--font-num);
+}
+.fr-story:active .fr-ring { transform: scale(0.94); }
+.fr-ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px var(--surface-3);
+  transition: transform 0.15s ease;
+}
+.fr-ring > * { box-shadow: 0 0 0 2.5px var(--bg-0); }
+.fr-ring.is-on { box-shadow: inset 0 0 0 3px var(--green); }
+/* Il t'attend (échange proposé) : l'anneau doré, comme une nouveauté à voir */
+.fr-ring.is-new { box-shadow: none; background: conic-gradient(from 210deg, var(--gold), #ff9ccf, #ffe7a3, var(--gold)); }
+.fr-ring-add { color: var(--gold); border: 2px dashed var(--surface-3); width: 64px; height: 64px; margin: 2px; box-sizing: border-box; box-shadow: none; }
+.fr-ring-add > svg { box-shadow: none; }
+.fr-story[data-add-friend] b { color: var(--gold); }
+.fr-badge {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border-radius: 10px;
+  background: var(--surface-3);
+  color: var(--text);
+  font: 800 11px var(--font-num);
+  font-style: normal;
+}
+
+/* ---------- Icônes ---------- */
+.fr-ic {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.fr-cap {
+  display: flex;
+  justify-content: space-between;
+  margin: 16px 4px 8px;
+  color: var(--muted);
+  font: 700 13px var(--font-num);
+}
+
+/* ---------- Le fil « Pour toi » ---------- */
+.fr-post {
+  padding: 14px;
+  border-radius: 22px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+}
+.fr-post + .fr-post { margin-top: 10px; }
+.fr-post-h { display: flex; align-items: center; gap: 10px; }
+.fr-who {
+  position: relative;
+  flex: none;
+  display: flex;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+.fr-who.is-on::after {
+  content: "";
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 0 2.5px var(--surface);
+}
+.fr-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.fr-main b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 800 14.5px var(--font-num); color: var(--text); }
+.fr-main small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font: 600 12.5px var(--font); }
+.fr-bubble {
+  display: inline-block;
+  max-width: 100%;
+  margin: 12px 0 0;
+  padding: 8px 12px;
+  box-sizing: border-box;
+  border-radius: 14px 14px 14px 4px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: 600 13.5px/1.35 var(--font);
+  overflow-wrap: anywhere;
+}
+.fr-duo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 14px 0 12px;
+}
+.fr-duo figure {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+}
+.fr-duo .tcg-card { width: 128px; }
+.fr-duo figcaption { color: var(--muted); font: 700 12.5px var(--font-num); }
+.fr-swap { color: var(--gold); display: flex; }
+.fr-swap .fr-ic { width: 22px; height: 22px; }
+.fr-new {
+  position: absolute;
+  top: -8px;
+  right: -6px;
+  z-index: 2;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--gold);
+  color: #1a1404;
+  font: 800 11px var(--font-num);
+  font-style: normal;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+}
+.fr-warn { margin: 0 0 10px; color: #ffb3c1; font: 700 12.5px var(--font-num); text-align: center; }
+.fr-btns { display: flex; gap: 8px; }
+.fr-btn {
+  flex: 1;
+  height: 46px;
+  border: 0;
+  border-radius: 23px;
+  background: var(--surface-3);
+  color: var(--text);
+  font: 800 14.5px var(--font-num);
+  cursor: pointer;
+}
+.fr-btn.is-gold { background: var(--gold); color: #1a1404; }
+.fr-btn:disabled { opacity: 0.4; cursor: default; }
+.fr-btn:not(:disabled):active { transform: scale(0.97); }
+
+/* Demande d'ami : une ligne dans le fil */
+.fr-req { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
+.fr-round {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface-3);
+  color: var(--text);
+  cursor: pointer;
+}
+.fr-round.is-gold { background: var(--gold); color: #1a1404; }
+.fr-round .fr-ic { width: 18px; height: 18px; stroke-width: 2.6; }
+.fr-round:disabled { opacity: 0.4; }
+
+.fr-calm { display: flex; flex-direction: column; gap: 4px; padding: 16px; text-align: center; }
+.fr-calm b { font: 800 15px var(--font-num); }
+.fr-calm small { color: var(--muted); font: 600 13px var(--font); }
+
+/* ---------- « Récemment » ---------- */
+.fr-line { gap: 12px; min-height: 62px; }
+.fr-pair { flex: none; display: flex; align-items: center; }
+.fr-th {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--rc) 22%, var(--surface-2));
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--rc) 60%, transparent);
+}
+.fr-th + .fr-th { margin-left: -10px; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--rc) 60%, transparent), 0 0 0 2.5px var(--surface); }
+.fr-th img { width: 32px; height: 32px; object-fit: contain; }
+.fr-link {
+  flex: none;
+  padding: 8px 4px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: 700 14px var(--font-num);
+  cursor: pointer;
+}
+
+/* ---------- Invité / chargement ---------- */
+.fr-loading { margin: 40px 0; color: var(--muted); text-align: center; font: 700 14px var(--font-num); }
+.fr-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 32px 20px 24px;
+  border-radius: 22px;
+  background: var(--surface);
+  text-align: center;
+}
+.fr-empty-ic { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 22px; background: color-mix(in srgb, var(--gold) 14%, transparent); color: var(--gold); }
+.fr-empty-ic svg { width: 32px; height: 32px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.fr-empty b { margin-top: 6px; font: 800 19px var(--font-num); }
+.fr-empty p { margin: 0 0 8px; color: var(--muted); font: 600 14px/1.4 var(--font); }
+.fr-empty .st-done { width: 100%; }
+
+/* ---------- Tiroirs : ajouter un ami, fiche d'un ami ---------- */
+.fr-sheet .st-group { margin-top: 12px; }
+.fr-addform { display: flex; flex-direction: column; gap: 10px; }
+.fr-addform .st-done { margin: 0; }
+.fr-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 52px;
+  padding: 0 16px;
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  color: var(--gold);
+}
+.fr-field input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--text);
+  font: 600 16px var(--font);
+}
+.fr-field:focus-within { box-shadow: inset 0 0 0 1.5px var(--gold); }
+.fr-tip { margin: 10px 4px 0; color: var(--muted); font: 600 13px var(--font); text-align: center; }
+
+.fr-id { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+.fr-id h3 { margin: 8px 0 0; font: 800 24px var(--font-num); }
+.fr-id small { color: var(--muted); font: 700 13px var(--font-num); }
+.fr-id small.is-on { color: var(--green); }
+.fr-nums {
+  display: flex;
+  margin: 16px 0 12px;
+  padding: 14px 0;
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+}
+.fr-nums div { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.fr-nums div + div { border-left: 1px solid var(--line); }
+.fr-nums b { font: 800 24px/1 var(--font-num); }
+.fr-nums b.is-gold { color: var(--gold); }
+.fr-nums span { color: var(--muted); font: 700 12px var(--font-num); }
+.fr-go { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0; }
+button.st-row { width: 100%; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
+.fr-danger .st-label, .fr-danger .st-ic { color: var(--red); }
+
+/* ============================================================
+   Succès : le mur de médailles
+   ============================================================ */
+#achievementsList.ach-wall {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px 6px;
+  padding: 6px 0 10px;
+}
+.ach-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  text-align: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.ach-item b { font: 800 12.5px/1.2 var(--font-num); }
+.ach-item small { color: var(--muted); font: 700 11px var(--font-num); }
+.ach-item small.is-gold, .ach-sheet .is-gold { color: var(--gold); }
+.ach-item.is-locked b { color: var(--muted); }
+.ach-item:active .ach-medal { transform: scale(0.94); }
+
+/* Une médaille : un hexagone. Le contour = ::before, l'intérieur = le span */
+.ach-medal {
+  --hex: polygon(50% 0, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%);
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 80px;
+  transition: transform 0.15s ease;
+}
+.ach-medal::before { content: ""; position: absolute; inset: 0; clip-path: var(--hex); background: transparent; }
+.ach-medal > span {
+  position: absolute;
+  inset: 4px;
+  display: grid;
+  place-items: center;
+  clip-path: var(--hex);
+  background: linear-gradient(160deg, #ffe7a3, var(--gold) 45%, #a8741c);
+  color: #3a2400;
+}
+.ach-medal svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ach-medal.is-ready { filter: drop-shadow(0 0 10px rgba(243, 196, 90, 0.45)); }
+.ach-medal.is-ready::before { background: var(--gold); }
+.ach-medal.is-ready > span { inset: 5px; background: linear-gradient(160deg, #fff6d6, #ffe08a 50%, var(--gold)); }
+/* Pas encore : gris, qui se remplit d'or par le bas */
+.ach-medal.is-locked > span {
+  background: linear-gradient(to top, rgba(243, 196, 90, 0.26) var(--p), var(--surface-2) var(--p));
+  color: var(--faint);
+}
+.ach-medal.is-big { width: 104px; height: 110px; margin: 0 auto; }
+.ach-medal.is-big svg { width: 42px; height: 42px; }
+
+.ach-sheet { text-align: center; }
+.ach-sheet h3 { margin: 12px 0 4px; font: 800 22px var(--font-num); }
+.ach-sheet > p { margin: 0; color: var(--muted); font: 600 14px var(--font); }
+.ach-bar { display: flex; align-items: center; gap: 10px; margin: 14px 4px 0; color: var(--muted); font: 700 12.5px var(--font-num); }
+.ach-bar span { flex: 1; height: 6px; border-radius: 3px; background: var(--surface-3); overflow: hidden; }
+.ach-bar i { display: block; height: 100%; border-radius: 3px; background: var(--gold); }
+.ach-sheet .st-group { margin-top: 16px; text-align: left; }
+.ach-sheet .st-done { margin-top: 14px; }
+.ach-done { margin: 14px 0 0; color: var(--green); font: 800 15px var(--font-num); }
+
+/* Grand écran : le fil garde une largeur de fil (comme sur téléphone) */
+@media (min-width: 1024px) {
+  #friendsRoot > .fr-post,
+  #friendsRoot > .fr-cap,
+  #friendsRoot > .st-group,
+  #friendsRoot > .fr-empty { max-width: 600px; }
+  #achievementsList.ach-wall { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+}
