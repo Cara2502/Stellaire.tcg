@@ -232,10 +232,10 @@
   will-change: transform;
 }
 .pc-page[hidden] { display: none; }
-.pc-in-r { animation: pcInR 0.32s var(--ease) both; }
-.pc-in-l { animation: pcInL 0.32s var(--ease) both; }
-@keyframes pcInR { from { opacity: 0; transform: translateX(46px); } }
-@keyframes pcInL { from { opacity: 0; transform: translateX(-46px); } }
+.pc-in-r { animation: pcInR 0.28s var(--ease) both; }
+.pc-in-l { animation: pcInL 0.28s var(--ease) both; }
+@keyframes pcInR { from { opacity: 0; transform: translate3d(60px, 0, 0); } }
+@keyframes pcInL { from { opacity: 0; transform: translate3d(-60px, 0, 0); } }
 
 /* Une pochette en plastique : la carte dedans, un reflet par-dessus */
 .pc-sleeve {

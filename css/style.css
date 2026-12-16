@@ -116,7 +116,9 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
-  overscroll-behavior-y: none;
+  /* « contain » garde le rebond naturel de l'iPhone en bout de page (« none » le coupait :
+     le défilement paraissait dur) tout en empêchant le « tirer pour recharger » */
+  overscroll-behavior-y: contain;
 }
 
 body.no-scroll {
@@ -140,6 +142,10 @@ html:has(body[data-tab="battles"]), html:has(body[data-tab="tower"]), html:has(b
   overflow: hidden;
   overscroll-behavior: none;
 }
+
+/* Au lancement (iPhone), la page doit pouvoir défiler un instant pour que Safari calcule
+   la vraie hauteur de l'écran ; sinon la barre du bas reste trop haute (voir vpSettle) */
+html.vp-free, html.vp-free body { overflow: visible !important; }
 
 button {
   font: inherit;

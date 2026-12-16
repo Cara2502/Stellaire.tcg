@@ -172,6 +172,24 @@ function renderAll() {
 // Retour vers la page d'où l'on vient, quand ce n'est pas le sommaire de la section
 let ecReturnTo = null; // { tab, to, label }
 
+// iPhone : quand l'appli s'ouvre directement sur une page qui ne défile pas, Safari garde
+// parfois une mauvaise hauteur d'écran et la barre du bas flotte trop haut (passer par
+// Profil, qui défile, la remettait en place). On refait ce passage en silence : la page
+// peut défiler le temps de deux images, puis on la bloque à nouveau.
+function vpSettle() {
+  const html = document.documentElement;
+  html.classList.add("vp-free");
+  void html.offsetHeight;
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (NO_SCROLL_TABS.includes(document.body.dataset.tab)) window.scrollTo(0, 0);
+    html.classList.remove("vp-free");
+  }));
+}
+window.addEventListener("load", () => { vpSettle(); setTimeout(vpSettle, 500); setTimeout(vpSettle, 1500); });
+window.addEventListener("pageshow", e => { if (e.persisted) vpSettle(); });
+window.addEventListener("orientationchange", () => setTimeout(vpSettle, 300));
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") setTimeout(vpSettle, 100); });
+
 // Ces pages tiennent dans l'écran et ne défilent pas
 const NO_SCROLL_TABS = ["home", "shop", "boosters", "binder", "play", "minigames", "battles", "tower", "expeditions"];
 

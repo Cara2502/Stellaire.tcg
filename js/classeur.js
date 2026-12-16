@@ -531,38 +531,81 @@ function pcInitSwipe() {
   const grid = bxEl("binderGrid");
   if (!book || !grid) return;
   let g = null;
+  let raf = 0;
+  let leaving = false;
+  // Une seule mise à jour par image affichée (un téléphone envoie jusqu'à 120 mouvements par seconde)
+  const paint = () => {
+    raf = 0;
+    if (!g) return;
+    grid.style.transform = `translate3d(${g.dx}px, 0, 0)`;
+    grid.style.opacity = String(1 - Math.min(0.4, Math.abs(g.dx) / 800));
+  };
   book.addEventListener("pointerdown", e => {
-    if (e.button !== 0 || bx.pages.length < 2) return;
-    g = { x: e.clientX, y: e.clientY, t: Date.now(), dx: 0, drag: false, id: e.pointerId };
+    if (e.button !== 0 || bx.pages.length < 2 || leaving) return;
+    g = { x: e.clientX, y: e.clientY, dx: 0, drag: false, id: e.pointerId, pts: [[e.clientX, performance.now()]] };
   });
   book.addEventListener("pointermove", e => {
     if (!g || e.pointerId !== g.id) return;
     const dx = e.clientX - g.x, dy = e.clientY - g.y;
     if (!g.drag) {
-      if (Math.abs(dx) < 8) return;
+      if (Math.abs(dx) < 6) return;
       if (Math.abs(dy) > Math.abs(dx)) { g = null; return; }
       g.drag = true;
-      book.setPointerCapture(e.pointerId);
+      g.x = e.clientX; // la page part de là où est le doigt, sans petit saut
+      try { book.setPointerCapture(e.pointerId); } catch (_) {}
       grid.classList.remove("pc-in-l", "pc-in-r");
       grid.style.transition = "none";
+      return;
     }
-    // Résiste au bord (première ou dernière page)
+    // Première ou dernière page : ça résiste de plus en plus, comme un élastique
     const edge = (dx > 0 && bx.page <= 0) || (dx < 0 && bx.page >= bx.pages.length - 1);
-    g.dx = edge ? dx * 0.25 : dx;
-    grid.style.transform = `translateX(${g.dx}px)`;
-    grid.style.opacity = String(1 - Math.min(0.5, Math.abs(g.dx) / 600));
+    g.dx = edge ? Math.sign(dx) * 70 * (1 - Math.exp(-Math.abs(dx) / 140)) : dx;
+    g.edge = edge;
+    g.pts.push([e.clientX, performance.now()]);
+    if (g.pts.length > 12) g.pts.shift();
+    if (!raf) raf = requestAnimationFrame(paint);
   });
   const end = e => {
     if (!g || e.pointerId !== g.id) return;
     const was = g;
     g = null;
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
     if (!was.drag) return;
-    grid.style.transition = "";
-    grid.style.transform = "";
-    grid.style.opacity = "";
-    const fast = Math.abs(was.dx) > 30 && Date.now() - was.t < 260;
-    if (Math.abs(was.dx) > 70 || fast) bxGo(bx.page + (was.dx < 0 ? 1 : -1));
     swiped = Date.now();
+    // Vitesse du doigt sur ses ~80 dernières ms
+    const pts = was.pts;
+    const [x1, t1] = pts[pts.length - 1];
+    let k = pts.length - 1;
+    while (k > 0 && t1 - pts[k - 1][1] < 80) k--;
+    const v = t1 > pts[k][1] ? (x1 - pts[k][0]) / (t1 - pts[k][1]) : 0;
+    const w = book.clientWidth || 360;
+    const flick = Math.abs(v) > 0.3 && Math.sign(v) === Math.sign(was.dx);
+    const go = !was.edge && (Math.abs(was.dx) > w * 0.2 || flick);
+    if (!go) {
+      // Retour en douceur à sa place
+      grid.style.transition = "transform 0.3s var(--ease), opacity 0.3s var(--ease)";
+      grid.style.transform = "";
+      grid.style.opacity = "";
+      return;
+    }
+    // La page continue dans le sens du geste, à la vitesse du doigt…
+    const dir = was.dx < 0 ? 1 : -1;
+    const rest = w * 0.55 - Math.abs(was.dx);
+    const dur = Math.round(Math.max(90, Math.min(200, Math.abs(v) > 0.1 ? 2 * Math.max(rest, 0) / Math.abs(v) : 200)));
+    leaving = true;
+    grid.style.transition = `transform ${dur}ms cubic-bezier(.3,.6,.5,1), opacity ${dur}ms linear`;
+    grid.style.transform = `translate3d(${-dir * w * 0.55}px, 0, 0)`;
+    grid.style.opacity = "0";
+    setTimeout(() => {
+      // … puis la suivante arrive du côté opposé
+      grid.style.transition = "none";
+      grid.style.transform = "";
+      grid.style.opacity = "";
+      bxGo(bx.page + dir);
+      void grid.offsetWidth;
+      grid.style.transition = "";
+      leaving = false;
+    }, dur);
   };
   // Un glissement n'ouvre pas la carte sous le doigt
   let swiped = 0;

@@ -382,7 +382,7 @@ function cpSize() {
 function cpGap() { return cpGeom().gap; }
 
 function cpLayout(offset) {
-  const g = cpGeom();
+  const g = cp.geomLock || cpGeom();
   cp.slots.forEach((slot, j) => {
     const t = ((j - 2) * g.gap + offset) / g.gap;
     const a = Math.min(Math.abs(t), 1);
@@ -393,7 +393,11 @@ function cpLayout(offset) {
     const y = g.R * (1 - Math.cos(rad));
     const scale = 1 - 0.16 * a - 0.06 * far;
     slot.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) rotate(${ang.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
-    slot.style.setProperty("--dim", (0.42 * a + 0.12 * far).toFixed(3));
+    // L'assombrissement (un filtre, coûteux à redessiner) ne change que quand une carte change de place :
+    // une transition CSS l'adoucit, au lieu de le recalculer à chaque image du glissement
+    const r = Math.abs(Math.round(t));
+    const dim = (0.42 * Math.min(r, 1) + 0.12 * Math.min(Math.max(r - 1, 0), 1.5)).toFixed(2);
+    if (slot.dataset.dim !== dim) { slot.dataset.dim = dim; slot.style.setProperty("--dim", dim); }
     slot.style.opacity = far > 1 ? Math.max(0, (1.5 - far) * 2).toFixed(2) : "1";
     slot.style.zIndex = String(10 - Math.round(Math.abs(t) * 3));
     slot.classList.toggle("is-center", Math.abs(t) < 0.5);
@@ -402,30 +406,37 @@ function cpLayout(offset) {
 }
 
 // Fait glisser l'éventail d'un cran (dir = 1 : objet suivant)
-function cpSlide(dir) {
+function cpSlide(dir, v = 0) {
   const items = cpItems();
   const i = items.indexOf(cpCurrentId());
   if (!dir || !cpItemAt(dir)) { cpSnapBack(); return; }
+  const lock = cp.geomLock;
   cpFinishAnim();
+  cp.geomLock = lock; // la géométrie du glissement reste valable pendant l'animation
   cp.idx[cp.cat] = ((i + dir) % items.length + items.length) % items.length;
   cpRenderItem();
-  if (prefersReducedMotion()) { cpShift(dir); return; }
+  if (prefersReducedMotion()) { cp.geomLock = null; cpShift(dir); return; }
   const from = cp.offset;
   const to = -dir * cpGap();
   const t0 = performance.now();
   const ease = p => 1 - Math.pow(1 - p, 3);
+  // Le mouvement continue à la vitesse du doigt (lancé vite = arrivée rapide), puis ralentit en douceur
+  const speed = Math.abs(v) * (Math.sign(v) === Math.sign(to - from) ? 1 : 0);
+  const dur = Math.max(170, Math.min(380, speed ? 3 * Math.abs(to - from) / speed : 380));
   const step = now => {
-    const p = Math.min(1, (now - t0) / 360);
+    const p = Math.min(1, (now - t0) / dur);
     cp.offset = from + (to - from) * ease(p);
     cpLayout(cp.offset);
     if (p < 1) { cp.anim.raf = requestAnimationFrame(step); return; }
     cp.anim = null;
+    cp.geomLock = null;
     cpShift(dir);
   };
   cp.anim = { dir, raf: requestAnimationFrame(step) };
 }
 
 function cpFinishAnim() {
+  cp.geomLock = null;
   if (!cp.anim) return;
   cancelAnimationFrame(cp.anim.raf);
   const dir = cp.anim.dir;
@@ -449,9 +460,11 @@ function cpShift(dir) {
 }
 
 function cpSnapBack() {
+  const lock = cp.geomLock;
   cpFinishAnim();
+  cp.geomLock = lock;
   const from = cp.offset;
-  if (!from) return;
+  if (!from) { cp.geomLock = null; return; }
   const t0 = performance.now();
   const step = now => {
     const p = Math.min(1, (now - t0) / 260);
@@ -459,6 +472,7 @@ function cpSnapBack() {
     cpLayout(cp.offset);
     if (p < 1) { cp.anim.raf = requestAnimationFrame(step); return; }
     cp.anim = null;
+    cp.geomLock = null;
   };
   cp.anim = { dir: 0, raf: requestAnimationFrame(step) };
 }
@@ -688,6 +702,8 @@ function cpOpenOdds(id) {
 function cpInitGestures() {
   const stage = cpEl("cpStage");
   let g = null;
+  let raf = 0;
+  const paint = () => { raf = 0; cpLayout(cp.offset); };
 
   stage.addEventListener("pointerdown", e => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
@@ -705,14 +721,16 @@ function cpInitGestures() {
       g.x0 = e.clientX;
       try { stage.setPointerCapture(e.pointerId); } catch (_) {}
       stage.classList.add("is-dragging");
+      cp.geomLock = cpGeom();
       return;
     }
     let off = dx;
-    if ((off > 0 && !cpItemAt(-1)) || (off < 0 && !cpItemAt(1))) off *= 0.3;
+    // Au bout de la liste : ça résiste de plus en plus, comme un élastique
+    if ((off > 0 && !cpItemAt(-1)) || (off < 0 && !cpItemAt(1))) off = Math.sign(off) * 60 * (1 - Math.exp(-Math.abs(off) / 120));
     cp.offset = off;
-    cpLayout(off);
+    if (!raf) raf = requestAnimationFrame(paint);
     g.pts.push([e.clientX, performance.now()]);
-    if (g.pts.length > 6) g.pts.shift();
+    if (g.pts.length > 12) g.pts.shift();
   });
 
   const end = e => {
@@ -733,15 +751,19 @@ function cpInitGestures() {
       }
       return;
     }
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    // Vitesse du doigt sur les ~80 dernières ms
     const pts = was.pts;
     const [x1, t1] = pts[pts.length - 1];
-    const [xa, ta] = pts[0];
+    let k = pts.length - 1;
+    while (k > 0 && t1 - pts[k - 1][1] < 80) k--;
+    const [xa, ta] = pts[k];
     const v = t1 > ta ? (x1 - xa) / (t1 - ta) : 0;
-    const gap = cpGap();
+    const gap = (cp.geomLock || cpGeom()).gap;
     let dir = 0;
-    if (cp.offset < -gap * 0.25 || v < -0.35) dir = 1;
-    if (cp.offset > gap * 0.25 || v > 0.35) dir = -1;
-    if (dir && cpItemAt(dir)) cpSlide(dir); else cpSnapBack();
+    if (cp.offset < -gap * 0.2 || v < -0.25) dir = 1;
+    if (cp.offset > gap * 0.2 || v > 0.25) dir = -1;
+    if (dir && cpItemAt(dir)) cpSlide(dir, v); else cpSnapBack();
   };
   stage.addEventListener("pointerup", end);
   stage.addEventListener("pointercancel", end);
