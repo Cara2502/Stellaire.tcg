@@ -154,7 +154,7 @@ function admShow(page) {
   if (page === "site") renderAdminSite();
   else if (page === "players") renderAdminPlayers();
   else if (page === "tools") renderAdminTools();
-  window.scrollTo({ top: 0, behavior: "instant" });
+  document.querySelectorAll("#admRoot .adm-page, #admRoot .adm-scroll, #adminPlayersList, #admTools").forEach(el => { el.scrollTop = 0; });
 }
 
 document.getElementById("admRoot").addEventListener("click", e => {

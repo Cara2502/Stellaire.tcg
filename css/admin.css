@@ -74,7 +74,9 @@
   flex-direction: column;
   justify-content: space-between;
   width: 100%;
-  min-height: clamp(138px, calc((100dvh - var(--appbar-h) - var(--nav-h) - var(--safe-b) - 240px) / 3), 180px);
+  flex: 1 0 auto; /* les 3 portes se partagent la hauteur du cadre (css/cadre.css) */
+  min-height: 138px;
+  max-height: 190px;
   margin: 0 0 12px;
   padding: 18px;
   border: 0;

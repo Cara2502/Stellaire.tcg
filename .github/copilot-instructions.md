@@ -66,6 +66,10 @@ profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté
   duels au tour par tour selon les stats.
 - `minigames.js` : (démo) Étoile Filante, Pluie de Météores, Constellation, Silhouette Mystère,
   Coffre Astral.
+- **Cadre fixe** (`css/cadre.css`, 16/12) : la page entière ne défile jamais (`html, body` sans
+  défilement, tous les onglets dans `NO_SCROLL_TABS`). Pages à liste (Admin, Amis, Missions,
+  Classement) : haut fixe (titre, recherche, filtres) et UNE zone qui défile au-dessus de la barre
+  du bas. Le bouton retour `#ecBack` est dans la barre du haut, à la place du logo.
 - `accounts.js` / `cloud.js` : comptes pseudo + mot de passe (empreinte PBKDF2 côté client),
   sauvegarde en ligne via fonctions Supabase `tcg_*`, mode maintenance (`site_config`).
   Fenêtre « Mon compte » (`#accountModal`, icône en haut à droite et Réglages › Compte, CSS en fin

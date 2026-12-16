@@ -107,7 +107,7 @@ function updateSegBars(group = groupOfTab(document.querySelector(".view.active")
       : (GROUP_TITLES[group] || "Retour");
   }
   const wrap = document.querySelector(".seg-wrap");
-  if (wrap) wrap.hidden = !wrap.querySelector(".seg:not([hidden])") && (!back || back.hidden);
+  if (wrap) wrap.hidden = !wrap.querySelector(".seg:not([hidden])"); // le bouton retour est dans la barre du haut
 }
 
 function groupOfTab(tab) {
@@ -223,8 +223,10 @@ if (window.visualViewport) {
   });
 }
 
-// Ces pages tiennent dans l'écran et ne défilent pas
-const NO_SCROLL_TABS = ["home", "shop", "boosters", "binder", "play", "minigames", "battles", "tower", "expeditions", "profile"];
+// La page entière ne défile jamais : ces pages tiennent dans l'écran, et les pages à liste
+// (Admin, Amis, Missions, Classement) ont un haut fixe et une seule zone qui défile (css/cadre.css)
+const NO_SCROLL_TABS = ["home", "shop", "boosters", "binder", "play", "minigames", "battles", "tower", "expeditions", "profile",
+  "admin", "friends", "missions", "leaderboard"];
 
 function switchTab(tabName, opts = {}) {
   document.body.dataset.tab = tabName; // la page affichée (la Boutique colore tout l'écran)

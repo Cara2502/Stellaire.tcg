@@ -31,6 +31,7 @@
   <link rel="stylesheet" href="css/minijeux.css" />
   <link rel="stylesheet" href="css/profil.css" />
   <link rel="stylesheet" href="css/admin.css" />
+  <link rel="stylesheet" href="css/cadre.css" />
   <!-- Statistiques de visites Vercel (activer « Analytics » dans le projet Vercel) -->
   <script defer src="/_vercel/insights/script.js"></script>
   <!-- Images des Pokémon et Supabase viennent de ce serveur : connexion ouverte en avance -->
@@ -77,6 +78,7 @@
   <!-- ===================== BARRE DU HAUT ===================== -->
   <header class="appbar">
     <div class="appbar-inner">
+      <button class="ec-back" id="ecBack" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg><span id="ecBackLabel">Retour</span></button>
       <div class="brand">
         <span class="brand-logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5c.5 4.9 2.6 8.2 9.5 10.5-6.9 2.3-9 5.6-9.5 10.5-.5-4.9-2.6-8.2-9.5-10.5C9.4 9.7 11.5 6.4 12 1.5z"/></svg></span>
         <span class="brand-name">STELLAIRE<small>TCG</small></span>
@@ -102,7 +104,6 @@
         <button class="seg-btn" type="button" data-tab="boosters">Ouvrir</button>
         <button class="seg-btn" type="button" data-tab="shop">Boutique</button>
       </div>
-      <button class="ec-back" id="ecBack" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg><span id="ecBackLabel">Retour</span></button>
     </div>
 
     <!-- ===================== ACCUEIL ===================== -->
@@ -500,6 +501,7 @@
         <!-- Le site -->
         <div class="adm-page" data-page="site">
           <h1 class="adm-h1">Le site</h1>
+          <div class="adm-scroll">
           <div class="adm-today" id="admToday"></div>
           <p class="st-cap">Ouverture</p>
           <div class="st-group">
@@ -518,6 +520,7 @@
           <div class="st-group st-figures" id="admFigures"></div>
           <p class="st-cap" id="admTestersCap">Testeurs</p>
           <div class="st-group" id="admTesters"></div>
+          </div>
         </div>
 
         <!-- Les joueurs -->

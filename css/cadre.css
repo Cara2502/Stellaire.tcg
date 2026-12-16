@@ -1,0 +1,94 @@
+/* ============================================================
+   Cadre fixe (demandé par Ronflex le 16/12)
+   - La page entière ne défile JAMAIS : la barre du haut (pièces, icône,
+     bouton retour) ne bouge pas, même en tirant tout en haut sur iPhone.
+   - Les pages qui tiennent dans l'écran ne défilent pas du tout.
+   - Les pages à liste (Admin, Amis, Missions, Classement) gardent leur
+     haut fixe (titre, recherche, filtres) ; seule la liste défile, dans
+     son cadre, au-dessus de la barre du bas.
+   ============================================================ */
+html, body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+/* Bouton retour : dans la barre du haut, à la place du logo */
+.appbar .ec-back { flex: none; height: 36px; padding: 0 12px 0 6px; }
+.appbar-inner:has(> .ec-back:not([hidden])) > .brand { display: none; }
+@media (min-width: 1024px) {
+  .appbar .ec-back { display: none; } /* ordinateur : le menu de gauche suffit */
+}
+
+/* ---------- Pages à liste ---------- */
+body[data-tab="admin"] main.container,
+body[data-tab="friends"] main.container,
+body[data-tab="missions"] main.container,
+body[data-tab="leaderboard"] main.container {
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - var(--appbar-h) - var(--safe-t));
+  padding-bottom: calc(var(--nav-h) + var(--safe-b) + 14px);
+}
+@media (min-width: 1024px) {
+  body[data-tab="admin"] main.container,
+  body[data-tab="friends"] main.container,
+  body[data-tab="missions"] main.container,
+  body[data-tab="leaderboard"] main.container { padding-bottom: 28px; }
+}
+main.container > * { flex: none; }
+body[data-tab="admin"] .view.active,
+body[data-tab="friends"] .view.active,
+body[data-tab="missions"] .view.active,
+body[data-tab="leaderboard"] .view.active {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.view.active > * { flex: none; }
+
+/* La zone qui défile : une seule par page */
+.fx-scroll,
+#view-admin .adm-page[data-page="home"],
+#view-admin .adm-scroll,
+#adminPlayersList,
+#admTools,
+#friendsRoot,
+#view-missions .ms-pane,
+#collectionBoard, #dexBoard, #starBoard {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+#view-admin .adm-page[data-page="home"]::-webkit-scrollbar,
+#view-admin .adm-scroll::-webkit-scrollbar,
+#adminPlayersList::-webkit-scrollbar,
+#admTools::-webkit-scrollbar,
+#friendsRoot::-webkit-scrollbar,
+#view-missions .ms-pane::-webkit-scrollbar,
+#collectionBoard::-webkit-scrollbar, #dexBoard::-webkit-scrollbar, #starBoard::-webkit-scrollbar { display: none; }
+#view-missions .ms-pane[hidden] { display: none; }
+
+/* Admin : chaque page = un titre fixe + sa zone qui défile */
+#view-admin .adm {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+}
+#view-admin .adm-page.is-on {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+#view-admin .adm-page.is-on > * { flex: none; }
+#view-admin .adm-page.is-on > .adm-door { flex: 1 0 auto; }
+#view-admin .adm-page.is-on > .adm-scroll,
+#view-admin .adm-page.is-on > #adminPlayersList,
+#view-admin .adm-page.is-on > #admTools { flex: 1 1 0; }
+#adminPlayersList { align-self: stretch; }
