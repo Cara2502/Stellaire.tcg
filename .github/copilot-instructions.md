@@ -154,7 +154,10 @@ profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté
   droite), Ton compte (Compte, Discord, Installer, Admin), Tes chiffres ; Titre, Bio, Discord et Installer sont des
   petites pages dans la même feuille (`stShow(page)`, bouton retour). `renderProfileSettings` remplit les aperçus.
   Le choix d'une carte de la vitrine montre les vraies cartes (`openCardPicker({ cards: true })`) ; le choix de
-  l'icône garde la liste de petits Pokémon.
+  l'icône montre les icônes rondes telles qu'elles seront (`openCardPicker({ avatars: true })`).
+- Icônes de profil rondes (`avatarHTML`, `avatarHead` dans `js/profile.js`) : la TÊTE du Pokémon est au centre.
+  `js/avatar-heads.js` donne, pour les 1025, le centre et la taille de la tête sur l'illustration officielle
+  (placés à la main) ; le rond montre 1,9 × la tête. Sans donnée : l'ancien cadrage (zoom ×1,32).
 - Barre du bas trop haute au lancement sur iPhone (`vpSettle` dans `js/ui.js`) : elle ne se recale qu'après un vrai
   défilement ; `vpSettle` rallonge la page un instant (`#vpPad`), la fait défiler d'1 pixel puis remet tout. Lancé au
   chargement, à chaque changement de page et quand la taille visible change (pages sans défilement seulement).

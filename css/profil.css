@@ -424,3 +424,41 @@
 }
 .picker-card .tcg-card { pointer-events: none; }
 .picker-card:active { transform: scale(0.96); }
+
+/* ---------- Icônes rondes : la tête du Pokémon au centre (avatarHead, js/profile.js) ---------- */
+.avatar.avatar-pk.has-head img {
+  position: absolute;
+  z-index: 1;
+  max-width: none;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+  transform: none;
+}
+
+/* ---------- Choix de l'icône : les ronds tels qu'ils seront ---------- */
+.picker-grid.is-avatars { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 8px; }
+.picker-av {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.picker-av .avatar { width: min(76px, 100%) !important; height: auto !important; aspect-ratio: 1; }
+.picker-av.is-on .avatar { box-shadow: 0 0 0 3px var(--bg-0), 0 0 0 5px var(--gold); }
+.picker-av:active .avatar { transform: scale(0.95); }
+.picker-av-name {
+  max-width: 100%;
+  overflow: hidden;
+  font: 700 11.5px var(--font-num);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+@media (max-width: 350px) { .picker-grid.is-avatars { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

@@ -31,13 +31,41 @@ function avatarHTML(key, size = 28, bg = null) {
   const t1 = bg || AVATAR_TYPE_COLORS[card.dex.type1] || "#8f7cff";
   const t2 = bg || AVATAR_TYPE_COLORS[card.dex.type2] || t1;
   const tier = avatarTier(card);
-  return `<span class="avatar avatar-pk${tier ? " tier-" + tier : ""}${card.shiny ? " is-shiny" : ""}" style="width:${size}px;height:${size}px;--t1:${t1};--t2:${t2};--rw:${ring}px"><img src="${avatarImageUrl(card, size)}" alt="" loading="lazy" decoding="async" /></span>`;
+  // La tête du Pokémon, placée au centre du rond (js/avatar-heads.js)
+  const h = avatarHead(card.dex.id);
+  const imgStyle = h ? ` style="width:${h.w}%;left:${h.l}%;top:${h.t}%"` : "";
+  return `<span class="avatar avatar-pk${h ? " has-head" : ""}${tier ? " tier-" + tier : ""}${card.shiny ? " is-shiny" : ""}" style="width:${size}px;height:${size}px;--t1:${t1};--t2:${t2};--rw:${ring}px" data-t1="${AVATAR_TYPE_COLORS[card.dex.type1] || "#8f7cff"}" data-t2="${AVATAR_TYPE_COLORS[card.dex.type2] || AVATAR_TYPE_COLORS[card.dex.type1] || "#8f7cff"}"><img src="${avatarImageUrl(card, size)}" alt="" loading="lazy" decoding="async"${imgStyle} /></span>`;
 }
 
-// Image d'une icône ronde : miniature à la bonne taille (le Pokémon y est zoomé ×1,32,
-// et un écran de téléphone a jusqu'à 3 pixels par point)
+// Où est la tête d'un Pokémon sur son illustration (placée à la main pour les 1025, voir
+// js/avatar-heads.js : x, y = centre de la tête, d = sa taille, sur une grille de 0 à 100).
+// On cadre un rond de 1,9 fois la tête, un peu sous son centre (on voit le cou).
+// Renvoie la taille et la place de l'image dans le rond, en % ; null si inconnu.
+const avatarHeadCache = {};
+function avatarHead(id) {
+  if (id in avatarHeadCache) return avatarHeadCache[id];
+  let r = null;
+  const H = typeof AVATAR_HEADS !== "undefined" ? AVATAR_HEADS : null;
+  if (H && id >= 1 && (id - 1) * 3 + 2 < H.length) {
+    const x = H[(id - 1) * 3] / 100, y = H[(id - 1) * 3 + 1] / 100, d = H[(id - 1) * 3 + 2] / 100;
+    if (d > 0) {
+      const s = Math.max(d * 1.9, 0.22);          // part de l'image vue dans le rond
+      const cy = y + s * 0.07;
+      const w = 100 / s;
+      r = { w: +w.toFixed(1), l: +(50 - x * w).toFixed(1), t: +(50 - cy * w).toFixed(1), zoom: 1 / s };
+    }
+  }
+  avatarHeadCache[id] = r;
+  return r;
+}
+
+// Image d'une icône ronde : assez grande pour rester nette une fois zoomée
+// (un écran de téléphone a jusqu'à 3 pixels par point ; l'illustration fait 475 px)
 function avatarImageUrl(card, size) {
-  return getSpriteThumbUrl(card.dex.id, card.shiny, size <= 30 ? 120 : size <= 64 ? 240 : 360);
+  const h = avatarHead(card.dex.id);
+  const need = size * 3 * (h ? h.zoom : 1.32);
+  const w = [120, 240, 360].find(v => v >= need) || 475;
+  return getSpriteThumbUrl(card.dex.id, card.shiny, w);
 }
 
 // ---------- Bannières de profil (images dans img/bannieres/) ----------
@@ -326,6 +354,7 @@ document.getElementById("profileAchBtn").addEventListener("click", () => {
 document.getElementById("profileAvatarBtn").addEventListener("click", () => {
   openCardPicker({
     title: "Choisis ton icône de profil",
+    avatars: true,
     extra: renderAvatarBgPicker,
     onPick: key => {
       state.profile.avatar = key;
@@ -376,6 +405,11 @@ function paintMyAvatarBg() {
   document.querySelectorAll("#headerAvatar .avatar-pk, #profileAvatar .avatar-pk, .acc-avatar .avatar-pk").forEach(el => {
     el.style.setProperty("--t1", t1);
     el.style.setProperty("--t2", t2);
+  });
+  // Les icônes proposées dans le choix prennent la couleur choisie (ou celle de leur type)
+  document.querySelectorAll("#pickerGrid .avatar-pk").forEach(el => {
+    el.style.setProperty("--t1", bg || el.dataset.t1);
+    el.style.setProperty("--t2", bg || el.dataset.t2);
   });
 }
 
@@ -446,7 +480,7 @@ function renderPickerGrid() {
   const exclude = new Set(pickerOptions.exclude || []);
 
   // Même liste qu'à la dernière ouverture : on garde les cases (et leurs images) telles quelles
-  const sig = [q, [...exclude].join(","), !!pickerOptions.sortByPower, !!pickerOptions.cards, Object.keys(state.collection).length].join("|");
+  const sig = [q, [...exclude].join(","), !!pickerOptions.sortByPower, !!pickerOptions.cards, !!pickerOptions.avatars, state.profile.avatar, Object.keys(state.collection).length].join("|");
   if (!pickerOptions.sortByPower && grid.dataset.sig === sig && grid.childElementCount) return;
   grid.dataset.sig = sig;
 
@@ -476,6 +510,25 @@ function renderPickerGrid() {
   info.textContent = total > PICKER_MAX_RESULTS
     ? `${total} cartes • les ${PICKER_MAX_RESULTS} premières sont affichées, utilise la recherche (nom, numéro ou type).`
     : `${total} carte(s)`;
+
+  // Icône de profil : chaque Pokémon montré comme il sera dans le rond
+  grid.classList.toggle("is-avatars", !!pickerOptions.avatars);
+  if (pickerOptions.avatars) {
+    const bg = state.profile.avatarBg;
+    for (const c of cards) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "picker-av" + (c.key === state.profile.avatar ? " is-on" : "");
+      b.innerHTML = avatarHTML(c.key, 76, bg) + `<span class="picker-av-name">${escapeHTML(c.dex.name)}</span>`;
+      b.addEventListener("click", () => {
+        const cb = pickerOptions && pickerOptions.onPick;
+        closeCardPicker();
+        if (cb) cb(c.key);
+      });
+      grid.appendChild(b);
+    }
+    return;
+  }
 
   // Vitrine : on choisit parmi les vraies cartes (comme dans le classeur)
   grid.classList.toggle("is-cards", !!pickerOptions.cards);
