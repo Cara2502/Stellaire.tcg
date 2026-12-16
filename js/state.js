@@ -44,7 +44,7 @@ function createDefaultState() {
   return {
     // Boosters et pièces
     boosters: 0,                        // boosters « bonus » (achetés / gagnés) : ne disparaissent jamais
-    hourlyFree: HOURLY_BOOSTER_REFILL,  // boosters gratuits, remis à 2 toutes les 2 heures
+    hourlyFree: HOURLY_BOOSTER_REFILL,  // boosters gratuits : +2 toutes les 2 heures, jusqu'à 6
     boosterHour: getCurrentHourKey(),
     coins: 150,
     essences: { grise: 0, verte: 0, bleue: 0, violette: 0, doree: 0 }, // doublons recyclés (stats.js)
@@ -112,13 +112,20 @@ function createDefaultState() {
 }
 
 // ---------- Remises à zéro ----------
-// Boosters gratuits : remis à 2 toutes les 2 heures (ils ne s'accumulent pas).
+// Boosters gratuits : +2 à chaque créneau de 2 heures, gardés jusqu'à 6 (FREE_BOOSTER_CAP).
 // Comparaison de texte AAAA-MM-JJ-HH : si l'horloge de l'appareil recule, rien n'est redonné.
+function hourKeyTime(key) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})-(\d{2})$/.exec(key || "");
+  return m ? new Date(+m[1], +m[2] - 1, +m[3], +m[4]).getTime() : NaN;
+}
 function ensureHourlyBoosterReset(s) {
   const currentHour = getCurrentHourKey();
   if (typeof s.boosterHour !== "string" || s.boosterHour < currentHour) {
+    // Nombre de créneaux passés depuis la dernière fois (au moins 1 ; heure d'été comprise)
+    const gap = Math.round((hourKeyTime(currentHour) - hourKeyTime(s.boosterHour)) / (BOOSTER_REFILL_HOURS * 3600000));
+    const slots = Number.isFinite(gap) && gap >= 1 ? gap : FREE_BOOSTER_CAP;
     s.boosterHour = currentHour;
-    s.hourlyFree = HOURLY_BOOSTER_REFILL;
+    s.hourlyFree = Math.min(FREE_BOOSTER_CAP, (Number(s.hourlyFree) || 0) + slots * HOURLY_BOOSTER_REFILL);
     return true;
   }
   return false;
@@ -392,7 +399,7 @@ function sanitizeState(source) {
   const s = createDefaultState();
 
   s.boosters = clampInt(src.boosters, 0, 100000, d.boosters);
-  s.hourlyFree = clampInt(src.hourlyFree, 0, HOURLY_BOOSTER_REFILL, d.hourlyFree);
+  s.hourlyFree = clampInt(src.hourlyFree, 0, FREE_BOOSTER_CAP, d.hourlyFree);
   s.boosterHour = typeof src.boosterHour === "string" && HOUR_RE.test(src.boosterHour) ? src.boosterHour : d.boosterHour;
   s.coins = clampInt(src.coins, 0, 10000000, d.coins);
   const ess = src.essences && typeof src.essences === "object" ? src.essences : {};

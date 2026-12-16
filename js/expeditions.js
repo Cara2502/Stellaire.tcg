@@ -66,7 +66,7 @@ function expResult(e) {
   else boosters = (wins >= 4 ? 1 : 0) + (wins >= 6 ? 1 : 0);
   let mega = null;
   const megaChance = (EXP_MEGA[e.dur] || 0) * (p.id === "ruines" ? 2 : 1);
-  if (wins >= n / 2 && rand() < megaChance) mega = MEGA_CARDS[Math.floor(rand() * MEGA_CARDS.length)];
+  if (wins >= n / 2 && rand() < megaChance) mega = pickMega(MEGA_CARDS, rand);
   return { fights, wins, coins, boosters, mega };
 }
 

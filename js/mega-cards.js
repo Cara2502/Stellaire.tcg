@@ -309,6 +309,15 @@ function megaPoolFor(packId) {
   return MEGA_CARDS;
 }
 
+// Quelle Méga : 1 fois sur 2, une de celles que le joueur n'a pas encore (s'il en manque dans la
+// liste), sinon n'importe laquelle. rand : Math.random, ou un tirage fixe (Expéditions).
+const MEGA_MISSING_CHANCE = 0.5;
+function pickMega(pool, rand = Math.random) {
+  const missing = rand() < MEGA_MISSING_CHANCE ? pool.filter(m => !(state.megas && state.megas[m.code] > 0)) : [];
+  const list = missing.length ? missing : pool;
+  return list[Math.floor(rand() * list.length)];
+}
+
 // Un booster vient d'être tiré : avec un peu de chance, sa plus petite carte devient une Méga
 function addMegaLuck(cards, packId) {
   const chance = packId === "legend" ? MEGA_CHANCE_LEGEND : MEGA_CHANCE;
@@ -319,7 +328,7 @@ function addMegaLuck(cards, packId) {
   cards.forEach((c, i) => {
     if (RARITY_LOW_TO_HIGH.indexOf(c.rarity) < RARITY_LOW_TO_HIGH.indexOf(cards[low].rarity)) low = i;
   });
-  cards[low] = megaCardObj(pool[Math.floor(Math.random() * pool.length)]);
+  cards[low] = megaCardObj(pickMega(pool));
   return cards;
 }
 

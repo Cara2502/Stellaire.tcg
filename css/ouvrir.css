@@ -124,7 +124,7 @@
 /* ---------- Nombre, double barre, ligne d'info ---------- */
 .op-info { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 10px; text-align: center; }
 .op-count { margin: 0; color: var(--muted); font: 800 15px/1.2 var(--font-num); }
-.op-gauge { display: flex; gap: 4px; width: 64px; }
+.op-gauge { display: flex; gap: 4px; width: 104px; }
 .op-gauge[hidden] { display: none; }
 .op-gauge i { flex: 1; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.12); transition: background 0.3s ease; }
 .op-gauge i.is-on { background: var(--gold); }

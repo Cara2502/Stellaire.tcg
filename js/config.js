@@ -9,17 +9,18 @@ const MAX_STAR_TRIES_PER_DAY = 3;
 
 // ---- Taux de drop (par carte, boosters standard et boosters de type / région) ----
 // Pour changer les chances, il suffit de modifier les nombres ci-dessous.
-// Avec ces taux : environ 1 booster sur 10 contient un Shiny,
-// et environ 1 booster sur 20 contient un Légendaire ou un Mythique.
+// Avec ces taux : environ 1 booster sur 17 contient un Shiny, 1 sur 36 un Légendaire ou un Mythique.
+// Réglés (16/12) pour qu'un Pokémon précis soit toujours plus dur à trouver quand sa rareté monte :
+// il y a 71 Légendaires mais seulement 23 Mythiques, d'où l'écart entre leurs chances.
 const SHINY_CHANCE = 0.01; // 1 % de chances qu'une carte soit Shiny
 
 const DROP_RATES = [       // chances pour une carte normale (le total fait 100 %)
-  ["Mythique", 0.0015],    // 0,15 %
-  ["Légendaire", 0.0035],  // 0,35 %
+  ["Mythique", 0.0008],    // 0,08 %
+  ["Légendaire", 0.004],   // 0,4 %
   ["Ultra Rare", 0.03],    // 3 %
   ["Rare", 0.12],          // 12 %
   ["Peu commune", 0.30],   // 30 %
-  ["Commune", 0.545]       // 54,5 %
+  ["Commune", 0.5452]      // 54,52 %
 ];
 
 function rollNormalRarity() {
@@ -37,8 +38,9 @@ const MEGA_COUNT = 94;
 const MEGA_CHANCE = 0.02;         // 2 % : environ 1 booster sur 50 (standard, type, région)
 const MEGA_CHANCE_LEGEND = 0.10;  // 10 % dans le Booster Légendaire (une Méga de Légendaire ou de Mythique)
 
-// Répartition des paliers Shiny (le reste = Shiny R)
-const SHINY_TIER_ODDS = { stellaire: 0.04, ur: 0.13, sr: 0.28 };
+// Répartition des paliers Shiny (le reste = Shiny R, 64 %). Même règle que les raretés : un Shiny
+// Stellaire précis (23 Pokémon) est plus dur à trouver qu'un Shiny UR précis (112), etc.
+const SHINY_TIER_ODDS = { stellaire: 0.01, ur: 0.06, sr: 0.29 };
 
 // ---- Mini-jeux : gains (voir js/minigames.js) ----
 // Chaque partie donne une médaille selon le score. La 1re médaille d'Or du jour
@@ -144,6 +146,7 @@ const DEMO_MODE = window.location.hostname !== OFFICIAL_HOST;
 
 const HOURLY_BOOSTER_REFILL = 2;
 const BOOSTER_REFILL_HOURS = 2;      // boosters gratuits rendus toutes les 2 heures (0h, 2h, 4h…)
+const FREE_BOOSTER_CAP = 6;          // ils s'accumulent jusqu'à 6 (3 créneaux manqués)
 const BOOSTER_SIZE = 6;               // cartes par booster (standard, type, région)
 
 // Clé du créneau en cours : « AAAA-MM-JJ-HH » avec HH = début du créneau de 2 h (00, 02, 04…)

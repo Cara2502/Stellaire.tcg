@@ -51,7 +51,7 @@ profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté
 `index.html` ET dans la liste `SITE_FILES` de `sw.js`.
 
 - `config.js` : taux de rareté, `DEMO_MODE` (vrai en local ou sur une adresse `-git-…vercel.app`),
-  boosters gratuits (2 toutes les 2 h), `BOOSTER_SIZE = 6`, constantes des mini-jeux.
+  boosters gratuits (+2 toutes les 2 h, gardés jusqu'à 6 : `FREE_BOOSTER_CAP`), `BOOSTER_SIZE = 6`, constantes des mini-jeux.
 - `pokedex.js` : les 1025 Pokémon, raretés, descriptions (`buildLore`, ~880 textes différents).
 - `stats.js` : stats des cartes (PV/ATQ/DÉF/VIT selon rareté + types), niveaux 1→10 (+12 %/niveau),
   amélioration avec doublons ou essences + pièces (`upgradeCard`, `getUpgradeCost`), `getCardPower`, `cardKeyToCard`.
@@ -155,7 +155,7 @@ profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté
   illustrations `img/mega/Mxx.webp`, pas de Shiny). Rangées à part dans `state.megas`
   ({ "M02": 1 }), jamais dans `state.collection`. Taux dans `config.js` (`MEGA_CHANCE` 2 % par
   booster, `MEGA_CHANCE_LEGEND` 10 %) : au plus 1 Méga par booster, à la place de la plus petite
-  carte (`addMegaLuck`). Album « Méga » dans le Classeur, Méga-Évolution animée à l'ouverture.
+  carte (`addMegaLuck`) ; 1 fois sur 2 parmi celles qui manquent (`pickMega`, aussi pour les Expéditions). Album « Méga » dans le Classeur, Méga-Évolution animée à l'ouverture.
   **Site de test seulement** pour l'instant : avant `main`, vérifier la sauvegarde en ligne et le
   classement côté Supabase (champ `megas`).
 - Style des cartes du jeu : **Obsidienne** (`buildCardElement`). Le style « Halo », rejeté par

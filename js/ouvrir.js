@@ -144,9 +144,11 @@ function opUpdateSub() {
   let text;
   if (id === "standard") {
     const free = state.hourlyFree;
-    text = free > 0
-      ? `${opPlural(free, "gratuit")} · rechargés dans ${opRefillText()}`
-      : `2 gratuits dans ${opRefillText()}`;
+    text = free >= FREE_BOOSTER_CAP
+      ? `${opPlural(free, "gratuit")} · réserve pleine`
+      : free > 0
+        ? `${opPlural(free, "gratuit")} · +2 dans ${opRefillText()}`
+        : `2 gratuits dans ${opRefillText()}`;
   } else {
     text = getPackInfo(id).desc;
   }
