@@ -1,0 +1,171 @@
+/* ============================================================
+   Stellaire TCG — onglet Mini-jeux « les orbes » (voir renderMinigames dans js/minigames.js)
+   Chaque jeu dans une boule de cristal qui montre son décor, une seule info (les essais),
+   le Coffre Astral en bas. Tout tient dans l'écran (mjFit règle la taille des boules).
+   ============================================================ */
+
+.mj {
+  --orb: 150px;
+  position: relative;
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  height: var(--fit-h, calc(100dvh - 240px));
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  padding-bottom: 6px;
+}
+/* Une lueur douce derrière les boules */
+.mj::before {
+  content: "";
+  position: absolute;
+  inset: 8% -10% 14%;
+  background: radial-gradient(55% 45% at 50% 48%, rgba(143, 124, 255, 0.11), transparent);
+  pointer-events: none;
+}
+
+.mj-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 6px;
+}
+.mj-head h1 { margin: 0; font: 800 28px/1.1 var(--font-num); }
+
+/* ---------- Les 4 boules ---------- */
+.mj-grid {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 14px;
+  align-items: center;
+  justify-items: center;
+}
+.mj-orb {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.mj-ball {
+  position: relative;
+  display: block;
+  width: var(--orb);
+  height: var(--orb);
+  border-radius: 50%;
+  overflow: hidden;
+  box-shadow:
+    0 0 0 1.5px color-mix(in srgb, var(--c, #8f7cff) 45%, transparent),
+    0 0 40px color-mix(in srgb, var(--c, #8f7cff) 28%, transparent),
+    0 20px 40px rgba(0, 0, 0, 0.5);
+  transition: transform 0.2s var(--ease), box-shadow 0.25s ease;
+}
+.mj-ball img { display: block; width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; }
+/* Le reflet du verre et le bord plus sombre de la boule */
+.mj-ball::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(60% 45% at 32% 22%, rgba(255, 255, 255, 0.3), transparent 60%),
+    radial-gradient(closest-side, transparent 72%, rgba(0, 0, 0, 0.45));
+  pointer-events: none;
+}
+.mj-orb:active .mj-ball, .mj-chest:active .mj-chest-ball { transform: scale(0.95); }
+@media (hover: hover) {
+  .mj-orb:hover .mj-ball { transform: translateY(-3px); }
+}
+.mj-name { margin-top: 12px; font: 800 16px var(--font-num); white-space: nowrap; }
+.mj-info { margin-top: 3px; font: 800 12.5px var(--font-num); color: var(--muted); }
+
+/* Plus d'essais aujourd'hui : la boule s'éteint */
+.mj-orb.spent .mj-ball { box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.1), 0 20px 40px rgba(0, 0, 0, 0.5); }
+.mj-orb.spent .mj-ball img { filter: grayscale(0.85) brightness(0.55); }
+.mj-orb.spent .mj-name { color: var(--muted); }
+.mj-orb.spent .mj-info { color: var(--faint); }
+
+/* ---------- Le Coffre Astral ---------- */
+.mj-chest-slot { flex: none; margin-top: 10px; }
+.mj-chest {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  height: 72px;
+  padding: 0 14px 0 9px;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 36px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px rgba(243, 196, 90, 0.2);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.mj-chest-ball {
+  flex: none;
+  position: relative;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  overflow: hidden;
+  box-shadow: 0 0 0 1.5px rgba(243, 196, 90, 0.4), 0 0 20px rgba(243, 196, 90, 0.2);
+  transition: transform 0.2s var(--ease);
+}
+.mj-chest-ball img { display: block; width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; }
+.mj-chest b { flex: 1; font: 800 16px var(--font-num); }
+.mj-chest-btn {
+  flex: none;
+  display: grid;
+  place-items: center;
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 20px;
+  background: var(--gold);
+  color: var(--ec-btn-text);
+  font: 800 14px var(--font-num);
+}
+.mj-chest.spent { box-shadow: none; }
+.mj-chest.spent .mj-chest-ball img { filter: grayscale(0.7) brightness(0.6); }
+.mj-chest.spent .mj-chest-btn { background: none; padding: 0 4px; color: var(--faint); font-size: 13px; }
+
+/* ---------- Écran de lancement d'un jeu : la même boule ---------- */
+.mg-intro-ball { --orb: 132px; margin-bottom: 4px; }
+.mg-intro-best { margin: -4px 0 0; font: 800 14px var(--font-num); color: var(--gold); }
+
+/* ---------- Petits écrans ---------- */
+@media (max-height: 700px) {
+  .mj-head h1 { font-size: 24px; }
+  .mj-name { margin-top: 8px; font-size: 14.5px; }
+  .mj-chest { height: 62px; }
+  .mj-chest-ball { width: 46px; height: 46px; }
+}
+@media (max-height: 600px) {
+  .mj-head { margin-bottom: 2px; }
+  .mj-head h1 { font-size: 20px; }
+  .mj-grid { gap: 8px; }
+  .mj-name { margin-top: 5px; font-size: 13px; }
+  .mj-info { margin-top: 1px; font-size: 11.5px; }
+  .mj-chest-slot { margin-top: 6px; }
+  .mj-chest { height: 52px; }
+  .mj-chest-ball { width: 40px; height: 40px; }
+  .mj-chest-btn { height: 34px; }
+}
+@media (max-width: 350px) {
+  .mj-name { font-size: 13px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mj-ball, .mj-chest-ball { transition: none; }
+}

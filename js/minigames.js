@@ -21,6 +21,9 @@ const MG_GAMES = [
   { id: "chest", name: "Coffre Astral", tagline: "1 coffre par jour", icon: "img/icones/coffre.png", emoji: "🧰", tries: null, color: "#36e0a0" }
 ];
 
+// Décor de chaque jeu, vu dans une boule de cristal (onglet Mini-jeux et écran de lancement)
+const MG_SCENES = { star: "img/minijeux/star.webp", rain: "img/minijeux/rain.webp", seq: "img/minijeux/seq.webp", quiz: "img/minijeux/quiz.webp", chest: "img/minijeux/chest.webp" };
+
 const MG_MEDAL_NAMES = ["Aucune médaille", "Bronze", "Argent", "Or"];
 
 function mgGame(id) {
@@ -122,52 +125,58 @@ function mgTimeToMidnight() {
 function renderMinigames() {
   ensureDailyMinigameReset(state);
   const grid = document.getElementById("mgGrid");
-  if (!grid) return;
+  const chestSlot = document.getElementById("mjChest");
+  if (!grid || !chestSlot) return;
 
-  document.getElementById("mgCoinsToday").textContent = state.mgCoinsToday || 0;
-  document.getElementById("mgBoostersToday").textContent = state.mgBoostersToday || 0;
-  const dots = document.getElementById("mgGoldDots");
-  dots.innerHTML = MG_GAMES.filter(g => g.tries).map(g =>
-    `<span class="mg-gold-dot ${state.mgMedals[g.id] >= 3 ? "done" : ""}" title="${escapeHTML(g.name)}">★</span>`
-  ).join("");
-
-  grid.innerHTML = MG_GAMES.map(game => {
+  // Les 4 jeux : une boule de cristal, le nom, une seule info (les essais qui restent)
+  grid.innerHTML = MG_GAMES.filter(g => g.tries).map(game => {
     const left = mgTriesLeft(game);
-    const max = game.tries ? MAX_STAR_TRIES_PER_DAY : 1;
-    const pips = Array.from({ length: max }, (_, i) => `<i class="${i < left ? "on" : ""}"></i>`).join("");
-    const medal = game.tries ? mgMedalHTML(state.mgMedals[game.id], "sm") : "";
-    const icon = game.icon
-      ? `<img src="${game.icon}" alt="" onerror="this.replaceWith('${game.emoji}')" />`
-      : `<span class="mg-tile-q">?</span>`;
-    const status = left > 0
-      ? (game.tries ? `${left} essai${left > 1 ? "s" : ""}` : "Disponible")
-      : (game.tries ? "Reviens demain" : "Ouvert");
+    const info = left > 0 ? `${left} essai${left > 1 ? "s" : ""}` : "Demain";
     return `
-      <button class="mg-tile ${left <= 0 ? "spent" : ""} ${game.id === "chest" ? "wide" : ""}" type="button" data-game="${game.id}" style="--mg-color:${game.color}">
-        <span class="mg-tile-glow" aria-hidden="true"></span>
-        <span class="mg-tile-icon">${icon}</span>
-        <span class="mg-tile-text">
-          <span class="mg-tile-name">${escapeHTML(game.name)}</span>
-          <span class="mg-tile-tag">${escapeHTML(game.tagline)}</span>
-          <span class="mg-tile-best">${escapeHTML(mgBestText(game))}</span>
-        </span>
-        <span class="mg-tile-side">
-          ${medal}
-          <span class="mg-pips">${pips}</span>
-          <span class="mg-tile-status">${status}</span>
-        </span>
+      <button class="mj-orb${left <= 0 ? " spent" : ""}" type="button" data-game="${game.id}" style="--c:${game.color}"
+        aria-label="${escapeHTML(game.name)} : ${info}">
+        <span class="mj-ball"><img src="${MG_SCENES[game.id]}" alt="" decoding="async" /></span>
+        <b class="mj-name">${escapeHTML(game.name)}</b>
+        <span class="mj-info">${info}</span>
       </button>`;
   }).join("");
 
-  document.getElementById("mgResetText").textContent = `Nouveaux essais et nouveau coffre dans ${mgTimeToMidnight()}.`;
+  // Le coffre du jour
+  const chest = mgGame("chest");
+  const open = mgTriesLeft(chest) > 0;
+  chestSlot.innerHTML = `
+    <button class="mj-chest${open ? "" : " spent"}" type="button" data-game="chest">
+      <span class="mj-chest-ball"><img src="${MG_SCENES.chest}" alt="" decoding="async" /></span>
+      <b>${escapeHTML(chest.name)}</b>
+      <span class="mj-chest-btn">${open ? "Ouvrir" : `Dans ${mgTimeToMidnight()}`}</span>
+    </button>`;
+
   updateSoundButton();
+  mjFit();
 }
 
-(function bindMinigameHub() {
+// Les boules prennent toute la place libre, sans faire défiler l'écran
+function mjFit() {
+  const root = document.getElementById("mjRoot");
   const grid = document.getElementById("mgGrid");
-  if (grid) {
-    grid.addEventListener("click", e => {
-      const tile = e.target.closest(".mg-tile");
+  if (!root || !grid || !root.offsetParent) return;
+  if (typeof jFit === "function") jFit(root);
+  const w = grid.clientWidth, h = grid.clientHeight;
+  // Hauteur du nom et de l'info sous une boule (plus petite sur les écrans courts)
+  const orb = grid.querySelector(".mj-orb"), ball = orb && orb.querySelector(".mj-ball");
+  const label = orb && ball ? orb.offsetHeight - ball.offsetHeight : 50;
+  const gap = parseFloat(getComputedStyle(grid).rowGap) || 14;
+  const d = Math.floor(Math.min((w - gap) / 2 - 8, (h - gap) / 2 - label, 200));
+  root.style.setProperty("--orb", `${Math.max(56, d)}px`);
+}
+
+window.addEventListener("resize", () => { if (isTabActive("minigames")) mjFit(); });
+
+(function bindMinigameHub() {
+  const root = document.getElementById("mjRoot");
+  if (root) {
+    root.addEventListener("click", e => {
+      const tile = e.target.closest("[data-game]");
       if (tile) openMinigame(tile.dataset.game);
     });
   }
@@ -311,9 +320,10 @@ function showIntro(game) {
   const body = stageBody();
   body.innerHTML = `
     <div class="mg-intro">
-      <div class="mg-intro-icon">${game.icon ? `<img src="${game.icon}" alt="" />` : `<span class="mg-tile-q big">?</span>`}</div>
+      <span class="mj-ball mg-intro-ball" style="--c:${game.color}"><img src="${MG_SCENES[game.id]}" alt="" /></span>
       <h2 class="mg-intro-name">${escapeHTML(game.name)}</h2>
-      <ul class="mg-intro-rules">${MG_RULES[game.id].map(r => `<li>${escapeHTML(r)}</li>`).join("")}</ul>
+      <p class="mg-intro-best">${escapeHTML(mgBestText(game))}</p>
+      <ul class="mg-intro-rules">${MG_RULES[game.id].map(r => `<li>${escapeHTML(r)}</li>`).join("")}<li>Bronze +${MG_MEDAL_COINS[1]}, Argent +${MG_MEDAL_COINS[2]}, Or +${MG_MEDAL_COINS[3]} pièces.</li></ul>
       <div class="mg-intro-medal">Médaille du jour : ${mgMedalHTML(state.mgMedals[game.id], "sm")} <span>${MG_MEDAL_NAMES[state.mgMedals[game.id]]}</span>${state.mgMedals[game.id] >= 3 ? "" : ` <em>Or = +${MG_GOLD_BONUS_BOOSTERS} booster et 1 carte qui te manque</em>`}</div>
       <button class="btn-primary btn-block mg-play" type="button">Jouer (${left} essai${left > 1 ? "s" : ""})</button>
       <p class="mg-intro-note">L'essai est compté dès que tu lances la partie.</p>

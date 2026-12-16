@@ -28,6 +28,7 @@
   <link rel="stylesheet" href="css/ouvrir.css" />
   <link rel="stylesheet" href="css/jouer.css" />
   <link rel="stylesheet" href="css/accueil.css" />
+  <link rel="stylesheet" href="css/minijeux.css" />
   <!-- Statistiques de visites Vercel (activer « Analytics » dans le projet Vercel) -->
   <script defer src="/_vercel/insights/script.js"></script>
   <!-- Images des Pokémon et Supabase viennent de ce serveur : connexion ouverte en avance -->
@@ -323,29 +324,14 @@
 
     <!-- ===================== MINI-JEUX ===================== -->
     <section class="view" id="view-minigames">
-      <div class="play-hero" style="--c1:#ff7ad1;--c2:#8f4ad8">
-        <img loading="lazy" decoding="async" class="play-hero-ic" src="img/icones/minijeux.png" alt="" />
-        <div class="play-hero-text">
+      <div class="mj" id="mjRoot">
+        <div class="mj-head">
           <h1>Mini-jeux</h1>
-          <p>Gagne des pièces et des boosters en jouant.</p>
+          <button class="mg-sound-btn" type="button" id="mgSoundBtn" aria-label="Couper le son"></button>
         </div>
-        <button class="mg-sound-btn" type="button" id="mgSoundBtn" aria-label="Couper le son">🔊</button>
+        <div class="mj-grid" id="mgGrid"></div>
+        <div class="mj-chest-slot" id="mjChest"></div>
       </div>
-
-      <div class="mg-today" id="mgToday">
-        <div class="mg-today-main">
-          <span class="mg-today-label">Gains du jour</span>
-          <span class="mg-today-value"><b id="mgCoinsToday">0</b> pièces • <b id="mgBoostersToday">0</b> booster(s)</span>
-        </div>
-        <div class="mg-today-gold">
-          <span class="mg-today-label">Défis Or</span>
-          <span class="mg-gold-dots" id="mgGoldDots"></span>
-        </div>
-      </div>
-      <p class="mg-rules">Bronze <b>+10</b> · Argent <b>+25</b> · Or <b>+40</b> pièces. Ta 1<sup>re</sup> médaille d'Or du jour dans un jeu rapporte aussi <b>+1 booster</b> et <b>une carte qui te manque</b>.</p>
-
-      <div class="mg-grid" id="mgGrid"></div>
-      <p class="mg-reset" id="mgResetText">Nouveaux essais à minuit.</p>
     </section>
 
     <!-- ===================== ARÈNE ===================== -->

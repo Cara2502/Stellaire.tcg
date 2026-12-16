@@ -173,7 +173,7 @@ function renderAll() {
 let ecReturnTo = null; // { tab, to, label }
 
 // Ces pages tiennent dans l'écran et ne défilent pas
-const NO_SCROLL_TABS = ["home", "shop", "boosters", "binder", "play", "battles", "tower", "expeditions"];
+const NO_SCROLL_TABS = ["home", "shop", "boosters", "binder", "play", "minigames", "battles", "tower", "expeditions"];
 
 function switchTab(tabName, opts = {}) {
   document.body.dataset.tab = tabName; // la page affichée (la Boutique colore tout l'écran)
