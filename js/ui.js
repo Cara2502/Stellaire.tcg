@@ -176,19 +176,50 @@ let ecReturnTo = null; // { tab, to, label }
 // parfois une mauvaise hauteur d'écran et la barre du bas flotte trop haut (passer par
 // Profil, qui défile, la remettait en place). On refait ce passage en silence : la page
 // peut défiler le temps de deux images, puis on la bloque à nouveau.
+// Sur iPhone, la barre du bas ne se met à sa vraie place qu'après un vrai défilement
+// de la page. Les pages sans défilement n'en font jamais : on en fait un d'un pixel,
+// invisible, sur une page rallongée un instant, puis on remet tout comme avant.
 function vpSettle() {
   const html = document.documentElement;
+  const y = window.scrollY;
+  let pad = document.getElementById("vpPad");
+  if (!pad) {
+    pad = document.createElement("div");
+    pad.id = "vpPad";
+    pad.setAttribute("aria-hidden", "true");
+    pad.style.cssText = "height:120vh;width:1px;pointer-events:none;visibility:hidden";
+  }
+  document.body.appendChild(pad);
   html.classList.add("vp-free");
   void html.offsetHeight;
-  requestAnimationFrame(() => requestAnimationFrame(() => {
-    if (NO_SCROLL_TABS.includes(document.body.dataset.tab)) window.scrollTo(0, 0);
+  window.scrollTo({ top: y + 1, behavior: "instant" });
+  // On remet en place après deux images (ou 120 ms si l'écran est en pause)
+  let done = false;
+  const back = () => {
+    if (done) return;
+    done = true;
+    window.scrollTo({ top: NO_SCROLL_TABS.includes(document.body.dataset.tab) ? 0 : y, behavior: "instant" });
+    pad.remove();
     html.classList.remove("vp-free");
-  }));
+  };
+  requestAnimationFrame(() => requestAnimationFrame(back));
+  setTimeout(back, 120);
 }
 window.addEventListener("load", () => { vpSettle(); setTimeout(vpSettle, 500); setTimeout(vpSettle, 1500); });
 window.addEventListener("pageshow", e => { if (e.persisted) vpSettle(); });
 window.addEventListener("orientationchange", () => setTimeout(vpSettle, 300));
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") setTimeout(vpSettle, 100); });
+// La taille visible de l'écran change (barre de Safari, clavier…) : on recale aussi
+if (window.visualViewport) {
+  let vpT = 0;
+  visualViewport.addEventListener("resize", () => {
+    // Seulement sur les pages qui ne défilent pas, et jamais pendant qu'on écrit (clavier)
+    if (!NO_SCROLL_TABS.includes(document.body.dataset.tab)) return;
+    if (document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) return;
+    clearTimeout(vpT);
+    vpT = setTimeout(vpSettle, 150);
+  });
+}
 
 // Ces pages tiennent dans l'écran et ne défilent pas
 const NO_SCROLL_TABS = ["home", "shop", "boosters", "binder", "play", "minigames", "battles", "tower", "expeditions", "profile"];
@@ -259,6 +290,8 @@ function switchTab(tabName, opts = {}) {
     renderAdminTab();
   }
   window.scrollTo({ top: 0, behavior: "instant" });
+  // Changer de page recale aussi la barre du bas (avant, seul le Profil le faisait)
+  requestAnimationFrame(vpSettle);
 }
 
 function openCardModal(cardObj, ownedCount) {

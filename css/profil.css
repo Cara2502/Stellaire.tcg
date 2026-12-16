@@ -259,3 +259,16 @@
 @media (prefers-reduced-motion: reduce) {
   .ps-slot:active .ps-card, .ps-act:active { transform: none; }
 }
+
+/* ---------- Choix d'une carte de la vitrine : les vraies cartes ---------- */
+.picker-grid.is-cards { gap: 10px; }
+.picker-card {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.picker-card .tcg-card { pointer-events: none; }
+.picker-card:active { transform: scale(0.96); }

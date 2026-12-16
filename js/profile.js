@@ -165,6 +165,7 @@ function psPickFavorite(i) {
   openCardPicker({
     title: i === 0 ? "Ta carte vedette" : "Carte de ta vitrine",
     sortByPower: true,
+    cards: true,
     exclude: p.favorites.filter((k, idx) => idx !== i),
     onPick: picked => {
       const favs = p.favorites.slice();
@@ -384,7 +385,7 @@ function renderPickerGrid() {
   const exclude = new Set(pickerOptions.exclude || []);
 
   // Même liste qu'à la dernière ouverture : on garde les cases (et leurs images) telles quelles
-  const sig = [q, [...exclude].join(","), !!pickerOptions.sortByPower, Object.keys(state.collection).length].join("|");
+  const sig = [q, [...exclude].join(","), !!pickerOptions.sortByPower, !!pickerOptions.cards, Object.keys(state.collection).length].join("|");
   if (!pickerOptions.sortByPower && grid.dataset.sig === sig && grid.childElementCount) return;
   grid.dataset.sig = sig;
 
@@ -414,6 +415,25 @@ function renderPickerGrid() {
   info.textContent = total > PICKER_MAX_RESULTS
     ? `${total} cartes • les ${PICKER_MAX_RESULTS} premières sont affichées, utilise la recherche (nom, numéro ou type).`
     : `${total} carte(s)`;
+
+  // Vitrine : on choisit parmi les vraies cartes (comme dans le classeur)
+  grid.classList.toggle("is-cards", !!pickerOptions.cards);
+  if (pickerOptions.cards) {
+    for (const c of cards) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "picker-card";
+      b.setAttribute("aria-label", c.dex.name + (c.shiny ? " Shiny" : ""));
+      b.appendChild(buildCardElement(c, { ownedCount: state.collection[c.key] || 1, noClick: true }));
+      b.addEventListener("click", () => {
+        const cb = pickerOptions && pickerOptions.onPick;
+        closeCardPicker();
+        if (cb) cb(c.key);
+      });
+      grid.appendChild(b);
+    }
+    return;
+  }
 
   for (const c of cards) {
     const b = document.createElement("button");

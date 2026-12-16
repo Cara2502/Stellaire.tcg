@@ -162,6 +162,11 @@ profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté
   3 chiffres (cartes, Shiny, Méga) et 3 boutons (Amis, Succès, Vitrine) ; sans défilement. Tout le reste
   (bannière, icône, compte, installer, « Tes chiffres », titre, bio, Discord, Admin) est dans `#profileSettings`,
   déplacé dans une feuille « Réglages » par la roue dentée (`openProfileSettings`) puis remis en place.
+  Le choix d'une carte de la vitrine montre les vraies cartes (`openCardPicker({ cards: true })`) ; le choix de
+  l'icône garde la liste de petits Pokémon.
+- Barre du bas trop haute au lancement sur iPhone (`vpSettle` dans `js/ui.js`) : elle ne se recale qu'après un vrai
+  défilement ; `vpSettle` rallonge la page un instant (`#vpPad`), la fait défiler d'1 pixel puis remet tout. Lancé au
+  chargement, à chaque changement de page et quand la taille visible change (pages sans défilement seulement).
 - Mini-jeux **« les orbes »** (`renderMinigames` / `mjFit` dans `js/minigames.js`, `css/minijeux.css`, choisi par
   Ronflex le 16/12) : chaque jeu dans une boule de cristal avec son décor (`img/minijeux/*.webp`, images faites par
   Ronflex), une seule info (les essais), le Coffre Astral en bas ; sans défilement. Record, médaille et pièces des
