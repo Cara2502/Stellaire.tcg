@@ -191,7 +191,7 @@ window.addEventListener("orientationchange", () => setTimeout(vpSettle, 300));
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") setTimeout(vpSettle, 100); });
 
 // Ces pages tiennent dans l'écran et ne défilent pas
-const NO_SCROLL_TABS = ["home", "shop", "boosters", "binder", "play", "minigames", "battles", "tower", "expeditions"];
+const NO_SCROLL_TABS = ["home", "shop", "boosters", "binder", "play", "minigames", "battles", "tower", "expeditions", "profile"];
 
 function switchTab(tabName, opts = {}) {
   document.body.dataset.tab = tabName; // la page affichée (la Boutique colore tout l'écran)

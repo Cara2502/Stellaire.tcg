@@ -97,10 +97,12 @@ function renderHeaderAvatar() {
 
 function renderProfile() {
   const p = state.profile;
-  document.getElementById("profileAvatar").innerHTML = avatarHTML(p.avatar, 88, p.avatarBg);
+  document.getElementById("profileAvatar").innerHTML = avatarHTML(p.avatar, 64, p.avatarBg);
   document.getElementById("profileName").textContent =
     state.testProfile ? "Testeur (démo)" : (state.activeAccount || "Invité");
   document.getElementById("profileTitleText").textContent = getDisplayTitle();
+  const lv = typeof getTrainerLevel === "function" ? getTrainerLevel().level : 1;
+  document.getElementById("profileLevel").textContent = `Niv. ${lv}`;
 
   const select = document.getElementById("profileTitleSelect");
   select.innerHTML = "";
@@ -111,74 +113,37 @@ function renderProfile() {
   if (document.activeElement !== bio) bio.value = p.bio || "";
   document.getElementById("profileBioCount").textContent = `${(p.bio || "").length} / 120`;
 
-  // Bannière + bio
-  document.getElementById("profileBanner").setAttribute("style", getBannerStyle(p.banner));
-  const bioView = document.getElementById("profileBioView");
-  bioView.textContent = p.bio || "";
-  bioView.hidden = !p.bio;
+  // Le décor : la bannière choisie par le joueur
+  const bannerId = getBannerId(p.banner);
+  document.getElementById("profileBanner").setAttribute("style", getBannerStyle(bannerId));
+  document.getElementById("profileBanner").dataset.banner = bannerId;
+  const bannerInfo = PROFILE_BANNERS.find(b => b.id === bannerId);
+  document.getElementById("profileBannerNote").textContent = bannerInfo ? bannerInfo.name : "";
 
-  // Vitrine : 3 cartes favorites, affichées en vraies cartes
-  const favRow = document.getElementById("favoritesRow");
-  favRow.innerHTML = "";
-  for (let i = 0; i < 3; i++) {
-    const key = p.favorites[i];
-    const card = key && state.collection[key] ? cardKeyToCard(key) : null;
-    const slot = document.createElement("div");
-    slot.className = "pr-fav" + (card ? " filled" : "");
-    if (card) {
-      slot.appendChild(buildCardElement(Object.assign(card, { key }), { ownedCount: state.collection[key] || 1, noClick: true }));
-      const rm = document.createElement("button");
-      rm.type = "button";
-      rm.className = "pr-fav-remove";
-      rm.setAttribute("aria-label", "Retirer de la vitrine");
-      rm.textContent = "✕";
-      rm.addEventListener("click", e => {
-        e.stopPropagation();
-        p.favorites.splice(i, 1);
-        saveState();
-        renderProfile();
-      });
-      slot.appendChild(rm);
-    } else {
-      slot.innerHTML = '<span class="pr-fav-plus">+</span><span class="pr-fav-label">Ajouter une carte</span>';
-    }
-    slot.addEventListener("click", () => {
-      openCardPicker({
-        title: `Carte de vitrine n°${i + 1}`,
-        sortByPower: true,
-        exclude: p.favorites.filter((k, idx) => idx !== i),
-        onPick: picked => {
-          const favs = p.favorites.slice();
-          if (i < favs.length) favs[i] = picked; else favs.push(picked);
-          p.favorites = favs.slice(0, 3);
-          saveState();
-          renderProfile();
-        }
-      });
-    });
-    favRow.appendChild(slot);
-  }
+  renderProfileStage();
 
   // Les 3 grands chiffres
   const megas = typeof countOwnedMegas === "function" ? countOwnedMegas() : 0;
   const ownedCards = Object.keys(state.collection).filter(k => state.collection[k] > 0).length + megas;
   document.getElementById("profileBig").innerHTML = [
     [formatNumber(ownedCards), ownedCards > 1 ? "cartes" : "carte"],
-    [formatNumber(countShinies()), "shiny"],
+    [formatNumber(countShinies()), "Shiny"],
     [formatNumber(megas), "Méga"]
   ].map(([v, k]) => `<div><b>${escapeHTML(String(v))}</b><span>${k}</span></div>`).join("");
 
-  // Les lignes du menu
+  // Amis : demandes en attente
   const pending = typeof socialPendingCount === "function" ? socialPendingCount() : 0;
-  document.getElementById("profileFriendsNote").textContent = pending ? `${pending} en attente` : "";
-  document.getElementById("profileAchNote").textContent = `${state.achievementsClaimed.length} / ${ACHIEVEMENTS.length}`;
+  const fn = document.getElementById("profileFriendsNote");
+  fn.textContent = pending ? String(pending) : "";
+  fn.hidden = !pending;
   document.getElementById("profileAccountNote").textContent = state.activeAccount ? "Connecté" : "Se connecter";
 
-  // Tes chiffres : une liste calme
+  // Tes chiffres (dans Réglages) : une liste calme
   const best = state.stats.bestStarMs;
   const stats = [
     ["Boosters ouverts", formatNumber(state.stats.boostersOpened)],
     ["Pokédex", `${countUniquePokemon()} / ${TOTAL_DEX}`],
+    ["Succès", `${state.achievementsClaimed.length} / ${ACHIEVEMENTS.length}`],
     ["Combats gagnés", formatNumber(state.stats.battlesWon)],
     ["Meilleure étoile", best ? `${best} ms` : "—"]
   ];
@@ -188,10 +153,110 @@ function renderProfile() {
 
   renderDiscordBox();
   renderInstallPanel();
+  psFit();
 }
 
-document.getElementById("profileBannerBtn").addEventListener("click", openBannerPicker);
-document.getElementById("profileAccountBtn").addEventListener("click", () => document.getElementById("openAccountModalBtn").click());
+// ---------- La scène : les 3 cartes de la vitrine, debout dans le décor ----------
+// favorites[0] = la carte vedette (au milieu), [1] à gauche, [2] à droite
+const PS_SLOTS = [{ i: 1, pos: "l" }, { i: 0, pos: "c" }, { i: 2, pos: "r" }];
+
+function psPickFavorite(i) {
+  const p = state.profile;
+  openCardPicker({
+    title: i === 0 ? "Ta carte vedette" : "Carte de ta vitrine",
+    sortByPower: true,
+    exclude: p.favorites.filter((k, idx) => idx !== i),
+    onPick: picked => {
+      const favs = p.favorites.slice();
+      if (i < favs.length) favs[i] = picked;
+      else favs.push(picked);
+      p.favorites = favs.slice(0, 3);
+      saveState();
+      renderProfile();
+    }
+  });
+}
+
+function renderProfileStage() {
+  const p = state.profile;
+  const stage = document.getElementById("favoritesRow");
+  // Rien n'a changé : on ne reconstruit pas les cartes (ni leurs images)
+  const sig = p.favorites.map(k => `${k}:${k && state.collection[k] ? 1 : 0}`).join("|");
+  if (stage.dataset.sig === sig && stage.children.length) return;
+  stage.dataset.sig = sig;
+  stage.innerHTML = "";
+  for (const { i, pos } of PS_SLOTS) {
+    const key = p.favorites[i];
+    const card = key && state.collection[key] ? cardKeyToCard(key) : null;
+    const slot = document.createElement("button");
+    slot.type = "button";
+    slot.className = `ps-slot ps-${pos}` + (card ? "" : " is-empty");
+    slot.setAttribute("aria-label", card ? `${card.dex.name} : changer cette carte` : "Ajouter une carte à ta vitrine");
+    if (card) {
+      const make = () => buildCardElement(Object.assign({}, card, { key }), { ownedCount: state.collection[key] || 1, noClick: true });
+      const front = make();
+      front.classList.add("ps-card");
+      slot.appendChild(front);
+      // Le reflet dans le sol (la même carte, retournée et effacée vers le bas)
+      const refl = document.createElement("span");
+      refl.className = "ps-refl";
+      refl.setAttribute("aria-hidden", "true");
+      refl.appendChild(make());
+      slot.appendChild(refl);
+    } else {
+      slot.innerHTML = '<span class="ps-empty"><span class="ps-plus">+</span></span>';
+    }
+    slot.addEventListener("click", () => psPickFavorite(i));
+    stage.appendChild(slot);
+  }
+}
+
+// Taille des cartes selon la place disponible : la page ne défile jamais
+function psFit() {
+  const root = document.getElementById("psRoot");
+  const stage = document.getElementById("favoritesRow");
+  if (!root || !stage || !root.offsetParent) return;
+  if (typeof jFit === "function") jFit(root);
+  const w = stage.clientWidth, h = stage.clientHeight;
+  // carte du milieu : sa hauteur + ~22 % de reflet visible doivent tenir ; les côtés à 77 %
+  const cw = Math.floor(Math.max(70, Math.min(h / (1.4 * 1.2), w * 0.44, 240)));
+  root.style.setProperty("--ps-cw", `${cw}px`);
+  // Le décor s'arrête sous le reflet des cartes, au-dessus des chiffres
+  root.style.setProperty("--ps-sky-b", `${Math.max(0, root.clientHeight - stage.offsetTop - h)}px`);
+}
+
+window.addEventListener("resize", () => { if (isTabActive("profile")) psFit(); });
+
+// ---------- Réglages : une feuille qui reprend titre, bio, bannière, compte… ----------
+function openProfileSettings() {
+  const box = document.getElementById("profileSettings");
+  const home = document.querySelector(".ps-settings-home");
+  if (!box || !home) return;
+  const close = openSheet({
+    title: "Réglages",
+    content: box,
+    onClose: () => setTimeout(() => { if (!box.closest(".sheet-backdrop.open")) home.appendChild(box); }, 240)
+  });
+  box._close = close;
+}
+
+document.getElementById("profileSettingsBtn").addEventListener("click", openProfileSettings);
+document.getElementById("profileVitrineBtn").addEventListener("click", () => psPickFavorite(0));
+document.getElementById("profileBannerBtn").addEventListener("click", () => {
+  const box = document.getElementById("profileSettings");
+  if (box._close) box._close();
+  setTimeout(openBannerPicker, 260);
+});
+document.getElementById("profileIconBtn").addEventListener("click", () => {
+  const box = document.getElementById("profileSettings");
+  if (box._close) box._close();
+  setTimeout(() => document.getElementById("profileAvatarBtn").click(), 260);
+});
+document.getElementById("profileAccountBtn").addEventListener("click", () => {
+  const box = document.getElementById("profileSettings");
+  if (box._close) box._close();
+  document.getElementById("openAccountModalBtn").click();
+});
 document.getElementById("profileAchBtn").addEventListener("click", () => {
   switchTab("missions", { returnTo: "profile", returnLabel: "Profil" });
   if (typeof showMissionsPane === "function") showMissionsPane("ach");
@@ -207,14 +272,14 @@ document.getElementById("profileAvatarBtn").addEventListener("click", () => {
       // On attend que l'image soit là (3 s max) : pas d'icône vide
       const card = cardKeyToCard(key);
       const show = () => {
-        document.getElementById("profileAvatar").innerHTML = avatarHTML(key, 88, state.profile.avatarBg);
+        document.getElementById("profileAvatar").innerHTML = avatarHTML(key, 64, state.profile.avatarBg);
         renderHeaderAvatar();
       };
       if (!card) { show(); return; }
       const img = new Image();
       const t = setTimeout(show, 3000);
       img.onload = img.onerror = () => { clearTimeout(t); show(); };
-      img.src = avatarImageUrl(card, 88);
+      img.src = avatarImageUrl(card, 64);
       showToast("Icône de profil mise à jour !");
     }
   });
@@ -231,9 +296,6 @@ document.getElementById("profileTitleSelect").addEventListener("change", e => {
 document.getElementById("profileBio").addEventListener("input", e => {
   state.profile.bio = e.target.value.slice(0, 120);
   document.getElementById("profileBioCount").textContent = `${state.profile.bio.length} / 120`;
-  const bioView = document.getElementById("profileBioView");
-  bioView.textContent = state.profile.bio;
-  bioView.hidden = !state.profile.bio;
   saveState();
 });
 

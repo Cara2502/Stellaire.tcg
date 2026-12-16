@@ -1,0 +1,261 @@
+/* ============================================================
+   Profil « La scène » (choisi par Ronflex le 16/12)
+   La bannière du joueur devient un décor ; ses 3 cartes de vitrine y sont
+   exposées, debout, avec leur reflet au sol. Rien ne défile (psFit, js/profile.js).
+   ============================================================ */
+.ps {
+  --ps-cw: 166px;              /* largeur de la carte vedette (calculée par psFit) */
+  --ps-sky-b: 130px;           /* bas du décor, au-dessus des chiffres (psFit) */
+  position: relative;
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  height: var(--fit-h, calc(100dvh - 200px));
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  padding-bottom: 4px;
+}
+
+/* ---------- Le décor : la bannière, en grand, fondue en haut et en bas ---------- */
+.ps-sky {
+  position: absolute;
+  top: 46px;
+  bottom: var(--ps-sky-b);
+  left: calc(50% - 50vw);
+  width: 100vw;
+  background-color: transparent;
+  background-size: cover;
+  background-position: 50% 0%;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 70px, #000 72%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0, #000 70px, #000 72%, transparent 100%);
+  pointer-events: none;
+}
+@media (min-width: 1024px) {
+  .ps-sky { left: -24px; width: calc(100% + 48px); border-radius: 28px; }
+}
+
+/* ---------- Toi : icône, nom, niveau et titre, roue des réglages ---------- */
+.ps-id {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.ps-avatar {
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.ps-avatar .avatar { box-shadow: 0 0 0 3px var(--bg-0), 0 0 0 5px var(--gold), 0 10px 26px rgba(0, 0, 0, 0.45); }
+.ps-id-text { flex: 1; min-width: 0; }
+.ps-name {
+  margin: 0;
+  overflow: hidden;
+  font: 800 24px/1.1 var(--font-num);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6);
+}
+.ps-sub {
+  margin: 5px 0 0;
+  overflow: hidden;
+  font: 800 13px var(--font-num);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ps-sub b { color: var(--gold); }
+.ps-round {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(10, 11, 18, 0.55);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+  color: var(--text);
+  cursor: pointer;
+}
+.ps-round svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- La scène : 3 cartes debout, la vedette au milieu ---------- */
+.ps-stage {
+  --base: calc(var(--ps-cw) * 0.3);   /* hauteur laissée au reflet sous la carte vedette */
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+/* Un rayon de lumière sur la carte vedette, et le sol éclairé sous les cartes */
+.ps-stage::before,
+.ps-stage::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  pointer-events: none;
+}
+.ps-stage::before {
+  bottom: calc(var(--base) - var(--ps-cw) * 0.1);
+  width: calc(var(--ps-cw) * 2.6);
+  height: calc(var(--ps-cw) * 2.2);
+  margin-left: calc(var(--ps-cw) * -1.3);
+  background: radial-gradient(40% 48% at 50% 52%, rgba(220, 230, 255, 0.14), transparent 70%);
+}
+.ps-stage::after {
+  bottom: calc(var(--base) - var(--ps-cw) * 0.12);
+  width: calc(var(--ps-cw) * 1.9);
+  height: calc(var(--ps-cw) * 0.24);
+  margin-left: calc(var(--ps-cw) * -0.95);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(220, 230, 255, 0.22), transparent);
+}
+.ps-slot {
+  --w: var(--ps-cw);
+  --x: 0px;
+  --r: 0deg;
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: var(--base);
+  width: var(--w);
+  margin-left: calc(var(--w) / -2 + var(--x));
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  transform: rotate(var(--r));
+  transform-origin: 50% 100%;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.ps-l, .ps-r {
+  --w: calc(var(--ps-cw) * 0.77);
+  z-index: 1;
+  bottom: calc(var(--base) + var(--ps-cw) * 0.12);
+}
+.ps-l { --x: calc(var(--ps-cw) * -0.62); --r: -7deg; }
+.ps-r { --x: calc(var(--ps-cw) * 0.62); --r: 7deg; }
+.ps-slot .tcg-card { width: 100%; pointer-events: none; }
+.ps-c .ps-card { filter: drop-shadow(0 18px 26px rgba(0, 0, 0, 0.5)); }
+.ps-l .ps-card, .ps-r .ps-card, .ps-l .ps-refl, .ps-r .ps-refl { filter: brightness(0.78); }
+.ps-slot.is-empty { filter: none; }
+.ps-slot:active .ps-card { transform: scale(0.98); }
+
+/* Le reflet : la même carte, retournée sous la première, qui s'efface vers le bas.
+   Sur les cartes penchées, il penche dans l'autre sens (comme un vrai reflet). */
+.ps-refl {
+  position: absolute;
+  left: 0;
+  top: 100%;
+  width: 100%;
+  margin-top: 4px;
+  opacity: 0.16;
+  pointer-events: none;
+  transform-origin: 50% 0;
+  transform: rotate(calc(var(--r) * -2)) translateY(100%) scaleY(-1);
+  -webkit-mask-image: linear-gradient(0deg, #000, transparent 45%);
+  mask-image: linear-gradient(0deg, #000, transparent 45%);
+}
+.ps-refl .tcg-card { width: 100%; }
+
+/* Place vide de la vitrine */
+.ps-empty {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 5 / 7;
+  clip-path: polygon(7% 0, 93% 0, 100% 5%, 100% 95%, 93% 100%, 7% 100%, 0 95%, 0 5%);
+  background: rgba(10, 11, 18, 0.62);
+  box-shadow: inset 0 0 0 2px rgba(255, 211, 107, 0.55);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.ps-plus { color: var(--gold); font: 300 calc(var(--w) * 0.3) / 1 var(--font-num); }
+
+/* ---------- Les 3 chiffres ---------- */
+.ps-nums {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  display: flex;
+  padding-top: 6px;
+}
+.ps-nums div { flex: 1; text-align: center; }
+.ps-nums div + div { border-left: 1px solid var(--line); }
+.ps-nums b { display: block; font: 800 26px/1 var(--font-num); }
+.ps-nums span { display: block; margin-top: 6px; color: var(--muted); font: 700 12.5px var(--font-num); }
+
+/* ---------- Amis, Succès, Vitrine ---------- */
+.ps-acts {
+  flex: none;
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+}
+.ps-act {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 50px;
+  padding: 0;
+  border: 0;
+  border-radius: 25px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+  color: var(--text);
+  font: 800 14px var(--font-num);
+  cursor: pointer;
+}
+.ps-act svg { width: 19px; height: 19px; fill: none; stroke: var(--gold); stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+.ps-act:active { transform: scale(0.97); }
+.ps-badge {
+  position: absolute;
+  top: -5px;
+  right: 6px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border-radius: 9px;
+  background: var(--red);
+  color: #fff;
+  font: 800 10.5px/18px var(--font-num);
+  text-align: center;
+  box-shadow: 0 0 0 2.5px var(--bg-0);
+}
+
+/* ---------- Réglages (dans une feuille) ---------- */
+.ps-settings .ps-set-list { margin-top: 0; }
+.ps-settings .ec-h2:first-of-type { margin-top: 22px; }
+
+/* ---------- Écrans courts ---------- */
+@media (max-height: 700px) {
+  .ps-avatar .avatar { width: 52px !important; height: 52px !important; }
+  .ps-name { font-size: 21px; }
+  .ps-nums b { font-size: 22px; }
+  .ps-nums span { margin-top: 4px; font-size: 12px; }
+  .ps-acts { margin-top: 10px; }
+  .ps-act { height: 44px; font-size: 13.5px; }
+  .ps-sky { top: 36px; }
+}
+@media (max-width: 350px) {
+  .ps-act { gap: 6px; font-size: 13px; }
+  .ps-act svg { width: 17px; height: 17px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ps-slot:active .ps-card, .ps-act:active { transform: none; }
+}

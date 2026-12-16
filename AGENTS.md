@@ -156,6 +156,12 @@ profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté
   `<type>-2..4`, `legendaire-1..3`, `mythique-1..3`, `shiny` et `shiny-2..4`. Visible seulement
   dans Admin → Styles (atelier), pour de futures ressorties.
 - Combats : chaque adversaire a son décor `img/arene/fond-<id>.png` (sinon ciel étoilé).
+- Profil **« la scène »** (`renderProfile` / `renderProfileStage` / `psFit` dans `js/profile.js`, `css/profil.css`,
+  choisi par Ronflex le 16/12) : la bannière du joueur sert de décor, ses 3 cartes favorites y sont debout (la
+  vedette `favorites[0]` au milieu, les deux autres penchées et plus sombres) avec leur reflet au sol ; puis
+  3 chiffres (cartes, Shiny, Méga) et 3 boutons (Amis, Succès, Vitrine) ; sans défilement. Tout le reste
+  (bannière, icône, compte, installer, « Tes chiffres », titre, bio, Discord, Admin) est dans `#profileSettings`,
+  déplacé dans une feuille « Réglages » par la roue dentée (`openProfileSettings`) puis remis en place.
 - Mini-jeux **« les orbes »** (`renderMinigames` / `mjFit` dans `js/minigames.js`, `css/minijeux.css`, choisi par
   Ronflex le 16/12) : chaque jeu dans une boule de cristal avec son décor (`img/minijeux/*.webp`, images faites par
   Ronflex), une seule info (les essais), le Coffre Astral en bas ; sans défilement. Record, médaille et pièces des

@@ -29,6 +29,7 @@
   <link rel="stylesheet" href="css/jouer.css" />
   <link rel="stylesheet" href="css/accueil.css" />
   <link rel="stylesheet" href="css/minijeux.css" />
+  <link rel="stylesheet" href="css/profil.css" />
   <!-- Statistiques de visites Vercel (activer « Analytics » dans le projet Vercel) -->
   <script defer src="/_vercel/insights/script.js"></script>
   <!-- Images des Pokémon et Supabase viennent de ce serveur : connexion ouverte en avance -->
@@ -352,39 +353,36 @@
 
     <!-- ===================== PROFIL ===================== -->
     <section class="view" id="view-profile">
-      <div class="ec-narrow">
-      <div class="pr-hero">
-        <div class="pr-banner" id="profileBanner">
-          <button class="pr-banner-edit" type="button" id="profileBannerBtn">Bannière</button>
-        </div>
-        <div class="pr-id">
-          <button class="avatar-btn pr-avatar" type="button" id="profileAvatarBtn" aria-label="Changer d'icône de profil">
-            <span id="profileAvatar"></span>
-            <span class="avatar-edit">✎</span>
-          </button>
-          <div class="pr-id-text">
-            <h1 class="profile-name" id="profileName">Invité</h1>
-            <div class="profile-title" id="profileTitleText">Dresseur</div>
+      <div class="ps" id="psRoot">
+        <div class="ps-sky" id="profileBanner" aria-hidden="true"></div>
+        <div class="ps-id">
+          <button class="ps-avatar" type="button" id="profileAvatarBtn" aria-label="Changer d'icône de profil"><span id="profileAvatar"></span></button>
+          <div class="ps-id-text">
+            <h1 class="ps-name" id="profileName">Invité</h1>
+            <p class="ps-sub"><b id="profileLevel">Niv. 1</b> · <span id="profileTitleText">Dresseur</span></p>
           </div>
+          <button class="ps-round" type="button" id="profileSettingsBtn" aria-label="Réglages"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
         </div>
-        <p class="pr-bio" id="profileBioView"></p>
+        <div class="ps-stage" id="favoritesRow"></div>
+        <div class="ps-nums" id="profileBig"></div>
+        <nav class="ps-acts" aria-label="Mon espace">
+          <button class="ps-act" type="button" data-goto-tab="friends"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M15.5 4.6a3.5 3.5 0 0 1 0 6.8M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/></svg><span>Amis</span><b class="ps-badge" id="profileFriendsNote" hidden></b></button>
+          <button class="ps-act" type="button" id="profileAchBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5.5h2.5a2.5 2.5 0 0 1-2.8 3.6M7 5.5H4.5a2.5 2.5 0 0 0 2.8 3.6"/></svg><span>Succès</span></button>
+          <button class="ps-act" type="button" id="profileVitrineBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg><span>Vitrine</span></button>
+        </nav>
       </div>
 
-      <div class="ec-big3" id="profileBig"></div>
-
-      <section class="ec-show">
-        <div class="ec-sec-head"><h2>Ma vitrine</h2><span class="ec-sec-note">Touche pour changer</span></div>
-        <div class="ec-row3 pr-fav-cards" id="favoritesRow"></div>
-      </section>
-
-      <nav class="ec-list" aria-label="Mon espace">
-        <button class="ec-row" type="button" data-goto-tab="friends">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M15.5 4.6a3.5 3.5 0 0 1 0 6.8M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/></svg>
-          <span>Amis et échanges</span><em id="profileFriendsNote"></em><svg class="ec-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+      <!-- Réglages du profil : affichés dans une feuille (roue dentée) -->
+      <div class="ps-settings-home" hidden>
+      <div class="ps-settings" id="profileSettings">
+      <nav class="ec-list ps-set-list" aria-label="Réglages du profil">
+        <button class="ec-row" type="button" id="profileBannerBtn">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 16 5-5 4 4 3-3 6 6"/><circle cx="15.5" cy="9" r="1.5"/></svg>
+          <span>Bannière</span><em id="profileBannerNote"></em><svg class="ec-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
         </button>
-        <button class="ec-row" type="button" id="profileAchBtn">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="6"/><path d="m8.5 14-1.5 7 5-2.5 5 2.5-1.5-7"/></svg>
-          <span>Succès</span><em id="profileAchNote"></em><svg class="ec-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+        <button class="ec-row" type="button" id="profileIconBtn">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.5 18.5a6.5 6.5 0 0 1 11 0"/></svg>
+          <span>Icône de profil</span><em></em><svg class="ec-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
         </button>
         <button class="ec-row" type="button" id="profileAccountBtn">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
@@ -428,6 +426,7 @@
       <section class="block">
         <div class="discord-box" id="discordBox"></div>
       </section>
+      </div>
       </div>
     </section>
 
