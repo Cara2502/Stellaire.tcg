@@ -165,8 +165,13 @@ function mjFit() {
   // Hauteur du nom et de l'info sous une boule (plus petite sur les écrans courts)
   const orb = grid.querySelector(".mj-orb"), ball = orb && orb.querySelector(".mj-ball");
   const label = orb && ball ? orb.offsetHeight - ball.offsetHeight : 50;
-  const gap = parseFloat(getComputedStyle(grid).rowGap) || 14;
-  const d = Math.floor(Math.min((w - gap) / 2 - 8, (h - gap) / 2 - label, 200));
+  const gs = getComputedStyle(grid);
+  const gap = parseFloat(gs.rowGap) || 14;
+  // 2 × 2 sur téléphone, 4 sur une ligne sur ordinateur (css/bureau.css)
+  const cols = Math.max(1, gs.gridTemplateColumns.split(" ").length);
+  const rows = Math.ceil(4 / cols);
+  const cap = cols >= 4 ? 250 : 200;
+  const d = Math.floor(Math.min((w - gap * (cols - 1)) / cols - 8, (h - gap * (rows - 1)) / rows - label, cap));
   root.style.setProperty("--orb", `${Math.max(56, d)}px`);
 }
 

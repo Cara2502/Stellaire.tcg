@@ -21,6 +21,7 @@
 }
 
 .tcg-card.can-tilt.is-tilting { transition: transform 0.08s linear; animation: none; }
+.tcg-card.can-tilt.tilt-measure { transform: none !important; animation: none !important; transition: none !important; }
 
 @keyframes cardSway {
   0%, 100% { transform: rotateX(2deg) rotateY(-6deg); }

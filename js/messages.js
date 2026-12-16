@@ -5,7 +5,9 @@
 // Un message peut porter une vente du Marché (bulle épinglée).
 // ============================================================
 
-const msgs = { fils: null, at: 0, busy: false };
+// open / pane / attach : sur ordinateur, la discussion ouverte dans la colonne de droite
+const msgs = { fils: null, at: 0, busy: false, open: null, pane: null, attach: null };
+const MSG_DESK = matchMedia("(min-width: 1024px)");
 const MSG_FRESH_MS = 20000;
 const MSG_POLL_MS = 6000;
 
@@ -74,12 +76,43 @@ function renderMessages(root) {
   let body;
   if (!amis.length && !withMsg.length) {
     body = `<div class="fr-post fr-calm"><b>Pas encore d'amis</b><small>Ajoute un ami dans l'onglet Amis pour discuter avec lui.</small></div>`;
+  } else if (MSG_DESK.matches) {
+    // Ordinateur : la liste à gauche, la discussion ouverte à droite
+    if (!msgs.open || !socialFriend(msgs.open)) msgs.open = withMsg.length ? withMsg[0].a.pseudo : (others[0] || {}).pseudo || null;
+    body = `<div class="ms-split"><div class="ms-split-list">
+      ${withMsg.length ? `<div class="ms-list">${withMsg.map(x => row(x.a, x.f)).join("")}</div>` : ""}
+      ${others.length ? `<p class="fr-cap"><span>${withMsg.length ? "Tes autres amis" : "Écris à un ami"}</span></p><div class="ms-list">${others.map(a => row(a, null)).join("")}</div>` : ""}
+    </div></div>`;
   } else {
     body = `${withMsg.length ? `<div class="ms-list">${withMsg.map(x => row(x.a, x.f)).join("")}</div>` : ""}
       ${others.length ? `<p class="fr-cap"><span>${withMsg.length ? "Tes autres amis" : "Écris à un ami"}</span></p><div class="ms-list">${others.map(a => row(a, null)).join("")}</div>` : ""}`;
   }
+  // La discussion déjà ouverte à droite est gardée telle quelle (texte en cours compris)
+  const keep = msgs.pane && msgs.pane.el && msgs.pane.pseudo === msgs.open ? msgs.pane.el : null;
   root.innerHTML = socialTabsHTML() + body;
   bindSocialTabs(root);
+  const split = root.querySelector(".ms-split");
+  root.classList.toggle("is-split", !!split);
+  if (split) {
+    root.querySelectorAll("[data-chat]").forEach(b => b.classList.toggle("is-open", b.dataset.chat === msgs.open));
+    let pane = keep;
+    if (!pane) {
+      pane = document.createElement("div");
+      pane.className = "ms-split-pane";
+      if (msgs.open) openChat(msgs.open, { host: pane, vente: msgs.attach });
+      else pane.innerHTML = '<p class="ms-split-empty">Choisis une discussion</p>';
+      msgs.attach = null;
+      msgs.pane = { pseudo: msgs.open, el: pane };
+    }
+    split.appendChild(pane);
+    root.querySelectorAll("[data-chat]").forEach(b => b.addEventListener("click", () => {
+      if (b.dataset.chat === msgs.open) return;
+      msgs.open = b.dataset.chat;
+      msgs.pane = null;
+      renderFriends();
+    }));
+    return;
+  }
   root.querySelectorAll("[data-chat]").forEach(b => b.addEventListener("click", () => openChat(b.dataset.chat)));
 }
 
@@ -106,6 +139,17 @@ function openChat(pseudo, opts = {}) {
   if (!cred) { showToast("Connecte-toi pour discuter."); return; }
   const a = socialFriend(pseudo);
   if (!a) { showToast(`${pseudo} n'est pas dans tes amis.`); return; }
+  // Ordinateur : pas de fenêtre par-dessus, on ouvre Social › Messages sur cette discussion
+  if (!opts.host && MSG_DESK.matches) {
+    socialView = "messages";
+    msgs.open = a.pseudo;
+    msgs.pane = null;
+    msgs.attach = opts.vente || null;
+    if (!isTabActive("friends")) switchTab("friends");
+    renderFriends();
+    if (!msgs.fils) fetchMessages(true);
+    return;
+  }
   let attach = opts.vente || null; // une vente du Marché à joindre au prochain message
   let lastId = 0;
   let timer = null;
@@ -128,7 +172,14 @@ function openChat(pseudo, opts = {}) {
   const input = box.querySelector("input");
   const pin = box.querySelector(".ms-pin");
 
-  const close = openSheet({ content: box, onClose: () => { clearInterval(timer); fetchMessages(true); } });
+  let close;
+  if (opts.host) {
+    opts.host.innerHTML = "";
+    opts.host.appendChild(box);
+    close = () => { clearInterval(timer); };
+  } else {
+    close = openSheet({ content: box, onClose: () => { clearInterval(timer); fetchMessages(true); } });
+  }
 
   const paintPin = () => {
     pin.hidden = !attach;
@@ -143,7 +194,7 @@ function openChat(pseudo, opts = {}) {
     b.dataset.bound = "1";
     b.addEventListener("click", () => {
       const id = Number(b.dataset.venteMsg);
-      if (marche.data && marche.data.ventes.some(v => Number(v.id) === id)) { close(); openMarcheVente(id); }
+      if (marche.data && marche.data.ventes.some(v => Number(v.id) === id)) { if (!opts.host) close(); openMarcheVente(id); }
       else showToast("Cette vente est terminée.");
     });
   });
@@ -172,9 +223,22 @@ function openChat(pseudo, opts = {}) {
   load(true).then(() => {
     // La discussion est lue : on enlève sa pastille tout de suite
     const f = msgs.fils && msgs.fils.find(x => String(x.ami).toLowerCase() === a.pseudo.toLowerCase());
-    if (f) { f.non_lus = 0; updateNavDots(); if (isTabActive("friends") && socialView === "messages") renderFriends(); }
+    if (f && f.non_lus) {
+      f.non_lus = 0;
+      updateNavDots();
+      if (opts.host) {
+        // Colonne de droite : on enlève juste la pastille de la ligne (sans tout redessiner)
+        const r = document.querySelector(`.ms-row[data-chat="${CSS.escape(a.pseudo)}"]`);
+        if (r) { r.classList.remove("is-unread"); r.querySelector(".ms-side i")?.remove(); }
+        const dot = document.querySelector('.so-tabs [data-so="messages"] i');
+        if (dot && !msgUnread()) dot.remove();
+      } else if (isTabActive("friends") && socialView === "messages") renderFriends();
+    }
   });
-  timer = setInterval(() => { if (!document.hidden) load(false); }, MSG_POLL_MS);
+  timer = setInterval(() => {
+    if (!box.isConnected) { clearInterval(timer); return; } // discussion fermée ou remplacée
+    if (!document.hidden) load(false);
+  }, MSG_POLL_MS);
 
   box.querySelector("form").addEventListener("submit", async e => {
     e.preventDefault();

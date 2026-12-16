@@ -128,7 +128,8 @@ function renderHeaderAvatar() {
   const el = document.getElementById("headerAvatar");
   if (el) el.innerHTML = avatarHTML(state.profile.avatar, 30, state.profile.avatarBg);
   const tc = document.getElementById("tcAvatar");
-  if (tc) tc.innerHTML = avatarHTML(state.profile.avatar, 34, state.profile.avatarBg);
+  // Sur ordinateur, la carte est en haut du menu de gauche : avatar plus grand
+  if (tc) tc.innerHTML = avatarHTML(state.profile.avatar, matchMedia("(min-width: 1024px)").matches ? 48 : 34, state.profile.avatarBg);
 }
 
 // Carte de dresseur de la barre du haut (téléphone) : pseudo + niveau et sa barre.
@@ -305,7 +306,7 @@ function psFit() {
   if (typeof jFit === "function") jFit(root);
   const w = stage.clientWidth, h = stage.clientHeight;
   // carte du milieu : sa hauteur + ~22 % de reflet visible doivent tenir ; les côtés à 77 %
-  const cw = Math.floor(Math.max(70, Math.min(h / (1.4 * 1.2), w * 0.44, 240)));
+  const cw = Math.floor(Math.max(70, Math.min(h / (1.4 * 1.2), w * 0.44, matchMedia("(min-width: 1024px)").matches ? 300 : 240)));
   root.style.setProperty("--ps-cw", `${cw}px`);
   // Le décor s'arrête sous le reflet des cartes, au-dessus des chiffres
   root.style.setProperty("--ps-sky-b", `${Math.max(0, root.clientHeight - stage.offsetTop - h)}px`);

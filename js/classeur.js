@@ -9,8 +9,11 @@
 let binderAlbum = "pokedex"; // "pokedex" | "shiny" | "mega"
 function isMegaAlbum() { return binderAlbum === "mega"; }
 
-// 9 pochettes par page (3 × 3)
-const bxPer = () => 9;
+// 9 pochettes par page (3 × 3). Sur ordinateur, le classeur est ouvert : deux pages
+// côte à côte, donc 18 pochettes à chaque fois (css/bureau.css).
+const BX_DESK = matchMedia("(min-width: 1024px)");
+const bxSpread = () => BX_DESK.matches;
+const bxPer = () => bxSpread() ? 18 : 9;
 const bxCols = () => 3;
 // items : les cartes dans l'ordre ; pages : { title, range, k, n, from, to } ; page : la page affichée
 let bx = { items: [], pages: [], page: 0, sig: "", regions: [] };
@@ -197,7 +200,21 @@ function bxPaintPage(dir) {
 
   grid.innerHTML = "";
   grid.hidden = !pg;
+  const spread = bxSpread();
+  grid.classList.toggle("is-spread", spread);
+  const book = bxEl("pcBook");
+  if (book) {
+    book.classList.toggle("is-spread", spread);
+    if (spread && !book.querySelector(".pc-spine")) book.insertAdjacentHTML("afterbegin", '<i class="pc-spine" aria-hidden="true"></i>');
+  }
   if (pg) {
+    // Ordinateur : deux pages (9 + 9) ; téléphone : une seule
+    const leaves = spread ? [0, 1].map(() => {
+      const leaf = document.createElement("div");
+      leaf.className = "pc-leaf";
+      grid.appendChild(leaf);
+      return leaf;
+    }) : [grid];
     for (let i = pg.from; i < pg.to; i++) {
       const sleeve = document.createElement("div");
       sleeve.className = "pc-sleeve";
@@ -206,10 +223,10 @@ function bxPaintPage(dir) {
       // La page est à l'écran : ses images se chargent tout de suite, pas « quand elles seront visibles »
       el.querySelectorAll("img").forEach(img => { img.loading = "eager"; });
       sleeve.appendChild(el);
-      grid.appendChild(sleeve);
+      leaves[spread && i - pg.from >= 9 ? 1 : 0].appendChild(sleeve);
     }
     for (let i = pg.to - pg.from; i < bxPer(); i++) {
-      grid.insertAdjacentHTML("beforeend", '<div class="pc-sleeve is-blank" aria-hidden="true"></div>');
+      leaves[spread && i >= 9 ? 1 : 0].insertAdjacentHTML("beforeend", '<div class="pc-sleeve is-blank" aria-hidden="true"></div>');
     }
     grid.classList.remove("pc-in-l", "pc-in-r");
     if (dir) { void grid.offsetWidth; grid.classList.add(dir > 0 ? "pc-in-r" : "pc-in-l"); }
@@ -326,13 +343,27 @@ function pcFit() {
   const h = book.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
   const gap = 4, pad = 4; // écart entre pochettes, bord de la pochette autour de la carte
   const n = bxCols();
-  const byW = (w - (n - 1) * gap) / n;
+  // Ordinateur : 2 pages de 3 colonnes, séparées par la reliure
+  const spine = bxSpread() ? Math.round(Math.max(36, Math.min(56, w * 0.035))) : 0;
+  const cols = bxSpread() ? 2 * n : n;
+  const byW = (w - spine - (cols - (bxSpread() ? 2 : 1)) * gap) / cols;
   const byH = ((h - (n - 1) * gap) / n - pad) / 1.4 + pad;
-  root.style.setProperty("--cols", n);
+  root.style.setProperty("--cols", cols);
+  root.style.setProperty("--spine", `${spine}px`);
   root.style.setProperty("--sw", `${Math.max(40, Math.floor(Math.min(byW, byH)))}px`);
 }
 
 window.addEventListener("resize", () => { if (isTabActive("binder")) pcFit(); });
+// Passage téléphone ↔ ordinateur : les pages n'ont plus la même taille (9 ou 18), on les refait
+// en restant sur la même carte.
+BX_DESK.addEventListener("change", () => {
+  if (!bx.items.length) return;
+  const first = (bx.pages[bx.page] || {}).from || 0;
+  bx.pages = bxBuildPages(bx.items, bx.pages.some(p => p.gen));
+  bx.page = bxPageOf(first);
+  bxPaintPage(0);
+  pcFit();
+});
 
 // ---------- Choisir une région ----------
 function bxOpenRegions() {

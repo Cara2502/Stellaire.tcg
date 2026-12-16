@@ -150,6 +150,8 @@ function socialThumb(key) {
 function renderFriends() {
   const root = document.getElementById("friendsRoot");
   if (!root) return;
+  root.classList.remove("is-split"); // Messages en deux colonnes (ordinateur) : remis par renderMessages
+  root.dataset.view = socialNeedsAccount() ? "" : socialView;
   if (socialNeedsAccount()) {
     root.innerHTML = `
       <div class="fr-empty">

@@ -98,6 +98,14 @@ profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté
   On n'écrit qu'à ses amis ; 500 caractères max ; 10 messages / 30 s max. Une vente du Marché peut être
   jointe (« Écrire à … » dans le tiroir d'une vente, si le vendeur est un ami) ; « Envoyer un message »
   dans la fiche d'un ami.
+- **Ordinateur** (`css/bureau.css` chargé en dernier + `js/bureau.js`, 16/12) : tout est dans
+  `@media (min-width: 1024px)`, rien ne change sur téléphone. Pas de barre du haut : `bureau.js` déplace
+  la carte de dresseur (`#trainerCard`) en haut du menu de gauche (`.side-me`) et `.appbar-right` en bas
+  (`.side-wallet` : pièces, boosters, cadeau ; bouclier Admin et bouton compte cachés). Classeur ouvert
+  sur 2 pages (18 pochettes, `bxSpread()`, reliure `.pc-spine`) ; Jouer en grille 3 × 2 d'affiches ;
+  Mini-jeux sur une ligne ; Messages en 2 colonnes (liste + discussion, `openChat(p, { host })`) ;
+  Admin : les 3 portes côte à côte. Tremblements corrigés : `vpSettle` (ui.js) ne tourne que sur écran
+  tactile, et l'inclinaison des cartes mesure la carte au repos (`.tilt-measure`).
 - **Succès en médailles** (`renderAchievements` dans achievements.js, CSS dans `css/salon.css`) :
   mur d'hexagones (or = obtenue, or brillant = à récupérer, gris qui se remplit d'or = en cours) ;
   toucher une médaille ouvre un tiroir (progrès, récompense, titre, « Récupérer »).

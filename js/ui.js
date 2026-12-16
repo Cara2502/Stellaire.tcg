@@ -185,7 +185,12 @@ let ecReturnTo = null; // { tab, to, label }
 // Sur iPhone, la barre du bas ne se met à sa vraie place qu'après un vrai défilement
 // de la page. Les pages sans défilement n'en font jamais : on en fait un d'un pixel,
 // invisible, sur une page rallongée un instant, puis on remet tout comme avant.
+// Seulement sur les écrans tactiles : sur ordinateur, la page rallongée faisait apparaître
+// la barre de défilement, la largeur changeait, ce qui relançait le recalage… en boucle
+// (tout le site tremblait sans arrêt).
+const VP_TOUCH = matchMedia("(pointer: coarse)").matches;
 function vpSettle() {
+  if (!VP_TOUCH) return;
   const html = document.documentElement;
   const y = window.scrollY;
   let pad = document.getElementById("vpPad");
@@ -218,7 +223,11 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 // La taille visible de l'écran change (barre de Safari, clavier…) : on recale aussi
 if (window.visualViewport) {
   let vpT = 0;
+  let vpH = visualViewport.height;
   visualViewport.addEventListener("resize", () => {
+    // Seule la hauteur compte (barre de Safari) : un changement de largeur ne relance rien
+    if (Math.abs(visualViewport.height - vpH) < 1) return;
+    vpH = visualViewport.height;
     // Seulement sur les pages qui ne défilent pas, et jamais pendant qu'on écrit (clavier)
     if (!NO_SCROLL_TABS.includes(document.body.dataset.tab)) return;
     if (document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) return;

@@ -463,8 +463,16 @@ function attachCardTilt(card) {
   glare.setAttribute("aria-hidden", "true");
   card.appendChild(glare);
   let raf = 0;
+  // La taille de la carte AU REPOS : mesurer la carte déjà penchée la faisait trembler
+  // (elle change de forme en penchant, donc la position de la souris aussi, etc.)
+  let rest = null;
   const move = e => {
-    const r = card.getBoundingClientRect();
+    if (!rest) {
+      card.classList.add("tilt-measure");
+      rest = card.getBoundingClientRect();
+      card.classList.remove("tilt-measure");
+    }
+    const r = rest;
     const x = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
     const y = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
     cancelAnimationFrame(raf);
@@ -477,6 +485,7 @@ function attachCardTilt(card) {
     });
   };
   const leave = () => {
+    rest = null;
     cancelAnimationFrame(raf);
     card.classList.remove("is-tilting");
     card.style.setProperty("--rx", "0deg");

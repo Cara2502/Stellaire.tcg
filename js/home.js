@@ -101,7 +101,9 @@ function homeFit() {
   const stage = document.getElementById("hoStage");
   if (!root || !stage || !root.offsetParent) return;
   if (typeof jFit === "function") jFit(root);
-  const s = Math.max(220, Math.floor(Math.min(stage.clientWidth, stage.clientHeight - 24, 420)));
+  // Ordinateur : l'orbite peut être bien plus grande
+  const cap = matchMedia("(min-width: 1024px)").matches ? 640 : 420;
+  const s = Math.max(220, Math.floor(Math.min(stage.clientWidth, stage.clientHeight - 24, cap)));
   root.style.setProperty("--os", `${s}px`);
   // Plus haut que le milieu : un quart de la place libre au-dessus, le reste en dessous
   root.style.setProperty("--otop", `${Math.max(6, Math.floor((stage.clientHeight - s) * 0.22))}px`);
