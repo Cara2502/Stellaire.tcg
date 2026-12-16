@@ -74,10 +74,16 @@ profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté
   Coffre Astral.
 - `accounts.js` / `cloud.js` : comptes pseudo + mot de passe (empreinte PBKDF2 côté client),
   sauvegarde en ligne via fonctions Supabase `tcg_*`, mode maintenance (`site_config`).
-- `admin.js` : onglet Admin (stats, liste des joueurs triable, **fiche joueur** à onglets :
-  Aperçu, Tirages (une ligne par booster ouvert, champ `openLog` de la sauvegarde ; les
-  anciennes sauvegardes n'ont que `dropLog`), Collection, Donner (colis), Compte ; mot de
-  passe oublié, maintenance, aperçu des styles de cartes, outils de test).
+- `admin.js` (+ `css/admin.css`) : onglet Admin « les trois portes » (choisi le 16/12). Accueil :
+  bandeau rouge des joueurs à regarder + 3 portes (Le site, Les joueurs, Boîte à outils) ; chaque
+  porte ouvre une page (`admShow`, le bouton retour du haut revient à l'accueil). Le site :
+  chiffres + barres 14 jours, interrupteur de maintenance (`admSyncMaint`, appelé par
+  `applyMaintenance` de cloud.js), testeurs. Les joueurs : recherche + tris. Boîte à outils :
+  `ADM_TOOLS` (26 outils en 6 familles de couleur, `testOnly`/`realOnly`). **Fiche joueur**
+  (`openAdminPlayer`, feuille `.st-sheet`, mêmes lignes que les Réglages) : en-tête bannière,
+  derniers boosters, puis petites pages Cadeau (colis), Tirages (`openLog` ; les anciennes
+  sauvegardes n'ont que `dropLog`), Collection, Chiffres, Alertes, Mot de passe ; Testeur,
+  copier la sauvegarde, remise à zéro. Plus d'atelier des styles.
 - `demo.js` : uniquement sur le site de test. Écran d'accès (admins + testeurs, RPC `acces_demo`),
   on y joue avec un **profil de test séparé** (jamais envoyé en ligne ni au classement),
   boîte à outils 🧪 (ressources infinies…). La maintenance ne ferme jamais le site de test.
@@ -111,8 +117,8 @@ profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté
 - Style des cartes du jeu : **Vitrine** (choisi par Ronflex le 14/12) : le Pokémon sur un décor
   CSS aux couleurs de ses types, bandeau sombre en bas, cadre de la couleur de la rareté
   (`buildVitrineInner`, CSS en fin de `css/refonte.css`). Méga au même style (cadre prisme,
-  fil prisme au-dessus du nom, pas de sceau). Obsidienne et Full Art restent dans l'atelier
-  des styles de l'Admin. Toute carte : pas d'animation permanente dans les listes (voir `css/refonte.css`).
+  fil prisme au-dessus du nom, pas de sceau). L'atelier des styles de l'Admin a été retiré
+  (16/12). Toute carte : pas d'animation permanente dans les listes (voir `css/refonte.css`).
   Dos des cartes (ouverture) : en CSS, `RV_BACK_HTML` dans `reveal.js` (aucune image).
   La fiche d'une carte s'incline sous le doigt (`attachCardTilt`).
 - `sons.js` : sons de l'ouverture des boosters fabriqués par Web Audio (aucun fichier), même
@@ -153,8 +159,8 @@ profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté
 - Style **Full Art** codé : `buildCardElement(carte, { style: "fullart" })`. Illustrations = rendus
   **Pokémon HOME** (`getHomeSpriteUrl`, pokedex.js : les 1025, Shinys compris). Décor choisi par
   `fullArtBackground()` (cards.js) selon le numéro du Pokémon : `img/fullart/<type>.png` et
-  `<type>-2..4`, `legendaire-1..3`, `mythique-1..3`, `shiny` et `shiny-2..4`. Visible seulement
-  dans Admin → Styles (atelier), pour de futures ressorties.
+  `<type>-2..4`, `legendaire-1..3`, `mythique-1..3`, `shiny` et `shiny-2..4`. Plus affiché nulle part
+  depuis le retrait de l'atelier (16/12) ; gardé pour de futures ressorties.
 - Combats : chaque adversaire a son décor `img/arene/fond-<id>.png` (sinon ciel étoilé).
 - Profil **« la scène »** (`renderProfile` / `renderProfileStage` / `psFit` dans `js/profile.js`, `css/profil.css`,
   choisi par Ronflex le 16/12) : la bannière du joueur sert de décor, ses 3 cartes favorites y sont debout (la

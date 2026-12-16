@@ -1,0 +1,296 @@
+/* ============================================================
+   Admin « les trois portes » (choisi par Ronflex le 16/12)
+   Accueil : bandeau d'alertes + 3 portes ; pages Le site, Les joueurs,
+   Boîte à outils ; fiche d'un joueur dans une feuille. Mêmes groupes
+   et lignes que les Réglages du Profil (.st-* dans profil.css).
+   ============================================================ */
+.adm { padding: 2px 0 0; }
+.adm-page[data-page="home"] .adm-door:last-child { margin-bottom: 0; }
+.adm-page { display: none; }
+.adm-page.is-on { display: block; animation: stIn 0.22s var(--ease) both; }
+
+.adm-top { display: flex; align-items: center; justify-content: space-between; margin: 2px 0 14px; }
+.adm-top h1 { margin: 0; font: 800 28px var(--font-num); }
+.adm-h1 { display: flex; align-items: baseline; gap: 10px; margin: 2px 0 12px; font: 800 28px var(--font-num); }
+.adm-h1 small { color: var(--faint); font: 700 16px var(--font-num); }
+.adm-round {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+  color: var(--text);
+  cursor: pointer;
+}
+.adm-round svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+.adm-round.is-busy svg { animation: admSpin 0.8s linear infinite; }
+@keyframes admSpin { to { transform: rotate(360deg); } }
+
+/* Bandeau rouge : des joueurs à regarder */
+.adm-alert {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 46px;
+  margin: 0 0 12px;
+  padding: 0 12px 0 10px;
+  border: 0;
+  border-radius: 15px;
+  background: rgba(255, 92, 122, 0.1);
+  box-shadow: inset 0 0 0 1px rgba(255, 92, 122, 0.25);
+  color: #ffb3c1;
+  font: 800 14px var(--font-num);
+  text-align: left;
+  cursor: pointer;
+}
+.adm-alert[hidden] { display: none; }
+.adm-alert b { flex: 1; }
+.adm-alert .st-chev { stroke: #ffb3c1; }
+.adm-alert .adm-stack > * { box-shadow: 0 0 0 2.5px #24121c; }
+
+/* Ronds de joueurs */
+.adm-stack { display: flex; }
+.adm-stack > * { flex: none; border-radius: 50%; box-shadow: 0 0 0 3px var(--surface); }
+.adm-stack > * + * { margin-left: -11px; }
+.adm-initial {
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--c) 28%, var(--surface-2));
+  color: var(--c);
+  font-family: var(--font-num);
+  font-weight: 800;
+}
+
+/* Les 3 portes : elles se partagent la hauteur de l'écran */
+.adm-door {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 100%;
+  min-height: clamp(138px, calc((100dvh - var(--appbar-h) - var(--nav-h) - var(--safe-b) - 240px) / 3), 180px);
+  margin: 0 0 12px;
+  padding: 18px;
+  border: 0;
+  border-radius: 24px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.15s var(--ease);
+}
+.adm-door:active { transform: scale(0.985); }
+.adm-door-head { display: flex; align-items: center; gap: 12px; }
+.adm-door-ic {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--gold) 14%, transparent);
+  color: var(--gold);
+}
+.adm-door-ic svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.adm-door-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.adm-door-txt b { font: 800 18px var(--font-num); }
+.adm-door-txt small { display: flex; align-items: center; gap: 6px; color: var(--muted); font: 600 13px var(--font); }
+.adm-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--green); }
+.adm-dot.is-off { background: var(--red); }
+.adm-door-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.adm-big { display: flex; flex-direction: column; }
+.adm-big b { font: 800 40px/1 var(--font-num); }
+.adm-big small { margin-top: 5px; color: var(--muted); font: 700 12.5px var(--font-num); }
+.adm-bars { display: flex; align-items: flex-end; gap: 4px; width: 160px; height: 46px; }
+.adm-bars i { flex: 1; min-width: 0; border-radius: 3px; background: rgba(255, 211, 107, 0.28); }
+.adm-bars i.is-today { background: var(--gold); }
+@media (max-width: 360px) {
+  .adm-door { padding: 15px; }
+  .adm-door-txt small { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .adm-big b { font-size: 34px; }
+  .adm-big small { white-space: nowrap; }
+  .adm-bars { width: 104px; height: 40px; gap: 3px; }
+}
+.adm-minitools { display: grid; grid-template-columns: repeat(4, 28px); gap: 7px; }
+.adm-tool-ic {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--tc) 15%, transparent);
+  color: var(--tc);
+}
+.adm-tool-ic svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- Le site ---------- */
+.adm-today {
+  padding: 18px 16px 14px;
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+}
+.adm-nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); text-align: center; }
+.adm-nums div + div { border-left: 1px solid var(--line); }
+.adm-nums b { display: block; font: 800 28px/1.1 var(--font-num); }
+.adm-nums span { color: var(--muted); font: 700 12.5px var(--font-num); }
+.adm-bars-big { width: 100%; height: 46px; margin-top: 16px; gap: 5px; }
+.adm-bars-legend { display: flex; justify-content: space-between; margin-top: 7px; color: var(--faint); font: 700 11px var(--font-num); }
+.adm-bars-legend span:last-child { color: var(--gold); }
+.adm-switch {
+  flex: none;
+  position: relative;
+  width: 46px;
+  height: 28px;
+  margin-left: auto;
+  border-radius: 14px;
+  background: var(--surface-3);
+  transition: background 0.2s ease;
+}
+.adm-switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+  transition: transform 0.2s var(--ease);
+}
+.adm-switch.is-on { background: var(--green); }
+.adm-switch.is-on::after { transform: translateX(18px); }
+.adm-msg { cursor: text; }
+.adm-msg input {
+  flex: 1;
+  min-width: 0;
+  height: 52px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: 600 15px var(--font);
+  outline: none;
+}
+.adm-msg input::placeholder { color: var(--faint); }
+.adm-empty { color: var(--faint); font: 600 14px var(--font); cursor: default; }
+
+/* ---------- Les joueurs ---------- */
+.adm-search { height: 46px; margin: 0 0 10px; }
+.adm-page .adm-sort { margin: 0 0 12px; }
+.adm-p { gap: 12px; min-height: 64px; }
+.adm-players .adm-p + .adm-p::before, #admTesters .adm-p + .adm-p::before { left: 68px; }
+#admTesters .adm-p { min-height: 58px; }
+#admTesters .adm-p + .adm-p::before { left: 62px; }
+.adm-p-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.adm-p-main b { display: flex; align-items: center; gap: 6px; min-width: 0; font: 800 15px var(--font-num); white-space: nowrap; }
+.adm-p-main small { overflow: hidden; color: var(--muted); font: 600 12.5px var(--font); white-space: nowrap; text-overflow: ellipsis; }
+.adm-tag {
+  flex: none;
+  padding: 1px 7px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--muted);
+  font: 800 10.5px/16px var(--font-num);
+  font-style: normal;
+}
+.adm-tag.is-admin { background: rgba(255, 211, 107, 0.14); color: var(--gold); }
+.adm-tag.is-tester { background: rgba(185, 140, 255, 0.16); color: #c9adff; }
+.adm-tag.is-red { background: rgba(255, 92, 122, 0.16); color: #ffb3c1; }
+.adm-red { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--red); }
+
+/* ---------- Boîte à outils : 6 familles, une couleur chacune ---------- */
+.adm-warn { margin: -6px 4px 12px; color: var(--gold); font: 700 13px var(--font-num); }
+.adm-warn[hidden] { display: none; }
+.adm-cat { display: flex; align-items: center; gap: 7px; margin: 8px 2px 6px; color: var(--muted); font: 800 13px var(--font-num); }
+.adm-tools .adm-cat:first-child { margin-top: 0; }
+@media (min-height: 900px) { .adm-tool { min-height: 76px; } .adm-cat { margin-top: 14px; } }
+.adm-cat i { width: 7px; height: 7px; border-radius: 50%; }
+.adm-tool-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+.adm-tool {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 63px;
+  padding: 6px 2px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+  color: var(--text);
+  cursor: pointer;
+  transition: transform 0.12s var(--ease);
+}
+.adm-tool:active { transform: scale(0.95); }
+.adm-tool .adm-tool-ic { width: 28px; height: 28px; border-radius: 9px; }
+.adm-tool .adm-tool-ic svg { width: 16px; height: 16px; }
+.adm-tool b { font: 700 10.5px/1.12 var(--font-num); text-align: center; }
+@media (min-width: 700px) { .adm-tool-row { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); } }
+
+/* Donner une carte précise */
+.adm-give { display: flex; flex-direction: column; gap: 10px; padding: 2px 2px 6px; }
+.adm-give .search-field { margin: 0; }
+.adm-give .search-field svg { flex: none; width: 18px; height: 18px; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; }
+.adm-give-shiny { border-radius: 16px; background: var(--surface); }
+.adm-give .st-done { margin-top: 4px; }
+
+/* ---------- Fiche d'un joueur ---------- */
+.adm-pf-sheet { position: relative; padding-top: 0; overflow: hidden; }
+.adm-pf-sheet .sheet-handle { position: absolute; z-index: 5; top: 8px; left: 50%; translate: -50% 0; background: rgba(255, 255, 255, 0.55); }
+.adm-pf-sheet .sheet-content { margin: 0 -14px; padding: 0 16px 8px; }
+.adm-pf-wait { padding: 56px 20px; color: var(--muted); text-align: center; }
+.adm-pf .st-page[data-page]:not([data-page="main"]) { padding-top: 22px; }
+.ap-hero { position: relative; margin: 0 -16px; padding: 88px 16px 0; }
+.ap-ban { position: absolute; top: 0; left: 0; right: 0; height: 132px; background-size: cover; background-position: 50% 35%; image-rendering: pixelated; }
+.ap-ban::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(4, 5, 13, 0) 25%, var(--bg-0) 100%); }
+.ap-id { position: relative; display: flex; align-items: flex-end; gap: 12px; }
+.ap-av { flex: none; display: flex; padding: 4px; border-radius: 50%; background: var(--bg-0); }
+.ap-id-txt { min-width: 0; padding-bottom: 8px; }
+.ap-id-txt h2 { margin: 0; overflow: hidden; font: 800 24px/1.15 var(--font-num); white-space: nowrap; text-overflow: ellipsis; }
+.ap-id-txt span { color: var(--muted); font: 700 13px var(--font-num); }
+.ap-title { position: relative; margin: 8px 2px 0; color: var(--muted); font: 600 13.5px/1.4 var(--font); }
+.ap-chips { position: relative; display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.ap-nums { margin-top: 16px; padding: 14px 0; border-radius: 18px; background: var(--surface); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05); }
+.ap-alert { margin: 12px 0 0; }
+.ap-alert > svg:first-child { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ap-alert small { color: #ffb3c1; font: 700 12.5px var(--font-num); opacity: 0.8; }
+.ap-cap { display: flex; justify-content: space-between; }
+.ap-last { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
+.ap-last-card { display: block; min-width: 0; }
+.ap-last-card .tcg-card { width: 100%; }
+.adm-pf .st-row .st-ic { flex: none; }
+.ap-danger .st-label { color: var(--red); }
+.ap-danger .st-ic { stroke: var(--red); }
+.ap-line { min-height: 62px; cursor: default; }
+.adm-pf .ap-line + .ap-line::before { left: 16px; }
+.ap-line-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ap-line-txt b { font: 700 14.5px var(--font-num); }
+.ap-line-txt small { color: var(--muted); font: 600 12.5px var(--font); }
+.ap-mini {
+  flex: none;
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--surface-3);
+  color: var(--text);
+  font: 800 12.5px var(--font-num);
+  cursor: pointer;
+}
+.ap-note { margin: 0 4px 14px; color: var(--muted); font: 600 14px/1.45 var(--font); }
+.ap-input { width: 100%; height: 50px; box-sizing: border-box; }
+.st-done.ap-ghost { background: var(--surface-3); color: var(--text); }
+.adm-pf .pf-filter { margin: 0 0 12px; }
+.adm-pf .pf-quick { margin-bottom: 12px; }
+.adm-pf .pf-parcel { margin-top: 12px; }
+.adm-pf .pf-open-tool svg { width: 20px; height: 20px; fill: none; stroke: var(--gold); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.adm-pf .search-field svg { flex: none; width: 18px; height: 18px; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; }

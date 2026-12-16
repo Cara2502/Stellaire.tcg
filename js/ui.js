@@ -102,7 +102,9 @@ function updateSegBars(group = groupOfTab(document.querySelector(".view.active")
     const from = ecReturnTo && ecReturnTo.tab === tab ? ecReturnTo : null;
     back.hidden = from ? false : (!hub || tab === hub);
     back.dataset.tab = from ? from.to : (hub || "");
-    document.getElementById("ecBackLabel").textContent = from ? from.label : (GROUP_TITLES[group] || "Retour");
+    document.getElementById("ecBackLabel").textContent = from ? from.label
+      : tab === "admin" && typeof admPage === "string" && admPage !== "home" ? "Admin" // dans une page de l'Admin
+      : (GROUP_TITLES[group] || "Retour");
   }
   const wrap = document.querySelector(".seg-wrap");
   if (wrap) wrap.hidden = !wrap.querySelector(".seg:not([hidden])") && (!back || back.hidden);

@@ -196,6 +196,7 @@ function applyMaintenance() {
   pill.textContent = maintenance.on ? "Site en maintenance" : "Site ouvert";
   pill.className = "pill " + (maintenance.on ? "pill-red" : "pill-green");
   document.getElementById("maintToggleBtn").textContent = maintenance.on ? "Rouvrir le site" : "Fermer le site (maintenance)";
+  if (typeof admSyncMaint === "function") admSyncMaint(); // interrupteur de l'Admin
 }
 
 let lastMaintenancePoll = 0;

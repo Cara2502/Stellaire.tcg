@@ -4510,68 +4510,10 @@ textarea.input-control {
   color: var(--faint);
 }
 
-.player-badge {
-  padding: 2px 7px;
-  border-radius: 99px;
-  font-size: 10px;
-  font-weight: 600;
-  color: #c7ccff;
-  background: rgba(88, 101, 242, 0.3);
-}
-
-.player-badge.admin {
-  color: var(--gold);
-  background: rgba(255, 209, 102, 0.15);
-}
-
-.player-badge.tester {
-  color: #7ff0c8;
-  background: rgba(54, 224, 160, 0.15);
-}
-
 .btn-small {
   padding: 7px 10px;
   font-size: 12px;
   white-space: nowrap;
-}
-
-.player-badge.locked {
-  color: var(--red);
-  background: rgba(255, 92, 122, 0.15);
-}
-
-.tool-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.tool-btn {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-  min-height: 92px;
-  padding: 12px;
-  border-radius: var(--r-md);
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--line);
-  font-size: 13px;
-  font-weight: 600;
-  text-align: left;
-}
-
-.tool-btn span {
-  font-size: 24px;
-}
-
-.tool-btn:active {
-  transform: scale(0.97);
-}
-
-.tool-btn.danger {
-  color: var(--red);
-  border-color: rgba(255, 92, 122, 0.35);
 }
 
 /* ============================================================
@@ -7866,116 +7808,13 @@ main.container {
   border-color: transparent;
 }
 
-.adm-players {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.adm-player {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  min-width: 0;
-  padding: 10px 12px;
-  border-radius: var(--r-md);
-  background: var(--glass);
-  border: 1px solid var(--line);
-  text-align: left;
-  transition: background 0.2s ease, border-color 0.2s ease;
-}
-
-.adm-player:hover,
-.adm-player:active {
-  background: var(--glass-2);
-  border-color: var(--line-2);
-}
-
-.adm-player-av {
-  flex-shrink: 0;
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  font-size: 18px;
-  font-weight: 800;
-  color: #0b0d1c;
-  background: linear-gradient(135deg, var(--c), color-mix(in srgb, var(--c) 55%, #000));
-}
-
-.adm-player-main {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.adm-player-name {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 6px;
-  min-width: 0;
-}
-
-.adm-player-name strong {
-  font-size: 15px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  max-width: 100%;
-}
-
-.adm-player-main small {
-  font-size: 12.5px;
-  color: var(--muted);
-}
-
-.adm-player-go {
-  flex-shrink: 0;
-  font-size: 22px;
-  color: var(--faint);
-}
-
 /* ============================================================
    Admin : fiche d'un joueur
    ============================================================ */
-.sheet:has(.pf) {
-  max-width: 760px;
-  max-height: 92vh;
-  padding-top: 0;
-  overflow: hidden;
-}
-
-.sheet:has(.pf) .sheet-handle {
-  position: absolute;
-  z-index: 5;
-  left: 50%;
-  translate: -50% 0;
-  background: rgba(255, 255, 255, 0.5);
-}
-
-.sheet:has(.pf) .sheet-content {
-  margin: 0 -14px;
-}
-
-.pf {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
 
 .pf-loading {
   padding: 40px 20px;
   text-align: center;
-}
-
-.pf-hero {
-  position: relative;
-  padding: 0 16px 12px;
 }
 
 .pf-banner {
@@ -8073,60 +7912,6 @@ main.container {
   overflow-wrap: anywhere;
 }
 
-.pf-tabs {
-  position: sticky;
-  top: 0;
-  z-index: 4;
-  display: flex;
-  gap: 4px;
-  padding: 8px 12px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  overscroll-behavior-x: contain;
-  background: linear-gradient(180deg, #151939 80%, rgba(21, 25, 57, 0));
-}
-
-.pf-tabs::-webkit-scrollbar {
-  display: none;
-}
-
-.pf-tabs button {
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 9px 13px;
-  border-radius: 12px;
-  font-size: 13.5px;
-  font-weight: 700;
-  color: var(--muted);
-  background: var(--surface);
-  border: 1px solid var(--line);
-}
-
-.pf-tabs button i {
-  font-style: normal;
-  font-size: 11px;
-  padding: 1px 6px;
-  border-radius: 99px;
-  background: rgba(255, 255, 255, 0.1);
-}
-
-.pf-tabs button.active {
-  color: #331a00;
-  background: var(--gold-grad);
-  border-color: transparent;
-}
-
-.pf-tabs button.active i {
-  background: rgba(0, 0, 0, 0.15);
-}
-
-.pf-pane {
-  padding: 4px 16px 16px;
-  min-width: 0;
-}
-
 .pf-h {
   margin: 18px 0 8px;
   font-size: 13px;
@@ -8153,44 +7938,6 @@ main.container {
   font-size: 12.5px;
   line-height: 1.4;
   color: var(--muted);
-}
-
-.pf-stats {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
-}
-
-.pf-stats div,
-.pf-luck div {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding: 10px 4px;
-  border-radius: 12px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  text-align: center;
-}
-
-.pf-stats strong,
-.pf-luck strong {
-  font-size: 17px;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-}
-
-.pf-stats strong small {
-  font-size: 11px;
-  color: var(--faint);
-}
-
-.pf-stats span,
-.pf-luck span {
-  font-size: 11px;
-  color: var(--muted);
-  line-height: 1.25;
 }
 
 .pf-packs {
@@ -8235,38 +7982,6 @@ main.container {
   line-height: 1.2;
 }
 
-.pf-luck {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
-}
-
-.pf-luck .pf-luck-best {
-  grid-column: 1 / -1;
-  flex-direction: row;
-  justify-content: flex-start;
-  gap: 12px;
-  padding: 8px 12px;
-  text-align: left;
-  border-color: color-mix(in srgb, var(--rc) 55%, transparent);
-  background: linear-gradient(90deg, color-mix(in srgb, var(--rc) 18%, transparent), transparent), var(--surface);
-}
-
-.pf-luck-best img {
-  width: 56px;
-  height: 56px;
-  object-fit: contain;
-}
-
-.pf-luck-best span {
-  font-size: 12px;
-}
-
-.pf-luck-best b {
-  font-size: 15px;
-  color: var(--text);
-}
-
 .pf-best {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -8275,41 +7990,6 @@ main.container {
 
 @media (min-width: 560px) {
   .pf-best { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .pf-stats { grid-template-columns: repeat(8, minmax(0, 1fr)); }
-}
-
-.pf-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.pf-list li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  font-size: 13px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-}
-
-.pf-list li > span {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  overflow-wrap: anywhere;
-}
-
-.pf-list small {
-  font-size: 11.5px;
-  color: var(--faint);
 }
 
 .pf-facts li span {
@@ -8565,42 +8245,6 @@ main.container {
 }
 
 /* Compte */
-.pf-actions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin-bottom: 14px;
-}
-
-.pf-actions button {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  grid-template-rows: auto auto;
-  column-gap: 10px;
-  align-items: center;
-  padding: 12px;
-  border-radius: 14px;
-  text-align: left;
-  background: var(--surface);
-  border: 1px solid var(--line);
-}
-
-.pf-actions button span {
-  grid-row: 1 / 3;
-  font-size: 22px;
-}
-
-.pf-actions button b {
-  font-size: 13.5px;
-}
-
-.pf-actions button small {
-  font-size: 11.5px;
-  color: var(--faint);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 
 /* ---------- Accueil : collection détaillée ---------- */
 
@@ -8812,19 +8456,6 @@ main.container {
 /* ============================================================
    Admin : sous-onglets et atelier des styles
    ============================================================ */
-.adm-hero-ic {
-  position: relative;
-  z-index: 1;
-  flex-shrink: 0;
-  display: grid;
-  place-items: center;
-  width: 56px;
-  height: 56px;
-  border-radius: 18px;
-  font-size: 30px;
-  background: rgba(0, 0, 0, 0.25);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-}
 
 .adm-refresh {
   position: relative;
@@ -8836,131 +8467,8 @@ main.container {
   font-size: 18px;
 }
 
-.adm-tabs {
-  position: sticky;
-  top: calc(var(--appbar-h) + var(--safe-t) + 64px);
-  z-index: 30;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
-  padding: 6px;
-  margin-bottom: 14px;
-  border-radius: 18px;
-  background: color-mix(in srgb, var(--surface) 92%, transparent);
-  border: 1px solid var(--line);
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.3);
-}
-
-.adm-tabs button {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding: 7px 2px;
-  border-radius: 13px;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--muted);
-  border: 1px solid transparent;
-}
-
-.adm-tabs button span {
-  font-size: 18px;
-  line-height: 1;
-}
-
-.adm-tabs button.active {
-  color: #fff;
-  background: linear-gradient(180deg, rgba(255, 209, 102, 0.25), rgba(255, 209, 102, 0.06));
-  border-color: rgba(255, 209, 102, 0.55);
-}
-
 .adm-pane > .block:first-child {
   margin-top: 0;
-}
-
-.style-lab-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin: 12px 0;
-}
-
-.style-lab-controls .search-field {
-  flex: 1 1 100%;
-  margin: 0;
-}
-
-.style-lab-check,
-.style-lab-lvl {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 11px;
-  border-radius: 999px;
-  font-size: 13px;
-  font-weight: 700;
-  background: var(--surface-2);
-  border: 1px solid var(--line);
-}
-
-.style-lab-lvl input {
-  width: 90px;
-  accent-color: var(--gold);
-}
-
-.style-lab-lvl b {
-  min-width: 18px;
-  text-align: center;
-}
-
-.style-lab-compare {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-  max-width: 560px;
-  margin: 0 auto;
-}
-
-.style-lab-col {
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.style-lab-col figcaption {
-  text-align: center;
-  font-size: 12.5px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
-.style-lab-tabs {
-  margin: 0;
-}
-
-.style-gallery {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 156px;
-  gap: 12px;
-  padding: 6px 2px 10px;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  overscroll-behavior-x: contain;
-  scrollbar-width: thin;
-}
-
-.style-gallery .tcg-card {
-  scroll-snap-align: start;
-}
-
-@media (min-width: 1024px) {
-  .style-gallery { grid-auto-columns: 200px; }
 }
 
 /* ============================================================
@@ -9206,8 +8714,6 @@ main.container {
 .cb2 .cb-dock { position: relative; z-index: 2; }
 
 /* Admin : action dangereuse (remise à zéro d'un joueur) */
-.pf-actions button.pf-danger { border-color: rgba(255, 92, 122, 0.45); background: rgba(255, 92, 122, 0.1); }
-.pf-actions button.pf-danger b { color: #ff9db0; }
 
 /* ============================================================
    Photos de profil : le Pokémon en buste, fond de la couleur de son type,
