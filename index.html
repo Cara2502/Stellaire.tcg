@@ -586,26 +586,35 @@
 
   <!-- ===================== FENÊTRES (panneaux qui montent du bas) ===================== -->
   <div class="modal-backdrop" id="accountModal">
-    <div class="modal-box">
-      <div class="modal-head">
-        <strong id="accountModalTitle">Mon compte</strong>
-        <button class="close-btn" id="closeAccountModalBtn" type="button" aria-label="Fermer">✕</button>
+    <div class="modal-box st acc2">
+      <div class="st-head acc2-head">
+        <h2 id="accountModalTitle">Mon compte</h2>
+        <button class="acc2-close" id="closeAccountModalBtn" type="button" aria-label="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       </div>
-      <div class="acc-profile" id="accountProfileView" hidden></div>
-      <div id="accountLoginView">
-      <p class="panel-desc" id="accountStatusText"></p>
-      <p class="cloud-status" id="cloudStatusText"></p>
-      <div class="form-stack">
-        <input type="text" class="input-control" id="accountPseudoInput" placeholder="Pseudo" maxlength="24" autocomplete="username" />
-        <input type="password" class="input-control" id="accountPasswordInput" placeholder="Mot de passe (6 caractères min.)" maxlength="48" autocomplete="current-password" />
-        <button class="btn-primary btn-block" id="loginOrRegisterBtn" type="button">Connexion / Créer un compte</button>
-        <button class="btn-secondary btn-block" id="logoutAccountBtn" type="button">Déconnexion</button>
-      </div>
-      <div class="forgot-box">
-        <strong>Mot de passe oublié ?</strong>
-        <p class="panel-desc">Si tu as lié Discord dans ton profil, tu peux en choisir un nouveau. Sinon, demande à Cara25 ou Ronflex.</p>
-        <button class="btn-discord btn-block" id="discordRecoverBtn" type="button">Récupérer avec Discord</button>
-      </div>
+      <div class="acc2-view" id="accountProfileView" hidden></div>
+      <div class="acc2-view" id="accountLoginView">
+        <p class="acc2-intro" id="accountStatusText"></p>
+        <p class="cloud-status" id="cloudStatusText" hidden></p>
+        <div class="st-group">
+          <label class="st-row acc2-field">
+            <svg class="st-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/></svg>
+            <input type="text" id="accountPseudoInput" placeholder="Pseudo" maxlength="24" autocomplete="username" autocapitalize="off" spellcheck="false" />
+          </label>
+          <label class="st-row acc2-field">
+            <svg class="st-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+            <input type="password" id="accountPasswordInput" placeholder="Mot de passe (6 caractères min.)" maxlength="48" autocomplete="current-password" />
+          </label>
+        </div>
+        <button class="st-done" id="loginOrRegisterBtn" type="button">Se connecter</button>
+        <button id="logoutAccountBtn" type="button" hidden>Déconnexion</button>
+        <p class="st-cap">Mot de passe oublié ?</p>
+        <div class="st-group">
+          <button class="st-row" type="button" id="discordRecoverBtn">
+            <svg class="st-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8.5c2.6-1 5.4-1 8 0M8 15.5c2.6 1 5.4 1 8 0"/><path d="M6.5 7.5 5 16l3 2 1-2M17.5 7.5 19 16l-3 2-1-2"/><circle cx="9.5" cy="12" r="1"/><circle cx="14.5" cy="12" r="1"/></svg>
+            <span class="st-label">Récupérer avec Discord</span><em class="st-val"></em><svg class="st-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+          </button>
+        </div>
+        <p class="acc2-note">Sans Discord lié, demande à Cara25 ou Ronflex.</p>
       </div>
     </div>
   </div>

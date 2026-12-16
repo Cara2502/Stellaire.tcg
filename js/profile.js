@@ -408,7 +408,7 @@ function paintMyAvatarBg() {
   const bg = state.profile.avatarBg;
   const t1 = bg || AVATAR_TYPE_COLORS[card.dex.type1] || "#8f7cff";
   const t2 = bg || AVATAR_TYPE_COLORS[card.dex.type2] || t1;
-  document.querySelectorAll("#headerAvatar .avatar-pk, #profileAvatar .avatar-pk, .acc-avatar .avatar-pk").forEach(el => {
+  document.querySelectorAll("#headerAvatar .avatar-pk, #profileAvatar .avatar-pk, .acc2-av .avatar-pk").forEach(el => {
     el.style.setProperty("--t1", t1);
     el.style.setProperty("--t2", t2);
   });

@@ -462,3 +462,103 @@
   text-overflow: ellipsis;
 }
 @media (max-width: 350px) { .picker-grid.is-avatars { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* ============================================================
+   Mon compte (icône en haut à droite, et Réglages › Compte)
+   Connecté : qui je suis → Mon profil, sauvegarde, Discord, Admin,
+   déconnexion. Invité : connexion en 2 champs + Discord.
+   ============================================================ */
+#accountModal .modal-box.acc2 {
+  max-width: 480px;
+  padding: 18px 16px calc(18px + var(--safe-b));
+  background: var(--bg-0);
+  border: 0;
+  box-shadow: 0 -20px 60px rgba(0, 0, 0, 0.6);
+}
+#accountModal .modal-box.acc2::before { margin: -6px auto 10px; background: var(--surface-3); }
+.acc2-head { justify-content: space-between; margin-top: 0; }
+.acc2-close {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--muted);
+  cursor: pointer;
+}
+.acc2-close svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+.acc2-view[hidden] { display: none; }
+
+/* Qui je suis */
+.acc2-me {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  margin: 4px 0 14px;
+  padding: 14px 14px 14px 12px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.acc2-me:active { transform: scale(0.99); }
+.acc2-av { flex: none; display: flex; padding: 2px; border-radius: 50%; box-shadow: 0 0 0 2px var(--gold); }
+.acc2-id { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.acc2-id b { overflow: hidden; font: 800 20px/1.1 var(--font-num); white-space: nowrap; text-overflow: ellipsis; }
+.acc2-id small { display: flex; align-items: center; gap: 6px; color: var(--green); font: 700 13px var(--font-num); }
+.acc2-id small i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.acc2-id small.is-warn { color: var(--gold); }
+.acc2-see { flex: none; color: var(--muted); font: 700 13px var(--font-num); }
+.acc2-me .st-chev { margin-left: -6px; }
+.acc2-logout {
+  display: block;
+  width: 100%;
+  height: 50px;
+  margin-top: 14px;
+  border: 0;
+  border-radius: 25px;
+  background: var(--surface);
+  color: var(--red);
+  font: 800 15px var(--font-num);
+  cursor: pointer;
+}
+
+/* Connexion */
+.acc2-intro { margin: 0 4px 14px; color: var(--muted); font: 600 14.5px/1.45 var(--font); }
+.acc2-field { cursor: text; }
+.acc2-field input {
+  flex: 1;
+  min-width: 0;
+  height: 54px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: 600 16px var(--font);
+  outline: none;
+}
+.acc2-field input::placeholder { color: var(--faint); }
+.acc2-field:focus-within .st-ic { stroke: var(--gold); }
+.acc2-note { margin: 8px 4px 0; color: var(--faint); font: 600 13px var(--font); }
+#cloudStatusText { display: none; }
+
+/* Icône en haut à droite : point doré si la sauvegarde en ligne ne marche pas */
+.account-btn { position: relative; }
+.account-btn.is-unsaved::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 0 0 2px var(--bg-0);
+}

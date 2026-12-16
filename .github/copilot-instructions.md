@@ -68,6 +68,10 @@ profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté
   Coffre Astral.
 - `accounts.js` / `cloud.js` : comptes pseudo + mot de passe (empreinte PBKDF2 côté client),
   sauvegarde en ligne via fonctions Supabase `tcg_*`, mode maintenance (`site_config`).
+  Fenêtre « Mon compte » (`#accountModal`, icône en haut à droite et Réglages › Compte, CSS en fin
+  de `css/profil.css`) : connecté = qui je suis (touche → Profil), sauvegarde en ligne, Discord,
+  Admin, Se déconnecter (`renderAccountProfile`) ; invité = Connexion (2 champs) + Discord.
+  Point doré sur l'icône (`.is-unsaved`) si la sauvegarde en ligne ne marche pas.
 - `admin.js` (+ `css/admin.css`) : onglet Admin « les trois portes » (choisi le 16/12). Accueil :
   bandeau rouge des joueurs à regarder + 3 portes (Le site, Les joueurs, Boîte à outils) ; chaque
   porte ouvre une page (`admShow`, le bouton retour du haut revient à l'accueil). Le site :
