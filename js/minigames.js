@@ -2,9 +2,10 @@
 // Stellaire TCG — Mini-jeux
 // Page d'accueil des mini-jeux (tuiles) + scène plein écran où l'on joue.
 //
-//  - Étoile Filante     : réflexes, compte pour le classement de la semaine (js/etoile.js)
-//  - Pluie de Météores  : 30 s d'arcade, étoiles / comètes / météores, combos
-//  - Constellation      : mémoire, la suite s'allonge à chaque manche
+//  - Étoile Filante     : réflexes
+//  - Pluie de Météores  : 45 s d'arcade en 3 niveaux, étoiles / comètes / météores, combos
+//  - Constellation      : mémoire, la suite s'allonge sans limite (6, puis 8, puis 10 astres)
+// Chaque semaine, l'un des trois premiers compte pour le classement (js/etoile.js).
 //  - Silhouette Mystère : « Quel est ce Pokémon ? », 6 questions
 //  - Coffre Astral      : 1 coffre par jour
 //
@@ -14,9 +15,9 @@
 // ============================================================
 
 const MG_GAMES = [
-  { id: "star", name: "Étoile Filante", tagline: "Réflexes • classement de la semaine", icon: "img/icones/etoile-filante.png", emoji: "🌠", tries: "starTriesUsed", color: "#ffd166" },
-  { id: "rain", name: "Pluie de Météores", tagline: "30 secondes d'arcade • combos", icon: "img/icones/pluie.png", emoji: "☄️", tries: "rainTriesUsed", color: "#4fd8ff" },
-  { id: "seq", name: "Constellation", tagline: "Mémoire • la suite s'allonge", icon: "img/icones/sequence.png", emoji: "✨", tries: "seqTriesUsed", color: "#8f7cff" },
+  { id: "star", name: "Étoile Filante", tagline: "Réflexes • une étoile, un temps", icon: "img/icones/etoile-filante.png", emoji: "🌠", tries: "starTriesUsed", color: "#ffd166" },
+  { id: "rain", name: "Pluie de Météores", tagline: "45 secondes d'arcade • 3 niveaux", icon: "img/icones/pluie.png", emoji: "☄️", tries: "rainTriesUsed", color: "#4fd8ff" },
+  { id: "seq", name: "Constellation", tagline: "Mémoire • sans limite", icon: "img/icones/sequence.png", emoji: "✨", tries: "seqTriesUsed", color: "#8f7cff" },
   { id: "quiz", name: "Silhouette Mystère", tagline: "Quel est ce Pokémon ?", icon: null, emoji: "❔", tries: "quizTriesUsed", color: "#ff5fa8" },
   { id: "chest", name: "Coffre Astral", tagline: "1 coffre par jour", icon: "img/icones/coffre.png", emoji: "🧰", tries: null, color: "#36e0a0" }
 ];
@@ -132,9 +133,11 @@ function renderMinigames() {
   grid.innerHTML = MG_GAMES.filter(g => g.tries).map(game => {
     const left = mgTriesLeft(game);
     const info = left > 0 ? `${left} essai${left > 1 ? "s" : ""}` : "Demain";
+    const weekly = game.id === getWeeklyGame();
     return `
-      <button class="mj-orb${left <= 0 ? " spent" : ""}" type="button" data-game="${game.id}" style="--c:${game.color}"
-        aria-label="${escapeHTML(game.name)} : ${info}">
+      <button class="mj-orb${left <= 0 ? " spent" : ""}${weekly ? " weekly" : ""}" type="button" data-game="${game.id}" style="--c:${game.color}"
+        aria-label="${escapeHTML(game.name)} : ${info}${weekly ? ", jeu du classement de la semaine" : ""}">
+        ${weekly ? '<span class="mj-week" aria-hidden="true">🏆 Classement</span>' : ""}
         <span class="mj-ball"><img src="${MG_SCENES[game.id]}" alt="" decoding="async" /></span>
         <b class="mj-name">${escapeHTML(game.name)}</b>
         <span class="mj-info">${info}</span>
@@ -286,7 +289,7 @@ function openMinigame(gameId) {
   mgStageEl.style.setProperty("--mg-color", game.color);
   mgStageEl.dataset.game = game.id;
   mgStageEl.querySelector(".mg-stage-title").innerHTML =
-    `<span class="mg-stage-name">${escapeHTML(game.name)}</span><span class="mg-stage-tag">${escapeHTML(game.tagline)}</span>`;
+    `<span class="mg-stage-name">${escapeHTML(game.name)}</span><span class="mg-stage-tag">${escapeHTML(game.id === getWeeklyGame() ? "🏆 Jeu du classement de la semaine" : game.tagline)}</span>`;
   setStageHUD("");
   document.body.classList.add("no-scroll");
   mgStageEl.classList.add("open");
@@ -294,6 +297,17 @@ function openMinigame(gameId) {
   if (game.id === "chest") startChest();
   else showIntro(game);
 }
+
+// Pluie de Météores : 3 niveaux de 15 secondes : tout tombe plus vite et plus souvent à chaque niveau.
+// fall : temps de chute d'une étoile (ms) · comet : idem pour une comète · every : une chute toutes les … ms
+const RAIN_LEVELS = [
+  { fall: 2400, comet: 1100, every: 600, meteor: 0.2 },
+  { fall: 1800, comet: 900, every: 470, meteor: 0.27 },
+  { fall: 1350, comet: 750, every: 360, meteor: 0.33 }
+];
+const RAIN_LEVEL_MS = 15000;
+const RAIN_POINTS = { star: 2, comet: 5 };
+const RAIN_MISS_PENALTY = 1;        // toucher le ciel vide : −1 point et le combo repart à zéro
 
 // Écran d'accueil d'un jeu : règles + bouton « Jouer »
 const MG_RULES = {
@@ -303,14 +317,16 @@ const MG_RULES = {
     `Or en moins de ${MG_STAR_MS[2]} ms, Argent en moins de ${MG_STAR_MS[1]} ms, Bronze en moins de ${MG_STAR_MS[0]} ms.`
   ],
   rain: [
-    "Touche les étoiles dorées (+1) et les comètes bleues (+3).",
-    "Évite les météores rouges : 3 touchés et c'est fini.",
+    `Touche les étoiles dorées (+${RAIN_POINTS.star}) et les comètes bleues (+${RAIN_POINTS.comet}).`,
+    "3 niveaux de 15 secondes : ça tombe de plus en plus vite.",
+    `Évite les météores rouges (3 touchés et c'est fini) et ne tape pas dans le vide (−${RAIN_MISS_PENALTY}).`,
     "Enchaîne sans rater pour multiplier tes points (jusqu'à ×3).",
     `Or à ${MG_RAIN_SCORE[2]} pts, Argent à ${MG_RAIN_SCORE[1]}, Bronze à ${MG_RAIN_SCORE[0]}.`
   ],
   seq: [
     "Regarde les astres s'allumer, puis touche-les dans le même ordre.",
-    "À chaque manche réussie, la suite s'allonge d'un astre.",
+    "À chaque manche réussie, la suite s'allonge d'un astre, sans limite.",
+    "Niveau 2 à 6 astres de suite (8 sur le plateau), niveau 3 à 9 (10 sur le plateau).",
     `Or à ${MG_SEQ_LENGTH[2]} astres, Argent à ${MG_SEQ_LENGTH[1]}, Bronze à ${MG_SEQ_LENGTH[0]}.`
   ],
   quiz: [
@@ -444,21 +460,30 @@ function finishGame(game, result) {
     }
   }
 
+  // Records : de tous les temps, et de la semaine si c'est le jeu du classement (js/etoile.js)
   let record = false;
   let recordText = "";
+  const weekly = game.id === getWeeklyGame();
+  let weekRecord = false;
   if (game.id === "star") {
     if (result.score) {
       const prevBest = state.stats.bestStarMs;
-      const weekRecord = recordStarTime(result.score); // classement de la semaine (js/etoile.js)
+      weekRecord = recordStarTime(result.score);
       record = weekRecord || !prevBest || result.score < prevBest;
-      recordText = weekRecord ? "Nouveau record de la semaine !" : (state.starWeek.ms ? `Record de la semaine : ${state.starWeek.ms} ms` : "");
+      if (!weekly) recordText = record ? "Nouveau record !" : `Record : ${state.stats.bestStarMs} ms`;
     }
-  } else if (result.score > (state.mgBest[game.id] || 0)) {
-    state.mgBest[game.id] = result.score;
-    record = true;
+  } else {
+    if (result.score > (state.mgBest[game.id] || 0)) {
+      state.mgBest[game.id] = result.score;
+      record = true;
+    }
+    if (weekly) weekRecord = recordWeeklyScore(game.id, result.score);
+    else recordText = record ? "Nouveau record !" : `Record : ${state.mgBest[game.id]}`;
   }
-  if (!recordText && game.id !== "star") {
-    recordText = record ? "Nouveau record !" : `Record : ${state.mgBest[game.id]}`;
+  if (weekly && !recordText) {
+    const mine = myWeeklyScore();
+    recordText = weekRecord ? "Nouveau record de la semaine !" : (mine ? `Record de la semaine : ${weeklyScoreText(game.id, mine)}` : "");
+    record = record || weekRecord;
   }
 
   recordMinigamePlayed();
@@ -684,7 +709,7 @@ function getRainSprites() {
 }
 
 function startRainGame(body, done) {
-  const DURATION = 30000;
+  const DURATION = RAIN_LEVEL_MS * RAIN_LEVELS.length;
   const LIVES = 3;
   body.innerHTML = `
     <div class="mg-arena mg-rain-arena">
@@ -711,23 +736,24 @@ function startRainGame(body, done) {
   let objects = [], particles = [], floaters = [];
   let score = 0, lives = LIVES, streak = 0, bestStreak = 0, caught = 0;
   let started = 0, last = 0, nextSpawn = 0, raf = 0, over = false, running = false, shake = 0, flash = 0;
+  let level = 0, missed = 0;
   const timers = [];
 
   const mult = () => Math.min(3, 1 + Math.floor(streak / 5));
   const hud = () => setStageHUD(
+    `<span class="mg-hud-chip">Niv. ${level + 1}</span>` +
     `<span class="mg-hud-chip gold">${score} pts</span>` +
-    `<span class="mg-hud-chip ${mult() > 1 ? "hot" : ""}">×${mult()}</span>` +
+    (mult() > 1 ? `<span class="mg-hud-chip hot">×${mult()}</span>` : "") +
     `<span class="mg-hud-chip lives">${"♥".repeat(lives)}<s>${"♥".repeat(LIVES - lives)}</s></span>`
   );
   hud();
 
-  const spawn = elapsed => {
-    const p = elapsed / DURATION;
+  const spawn = () => {
+    const L = RAIN_LEVELS[level];
     const r = Math.random();
-    const meteorChance = 0.2 + p * 0.12;
-    const type = r < 0.08 ? "comet" : r < 0.08 + meteorChance ? "meteor" : "star";
+    const type = r < 0.08 ? "comet" : r < 0.08 + L.meteor ? "meteor" : "star";
     const size = type === "meteor" ? mgRand(50, 62) : type === "comet" ? 46 : mgRand(46, 54);
-    const fallMs = (type === "comet" ? 1250 : 2700 - p * 1000) * mgRand(0.9, 1.1);
+    const fallMs = (type === "comet" ? L.comet : L.fall) * mgRand(0.9, 1.1);
     const x = mgRand(size * 0.6, W - size * 0.6);
     const vx = type === "comet" ? (x < W / 2 ? 1 : -1) * mgRand(0.04, 0.09) : mgRand(-0.015, 0.015);
     objects.push({ type, x, y: -size, size, vy: (H + size * 2) / fallMs, vx, rot: Math.random() * 6.3, vr: mgRand(-0.003, 0.003), hit: false });
@@ -749,10 +775,18 @@ function startRainGame(body, done) {
     timeBar.style.transform = `scaleX(${1 - elapsed / DURATION})`;
     arena.classList.toggle("hurry", DURATION - elapsed < 5000);
 
+    // Passage au niveau suivant toutes les 15 secondes
+    const lv = Math.min(RAIN_LEVELS.length - 1, Math.floor(elapsed / RAIN_LEVEL_MS));
+    if (lv !== level) {
+      level = lv;
+      floaters.push({ x: W / 2, y: H * 0.42, text: `Niveau ${level + 1} !`, color: "#9ff0ff", life: 1.6 });
+      mgChime([659, 880, 1175], 0.08, "triangle", 0.08);
+      hud();
+    }
+
     if (now >= nextSpawn) {
-      spawn(elapsed);
-      const p = elapsed / DURATION;
-      nextSpawn = now + (650 - p * 330) * mgRand(0.75, 1.25);
+      spawn();
+      nextSpawn = now + RAIN_LEVELS[level].every * mgRand(0.75, 1.25);
     }
 
     for (const o of objects) {
@@ -829,7 +863,16 @@ function startRainGame(body, done) {
       const score2 = d + (o.type === "meteor" ? 30 : 0);
       if (score2 < bestD) { bestD = score2; best = o; }
     }
-    if (!best) return;
+    if (!best) {
+      // Ciel vide : petite pénalité, pour qu'on ne puisse pas taper partout au hasard
+      missed += 1;
+      score = Math.max(0, score - RAIN_MISS_PENALTY);
+      if (streak) streak = 0;
+      floaters.push({ x, y, text: `−${RAIN_MISS_PENALTY}`, color: "#8d93b8", life: 0.8 });
+      mgTone(180, 0.08, "sine", 0.05);
+      hud();
+      return;
+    }
     best.hit = true;
     if (best.type === "meteor") {
       lives -= 1; streak = 0; shake = 9; flash = 1;
@@ -842,7 +885,7 @@ function startRainGame(body, done) {
       return;
     }
     const m = mult();
-    const pts = (best.type === "comet" ? 3 : 1) * m;
+    const pts = RAIN_POINTS[best.type] * m;
     score += pts; streak += 1; caught += 1;
     bestStreak = Math.max(bestStreak, streak);
     burst(best.x, best.y, best.type === "comet" ? "#9ff0ff" : "#ffd93b");
@@ -865,7 +908,7 @@ function startRainGame(body, done) {
     timers.push(setTimeout(() => done({
       score,
       label: `${score} pt${score > 1 ? "s" : ""}`,
-      detail: `${caught} attrapées • meilleur combo ${bestStreak}${lives <= 0 ? " • plus de vies" : ""}`
+      detail: `Niveau ${level + 1} • ${caught} attrapées • meilleur combo ${bestStreak}${missed ? ` • ${missed} dans le vide` : ""}${lives <= 0 ? " • plus de vies" : ""}`
     }), 900));
   };
 
@@ -914,48 +957,69 @@ function startRainGame(body, done) {
 // ============================================================
 // 3. Constellation (mémoire)
 // ============================================================
-const SEQ_NODES = [
-  { x: 22, y: 26, color: "#ffd166", note: 523.25 },
-  { x: 52, y: 13, color: "#4fd8ff", note: 587.33 },
-  { x: 81, y: 30, color: "#ff5fa8", note: 659.25 },
-  { x: 74, y: 66, color: "#36e0a0", note: 783.99 },
-  { x: 44, y: 84, color: "#8f7cff", note: 880.0 },
-  { x: 17, y: 62, color: "#ff9f43", note: 1046.5 }
+// Astres possibles (couleur et note) ; le plateau en montre 6, puis 8, puis 10.
+const SEQ_COLORS = ["#ffd166", "#4fd8ff", "#ff5fa8", "#36e0a0", "#8f7cff", "#ff9f43", "#f4f1ff", "#4a6bff", "#c6f53d", "#ff4d5e"];
+const SEQ_NOTES = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51, 1567.98, 1760.0];
+// Niveaux à l'intérieur d'une même partie : plus la suite est longue, plus il y a d'astres sur le plateau
+const SEQ_LEVELS = [
+  { from: 3, size: 22, spots: [[22, 26], [52, 13], [81, 30], [74, 66], [44, 84], [17, 62]] },
+  { from: 6, size: 20, spots: [[20, 24], [50, 11], [80, 26], [89, 52], [74, 79], [47, 88], [19, 74], [11, 48]] },
+  { from: 9, size: 18, spots: [[20, 22], [50, 10], [80, 24], [90, 52], [75, 80], [47, 90], [18, 76], [10, 48], [38, 46], [64, 55]] }
 ];
 const SEQ_START = 3;
-const SEQ_MAX = 12;
 
 function startSeqGame(body, done) {
   body.innerHTML = `
     <div class="mg-arena mg-seq-arena">
       <div class="mg-seq-board">
         <svg class="mg-seq-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
-        ${SEQ_NODES.map((n, i) => `<button class="mg-seq-node" type="button" data-i="${i}" style="left:${n.x}%;top:${n.y}%;--c:${n.color}" aria-label="Astre ${i + 1}"><i></i></button>`).join("")}
       </div>
       <div class="mg-seq-status">Observe…</div>
     </div>`;
   const board = body.querySelector(".mg-seq-board");
   const lines = body.querySelector(".mg-seq-lines");
   const status = body.querySelector(".mg-seq-status");
-  const nodes = [...body.querySelectorAll(".mg-seq-node")];
   const timers = [];
+  let nodes = [];
+  let level = -1;
   let seq = [];
   let pos = 0;
   let accepting = false;
   let completed = 0;
   let over = false;
 
+  const spots = () => SEQ_LEVELS[level].spots;
+  const levelFor = len => SEQ_LEVELS.reduce((lv, L, i) => (len >= L.from ? i : lv), 0);
+
   const hud = () => setStageHUD(
-    `<span class="mg-hud-chip">Manche ${seq.length - SEQ_START + 1}</span><span class="mg-hud-chip gold">${completed} astre${completed > 1 ? "s" : ""}</span>`
+    `<span class="mg-hud-chip">Niv. ${level + 1}</span><span class="mg-hud-chip gold">${completed} astre${completed > 1 ? "s" : ""}</span>`
   );
+
+  // Pose les astres du niveau sur le plateau
+  const buildNodes = () => {
+    nodes.forEach(n => n.remove());
+    const L = SEQ_LEVELS[level];
+    nodes = L.spots.map(([x, y], i) => {
+      const n = document.createElement("button");
+      n.className = "mg-seq-node appear";
+      n.type = "button";
+      n.dataset.i = i;
+      n.style.cssText = `left:${x}%;top:${y}%;--c:${SEQ_COLORS[i]};--s:${L.size}%;animation-delay:${i * 40}ms`;
+      n.setAttribute("aria-label", `Astre ${i + 1}`);
+      n.innerHTML = "<i></i>";
+      n.addEventListener("pointerdown", onNode);
+      board.appendChild(n);
+      return n;
+    });
+  };
 
   const clearLines = () => { lines.innerHTML = ""; };
   const drawLine = (a, b, color) => {
-    const A = SEQ_NODES[a], B = SEQ_NODES[b];
+    const A = spots()[a], B = spots()[b];
     if (a === b) return;
     const l = document.createElementNS("http://www.w3.org/2000/svg", "line");
-    l.setAttribute("x1", A.x); l.setAttribute("y1", A.y);
-    l.setAttribute("x2", B.x); l.setAttribute("y2", B.y);
+    l.setAttribute("x1", A[0]); l.setAttribute("y1", A[1]);
+    l.setAttribute("x2", B[0]); l.setAttribute("y2", B[1]);
     l.setAttribute("stroke", color || "#cfd6ff");
     l.setAttribute("vector-effect", "non-scaling-stroke");
     lines.appendChild(l);
@@ -963,26 +1027,27 @@ function startSeqGame(body, done) {
 
   const light = (i, ms = 380, cls = "lit") => {
     const n = nodes[i];
-    n.classList.remove("lit", "bad", "hint");
+    n.classList.remove("lit", "bad", "hint", "appear");
     void n.offsetWidth;
     n.classList.add(cls);
     timers.push(setTimeout(() => n.classList.remove(cls), ms));
   };
 
-  const playSequence = () => {
+  const playSequence = (delay = 500) => {
     accepting = false;
     board.classList.remove("input");
-    status.textContent = "Observe…";
-    status.className = "mg-seq-status";
+    if (delay <= 500) { status.textContent = "Observe…"; status.className = "mg-seq-status"; }
     clearLines();
     hud();
-    const step = Math.max(300, 620 - (seq.length - SEQ_START) * 40);
+    // Plus la suite est longue, plus elle défile vite
+    const step = Math.max(260, 620 - (seq.length - SEQ_START) * 30);
     seq.forEach((idx, k) => {
       timers.push(setTimeout(() => {
+        if (k === 0) { status.textContent = "Observe…"; status.className = "mg-seq-status"; }
         light(idx, step * 0.7);
-        mgTone(SEQ_NODES[idx].note, 0.28, "sine", 0.12);
+        mgTone(SEQ_NOTES[idx], 0.28, "sine", 0.12);
         if (k > 0) drawLine(seq[k - 1], idx, "rgba(207,214,255,0.55)");
-      }, 500 + k * step));
+      }, delay + k * step));
     });
     timers.push(setTimeout(() => {
       clearLines();
@@ -991,14 +1056,28 @@ function startSeqGame(body, done) {
       board.classList.add("input");
       status.textContent = "À toi !";
       status.className = "mg-seq-status go";
-    }, 500 + seq.length * step + 150));
+    }, delay + seq.length * step + 150));
   };
 
   const nextRound = () => {
-    if (seq.length === 0) {
-      for (let i = 0; i < SEQ_START; i++) seq.push(Math.floor(Math.random() * SEQ_NODES.length));
+    const len = Math.max(SEQ_START, seq.length + 1);
+    const lv = levelFor(len);
+    if (lv !== level) {
+      // Nouveau niveau : plus d'astres, et une nouvelle suite de la même longueur
+      const first = level < 0;
+      level = lv;
+      buildNodes();
+      seq = [];
+      for (let i = 0; i < len; i++) seq.push(Math.floor(Math.random() * spots().length));
+      if (!first) {
+        status.textContent = `Niveau ${level + 1} : ${spots().length} astres !`;
+        status.className = "mg-seq-status good";
+        mgChime([659, 880, 1175], 0.08, "triangle", 0.08);
+        playSequence(1400);
+        return;
+      }
     } else {
-      seq.push(Math.floor(Math.random() * SEQ_NODES.length));
+      seq.push(Math.floor(Math.random() * spots().length));
     }
     playSequence();
   };
@@ -1010,15 +1089,15 @@ function startSeqGame(body, done) {
     timers.push(setTimeout(() => done({
       score: completed,
       label: `${completed} astre${completed > 1 ? "s" : ""}`,
-      detail: completed >= SEQ_MAX ? "Constellation parfaite !" : (fail ? `Raté à la manche ${seq.length - SEQ_START + 1}` : ""),
+      detail: fail ? `Niveau ${level + 1} • raté sur une suite de ${seq.length}` : `Niveau ${level + 1}`,
       fail: completed ? "" : "Suite ratée"
     }), 1100));
   };
 
-  nodes.forEach(n => n.addEventListener("pointerdown", e => {
+  function onNode(e) {
     e.preventDefault();
     if (!accepting || over) return;
-    const i = Number(n.dataset.i);
+    const i = Number(e.currentTarget.dataset.i);
     if (i !== seq[pos]) {
       accepting = false;
       light(i, 700, "bad");
@@ -1033,8 +1112,8 @@ function startSeqGame(body, done) {
       return;
     }
     light(i, 260);
-    mgTone(SEQ_NODES[i].note, 0.22, "sine", 0.12);
-    if (pos > 0) drawLine(seq[pos - 1], i, SEQ_NODES[i].color);
+    mgTone(SEQ_NOTES[i], 0.22, "sine", 0.12);
+    if (pos > 0) drawLine(seq[pos - 1], i, SEQ_COLORS[i]);
     pos += 1;
     if (pos === seq.length) {
       accepting = false;
@@ -1045,12 +1124,10 @@ function startSeqGame(body, done) {
       status.className = "mg-seq-status good";
       mgChime([784, 988, 1175], 0.07, "triangle", 0.08);
       timers.push(setTimeout(() => board.classList.remove("win"), 700));
-      if (completed >= SEQ_MAX) { end(false); return; }
       timers.push(setTimeout(nextRound, 900));
     }
-  }));
+  }
 
-  hud();
   timers.push(setTimeout(nextRound, 300));
 
   return {

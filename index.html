@@ -259,13 +259,13 @@
         <img loading="lazy" decoding="async" class="play-hero-ic" src="img/icones/classement.png" alt="" />
         <div class="play-hero-text">
           <h1>Classement</h1>
-          <p>Les meilleurs collectionneurs et les réflexes les plus rapides.</p>
+          <p>Les meilleurs collectionneurs et le champion de la semaine.</p>
         </div>
       </div>
       <div class="seg seg-inline" role="tablist" aria-label="Type de classement">
         <button class="seg-btn chip-btn active" type="button" id="lbModeCollection">Collection</button>
         <button class="seg-btn chip-btn" type="button" id="lbModeDex">Pokédex</button>
-        <button class="seg-btn chip-btn" type="button" id="lbModeStar">Étoile</button>
+        <button class="seg-btn chip-btn" type="button" id="lbModeStar">Semaine</button>
       </div>
 
       <div id="collectionBoard">
@@ -287,12 +287,15 @@
 
       <div id="starBoard" style="display:none;">
         <div class="hero-card star-hero">
-          <div class="star-hero-icon">⭐</div>
-          <p class="hero-sub">Les réflexes les plus rapides de la semaine. Le 1er gagne <strong>1 Booster Shiny + 300 pièces</strong>.</p>
+          <span class="week-game-ball" id="weekGameBall" aria-hidden="true"></span>
+          <p class="week-game-kicker">Jeu de la semaine</p>
+          <h3 class="week-game-name" id="weekGameName">Étoile Filante</h3>
+          <p class="hero-sub">Le 1er gagne <strong>1 Booster Shiny + 300 pièces</strong>.</p>
           <div class="chips-row center">
             <span class="tag tag-gold" id="starWeekEnd">Fin de la semaine</span>
             <span class="tag" id="starYourBest">—</span>
           </div>
+          <p class="week-game-next" id="weekGameNext"></p>
         </div>
         <div class="reward-box" id="starRewardBox" style="display:none;"></div>
         <div class="list-stack podium-list" id="starBoardList"></div>

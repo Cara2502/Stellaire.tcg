@@ -49,7 +49,7 @@ const MG_MEDAL_COINS = [0, 10, 25, 40];   // aucune, Bronze, Argent, Or
 const MG_GOLD_BONUS_BOOSTERS = 1;
 // Paliers Bronze / Argent / Or de chaque jeu
 const MG_STAR_MS = [800, 500, 350];       // Étoile Filante : temps de réaction (ms), plus petit = mieux
-const MG_RAIN_SCORE = [20, 45, 80];       // Pluie de Météores : points en 30 s
+const MG_RAIN_SCORE = [45, 105, 185];     // Pluie de Météores : points en 45 s (3 niveaux)
 const MG_SEQ_LENGTH = [4, 6, 8];          // Constellation : plus longue suite réussie
 const MG_QUIZ_RIGHT = [2, 4, 6];          // Silhouette Mystère : bonnes réponses sur 6
 // Coffre Astral (1 par jour) : chances de chaque contenu (le total fait 100)
