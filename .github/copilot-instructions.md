@@ -153,8 +153,13 @@ profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté
 - `profile.js` : profil avec **bannière** (`state.profile.banner`, images `img/bannieres/`),
   vitrine de 3 cartes favorites, stats. `collection.js` : classeur (tri, recherche avancée « type:feu »,
   « atq>100 », « shiny »…, recyclage des doublons (pièces + essences), « Tout améliorer »).
-- `reveal.js` : ouverture des boosters (déchirer au doigt, ×1/×5/×10, paquet ou grille,
-  particules, bannière de rareté, jauge). `fight.js` : combat **automatique** 3 contre 3
+- `reveal.js` (+ `css/ouverture.css`) : ouverture des boosters « classique » (17/12) : on déchire le booster au
+  doigt (ou d'un toucher), le paquet sort, on retourne les cartes une à une (la meilleure en dernier) et on les
+  lance sur le côté. Grosse carte (Ultra Rare et +) = lumière qui fuit par ses bords, puis montée
+  blanc → bleu → violet → or → prisme jusqu'à sa rareté, éclair, rayons, bannière. ×5/×10 : seules les grosses
+  cartes passent une à une, le reste va au récapitulatif. Dos unique en pixel art `img/dos/stellaire.png`,
+  boosters opaques `img/ouverture/<booster>.webp` (copies de `img/boosters/`). Fluidité : on n'anime que
+  transform/opacity (`rvMove`), toutes les images sont décodées avant de pouvoir déchirer. `fight.js` : combat **automatique** 3 contre 3
   (`simulateFight` calcule tout, `playFight` le rejoue en ×1/×2/×4 ou saute au résultat, `ftShowResult` = écran
   de fin). `battles.js` : l'**Arène stratège** (6 dresseurs, 1 essai chacun par jour ; on range ses 3 Pokémon
   face à l'équipe adverse, ▲ Fort / ▼ Faible selon les types). `tower.js` : **La Tour** (10 étages, 1 montée
@@ -164,13 +169,12 @@ profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté
   illustrations `img/mega/Mxx.webp`, pas de Shiny). Rangées à part dans `state.megas`
   ({ "M02": 1 }), jamais dans `state.collection`. Taux dans `config.js` (`MEGA_CHANCE` 2 % par
   booster, `MEGA_CHANCE_LEGEND` 10 %) : au plus 1 Méga par booster, à la place de la plus petite
-  carte (`addMegaLuck`) ; 1 fois sur 2 parmi celles qui manquent (`pickMega`, aussi pour les Expéditions). Album « Méga » dans le Classeur, Méga-Évolution animée à l'ouverture.
+  carte (`addMegaLuck`) ; 1 fois sur 2 parmi celles qui manquent (`pickMega`, aussi pour les Expéditions). Album « Méga » dans le Classeur, révélée en prisme à l'ouverture.
   **Site de test seulement** pour l'instant : avant `main`, vérifier la sauvegarde en ligne et le
   classement côté Supabase (champ `megas`).
 - Style des cartes du jeu : **Obsidienne** (`buildCardElement`). Le style « Halo », rejeté par
   Ronflex, a été supprimé (14/12). L'atelier des styles de l'Admin a été retiré
   (16/12). Toute carte : pas d'animation permanente dans les listes (voir `css/refonte.css`).
-  Dos des cartes (ouverture) : en CSS, `RV_BACK_HTML` dans `reveal.js` (aucune image).
   La fiche d'une carte s'incline sous le doigt (`attachCardTilt`).
 - `sons.js` : sons de l'ouverture des boosters fabriqués par Web Audio (aucun fichier), même
   réglage `mgSoundOn` que les mini-jeux ; bouton 🔊 sur l'écran d'ouverture.

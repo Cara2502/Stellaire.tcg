@@ -46,6 +46,7 @@
   <link rel="stylesheet" href="css/cadre.css" />
   <link rel="stylesheet" href="css/salon.css" />
   <link rel="stylesheet" href="css/bureau.css" />
+  <link rel="stylesheet" href="css/ouverture.css" />
   <!-- Statistiques de visites Vercel (activer « Analytics » dans le projet Vercel) -->
   <script defer src="/_vercel/insights/script.js"></script>
   <!-- Images des Pokémon et Supabase viennent de ce serveur : connexion ouverte en avance -->
@@ -590,19 +591,20 @@
   </nav>
 
   <!-- ===================== RÉVÉLATION DES CARTES ===================== -->
-  <div class="reveal-overlay" id="revealOverlay" aria-live="polite">
-    <div class="rv-bg" aria-hidden="true"><span class="rv-nebula"></span><span class="rv-starfield"></span><span class="rv-starfield far"></span></div>
-    <canvas class="rv-canvas" id="revealCanvas" aria-hidden="true"></canvas>
-    <div class="reveal-hud">
-      <div class="reveal-counter" id="revealCounter"></div>
-      <div class="reveal-actions">
-        <button class="btn-glass icon-only rv-sound-btn" id="rvSoundBtn" type="button" aria-label="Couper le son">🔊</button>
-        <button class="btn-glass" id="skipToSummaryBtn" type="button">Tout révéler ⏭</button>
-        <button class="btn-glass icon-only" id="closeRevealBtn" type="button" aria-label="Fermer">✕</button>
-      </div>
+  <div class="ov" id="revealOverlay" aria-live="polite">
+    <div class="ov-bg" aria-hidden="true"><div class="ov-neb"></div><div class="ov-dust"></div><div class="ov-dust ov-dust-b"></div></div>
+    <div class="ov-vig" id="ovVig" aria-hidden="true"></div>
+    <div class="ov-stage" id="revealStageCenter"></div>
+    <canvas class="ov-fx" id="revealCanvas" aria-hidden="true"></canvas>
+    <div class="ov-flash" id="ovFlash" aria-hidden="true"></div>
+    <div class="ov-banner" id="ovBanner" aria-hidden="true"></div>
+    <div class="ov-top">
+      <div class="ov-count" id="revealCounter"></div>
+      <button class="ov-chip ov-skip" id="skipToSummaryBtn" type="button">Passer ›</button>
+      <button class="ov-chip icon" id="rvSoundBtn" type="button" aria-label="Couper le son"></button>
+      <button class="ov-chip icon" id="closeRevealBtn" type="button" aria-label="Fermer">✕</button>
     </div>
-    <div class="reveal-stage-center" id="revealStageCenter"></div>
-    <div class="rv-dock" id="revealDock"></div>
+    <div class="ov-foot"><div class="ov-dots" id="ovDots"></div><p class="ov-hint off" id="ovHint"></p></div>
   </div>
 
   <!-- ===================== FENÊTRES (panneaux qui montent du bas) ===================== -->

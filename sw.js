@@ -16,7 +16,7 @@
 // ============================================================
 
 const BUILD = "dev"; // remplacé à chaque mise en ligne (outils/versionner.mjs)
-const SITE_CACHE = "stellaire-site-v35";
+const SITE_CACHE = "stellaire-site-v36";
 const IMAGE_CACHE = "stellaire-images-v1";
 const UI_CACHE = "stellaire-ui-v1";
 // Images de l'interface copiées en avance (rempli par outils/versionner.mjs à la mise en ligne)
@@ -28,7 +28,7 @@ const NETWORK_TIMEOUT_MS = 4000;
 const SITE_FILES = [
   "/",
   "/manifest.webmanifest", "/favicon.svg", "/icons/icon-192.png",
-  "/css/style.css", "/css/mega-cards.css", "/css/refonte.css", "/css/classeur.css", "/css/ecrin.css", "/css/boutique.css", "/css/ouvrir.css", "/css/jouer.css", "/css/accueil.css", "/css/minijeux.css", "/css/profil.css", "/css/admin.css", "/css/cadre.css", "/css/salon.css", "/css/bureau.css",
+  "/css/style.css", "/css/mega-cards.css", "/css/refonte.css", "/css/classeur.css", "/css/ecrin.css", "/css/boutique.css", "/css/ouvrir.css", "/css/jouer.css", "/css/accueil.css", "/css/minijeux.css", "/css/profil.css", "/css/admin.css", "/css/cadre.css", "/css/salon.css", "/css/bureau.css", "/css/ouverture.css",
   "/fonts/nunito-400-900-latin.woff2", "/fonts/nunito-italic-400-800-latin.woff2", "/fonts/gabarito-400-900-latin.woff2",
   // Même ordre que dans index.html
   "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.min.js",
