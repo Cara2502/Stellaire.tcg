@@ -105,6 +105,7 @@ function createDefaultState() {
     starWeek: { week, ms: 0 },
     mgWeek: { week, score: 0 },             // Pluie de météores / Constellation, pendant leur semaine
     starRewardsClaimed: [],
+    parrainRecus: [],                        // site de test : récompenses de parrainage déjà prises (« moi » ou pseudo du filleul)
 
     // Profil et statistiques
     profile: { avatar: null, title: null, bio: "", favorites: [], banner: null, avatarBg: null, discordLinked: false },
@@ -484,6 +485,10 @@ function sanitizeState(source) {
   s.mgWeek = { week: validWeek(mw.week, d.mgWeek.week), score: clampInt(mw.score, 0, 100000, 0) };
   s.starRewardsClaimed = Array.isArray(src.starRewardsClaimed)
     ? src.starRewardsClaimed.filter(w => typeof w === "string" && WEEK_RE.test(w)).slice(-12)
+    : [];
+
+  s.parrainRecus = Array.isArray(src.parrainRecus)
+    ? src.parrainRecus.filter(w => typeof w === "string" && w.length <= 24).slice(-40)
     : [];
 
   s.profile = sanitizeProfile(src.profile);

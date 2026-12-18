@@ -503,3 +503,41 @@ button.st-row { width: 100%; border: 0; background: none; color: inherit; text-a
   .so-tabs button { padding: 0 12px; }
   .so-tabs .so-sell { width: 38px; padding: 0; justify-content: center; font-size: 0; gap: 0; }
 }
+
+/* ---------- Parrainage (« Inviter » dans la rangée d'amis) ---------- */
+.fr-ring-invite { color: #1c1300; background: var(--gold-grad); box-shadow: none; width: 64px; height: 64px; margin: 2px; }
+.fr-ring-invite > svg { box-shadow: none; width: 26px; height: 26px; }
+.fr-story[data-invite] b { color: var(--gold); }
+.fr-badge.is-gold { background: #ff5c7a; color: #fff; }
+.pr-gift { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+.pr-gift img { flex: none; width: 54px; border-radius: 6px; filter: drop-shadow(0 6px 14px rgba(255, 211, 107, 0.35)); }
+.pr-gift p { margin: 0; font-size: 14.5px; line-height: 1.45; color: var(--muted); }
+.pr-gift b { color: var(--text); }
+.pr-link {
+  margin-bottom: 10px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  font: 700 13px var(--font-num);
+  color: var(--gold);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pr-sheet > .st-done { width: 100%; }
+.pr-row .fr-main { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.pr-bar { display: block; height: 5px; border-radius: 3px; background: var(--surface-3); overflow: hidden; }
+.pr-bar i { display: block; height: 100%; border-radius: 3px; background: var(--gold-grad); }
+.pr-lv { flex: none; font: 800 12.5px var(--font-num); color: var(--muted); }
+.pr-done { flex: none; font: 800 12.5px var(--font-num); color: var(--green); }
+.pr-claim {
+  flex: none;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--gold-grad);
+  color: #1c1300;
+  font: 800 13px var(--font-num);
+  cursor: pointer;
+}
+.pr-claim:disabled { opacity: 0.5; }
