@@ -75,9 +75,11 @@ profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté
 - `etoile.js` : **classement de la semaine qui tourne** (Étoile → Pluie → Constellation, `getWeeklyGame`,
   semaine du 14/12/2026 = Étoile). Table `classement_semaine` + RPC `semaine_soumettre`
   (supabase/mise-a-jour-3.3). Le site officiel (`main`) garde `classement_etoile`.
-- `ouverture.html` + `js/apercu-ouverture.js` + `css/apercu-ouverture.css` : page d'essai (site de test) des 5 directions
-  d'ouverture de booster (`?d=1..5`), rien n'est ajouté à la collection. Dos de cartes en pixel art : `img/dos/<booster>.png`.
-  Ne pas l'ajouter à `sw.js` ; la supprimer quand une direction aura remplacé `reveal.js`.
+- `ouverture.html` + `js/apercu-ouverture.js` + `css/apercu-ouverture.css` : page d'essai (site de test) de la nouvelle
+  ouverture « classique » (déchirer, le paquet sort, on retourne une à une ; grosse carte = lumière qui fuit, montée
+  blanc → bleu → violet → or → prisme, éclair, rayons, bannière), rien n'est ajouté à la collection. Dos unique en pixel
+  art `img/dos/stellaire.png`, boosters opaques `img/ouverture/<booster>.webp`. Ne pas l'ajouter à `sw.js` ; à brancher
+  à la place de `reveal.js` une fois validée par Ronflex.
 - `parrainage.js` (CSS en bas de `css/salon.css`, base : `supabase/mise-a-jour-3.4-parrainage.sql`) : lien
   `https://stellairetcg.vercel.app/?parrain=Pseudo` (gardé dans `localStorage` puis lié tout seul une fois le compte
   créé, `parrain_lier`), bouton doré « Inviter » dans la rangée d'amis du Social. Filleul au niveau 5 (calculé par le
