@@ -757,26 +757,8 @@ body { background: var(--bg-0); }
 .card-sheet .mega-sheet-base { border: 0; background: var(--surface); }
 .card-sheet .bx-nav { top: 30%; background: rgba(10, 11, 18, 0.65); }
 
-/* ============================================================
-   Ouverture d'un booster : plus calme, la carte plus grande.
-   Les rayons ne restent que pour annoncer une belle carte (aura).
-   ============================================================ */
-.rv-pack-rays:not([class*="aura-"]) { display: none; }
-.rv-pack-scene.deck-ready .rv-pack-rays { animation: none; opacity: 0; transition: opacity 0.6s ease; }
-.rv-deck { --cw: min(300px, 78vw, calc((100svh - 330px) * 0.714)); }
 .seg-wrap { background: var(--bg-0); }
 .open-main.is-empty { background: var(--surface-3); color: var(--text); box-shadow: none; }
-/* Récapitulatif d'un seul booster : le tirage centré dans l'écran, pas collé en haut */
-@media (max-width: 760px) {
-  .reveal-stage-center:has(> .rv-grid-scene.few) {
-    display: flex;
-    flex-direction: column;
-    justify-content: safe center;
-    padding-bottom: calc(150px + var(--safe-b, 0px));
-  }
-  .reveal-stage-center > .rv-grid-scene.few { width: 100%; box-sizing: border-box; }
-}
-
 /* ============================================================
    Missions, quêtes et succès
    ============================================================ */
