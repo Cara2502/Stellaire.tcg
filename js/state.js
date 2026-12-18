@@ -103,6 +103,7 @@ function createDefaultState() {
 
     // Étoile filante (classement de la semaine)
     starWeek: { week, ms: 0 },
+    mgWeek: { week, score: 0 },             // Pluie de météores / Constellation, pendant leur semaine
     starRewardsClaimed: [],
 
     // Profil et statistiques
@@ -172,6 +173,9 @@ function ensureWeeklyReset(s) {
   }
   if (!s.starWeek || s.starWeek.week !== week) {
     s.starWeek = { week, ms: 0 };
+  }
+  if (!s.mgWeek || s.mgWeek.week !== week) {
+    s.mgWeek = { week, score: 0 };
   }
 }
 
@@ -476,6 +480,8 @@ function sanitizeState(source) {
 
   const sw = src.starWeek && typeof src.starWeek === "object" ? src.starWeek : {};
   s.starWeek = { week: validWeek(sw.week, d.starWeek.week), ms: clampInt(sw.ms, 0, 100000, 0) };
+  const mw = src.mgWeek && typeof src.mgWeek === "object" ? src.mgWeek : {};
+  s.mgWeek = { week: validWeek(mw.week, d.mgWeek.week), score: clampInt(mw.score, 0, 100000, 0) };
   s.starRewardsClaimed = Array.isArray(src.starRewardsClaimed)
     ? src.starRewardsClaimed.filter(w => typeof w === "string" && WEEK_RE.test(w)).slice(-12)
     : [];

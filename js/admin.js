@@ -417,7 +417,7 @@ const ADM_TOOLS = [
     state.minigameDay = null; state.missionDay = null; state.battleDay = null;
     state.shopCards = null; state.legendPackDay = null; state.shinyPackDay = null;
   } },
-  { cat: "time", label: "Semaine suivante", ic: "cal", run: () => { state.weekKey = null; state.starWeek = null; } },
+  { cat: "time", label: "Semaine suivante", ic: "cal", run: () => { state.weekKey = null; state.starWeek = null; state.mgWeek = null; } },
   { cat: "time", label: "Boosters gratuits", ic: "timer", run: () => { state.boosterHour = null; } },
 
   { cat: "prog", label: "Finir les missions", ic: "check", run: () => { for (const g of state.missions.concat(state.quests)) g.progress = g.target; } },

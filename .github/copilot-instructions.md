@@ -64,8 +64,11 @@ profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté
   `ouvrir.js` : l'onglet Ouvrir. `boutique.js` : la Boutique (cartes du jour, boosters rares).
 - `battles.js` : Arène, 6 dresseurs + Entraînement libre, 1 essai par dresseur et par jour,
   duels au tour par tour selon les stats.
-- `minigames.js` : (démo) Étoile Filante, Pluie de Météores, Constellation, Silhouette Mystère,
-  Coffre Astral.
+- `minigames.js` : (démo) Étoile Filante, Pluie de Météores (45 s, 3 niveaux, −1 si on touche le vide),
+  Constellation (sans limite ; 6 → 8 → 10 astres sur le plateau), Silhouette Mystère, Coffre Astral.
+- `etoile.js` : **classement de la semaine qui tourne** (Étoile → Pluie → Constellation, `getWeeklyGame`,
+  semaine du 14/12/2026 = Étoile). Table `classement_semaine` + RPC `semaine_soumettre`
+  (supabase/mise-a-jour-3.3). Le site officiel (`main`) garde `classement_etoile`.
 - **Cadre fixe** (`css/cadre.css`, 16/12) : la page entière ne défile jamais (`html, body` sans
   défilement, tous les onglets dans `NO_SCROLL_TABS`). Pages à liste (Admin, Amis, Missions,
   Classement) : haut fixe (titre, recherche, filtres) et UNE zone qui défile au-dessus de la barre
