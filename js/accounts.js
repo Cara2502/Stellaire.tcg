@@ -226,6 +226,7 @@ function finishLogin(key, record, profile, message) {
   closeAccountModal();
   showToast(message);
   if (DEMO_MODE) checkDemoAccess(); // site de démo : réservé aux testeurs
+  if (typeof fetchParrainage === "function") setTimeout(() => fetchParrainage(true), 1500); // venu par un lien d'invitation ?
 }
 
 // Compte déjà présent sur cet appareil

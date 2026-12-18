@@ -69,6 +69,12 @@ profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté
 - `etoile.js` : **classement de la semaine qui tourne** (Étoile → Pluie → Constellation, `getWeeklyGame`,
   semaine du 14/12/2026 = Étoile). Table `classement_semaine` + RPC `semaine_soumettre`
   (supabase/mise-a-jour-3.3). Le site officiel (`main`) garde `classement_etoile`.
+- `parrainage.js` (CSS en bas de `css/salon.css`, base : `supabase/mise-a-jour-3.4-parrainage.sql`) : lien
+  `https://stellairetcg.vercel.app/?parrain=Pseudo` (gardé dans `localStorage` puis lié tout seul une fois le compte
+  créé, `parrain_lier`), bouton doré « Inviter » dans la rangée d'amis du Social. Filleul au niveau 5 (calculé par le
+  serveur, `niveau_dresseur`) = 1 Booster Shiny chacun, une fois. Seulement en débutant (< 50 cartes), 20 filleuls max,
+  parrain et filleul deviennent amis. Site de test : récompenses notées dans `state.parrainRecus`, pas dans la base.
+- Aperçu du lien (Discord, WhatsApp…) : balises `og:` de `index.html`, image `img/partage.jpg` (1200 × 630).
 - **Cadre fixe** (`css/cadre.css`, 16/12) : la page entière ne défile jamais (`html, body` sans
   défilement, tous les onglets dans `NO_SCROLL_TABS`). Pages à liste (Admin, Amis, Missions,
   Classement) : haut fixe (titre, recherche, filtres) et UNE zone qui défile au-dessus de la barre

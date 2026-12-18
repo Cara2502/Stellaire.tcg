@@ -29,7 +29,8 @@ function socialPendingCount() {
   // + les enchères du Marché où quelqu'un t'a dépassé
   const outbid = typeof marche !== "undefined" && marche.data ? marche.data.ventes.filter(v => v.j_ai && !v.en_tete && !v.moi).length : 0;
   const unread = typeof msgUnread === "function" ? msgUnread() : 0; // + les messages non lus
-  return d.recues.length + d.echanges.filter(e => !e.moi_de && e.statut === "attente").length + outbid + unread;
+  const gifts = typeof parrainReadyCount === "function" ? parrainReadyCount() : 0; // + les Boosters Shiny de parrainage
+  return d.recues.length + d.echanges.filter(e => !e.moi_de && e.statut === "attente").length + outbid + unread + gifts;
 }
 
 async function fetchSocial(force) {
@@ -119,6 +120,7 @@ const FR_IC = {
   book: '<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19"/>',
   trash: '<path d="M4 7h16M9.5 7V4h5v3M6 7l1 13h10l1-13"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/>',
+  gift: '<rect x="3.5" y="9" width="17" height="11.5" rx="1.5"/><path d="M2.5 9h19v-3.5h-19zM12 5.5V20.5M12 5.5C10.5 2.5 6.5 2.5 7 5c.3 1 2.5.5 5 .5zM12 5.5c1.5-3 5.5-3 5-.5-.3 1-2.5.5-5 .5z"/>',
   people: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14a6.5 6.5 0 0 1 3.5 6"/>'
 };
 function frIc(name, cls = "fr-ic") {
@@ -185,6 +187,9 @@ function renderFriends() {
     <button type="button" class="fr-story" data-add-friend>
       <span class="fr-ring fr-ring-add">${frIc("plus")}${d.envoyees.length ? `<i class="fr-badge">${d.envoyees.length}</i>` : ""}</span><b>Ajouter</b>
     </button>
+    <button type="button" class="fr-story" data-invite>
+      <span class="fr-ring fr-ring-invite">${frIc("gift")}${typeof parrainReadyCount === "function" && parrainReadyCount() ? `<i class="fr-badge is-gold">${parrainReadyCount()}</i>` : ""}</span><b>Inviter</b>
+    </button>
     ${friends.map(a => {
       const r = rank(a);
       return `<button type="button" class="fr-story" data-friend="${escapeHTML(a.pseudo)}">
@@ -233,6 +238,7 @@ function renderFriends() {
 
   bindSocialTabs(root);
   root.querySelector("[data-add-friend]").addEventListener("click", openAddFriend);
+  root.querySelector("[data-invite]").addEventListener("click", openParrainage);
   root.querySelectorAll("[data-accept]").forEach(b => b.addEventListener("click", () => answerFriend(b, b.dataset.accept, true)));
   root.querySelectorAll("[data-refuse]").forEach(b => b.addEventListener("click", () => answerFriend(b, b.dataset.refuse, false)));
   root.querySelectorAll("[data-friend]").forEach(b => b.addEventListener("click", () => openFriend(b.dataset.friend)));
