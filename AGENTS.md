@@ -154,6 +154,11 @@ profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté
   seul bouton or, couleurs nuit / blanc cassé / or. Menu : Accueil, Classeur, Booster (centre),
   Jouer, Profil (`NAV_GROUPS` dans `ui.js`). Jouer (`view-play`) et Profil sont des sommaires
   (`HUB_GROUPS`) : leurs pages ont un bouton retour (`#ecBack`) au lieu d'onglets.
+- `fond.js` (CSS « Fond » dans `css/ecrin.css`, 20/12) : fond de l'appli **« le classeur géant »** (choisi par Ronflex) :
+  un immense classeur penché derrière tout le site (dans `.space-bg`), 12 × 12 emplacements à coins coupés (64 images
+  différentes, miniatures wsrv). Pokémon possédés = cadre de la couleur de leur rareté (or pour Légendaire / Mythique),
+  les autres = ombre + numéro. Immobile, construit une fois au chargement (`renderGhostBg`). `body` est transparent
+  (la couleur est sur `html`) pour laisser voir `.space-bg`.
 - `home.js` : accueil Écrin (bonjour, booster à ouvrir, collection, rappel des récompenses,
   vitrine). Au lancement, le jeu ouvre l'**accueil**.
 - Section **Jouer** (`jouer.js` + `css/jouer.css`) : liste de 6 lignes illustrées (`img/jouer/`) : Arène,
