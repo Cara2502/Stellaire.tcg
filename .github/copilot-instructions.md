@@ -144,6 +144,11 @@ profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté
 - `demo.js` : uniquement sur le site de test. Écran d'accès (admins + testeurs, RPC `acces_demo`),
   on y joue avec un **profil de test séparé** (jamais envoyé en ligne ni au classement),
   boîte à outils 🧪 (ressources infinies…). La maintenance ne ferme jamais le site de test.
+- `fond.js` (CSS « Fond » dans `css/ecrin.css`, 20/12) : fond de l'appli **« le classeur géant »** (choisi par Ronflex) :
+  un immense classeur penché derrière tout le site (dans `.space-bg`), 12 × 12 emplacements à coins coupés (64 images
+  différentes, miniatures wsrv). Pokémon possédés = cadre de la couleur de leur rareté (or pour Légendaire / Mythique),
+  les autres = ombre + numéro. Immobile, construit une fois au chargement (`renderGhostBg`). `body` est transparent
+  (la couleur est sur `html`) pour laisser voir `.space-bg`.
 - `home.js` : écran d'accueil (collection seulement : Pokédex, plus belles cartes, régions,
   « Aujourd'hui »). Au lancement, le jeu ouvre l'onglet **Ouvrir** (boosters), pas l'accueil.
 - Section **Jouer** (`jouer.js` + `css/jouer.css`) : liste de 6 lignes illustrées (`img/jouer/`) : Arène,
