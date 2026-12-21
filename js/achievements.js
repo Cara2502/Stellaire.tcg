@@ -4,18 +4,31 @@
 // et débloque un titre à afficher sur son profil.
 // ============================================================
 
+// Ces comptes relisent toute la collection et sont demandés des dizaines de fois par
+// affichage : on garde le résultat le temps d'un seul affichage.
+let achMemo = null;
+function achOnce(name, compute) {
+  if (!achMemo) { achMemo = {}; setTimeout(() => { achMemo = null; }, 0); }
+  const k = `${name}:${Object.keys(state.collection).length}`;
+  if (!(k in achMemo)) achMemo[k] = compute();
+  return achMemo[k];
+}
+
 function countUniquePokemon() {
-  const ids = new Set();
-  for (const k of Object.keys(state.collection)) ids.add(k.split("_")[0]);
-  return ids.size;
+  return achOnce("dex", () => {
+    const ids = new Set();
+    for (const k of Object.keys(state.collection)) ids.add(k.slice(0, -2));
+    return ids.size;
+  });
 }
 
 function countShinies() {
-  return Object.keys(state.collection).filter(k => k.endsWith("_S")).length;
+  return achOnce("shiny", () => Object.keys(state.collection).filter(k => k.endsWith("_S")).length);
 }
 
 // Meilleure progression sur une région, en % de ses Pokémon (version normale)
-function bestRegionPercent() {
+function bestRegionPercent() { return achOnce("region", bestRegionNow); }
+function bestRegionNow() {
   let best = 0;
   for (const g of GEN_RANGES) {
     let owned = 0;
