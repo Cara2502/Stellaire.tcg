@@ -9,6 +9,9 @@
 //     or, prisme) jusqu'à sa vraie rareté, puis éclair, rayons, onde, bannière ;
 //  4. récapitulatif, avec « Ouvrir encore » et « Terminer ».
 // ×5 / ×10 : seules les grosses cartes passent une à une, le reste va au récapitulatif.
+// Vitesse : on n'attend jamais une animation. Un toucher (n'importe où) pendant qu'elle joue
+// la termine tout de suite (rvRush), et la petite carte suivante se retourne toute seule :
+// un toucher = une carte.
 // Fluidité : images téléchargées ET décodées avant de pouvoir ouvrir ; on n'anime
 // que transform et opacity ; une seule toile pour les particules, vide au repos.
 // ============================================================
@@ -107,7 +110,24 @@ function rvLater(fn, ms) {
   }, ms);
   rv.timers.push(id);
 }
-const rvWait = ms => new Promise(res => rvLater(res, ms));
+// Attente que le joueur peut couper en touchant l'écran
+const rvWait = ms => rvSkippable(new Promise(res => rvLater(res, ms)));
+function rvSkippable(promise) {
+  if (!rv) return promise;
+  if (rv.rush) return Promise.resolve();
+  const me = rv;
+  return new Promise(res => {
+    const go = () => { me.waits.delete(go); res(); };
+    me.waits.add(go);
+    promise.then(go);
+  });
+}
+// Le joueur touche pendant une animation : tout ce qui attendait est terminé
+function rvRush() {
+  if (!rv) return;
+  rv.rush = true;
+  for (const go of [...rv.waits]) go();
+}
 
 function rvClearTimers() {
   if (rv) rv.timers.forEach(clearTimeout);
@@ -129,15 +149,19 @@ const rvNoise = o => rvSfx("sfxNoise", o);
 // Déplace un élément (transform seulement), joué par la carte graphique
 function rvMove(node, tf, ms = 450, easing = "cubic-bezier(0.2, 0.9, 0.25, 1)", op) {
   const from = node._tf || "translate3d(0,0,0)";
+  if (node._anim) node._anim.cancel(); // une nouvelle direction remplace l'ancienne
   return new Promise(res => {
     const k0 = { transform: from }, k1 = { transform: tf };
     if (op) { k0.opacity = op[0]; k1.opacity = op[1]; }
     const a = node.animate([k0, k1], { duration: ms, easing, fill: "forwards" });
     node._tf = tf;
-    a.onfinish = () => { node.style.transform = tf; if (op) node.style.opacity = op[1]; a.cancel(); res(); };
+    node._anim = a;
+    const end = () => { if (node._anim === a) node._anim = null; res(); };
+    a.oncancel = end;
+    a.onfinish = () => { node.style.transform = tf; if (op) node.style.opacity = op[1]; a.cancel(); end(); };
   });
 }
-function rvPlace(node, tf) { node.style.transform = tf; node._tf = tf; }
+function rvPlace(node, tf) { if (node._anim) node._anim.cancel(); node.style.transform = tf; node._tf = tf; }
 function rvPulse(node, keys, ms, easing = "ease-out") { return node.animate(keys, { duration: ms, easing, fill: "both" }); }
 
 function rvStage() { return document.getElementById("revealStageCenter"); }
@@ -149,54 +173,34 @@ function rvSetHint(text) {
 }
 function rvSetSkip(on) { document.getElementById("skipToSummaryBtn").classList.toggle("on", !!on); }
 
-// ---------- Préchargement des images (fini les cartes sans Pokémon) ----------
+// ---------- Préchargement des images ----------
 // Les images décodées restent gardées en mémoire pendant l'ouverture : le navigateur
 // ne les jette pas avant qu'on les affiche (gros tirages ×5 / ×10).
 let rvImageKeep = [];
 
-function preloadCardImages(cards, onProgress) {
-  const seen = new Set();
-  const jobs = [];
+function rvKeep(src, priority) {
+  const img = new Image();
+  img.decoding = "async";
+  img.fetchPriority = priority;
+  img.src = src;
+  rvImageKeep.push(img);
+  return img.decode ? img.decode().catch(() => null) : Promise.resolve();
+}
+
+// Pour ouvrir tout de suite, on n'attend que le booster, le dos et les miniatures (~15 Ko,
+// souvent déjà sur le téléphone) : la carte les montre en attendant sa grande image, qui
+// arrive en même temps. 1,2 s d'attente au maximum, même avec un très mauvais réseau.
+function rvPreload(cards) {
   rvImageKeep = [];
-  let loaded = 0;
-  const extra = [rvAbs(RV_BACK)];
-  if (rv) extra.push(rvAbs(rvPackArt(rv.packId)));
-  for (const src of extra) {
-    const img = new Image();
-    img.src = src;
-    rvImageKeep.push(img);
-    jobs.push(img.decode ? img.decode().catch(() => null) : Promise.resolve());
+  const first = [rvAbs(RV_BACK), rvAbs(rvPackArt(rv.packId))];
+  const big = [];
+  for (const c of rv.deckItems) {
+    first.push(c.mega ? megaThumb(c.mega) : getSpriteThumbUrl(c.dex.id, c.shiny));
+    big.push(c.mega ? megaImage(c.mega) : getSpriteUrl(c.dex.id, c.shiny));
   }
-  for (const c of cards) {
-    const src = c.mega ? megaImage(c.mega) : getSpriteUrl(c.dex.id, c.shiny);
-    if (seen.has(src)) continue;
-    seen.add(src);
-    jobs.push(new Promise(resolve => {
-      let done = false;
-      const finish = () => {
-        if (done) return;
-        done = true;
-        loaded += 1;
-        if (onProgress) onProgress(loaded, seen.size);
-        resolve();
-      };
-      const img = new Image();
-      img.decoding = "async";
-      img.fetchPriority = "high";
-      img.onload = () => { if (img.decode) img.decode().then(finish, finish); else finish(); };
-      img.onerror = () => {
-        const fb = new Image();
-        fb.onload = finish;
-        fb.onerror = finish;
-        fb.src = getFallbackSprite(c.dex.id);
-        rvImageKeep.push(fb);
-      };
-      img.src = src;
-      rvImageKeep.push(img);
-    }));
-  }
-  // On attend toutes les images (15 s au maximum si le réseau est vraiment lent)
-  return Promise.race([Promise.all(jobs), new Promise(r => setTimeout(r, 15000))]);
+  const jobs = [...new Set(first)].map(src => rvKeep(src, "high"));
+  [...new Set(big)].forEach(src => rvKeep(src, "auto"));
+  return Promise.race([Promise.all(jobs), new Promise(r => setTimeout(r, 1200))]);
 }
 
 // Miniatures des cartes tirées (celles du classeur et de l'accueil), en tâche de fond
@@ -215,13 +219,6 @@ function rvPrefetchThumbs(cards) {
   }
 }
 
-// Décode les images des cartes déjà construites (cachées sous leur dos) : sans ça,
-// le téléphone décode l'image du Pokémon au moment même du retournement (saccade).
-function rvDecodeImages(root) {
-  const jobs = Array.from(root.querySelectorAll("img")).map(img => (img.decode ? img.decode().catch(() => null) : null));
-  return Promise.race([Promise.all(jobs), new Promise(r => setTimeout(r, 4000))]);
-}
-
 function renderCounters() {
   document.getElementById("statBoosters").textContent = totalBoosters();
   document.getElementById("statOwned").textContent = Object.keys(state.collection).length;
@@ -236,7 +233,7 @@ function packsAvailable(packId) {
   return Math.max(0, Number(state.packs[packId]) || 0);
 }
 
-function openPacks(packId, n) {
+function openPacks(packId, n, opts = {}) {
   if (revealActive) return false; // évite le double appui sur iPhone
   packId = packId || "standard";
   n = Math.max(1, Math.min(10, Math.floor(Number(n)) || 1));
@@ -260,7 +257,7 @@ function openPacks(packId, n) {
       if (state.hourlyFree > 0) state.hourlyFree -= 1; else state.boosters -= 1;
       countBoosterOpened();
     }
-    startFullscreenReveal(cards, "standard", { packs: n });
+    startFullscreenReveal(cards, "standard", { packs: n, auto: opts.auto });
     return true;
   }
 
@@ -277,7 +274,7 @@ function openPacks(packId, n) {
     cards.push(...addMegaLuck(rollPackCards(packId), packId));
     countBoosterOpened();
   }
-  startFullscreenReveal(cards, packId, { packs: n });
+  startFullscreenReveal(cards, packId, { packs: n, auto: opts.auto });
   return true;
 }
 
@@ -323,6 +320,11 @@ function startFullscreenReveal(cards, packId, opts = {}) {
     gridOrder: byRank(-1),       // récapitulatif : les meilleures en premier
     phase: "pack",
     timers: [],
+    waits: new Set(),            // attentes en cours (coupées par un toucher : rvRush)
+    rush: false,
+    ep: 0,                       // change quand on passe : arrête la révélation en cours
+    queued: false,               // toucher reçu pendant une animation
+    wantOpen: !!opts.auto,       // « Ouvrir encore » : le booster se déchire tout seul
     idx: 0,
     emitter: null,
     fast: prefersReducedMotion()
@@ -355,22 +357,17 @@ function startFullscreenReveal(cards, packId, opts = {}) {
   const pack = rvBuildPack();
   rvPrefetchThumbs(drawn);
 
-  // Le booster ne s'ouvre qu'une fois toutes les images prêtes (rien ne se fige ensuite)
-  const preload = preloadCardImages(drawn, (n, total) => {
-    if (!rv || rv.token !== token || pack.classList.contains("ready")) return;
-    if (total > 6) rvSetHint(`Préparation des cartes… ${n} / ${total}`);
-  });
-  Promise.all([preload, rvDecodeImages(stage)]).then(async () => {
+  rvPreload(drawn).then(async () => {
     if (!rv || rv.token !== token) return;
     pack.classList.add("ready");
-    rvSetHint("Glisse ton doigt le long du haut pour l'ouvrir");
+    if (!rv.wantOpen) rvSetHint("Touche pour ouvrir, ou glisse le long du haut");
     await rvTearGesture(pack);
     if (!rv || rv.token !== token) return;
     rvSetHint("");
     if (!rv.deck.length) {
       // ×5 / ×10 sans grosse carte : tout va au récapitulatif
-      rvMove(pack, `translate3d(0, ${Math.round(window.innerHeight * 0.7)}px, 0)`, 650, "cubic-bezier(0.55, 0, 0.85, 0.4)", [1, 0]).then(() => pack.remove());
-      rvLater(rvRecap, 350);
+      rvMove(pack, `translate3d(0, ${Math.round(window.innerHeight * 0.7)}px, 0)`, 420, "cubic-bezier(0.55, 0, 0.85, 0.4)", [1, 0]).then(() => pack.remove());
+      rvLater(rvRecap, 180);
       return;
     }
     await rvDeckOut(pack);
@@ -556,7 +553,7 @@ function rvLayoutStack(animate) {
     const k = i - rv.idx;
     c.style.zIndex = String(20 - k);
     c.classList.toggle("under", k > 0);
-    if (animate) rvMove(c, rvStackTf(k, c), 320, "cubic-bezier(0.2, 1.2, 0.4, 1)"); else rvPlace(c, rvStackTf(k, c));
+    if (animate) rvMove(c, rvStackTf(k, c), 200, "cubic-bezier(0.2, 1.2, 0.4, 1)"); else rvPlace(c, rvStackTf(k, c));
   });
 }
 function rvRenderDots() {
@@ -575,6 +572,7 @@ function rvTearGesture(pack) {
     const finish = async () => {
       if (done) return;
       done = true;
+      rv.opened = true;
       pack.classList.add("torn");
       rvSfx("sfxTear");
       rvVibrate(25);
@@ -583,12 +581,14 @@ function rvTearGesture(pack) {
       slit.style.transform = "scaleX(1)";
       rvBurst(r.left + r.width / 2, ty, ["#ffffff", "#fff3c4", rvPackColor(rv.packId)], 60, { angle: -Math.PI / 2, spread: Math.PI * 1.1, speed: [3, 10] });
       top.style.transformOrigin = dir > 0 ? "0% 11%" : "100% 11%";
-      rvMove(top, `translate3d(${dir * r.width * 0.85}px, ${-r.height * 0.5}px, 0) rotate(${dir * 42}deg)`, 620, "cubic-bezier(0.25, 0.6, 0.4, 1)", [1, 0]);
+      rvMove(top, `translate3d(${dir * r.width * 0.85}px, ${-r.height * 0.5}px, 0) rotate(${dir * 42}deg)`, 480, "cubic-bezier(0.25, 0.6, 0.4, 1)", [1, 0]);
       rvPulse(slit, [{ opacity: 1 }, { opacity: 0 }], 500);
-      rvPulse(pack.querySelector(".ov-beam"), [{ transform: "scaleY(0)", opacity: 0 }, { transform: "scaleY(1)", opacity: 1, offset: 0.25 }, { transform: "scaleY(1.1)", opacity: 0 }], 1300, "ease-out");
-      await rvWait(260);
+      rvPulse(pack.querySelector(".ov-beam"), [{ transform: "scaleY(0)", opacity: 0 }, { transform: "scaleY(1)", opacity: 1, offset: 0.25 }, { transform: "scaleY(1.1)", opacity: 0 }], 900, "ease-out");
+      await rvWait(120);
       resolve();
     };
+    rv.openNow = finish; // un toucher n'importe où sur l'écran ouvre aussi (rvOnDown)
+    if (rv.wantOpen) { finish(); return; }
     pack.addEventListener("pointerdown", e => {
       if (!pack.classList.contains("ready") || done) return;
       down = true; x0 = e.clientX; y0 = e.clientY; t0 = performance.now(); p = 0;
@@ -633,20 +633,18 @@ async function rvDeckOut(pack) {
   const cw = rv.cw, deck = rv.deck;
   pack.style.zIndex = "40";
   deck.forEach((c, i) => { rvPlace(c, `translate3d(0, ${(cw * 0.12).toFixed(1)}px, 0) scale(0.86)`); c.style.zIndex = String(20 - i); c.style.opacity = "1"; });
-  rvNoise({ dur: 0.55, from: 500, to: 3200, q: 0.6, vol: 0.09 });
-  await Promise.all(deck.map((c, i) => rvMove(c, `translate3d(0, ${(-cw * (0.7 + (deck.length - i) * 0.012)).toFixed(1)}px, 0) scale(0.86)`, 640 + i * 25, "cubic-bezier(0.2, 0.75, 0.3, 1)")));
+  rvNoise({ dur: 0.35, from: 500, to: 3200, q: 0.6, vol: 0.09 });
+  await rvSkippable(Promise.all(deck.map((c, i) => rvMove(c, `translate3d(0, ${(-cw * (0.7 + (deck.length - i) * 0.012)).toFixed(1)}px, 0) scale(0.86)`, 300 + i * 10, "cubic-bezier(0.2, 0.75, 0.3, 1)"))));
+  if (!rv) return;
   // Le booster vide tombe, le paquet descend se poser au centre
-  rvMove(pack, `translate3d(0, ${Math.round(window.innerHeight * 0.7)}px, 0) rotate(${rand(-10, 10).toFixed(1)}deg)`, 700, "cubic-bezier(0.55, 0, 0.85, 0.4)", [1, 0]).then(() => pack.remove());
-  await rvWait(90);
-  deck.forEach((c, i) => rvMove(c, rvStackTf(i, c), 560, "cubic-bezier(0.25, 1.35, 0.45, 1)"));
-  await rvWait(330);
+  rvMove(pack, `translate3d(0, ${Math.round(window.innerHeight * 0.7)}px, 0) rotate(${rand(-10, 10).toFixed(1)}deg)`, 420, "cubic-bezier(0.55, 0, 0.85, 0.4)", [1, 0]).then(() => pack.remove());
+  deck.forEach((c, i) => rvMove(c, rvStackTf(i, c), 340, "cubic-bezier(0.25, 1.3, 0.45, 1)"));
+  await rvWait(200);
+  if (!rv) return;
   rvSfx("sfxThump");
   rvVibrate(15);
-  const b = rvCenter(deck[0].querySelector(".ov-flip"));
-  rvBurst(b.r.left + 10, b.r.bottom - 4, ["#cfc8ff", "#ffffff"], 10, { angle: Math.PI, spread: 0.9, speed: [1, 3], gravity: -0.01 });
-  rvBurst(b.r.right - 10, b.r.bottom - 4, ["#cfc8ff", "#ffffff"], 10, { angle: 0, spread: 0.9, speed: [1, 3], gravity: -0.01 });
-  rvRing("#ffffff", 0.7, 1.6, 600, 0.35);
-  await rvWait(250);
+  rvRing("#ffffff", 0.7, 1.6, 500, 0.35);
+  await rvWait(110);
 }
 
 // ============================================================
@@ -693,63 +691,73 @@ function rvPalette(item) {
   return ["#ffffff", rc, rc];
 }
 function rvNextHint() {
-  const last = rv.idx >= rv.deck.length - 1;
-  return last ? "Touche pour voir ton tirage" : "Touche ou glisse pour la suivante";
+  return rv.idx >= rv.deck.length - 1 ? "Touche pour voir ton tirage" : rv.idx === 0 ? "Touche pour la suivante" : "";
 }
 
-// La carte du dessus est prête : une grosse carte laisse fuir sa lumière
+// La carte du dessus est prête : une petite se retourne toute seule, une grosse laisse
+// fuir sa lumière et attend qu'on la touche
 function rvArm() {
   const card = rv.deck[rv.idx], L = rvLevel(card._item);
-  rv.phase = "back";
+  rv.rush = false;
   rvRenderDots();
-  rvSetSkip(rv.multi || rv.deck.slice(rv.idx).some(c => rvLevel(c._item) < 2));
+  rvSetSkip(true);
   if (L >= 2) {
+    rv.phase = "back";
+    rv.queued = false; // on ne rate jamais une grosse carte en touchant trop vite
     card.style.setProperty("--gc", "#ffffff");
     card.classList.add("leak");
     rv.emitter = rvEmitFrom(card, "#ffffff", 0.35);
     rvSetHint("Quelque chose brille…");
-  } else {
-    rvSetHint(rv.idx === 0 ? "Touche le paquet pour retourner" : "");
-  }
+  } else rvReveal(card);
+}
+
+// La carte est retournée : si le joueur a déjà touché, on passe à la suivante
+function rvFront() {
+  if (!rv) return;
+  rv.phase = "front";
+  rv.rush = false;
+  rv.frontAt = performance.now();
+  if (rv.queued) { rv.queued = false; rvFlick(rv.deck[rv.idx], 1); }
 }
 
 async function rvReveal(card) {
-  const item = card._item, L = rvLevel(item), token = rv.token;
+  const item = card._item, L = rvLevel(item), token = rv.token, ep = rv.ep;
   rv.phase = "busy";
+  rv.rush = false;
   rvSetHint("");
   rvStopEmit();
   if (L < 2) {
     // Petite carte : retournement vif, un éclat pour les rares
     rvSfx("sfxFlip", 0.07);
     card.classList.add("flipped");
-    rvMove(card, "translate3d(0,-10px,0) scale(1.05)", 220, "ease-out").then(() => rvMove(card, "translate3d(0,0,0) scale(1)", 300, "cubic-bezier(0.2, 1.4, 0.4, 1)"));
-    await rvWait(200);
+    rvMove(card, "translate3d(0,-10px,0) scale(1.05)", 130, "ease-out").then(() => { if (!card._gone && !card.classList.contains("dragging")) rvMove(card, "translate3d(0,0,0) scale(1)", 220, "cubic-bezier(0.2, 1.4, 0.4, 1)"); });
+    rvCaption(item);
+    await rvWait(110);
+    if (!rv || rv.token !== token || rv.ep !== ep) return;
     rvSfx("sfxReveal", item);
     if (L === 1) {
       rvGlow(card, rvColor(item), 0.7);
       const b = rvCenter(card);
-      rvBurst(b.x, b.y, rvPalette(item), 26, { speed: [2, 6] });
-      rvRing(rvColor(item), 0.9, 1.8, 600, 0.5);
+      rvBurst(b.x, b.y, rvPalette(item), 20, { speed: [2, 6] });
+      rvRing(rvColor(item), 0.9, 1.8, 500, 0.5);
     }
-    rvCaption(item);
-    await rvWait(L === 1 ? 260 : 120);
-    rv.phase = "front";
     rvSetHint(rvNextHint());
+    rvFront();
     return;
   }
 
   // Grosse carte : le suspense monte palier par palier
   const vig = document.getElementById("ovVig");
-  rvSetSkip(false);
   vig.classList.add("on");
   rvHideCaption();
-  await rvMove(card, "translate3d(0,-14px,0) scale(1.1)", 520, "cubic-bezier(0.3, 0, 0.2, 1)");
-  if (!rv || rv.token !== token) return;
-  const stepMs = rv.fast ? 160 : [0, 0, 560, 600, 640][L];
+  await rvSkippable(rvMove(card, "translate3d(0,-14px,0) scale(1.1)", 300, "cubic-bezier(0.3, 0, 0.2, 1)"));
+  if (!rv || rv.token !== token || rv.ep !== ep) return;
+  const stepMs = rv.fast ? 160 : [0, 0, 340, 380, 420][L];
   const b = rvCenter(card);
   rvTone({ f: 55, to: 90, dur: (stepMs * L + 500) / 1000, type: "sawtooth", vol: 0.035 });
   rvNoise({ dur: (stepMs * L + 500) / 1000, from: 200, to: 1600, q: 0.8, vol: 0.05, type: "lowpass" });
   for (let s = 1; s <= L; s++) {
+    if (rv.rush) break; // touché pendant la montée : directement l'éclair
     const col = RV_LADDER[s];
     card.style.setProperty("--gc", col);
     rvGlow(card, col, 0.55 + s * 0.1, s === 4);
@@ -760,12 +768,15 @@ async function rvReveal(card) {
     rvTone({ f: [0, 1046, 1318, 1568, 2093][s], dur: 0.3, type: "sine", vol: 0.035, delay: 0.03 });
     rvVibrate(10 + s * 8);
     await rvWait(stepMs);
+    if (!rv || rv.token !== token || rv.ep !== ep) return;
   }
-  await rvWait(rv.fast ? 80 : L >= 3 ? 380 : 200);
+  await rvWait(rv.fast ? 80 : L >= 3 ? 240 : 120);
+  if (!rv || rv.token !== token || rv.ep !== ep) return;
+  rv.rush = false; rv.queued = false;
 
   // L'éclair : la carte se retourne derrière la lumière
   rvFlash(L >= 3 ? 1 : 0.85, L >= 3 ? 900 : 650);
-  await rvWait(80);
+  await new Promise(res => rvLater(res, 80));
   card.dataset.shake = "0";
   card.classList.remove("leak");
   card.classList.add("instant", "flipped", "holo");
@@ -788,11 +799,14 @@ async function rvReveal(card) {
   rvSfx("sfxReveal", item);
   rvVibrate(L >= 3 ? [40, 50, 80] : [30, 40]);
   rvBanner(item);
-  await rvWait(650);
+  // On admire toujours la carte au moins un instant ; ensuite un toucher suffit
+  await new Promise(res => rvLater(res, 380));
+  await rvWait(180);
+  if (!rv || rv.token !== token || rv.ep !== ep) return;
   rvCaption(item);
   if (!rv.fast) card.querySelector(".ov-tilt").classList.add("sway");
-  await rvWait(450);
-  rv.phase = "front";
+  rv.queued = false;
+  rvFront();
   rvSetHint(rv.idx < rv.deck.length - 1 ? "Incline la carte, glisse pour la suivante" : "Glisse pour voir ton tirage");
 }
 
@@ -810,46 +824,60 @@ async function rvFlick(card, dir, fast) {
   const tilt = card.querySelector(".ov-tilt");
   tilt.classList.remove("sway", "drag");
   tilt.style.transform = "";
-  rvMove(card, `translate3d(${Math.round(dir * window.innerWidth * 1.05)}px, ${Math.round(rand(-80, -30))}px, 0) rotate(${(dir * rand(20, 32)).toFixed(1)}deg)`, fast ? 260 : 420, "cubic-bezier(0.5, 0, 0.75, 0.4)").then(() => card.remove());
+  rvMove(card, `translate3d(${Math.round(dir * window.innerWidth * 1.05)}px, ${Math.round(rand(-80, -30))}px, 0) rotate(${(dir * rand(20, 32)).toFixed(1)}deg)`, fast ? 200 : 260, "cubic-bezier(0.4, 0, 0.8, 0.6)").then(() => card.remove());
   rv.idx += 1;
   rvRenderDots();
-  if (rv.idx >= rv.deck.length) { rvSetSkip(false); rvLater(rvRecap, 420); return; }
+  if (rv.idx >= rv.deck.length) { rvSetSkip(false); rvLater(rvRecap, 160); return; }
   rvLayoutStack(true);
-  await rvWait(fast ? 60 : 160);
   if (!fast) rvArm();
 }
 
-// « Passer » : les petites cartes défilent d'un coup, on s'arrête avant une grosse.
-// ×5 / ×10 : on va directement au récapitulatif.
+// « Passer » : les petites cartes défilent d'un coup, on s'arrête avant une grosse ;
+// un deuxième appui (ou ×5 / ×10) va directement au récapitulatif.
 async function skipRevealToSummary() {
-  if (!rv || rv.phase === "busy" || rv.phase === "pack" || rv.phase === "recap") return;
-  rvSetSkip(false);
-  rvStopEmit();
-  if (rv.multi) {
-    rv.phase = "busy";
+  if (!rv || rv.phase === "pack" || rv.phase === "recap" || rv.phase === "skip") return;
+  const token = rv.token, top = rv.deck[rv.idx];
+  const direct = rv.multi || !top || rvLevel(top._item) >= 2 || !rv.deck.slice(rv.idx).some(c => rvLevel(c._item) >= 2);
+  if (direct) {
+    rvSetSkip(false);
+    rvStopEmit();
+    rv.phase = "skip";
+    rv.idx = Math.min(rv.idx, rv.deck.length);
+    rvClearTimers(); rv.waits.clear(); rv.ep++;
     rvHideCaption(); rvHideBanner();
     document.getElementById("ovVig").classList.remove("on");
     rv.rays.classList.remove("on");
-    rv.deck.forEach((c, i) => { if (i >= rv.idx) rvMove(c, `translate3d(0, ${Math.round(window.innerHeight * 0.8)}px, 0)`, 380, "cubic-bezier(0.5, 0, 0.8, 0.5)", [1, 0]); });
-    rvLater(rvRecap, 300);
+    rv.deck.forEach((c, i) => { if (i >= rv.idx) rvMove(c, `translate3d(0, ${Math.round(window.innerHeight * 0.8)}px, 0)`, 220, "cubic-bezier(0.5, 0, 0.8, 0.5)", [1, 0]); });
+    rvLater(rvRecap, 160);
     return;
   }
-  while (rv && rv.idx < rv.deck.length) {
+  rvStopEmit();
+  rvClearTimers(); rv.waits.clear(); rv.ep++;
+  rv.phase = "skip";
+  while (rv && rv.token === token && rv.idx < rv.deck.length) {
     const c = rv.deck[rv.idx];
     if (rvLevel(c._item) >= 2 && !c.classList.contains("flipped")) break;
     if (!c.classList.contains("flipped")) c.classList.add("instant", "flipped");
-    await rvFlick(c, 1, true);
-    await rvWait(70);
+    rvFlick(c, 1, true);
+    rv.phase = "skip";
+    await new Promise(res => rvLater(res, 60));
   }
-  if (rv && rv.idx < rv.deck.length) rvArm();
+  if (rv && rv.token === token && rv.idx < rv.deck.length) rvArm();
 }
 
 // ---------- Toucher et glisser ----------
 const rvPtr = { down: false, x0: 0, y0: 0, t0: 0, dx: 0, dy: 0 };
 
 function rvOnDown(e) {
-  if (!rv || rv.idx >= rv.deck.length || (rv.phase !== "back" && rv.phase !== "front")) return;
-  if (e.target.closest(".ov-recap, .ov-pack, button")) return;
+  if (!rv || e.target.closest(".ov-recap, button")) return;
+  if (rv.phase === "pack") {
+    if (rv.opened) { rvRush(); return; }                 // le paquet est en train de sortir
+    if (!rv.openNow) { rv.wantOpen = true; return; }     // pas encore prêt : il s'ouvrira dès que possible
+    if (!e.target.closest(".ov-pack")) rv.openNow();
+    return;
+  }
+  if (rv.phase === "busy") { rv.queued = true; rvRush(); return; }
+  if (rv.idx >= rv.deck.length || (rv.phase !== "back" && rv.phase !== "front")) return;
   Object.assign(rvPtr, { down: true, x0: e.clientX, y0: e.clientY, t0: performance.now(), dx: 0, dy: 0 });
   if (rv.phase === "front") {
     const card = rv.deck[rv.idx];
@@ -954,7 +982,8 @@ function rvRecap() {
     const cell = rvEl("div", rvLevel(it) >= 2 ? "hit" : "");
     cell.style.setProperty("--rc", rvColor(it));
     const count = (it.mega ? megaOwned(it.mega.code) : state.collection[rvCardKey(it)]) || 1;
-    cell.appendChild(buildCardElement(it, { ownedCount: count, eager: true, noClick: true }));
+    // Miniatures ici : 60 grandes images d'un coup faisaient ramer le récapitulatif
+    cell.appendChild(buildCardElement(it, it.mega ? { ownedCount: count, noClick: true } : { ownedCount: count, eager: true, noClick: true, thumbW: 240 }));
     if (it.isNew) cell.appendChild(rvEl("em", "", "Nouvelle"));
     grid.appendChild(cell);
     return cell;
@@ -967,15 +996,15 @@ function rvRecap() {
     else if (btn.dataset.act === "again") {
       const packId = rv.packId;
       const n = Number(btn.dataset.n) || 1;
+      // On enchaîne sans repasser par la page : elle se remettra à jour à la fin
       closeReveal({ silent: true });
-      renderAll();
-      openPacks(packId, n);
+      openPacks(packId, n, { auto: true });
     }
   });
 
   // Les cartes viennent se ranger une à une depuis le centre
   const cx = window.innerWidth / 2, cy = window.innerHeight * 0.46;
-  const step = Math.min(85, 900 / items.length);
+  const step = Math.min(35, 400 / items.length);
   cells.forEach((cell, k) => {
     const r = cell.getBoundingClientRect();
     if (rv.fast || r.top > window.innerHeight) { cell.style.opacity = "1"; return; }
@@ -983,8 +1012,8 @@ function rvRecap() {
     cell.animate([
       { transform: `translate(${Math.round(dx)}px, ${Math.round(dy)}px) scale(0.6) rotate(${Math.round(rand(-12, 12))}deg)`, opacity: 0 },
       { transform: "none", opacity: 1 }
-    ], { duration: 560, delay: 80 + k * step, easing: "cubic-bezier(0.2, 1.25, 0.4, 1)", fill: "both" });
-    if (k < 8) rvLater(() => rvSfx("sfxFlip", 0.035), 380 + k * step);
+    ], { duration: 320, delay: 20 + k * step, easing: "cubic-bezier(0.2, 1.25, 0.4, 1)", fill: "both" });
+    if (k < 8) rvLater(() => rvSfx("sfxFlip", 0.035), 160 + k * step);
   });
   rvLater(() => {
     const first = cells[0];
@@ -1014,7 +1043,8 @@ function closeReveal(options = {}) {
   document.body.classList.remove("no-scroll");
   if (options.silent) return;
   switchTab("boosters");
-  renderAll();
+  renderStats();
+  if (typeof fondRefresh === "function") setTimeout(fondRefresh, 500);
 }
 
 // ============================================================

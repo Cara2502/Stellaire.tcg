@@ -313,7 +313,13 @@ function renderSearchUnderstood(parsed) {
 }
 
 // Boutons « Améliorer / Revendre » du classeur : nombre de niveaux possibles et de doublons
+// Ce calcul relit toute la collection : il attend que la page soit affichée.
+let atelierT = 0;
 function renderAtelierBar() {
+  clearTimeout(atelierT);
+  atelierT = setTimeout(atelierBarNow, 260);
+}
+function atelierBarNow() {
   const up = planAutoUpgrade({ rarities: COLL_RARITIES, budget: state.coins });
   const upHint = document.getElementById("autoUpgradeHint");
   if (upHint) upHint.textContent = up.levels > 0 ? formatNumber(up.levels) : "";

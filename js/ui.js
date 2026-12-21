@@ -188,7 +188,8 @@ let ecReturnTo = null; // { tab, to, label }
 // Seulement sur les écrans tactiles : sur ordinateur, la page rallongée faisait apparaître
 // la barre de défilement, la largeur changeait, ce qui relançait le recalage… en boucle
 // (tout le site tremblait sans arrêt).
-const VP_TOUCH = matchMedia("(pointer: coarse)").matches;
+// iPhone et iPad seulement : ce recalage redessine toute la page deux fois, inutile ailleurs.
+const VP_TOUCH = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 function vpSettle() {
   if (!VP_TOUCH) return;
   const html = document.documentElement;
@@ -243,8 +244,6 @@ const NO_SCROLL_TABS = ["home", "shop", "boosters", "binder", "play", "minigames
 
 function switchTab(tabName, opts = {}) {
   document.body.dataset.tab = tabName; // la page affichée (la Boutique colore tout l'écran)
-  // Boutique et Ouvrir ne défilent pas : on les montre toujours depuis le haut
-  if (NO_SCROLL_TABS.includes(tabName)) window.scrollTo(0, 0);
   if (tabName !== "shop" && typeof cpHoldEnd === "function") cpHoldEnd(false); // pas d'achat hors de la Boutique
   ecReturnTo = opts.returnTo ? { tab: tabName, to: opts.returnTo, label: opts.returnLabel || "Retour" } : null;
   const group = groupOfTab(tabName);
@@ -263,12 +262,12 @@ function switchTab(tabName, opts = {}) {
   }
   document.querySelectorAll(".view").forEach(v => {
     const on = v.id === `view-${tabName}`;
-    // Nouvelle page : ses blocs arrivent en cascade (pendant 0,7 s seulement,
+    // Nouvelle page : ses blocs arrivent en cascade (pendant 0,45 s seulement,
     // pour que les listes redessinées plus tard ne clignotent pas)
     if (on && !v.classList.contains("active")) {
       v.classList.add("ec-enter");
       clearTimeout(v._enterT);
-      v._enterT = setTimeout(() => v.classList.remove("ec-enter"), 700);
+      v._enterT = setTimeout(() => v.classList.remove("ec-enter"), 450);
     }
     v.classList.toggle("active", on);
   });
@@ -307,10 +306,13 @@ function switchTab(tabName, opts = {}) {
   } else if (tabName === "admin") {
     renderAdminTab();
   }
-  window.scrollTo({ top: 0, behavior: "instant" });
-  // Changer de page recale aussi la barre du bas (avant, seul le Profil le faisait)
-  requestAnimationFrame(vpSettle);
+  // Remise en haut à l'image suivante : la page est déjà mise en place, ça ne coûte plus rien
+  requestAnimationFrame(() => { if (window.scrollY) window.scrollTo({ top: 0, behavior: "instant" }); });
+  // Changer de page recale aussi la barre du bas, une fois l'arrivée de la page finie
+  clearTimeout(vpTabT);
+  vpTabT = setTimeout(vpSettle, 450);
 }
+let vpTabT = 0;
 
 function openCardModal(cardObj, ownedCount) {
   const modal = document.getElementById("cardModal");

@@ -144,11 +144,18 @@ profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté
 - `demo.js` : uniquement sur le site de test. Écran d'accès (admins + testeurs, RPC `acces_demo`),
   on y joue avec un **profil de test séparé** (jamais envoyé en ligne ni au classement),
   boîte à outils 🧪 (ressources infinies…). La maintenance ne ferme jamais le site de test.
-- `fond.js` (CSS « Fond » dans `css/ecrin.css`, 20/12) : fond de l'appli **« le classeur géant »** (choisi par Ronflex) :
-  un immense classeur penché derrière tout le site (dans `.space-bg`), 12 × 12 emplacements à coins coupés (64 images
-  différentes, miniatures wsrv). Pokémon possédés = cadre de la couleur de leur rareté (or pour Légendaire / Mythique),
-  les autres = ombre + numéro. Immobile, construit une fois au chargement (`renderGhostBg`). `body` est transparent
-  (la couleur est sur `html`) pour laisser voir `.space-bg`.
+- `fond.js` (CSS « Fond » dans `css/ecrin.css`, 22/12) : fond de l'appli **« le classeur géant »** (choisi par Ronflex) :
+  un immense classeur penché qui défile sans fin derrière tout le site (dans `.space-bg`). Tout est dessiné une seule fois
+  dans une image (canvas), posée deux fois l'une sous l'autre et glissée par `transform` : ne jamais remettre des
+  centaines d'éléments ici. Pokémon possédés = cadre de la couleur de leur rareté (or pour Légendaire / Mythique), les
+  autres = ombre + numéro ; `fondRefresh` après une ouverture. En pause derrière un écran plein (`body.no-scroll`).
+  `body` est transparent (la couleur est sur `html`) pour laisser voir `.space-bg`.
+- **Fluidité (22/12)** : à la mise en ligne, `outils/versionner.mjs` regroupe tous les JS en `js/jeu.js` et tous les CSS en
+  `css/jeu.css` (ordre d'`index.html` ; pas de `typeof X` au chargement sur une constante d'un fichier suivant). Pas de
+  `backdrop-filter` (il recalcule le flou à chaque image, le fond bouge). `vpSettle` : iPhone / iPad seulement.
+- **Ouverture rapide (22/12)** : un toucher n'importe où ouvre, un toucher = une carte (les petites se retournent toutes
+  seules), un toucher pendant une animation la termine (`rvRush`, `rvWait` interruptible) ; « Passer » s'arrête à la
+  grosse carte, 2e appui = récapitulatif ; « Ouvrir encore » déchire tout seul. On n'attend que les miniatures.
 - `home.js` : écran d'accueil (collection seulement : Pokédex, plus belles cartes, régions,
   « Aujourd'hui »). Au lancement, le jeu ouvre l'onglet **Ouvrir** (boosters), pas l'accueil.
 - Section **Jouer** (`jouer.js` + `css/jouer.css`) : liste de 6 lignes illustrées (`img/jouer/`) : Arène,

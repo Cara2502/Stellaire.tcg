@@ -172,18 +172,21 @@ body[data-tab="shop"] .site-footer { display: none; }
 
 /* Carte achetée : voilée, coche verte au milieu */
 .cp-mark, .cp-favdot, .cp-veil { display: none; }
+.cp-slot.is-hidden .vt-top, .cp-slot.is-hidden .vt-band, .cp-slot.is-hidden .vt-art { visibility: hidden; }
 /* Carte mystère : l'intérieur est flouté (le cadre de la rareté reste net), un « ? » au milieu.
    On la touche (ou « Dévoiler ») pour la découvrir. */
 .cp-slot.is-hidden .cp-veil, .cp-slot.is-revealing .cp-veil {
   position: absolute;
-  inset: 4.5% 5%;
+  inset: 1.6% 2.2%;
   z-index: 2;
   display: grid;
   place-items: center;
-  clip-path: polygon(10% 0, 100% 0, 100% 93%, 90% 100%, 0 100%, 0 7%);
-  background: rgba(16, 16, 30, 0.12);
-  -webkit-backdrop-filter: blur(10px) saturate(1.4);
-  backdrop-filter: blur(10px) saturate(1.4);
+  clip-path: polygon(6.5% 0, 93.5% 0, 100% 4.7%, 100% 95.3%, 93.5% 100%, 6.5% 100%, 0 95.3%, 0 4.7%);
+  /* Une minuscule image agrandie : floue sans aucun effet à calculer pendant qu'on fait glisser */
+  background:
+    linear-gradient(rgba(16, 16, 30, 0.28), rgba(16, 16, 30, 0.28)),
+    var(--veil, none) 50% 42% / 96% auto no-repeat,
+    radial-gradient(90% 70% at 50% 40%, var(--v1, #39406a), var(--v2, #1b1d33));
 }
 .cp-veil b {
   display: grid;

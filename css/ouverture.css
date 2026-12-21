@@ -271,7 +271,7 @@
 @keyframes ovShake { 0%, 100% { translate: 0 0; } 25% { translate: -1.5px 1px; } 50% { translate: 1.5px -1px; } 75% { translate: -1px -1px; } }
 @keyframes ovShake2 { 0%, 100% { translate: 0 0; rotate: 0deg; } 25% { translate: -3px 2px; rotate: -0.6deg; } 50% { translate: 3px -2px; rotate: 0.6deg; } 75% { translate: -2px -2px; } }
 @keyframes ovShake3 { 0%, 100% { translate: 0 0; rotate: 0deg; } 25% { translate: -5px 3px; rotate: -1deg; } 50% { translate: 5px -3px; rotate: 1deg; } 75% { translate: -3px -3px; rotate: -0.5deg; } }
-.ov-flip { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform 0.5s cubic-bezier(0.3, 1.3, 0.45, 1); }
+.ov-flip { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform 0.28s cubic-bezier(0.3, 1.2, 0.45, 1); }
 .ov-card.flipped .ov-flip { transform: rotateY(180deg); }
 .ov-card.instant .ov-flip { transition: none; }
 .ov-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; clip-path: var(--cut); }

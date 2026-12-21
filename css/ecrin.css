@@ -43,51 +43,20 @@ body { background: transparent; }
 
 /* ============================================================
    Fond : le classeur géant (js/fond.js)
-   Un immense classeur penché derrière tout le site : les Pokémon qu'on a sont
-   bordés de la couleur de leur rareté (or pour les Légendaires et Mythiques),
-   les autres sont des emplacements vides avec leur ombre et leur numéro.
-   Tout est immobile : rien ne se redessine pendant qu'on joue.
+   Une seule image dessinée une fois, posée deux fois l'une sous l'autre : elle glisse
+   vers le haut sans fin (transform seulement, rien ne se redessine).
    ============================================================ */
-.fd-layer { position: absolute; inset: 0; overflow: hidden; }
-.fd-img { display: block; width: 100%; height: auto; opacity: 0; transition: opacity 1.2s ease; user-select: none; }
-/* Grain de papier, très léger (donne de la matière au noir) */
-.fd-grain {
-  position: absolute;
-  inset: 0;
-  opacity: 0.05;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-}
-/* Le classeur, penché ; plus discret au centre, là où on lit */
-.fd-wall {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 150vmax;
-  height: 150vmax;
-  opacity: 0.6;
-  transform: translate(-50%, -50%) rotate(-14deg);
-  -webkit-mask: radial-gradient(60% 55% at 50% 50%, rgba(0, 0, 0, 0.5), #000 80%);
-  mask: radial-gradient(60% 55% at 50% 50%, rgba(0, 0, 0, 0.5), #000 80%);
-}
-.fd-grid { display: grid; grid-template-columns: repeat(var(--cols), 1fr); gap: 1.1vmax; }
-.fd-slot {
-  --cut: polygon(9% 0, 100% 0, 100% 93%, 91% 100%, 0 100%, 0 7%);
-  position: relative;
-  aspect-ratio: 5 / 7;
-  display: grid;
-  place-items: center;
-  clip-path: var(--cut);
-  background: rgba(255, 255, 255, 0.07);
-}
-.fd-slot::before { content: ""; position: absolute; inset: 0.14vmax; clip-path: var(--cut); background: #0b0c15; }
-.fd-slot .fd-img { position: relative; width: 82%; }
-.fd-slot .fd-img.on { opacity: 0.07; filter: brightness(0) invert(1); }
-.fd-num { position: absolute; left: 0; right: 0; bottom: 7%; text-align: center; font: 800 0.95vmax/1 var(--font-num); letter-spacing: 0.1em; color: rgba(255, 255, 255, 0.12); }
-.fd-slot.own { background: color-mix(in srgb, var(--rc) 45%, transparent); }
-.fd-slot.own::before { background: linear-gradient(165deg, color-mix(in srgb, var(--rc) 22%, #0b0c15), #0b0c15 70%); }
-.fd-slot.own .fd-img.on { opacity: 0.34; filter: none; }
-.fd-slot.star { background: linear-gradient(150deg, #fff1c4, #e2a93f 45%, #8a5a14); }
-.fd-slot.star .fd-img.on { opacity: 0.5; }
+.fd-layer { position: absolute; inset: 0; overflow: hidden; contain: strict; opacity: 0; transition: opacity 0.8s ease; }
+.fd-layer.on { opacity: 1; }
+.fd-wall { position: absolute; left: 50%; top: 50%; transform: rotate(-14deg); }
+.fd-track { will-change: transform; animation: fdSlide 60s linear infinite; }
+.fd-track canvas { display: block; width: 100%; height: auto; }
+@keyframes fdSlide { to { transform: translate3d(0, -50%, 0); } }
+/* Plus discret au centre, là où on lit */
+.fd-veil { position: absolute; inset: 0; background: radial-gradient(60% 55% at 50% 50%, rgba(10, 11, 18, 0.5), rgba(10, 11, 18, 0) 80%); }
+/* En pause derrière un écran plein (ouverture, combat), et sans animation si le téléphone le demande */
+body.no-scroll .fd-track { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .fd-track { animation: none; } }
 
 /* ---------- Titres et textes ---------- */
 .page-title,
@@ -997,17 +966,17 @@ body { background: transparent; }
 .view.ec-enter .list-stack > *,
 .view.ec-enter .mg-grid > *,
 .view.ec-enter .ec-tiles > * {
-  animation: ecRise 0.46s var(--ease) both;
+  animation: ecRise 0.28s var(--ease) both;
 }
-.view.ec-enter > :nth-child(2), .view.ec-enter .list-stack > :nth-child(2), .view.ec-enter .mg-grid > :nth-child(2), .view.ec-enter .ec-tiles > :nth-child(2) { animation-delay: 40ms; }
-.view.ec-enter > :nth-child(3), .view.ec-enter .list-stack > :nth-child(3), .view.ec-enter .mg-grid > :nth-child(3), .view.ec-enter .ec-tiles > :nth-child(3) { animation-delay: 80ms; }
-.view.ec-enter > :nth-child(4), .view.ec-enter .list-stack > :nth-child(4), .view.ec-enter .mg-grid > :nth-child(4), .view.ec-enter .ec-tiles > :nth-child(4) { animation-delay: 120ms; }
-.view.ec-enter > :nth-child(5), .view.ec-enter .list-stack > :nth-child(5), .view.ec-enter .mg-grid > :nth-child(5) { animation-delay: 160ms; }
-.view.ec-enter > :nth-child(n+6), .view.ec-enter .list-stack > :nth-child(n+6), .view.ec-enter .mg-grid > :nth-child(n+6) { animation-delay: 200ms; }
+.view.ec-enter > :nth-child(2), .view.ec-enter .list-stack > :nth-child(2), .view.ec-enter .mg-grid > :nth-child(2), .view.ec-enter .ec-tiles > :nth-child(2) { animation-delay: 20ms; }
+.view.ec-enter > :nth-child(3), .view.ec-enter .list-stack > :nth-child(3), .view.ec-enter .mg-grid > :nth-child(3), .view.ec-enter .ec-tiles > :nth-child(3) { animation-delay: 40ms; }
+.view.ec-enter > :nth-child(4), .view.ec-enter .list-stack > :nth-child(4), .view.ec-enter .mg-grid > :nth-child(4), .view.ec-enter .ec-tiles > :nth-child(4) { animation-delay: 60ms; }
+.view.ec-enter > :nth-child(5), .view.ec-enter .list-stack > :nth-child(5), .view.ec-enter .mg-grid > :nth-child(5) { animation-delay: 80ms; }
+.view.ec-enter > :nth-child(n+6), .view.ec-enter .list-stack > :nth-child(n+6), .view.ec-enter .mg-grid > :nth-child(n+6) { animation-delay: 100ms; }
 /* Le Classeur a sa propre arrivée de cartes ; la barre des régions reste collée */
 .view.ec-enter .bx-list,
 .view.ec-enter .bx-regions { animation: none; }
-@keyframes ecRise { from { opacity: 0; transform: translateY(14px); } }
+@keyframes ecRise { from { opacity: 0; transform: translateY(8px); } }
 
 /* Tout ce qui se touche s'enfonce un peu */
 .ec-tile, .ec-row, .mg-tile, .arena-card, .list-row[data-pseudo],

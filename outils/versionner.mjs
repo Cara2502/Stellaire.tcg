@@ -13,9 +13,10 @@
 // les liens sans « ?v= ».
 //
 // Dans public/ seulement, chaque fichier js/*.js et css/*.css est aussi compacté
-// (esbuild : espaces et commentaires retirés, noms internes raccourcis). Un fichier
-// reste un fichier (pas de regroupement) et les noms partagés entre les scripts
-// (fonctions, constantes du niveau principal) ne changent jamais. Les fichiers de
+// (esbuild : espaces et commentaires retirés, noms internes raccourcis), puis tous sont
+// regroupés, dans l'ordre d'index.html, en deux fichiers : js/jeu.js et css/jeu.css
+// (2 téléchargements au lieu de 58 : le jeu s'ouvre plus vite). Les noms partagés entre
+// les scripts (fonctions, constantes du niveau principal) ne changent jamais. Les fichiers de
 // js/ et css/ du dépôt restent lisibles. Sans esbuild (npm install pas lancé),
 // le site est publié tel quel, sans compactage.
 // Test en local : npm install, puis node outils/versionner.mjs (crée public/, ignoré par git)
@@ -84,13 +85,31 @@ const versionner = (texte, avant) => texte.replace(
     return `${debut}${chemin}?v=${empreinte(chemin)}`;
   });
 
-// 3) index.html : src="js/…" et href="css/…"
+// 3) index.html : tous les js/… et css/… regroupés en un fichier chacun (même ordre), puis versionnés
 let html = readFileSync("index.html", "utf8");
+let sw = readFileSync("sw.js", "utf8");
+function regrouper(motif, sortie, balise, separateur) {
+  const fichiers = [...html.matchAll(motif)].map(m => m[1]);
+  const manquants = fichiers.filter(f => !existsSync(f));
+  if (fichiers.length < 2 || manquants.length) throw new Error(`Regroupement impossible (${sortie}) : ${manquants.join(", ") || "aucun fichier"}`);
+  writeFileSync(sortie, fichiers.map(f => readFileSync(f, "utf8").trim()).join(separateur) + "\n");
+  // Le fichier regroupé prend la place du dernier (scripts) ou du premier (styles)
+  let n = 0;
+  const place = ext => (ext === "js" ? fichiers.length - 1 : 0);
+  html = html.replace(motif, () => (n++ === place(sortie.endsWith(".js") ? "js" : "css") ? balise : ""));
+  for (const f of fichiers) {
+    rmSync(f);
+    sw = sw.replace(`"/${f}", `, "").replace(`"/${f}",\n`, "\n").replace(`"/${f}"`, `"/${sortie}"`);
+  }
+  if (!sw.includes(`"/${sortie}"`)) sw = sw.replace("const SITE_FILES = [", `const SITE_FILES = [\n  "/${sortie}",`);
+  console.log(`${fichiers.length} fichiers regroupés dans ${sortie}.`);
+}
+regrouper(/<link rel="stylesheet" href="(css\/[\w.-]+\.css)" \/>/g, "css/jeu.css", '<link rel="stylesheet" href="css/jeu.css" />', "\n");
+regrouper(/<script src="(js\/[\w.-]+\.js)"><\/script>/g, "js/jeu.js", '<script src="js/jeu.js"></script>', "\n;\n");
 html = versionner(html, '(?:src|href)="');
 writeFileSync("index.html", html);
 
 // 4) sw.js : liste des fichiers copiés à l'installation ("/js/…")
-let sw = readFileSync("sw.js", "utf8");
 sw = versionner(sw, '"/');
 // Le service worker change dès qu'un fichier change : la mise à jour arrive tout de suite
 sw = sw.replace(/const BUILD = "[^"]*";/, `const BUILD = "${empreinte("index.html")}";`);

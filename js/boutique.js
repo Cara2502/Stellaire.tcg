@@ -336,6 +336,15 @@ function cpBindSlot(slot, id) {
   slot.classList.toggle("is-wait", info.kind === "pack" && info.wait > 0);
   slot.classList.toggle("is-fav", info.kind === "card" && info.fav);
   slot.classList.toggle("is-hidden", info.kind === "card" && info.hidden);
+  if (info.kind === "card" && info.hidden) cpVeil(slot, info.card);
+}
+
+// Le voile d'une carte mystère : les couleurs du Pokémon, floues
+function cpVeil(slot, card) {
+  const veil = slot.querySelector(".cp-veil"), col = t => `color-mix(in srgb, ${TYPE_GLOW_COLORS[t] || "#9fb3d1"} 46%, #14162a)`;
+  veil.style.setProperty("--veil", `url("${getSpriteThumbUrl(card.dex.id, card.shiny, 16)}")`);
+  veil.style.setProperty("--v1", col(card.dex.type1));
+  veil.style.setProperty("--v2", col(card.dex.type2 || card.dex.type1));
 }
 
 function cpBuildTrack() {
