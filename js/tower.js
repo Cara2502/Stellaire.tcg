@@ -19,6 +19,10 @@ const TOWER_RARITIES = [
 ];
 // Paliers : 3 → +100 pièces dans la cagnotte, 6 → 1 booster, 10 → 1 booster Légendaire
 const TOWER_MILESTONES = { 3: { coins: 100 }, 6: { boosters: 1 }, 10: { legend: 1 } };
+// Un monde par étage : de la prairie jusqu'à l'espace (bannières du site)
+const TOWER_WORLDS = ["prairie", "foret", "cerisiers", "lagon", "desert", "neige", "aurore", "cristaux", "galaxie", "cosmos"];
+const towerWorld = f => decorImg(TOWER_WORLDS[Math.max(1, Math.min(TOWER_FLOORS, f)) - 1]);
+let towerJustUp = false; // on vient de choisir un bonus : l'étage gagné s'allume
 const towerFloorCoins = f => 15 + f * 10;
 
 const TOWER_BONUSES = {
@@ -134,7 +138,7 @@ function towerFight(direct) {
   saveState();
   renderStats();
   playFight({
-    title: `Étage ${floor}`, me, foe, result, direct,
+    title: `Étage ${floor}`, me, foe, result, direct, bg: towerWorld(floor),
     onDone: () => { if (end) towerShowEnd(end); else { ftClose(); renderTower(); } }
   });
 }
@@ -146,6 +150,7 @@ function towerChoose(id) {
   else if (id === "coins") run.double += 3;
   else run.bonuses.push(id);
   run.choices = null;
+  towerJustUp = true;
   saveState();
   renderTower();
 }
@@ -177,6 +182,7 @@ function towerShowEnd(end) {
     big: `<small>Étage</small>${end.reached}`,
     hero: `<div class="tw-team tw-team-end">${towerMyMons(end.run).map(m => `<div class="tw-mon${m.hp <= 0 ? " is-ko" : ""}">${ftThumb(m)}<i><s style="width:${Math.round(m.hp / m.maxHp * 100)}%"></s></i></div>`).join("")}</div>`,
     tone: end.fell ? "lose" : "win",
+    bg: towerWorld(end.reached),
     pills: end.record ? `<span class="j-pill is-gold">★ Nouveau record</span>` : `<span class="j-pill">${FT_ICONS.trophy} ${state.tower.best}</span>`,
     rewards,
     button: { label: "Récupérer", fn: () => { if (isTabActive("tower")) renderTower(); } }
@@ -184,53 +190,70 @@ function towerShowEnd(end) {
 }
 
 // ---- Écran ----
+function towerArt(cards, ko = []) {
+  return `<div class="tw-foes">${cards.map((c, i) => `<img src="${getSpriteThumbUrl(c.dex.id, c.shiny)}" alt="${escapeHTML(c.dex.name)}" class="${ko[i] ? "is-ko" : ""}" decoding="async" onerror="spriteFallbackStep(this, ${c.dex.id}, ${!!c.shiny})" />`).join("")}</div>`;
+}
+
 function renderTower() {
   ensureTowerReset();
   ensureLineup();
   const root = document.getElementById("twRoot");
   if (!root) return;
   const t = state.tower, run = t.run;
-  const pot = run ? `<span class="j-pill is-gold">${FT_ICONS.coin}${run.pot}</span>` : t.best ? `<span class="j-pill">${FT_ICONS.trophy} ${t.best}</span>` : "";
+  root.classList.remove("is-up");
 
   if (run && run.choices) {
-    const mons = towerMyMons(run);
+    const mons = towerMyMons(run), won = run.floor - 1;
     root.innerHTML = `
-      <div class="j-head"><h1 class="j-title">Étage ${run.floor - 1} <span>gagné</span></h1>${pot}</div>
-      <div class="tw-team">${mons.map(m => `<div class="tw-mon${m.hp <= 0 ? " is-ko" : ""}">${ftThumb(m)}<i><s style="width:${Math.round(m.hp / m.maxHp * 100)}%"></s></i></div>`).join("")}</div>
+      <div class="tw-won" style="background-image:url('${towerWorld(won)}')">
+        <h1>Étage ${won} gagné</h1><span class="j-pill is-gold">${FT_ICONS.coin}${run.pot}</span>
+        ${towerArt(mons.map(m => m.card), mons.map(m => m.hp <= 0))}
+      </div>
+      ${towerSquadHTML(mons)}
       <h2 class="tw-sub">Choisis un bonus</h2>
       <div class="tw-bonus">${run.choices.map(id => { const b = towerBonusInfo(id); return `<button type="button" class="tw-b" data-bonus="${id}" style="--bc:${b.col}"><span class="tw-b-ic">${FT_ICONS[b.icon]}</span><b>${escapeHTML(b.name)}</b><strong>${b.value}</strong></button>`; }).join("")}</div>`;
     jFit(root);
     return;
   }
 
-  const cur = run ? run.floor : 0;
-  const mine = run ? towerMyMons(run) : [];
+  const canStart = !run && towerTriesLeft() > 0 && getLineup().length > 0;
+  const cur = run ? run.floor : canStart ? 1 : 0;      // l'étage en grand, avec l'équipe à battre
+  const lit = run ? run.floor - 1 : canStart ? 0 : t.best; // étages allumés
   let floors = "";
   for (let f = TOWER_FLOORS; f >= 1; f--) {
-    const done = run && f < cur;
-    const now = f === cur;
-    const ms = TOWER_MILESTONES[f];
-    const msHTML = !ms ? "" : ms.coins ? `${FT_ICONS.coin}<b>+${ms.coins}</b>` : ms.boosters ? `${FT_ICONS.booster}<b>+1</b>` : `${FT_ICONS.legend}<b>+1</b>`;
-    floors += `<div class="tw-f${done ? " is-done" : ""}${now ? " is-now" : ""}${!run && f === t.best ? " is-best" : ""}">
+    const done = f <= lit, now = f === cur, ms = TOWER_MILESTONES[f];
+    const gain = !ms ? "" : done && run ? FT_ICONS.check : ms.coins ? `${FT_ICONS.coin}${ms.coins}` : ms.boosters ? FT_ICONS.booster : FT_ICONS.legend;
+    floors += `<div class="tw-f${done ? " is-done" : ""}${now ? " is-now" : ""}${f === lit ? " is-last" : ""}" style="background-image:url('${towerWorld(f)}')">
       <b class="tw-n">${f}</b>
-      <span class="tw-mid">${now ? mine.map(m => ftThumb(m, m.hp <= 0 ? "is-ko" : "")).join("") : done ? FT_ICONS.check : !run && f === t.best ? FT_ICONS.trophy : ""}</span>
-      <span class="tw-ms">${msHTML}</span></div>`;
+      ${now ? towerArt(towerFoes(f)) : ""}
+      ${!run && f === t.best && !now ? `<span class="tw-best" aria-label="Ton record">${FT_ICONS.trophy}</span>` : ""}
+      ${gain ? `<span class="tw-ms">${gain}</span>` : ""}</div>`;
   }
-  const buffs = run ? run.bonuses.map(id => { const b = towerBonusInfo(id); return `<span class="j-pill" style="--bc:${b.col}"><i class="tw-bi">${FT_ICONS[b.icon]}</i>${escapeHTML(b.name)} ${b.value}</span>`; }).join("")
-    + (run.double > 0 ? `<span class="j-pill" style="--bc:#ffd36b"><i class="tw-bi">${FT_ICONS.coins}</i>Pièces ×2 · ${run.double}</span>` : "") : "";
+  const buffs = run ? run.bonuses.map(id => { const b = towerBonusInfo(id); return `<span class="tw-bi" role="img" style="--bc:${b.col}" aria-label="${escapeHTML(b.name)} ${b.value}" title="${escapeHTML(b.name)} ${b.value}">${FT_ICONS[b.icon]}</span>`; }).join("")
+    + (run.double > 0 ? `<span class="tw-bi" role="img" style="--bc:#ffd36b" aria-label="Pièces ×2, encore ${run.double} étages" title="Pièces ×2">${FT_ICONS.coins}<b>${run.double}</b></span>` : "") : "";
 
   let acts;
   if (run) acts = `<button type="button" class="j-btn" id="twGo">Étage ${cur}</button><button type="button" class="j-sq" id="twDirect" aria-label="Résultat direct">${FT_ICONS.skip}</button><button type="button" class="j-btn2" id="twCash"${run.pot ? "" : " disabled"}>Encaisser<span>${FT_ICONS.coin}${run.pot}</span></button>`;
   else if (!getLineup().length) acts = `<button type="button" class="j-btn" disabled>Ouvre des boosters d'abord</button>`;
-  else if (towerTriesLeft() > 0) acts = `<button type="button" class="j-btn" id="twStart">Monter</button>`;
+  else if (canStart) acts = `<button type="button" class="j-btn" id="twStart">Monter</button>`;
   else acts = `<button type="button" class="j-btn is-off" disabled>De retour demain</button>`;
 
   root.innerHTML = `
-    <div class="j-head"><h1 class="j-title">La Tour</h1>${pot}</div>
+    <div class="tw-head"><h1 class="j-title">La Tour</h1><svg class="tw-star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0l3 9 9 3-9 3-3 9-3-9-9-3 9-3z"/></svg><div class="tw-buffs">${buffs}</div></div>
+    <svg class="tw-roof" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M50 0L54 34 100 100H0L46 34Z"/></svg>
     <div class="tw-floors">${floors}</div>
-    ${buffs ? `<div class="tw-buffs">${buffs}</div>` : ""}
+    ${run ? towerSquadHTML(towerMyMons(run)) : ""}
     <div class="j-acts">${acts}</div>`;
   jFit(root);
+  if (towerJustUp) { towerJustUp = false; root.classList.add("is-up"); }
+}
+
+// Tes 3 Pokémon et leur vie
+function towerSquadHTML(mons) {
+  return `<div class="tw-squad">${mons.map(m => {
+    const pct = Math.round(m.hp / m.maxHp * 100);
+    return `<div class="tw-sq${pct <= 35 ? " is-low" : ""}">${ftThumb(m, m.hp <= 0 ? "is-ko" : "")}<i role="img" aria-label="Vie : ${pct} %"><s style="width:${pct}%"></s></i></div>`;
+  }).join("")}</div>`;
 }
 
 document.getElementById("twRoot").addEventListener("click", e => {

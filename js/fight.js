@@ -138,10 +138,21 @@ function matchupTag(dex, foeDexes) {
 }
 
 // ============================================================
-// Écran de combat (plein écran, ne défile pas)
+// Écran de combat : le duel (plein écran, ne défile pas)
+// L'écran est coupé en deux par une ligne de lumière : l'adversaire d'un côté,
+// ton Pokémon de l'autre, chacun dans son décor. Rien ne bouge sauf pendant une
+// attaque, et seulement en transform / opacity.
 // ============================================================
-let ftPlay = null; // { result, speed, skip, onDone }
+let ftPlay = null; // { result, speed, skip, onDone, me, foe, act, bg, wake }
 const ftReduced = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// Décor (bannières du site) selon le type du Pokémon
+const TYPE_DECORS = {
+  "Normal": "prairie", "Feu": "volcan", "Eau": "abysses", "Plante": "foret", "Électrik": "orage", "Glace": "neige",
+  "Combat": "temple", "Poison": "cristaux", "Sol": "desert", "Vol": "montagnes", "Psy": "galaxie", "Insecte": "foret-automne",
+  "Roche": "coucher", "Spectre": "lune", "Dragon": "cosmos", "Ténèbres": "ville-neon", "Acier": "aurore", "Fée": "cerisiers"
+};
+const decorImg = name => `img/bannieres/${name}.webp`;
 
 function ftOverlay() {
   let el = document.getElementById("fightOverlay");
@@ -182,103 +193,257 @@ function ftThumb(mon, cls = "") {
   return `<span class="ft-mini ${cls}" style="--tc:${TYPE_COLORS[c.dex.type1] || "#999"}"><img src="${getSmallSprite(c.dex.id, c.shiny)}" alt="${escapeHTML(c.dex.name)}" loading="lazy" decoding="async" /></span>`;
 }
 
-function ftHpHTML(mon) {
-  const pct = Math.round((mon.hp / mon.maxHp) * 100);
-  return `<div class="ft-hp${pct <= 30 ? " is-low" : ""}"><div class="ft-hp-top"><span>${escapeHTML(mon.card.dex.name)}</span><b>${pct} %</b></div><i><s style="width:${pct}%"></s></i></div>`;
+// Grande image d'un Pokémon : la miniature tout de suite, la version nette dès qu'elle est là
+function ftArt(card) {
+  const img = new Image();
+  img.alt = "";
+  img.decoding = "async";
+  img.onerror = () => spriteFallbackStep(img, card.dex.id, card.shiny);
+  img.src = getSpriteThumbUrl(card.dex.id, card.shiny);
+  const big = new Image();
+  big.src = getSpriteThumbUrl(card.dex.id, card.shiny, 440);
+  if (big.decode) big.decode().then(() => { img.onerror = null; img.src = big.src; }).catch(() => {});
+  return img;
 }
 
 // Lance l'écran : rejoue « result » (calculé par simulateFight). onDone(result) à la fin.
-function playFight({ title, me, foe, result, direct, onDone }) {
+//  bg : décor du côté adverse (sinon celui de son type) ; direct : résultat sans l'animation
+function playFight({ title, me, foe, result, direct, bg = "", onDone }) {
   const el = ftOpen();
-  const speed = Number(localStorage.getItem("stellaire_fight_speed")) || 2;
-  ftPlay = { result, speed: [1, 2, 4].includes(speed) ? speed : 2, skip: !!direct, onDone, me: me.map(m => Object.assign({}, m)), foe: foe.map(m => Object.assign({}, m)), act: { me: me.findIndex(m => m.hp > 0), foe: foe.findIndex(m => m.hp > 0) } };
+  if (direct) { if (onDone) onDone(result); return; }
+  const saved = Number(localStorage.getItem("stellaire_fight_speed"));
+  const p = ftPlay = {
+    result, onDone, bg, skip: false, wake: null, speed: [1, 2, 4].includes(saved) ? saved : 2,
+    me: me.map(m => Object.assign({}, m)), foe: foe.map(m => Object.assign({}, m)),
+    act: { me: me.findIndex(m => m.hp > 0), foe: foe.findIndex(m => m.hp > 0) }
+  };
+  const hud = side => `<div class="du-hud du-hud-${side}"><div class="du-top"><b class="du-name"></b><span class="du-team"></span></div><div class="du-hp"><u></u><s></s></div></div>`;
+  const line = (cls, pts) => `<svg class="du-slash ${cls}" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${["a", "b", "c"].map(k => `<path class="${k}" d="${pts}"/>`).join("")}</svg>`;
   el.innerHTML = `
-    <div class="ft-stage">
-      <div class="ft-head"><b class="ft-title">${escapeHTML(title)}</b></div>
-      <div class="ft-side ft-foe"><div class="ft-row" data-row="foe"></div><div class="ft-bar" data-bar="foe"></div></div>
-      <div class="ft-spot ft-spot-foe" data-spot="foe"></div>
-      <div class="ft-line" id="ftLine" aria-live="polite"></div>
-      <div class="ft-spot ft-spot-me" data-spot="me"></div>
-      <div class="ft-side ft-me"><div class="ft-bar" data-bar="me"></div><div class="ft-row" data-row="me"></div></div>
-      <div class="ft-ctrl">
-        <div class="ft-speed" role="group" aria-label="Vitesse">${[1, 2, 4].map(s => `<button type="button" data-speed="${s}" class="${s === ftPlay.speed ? "is-on" : ""}">×${s}</button>`).join("")}</div>
-        <button type="button" class="ft-skip" id="ftSkip" aria-label="Aller au résultat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l9 7-9 7z"/><path d="M19 5v14"/></svg></button>
+    <div class="du">
+      <div class="du-half du-foe"><div class="du-bgs"></div><div class="du-spot" data-spot="foe"></div></div>
+      <div class="du-half du-me">
+        <div class="du-clip"><div class="du-bgs"></div><div class="du-spot" data-spot="me"></div></div>
+        ${line("is-tall", "M-5 56.6L105 43.4")}${line("is-wide", "M56.6 -5L43.4 105")}
       </div>
+      <div class="du-fx"></div>
+      <div class="du-shade" aria-hidden="true"></div>
+      ${hud("foe")}${hud("me")}
+      <div class="du-dmgs du-dmgs-foe"></div><div class="du-dmgs du-dmgs-me"></div>
+      <div class="du-mid"><b class="du-title">${escapeHTML(title)}</b></div>
+      <div class="du-ctrl">
+        <button type="button" id="ftSpeed"></button>
+        <button type="button" id="ftSkip">Passer</button>
+      </div>
+      <p class="du-say" id="ftLine" aria-live="polite"></p>
     </div>`;
-  el.querySelectorAll("[data-speed]").forEach(b => b.addEventListener("click", () => {
-    ftPlay.speed = Number(b.dataset.speed);
-    localStorage.setItem("stellaire_fight_speed", String(ftPlay.speed));
-    el.querySelectorAll("[data-speed]").forEach(x => x.classList.toggle("is-on", x === b));
-  }));
-  el.querySelector("#ftSkip").addEventListener("click", () => { if (ftPlay) ftPlay.skip = true; });
-  ["me", "foe"].forEach(s => { ftRenderSide(s); ftRenderSpot(s); });
+  const speedBtn = el.querySelector("#ftSpeed");
+  const showSpeed = () => { speedBtn.textContent = `×${p.speed}`; speedBtn.setAttribute("aria-label", `Vitesse ×${p.speed}`); };
+  showSpeed();
+  speedBtn.addEventListener("click", () => {
+    p.speed = p.speed === 4 ? 1 : p.speed * 2;
+    localStorage.setItem("stellaire_fight_speed", String(p.speed));
+    showSpeed();
+  });
+  el.querySelector("#ftSkip").addEventListener("click", () => { p.skip = true; if (p.wake) p.wake(); });
+  duEnter("foe"); duEnter("me");
   ftRun();
 }
 
-function ftRenderSide(side) {
-  const p = ftPlay, el = ftOverlay();
-  const row = el.querySelector(`[data-row="${side}"]`);
-  const bar = el.querySelector(`[data-bar="${side}"]`);
-  if (row) row.innerHTML = p[side].map((m, i) => ftThumb(m, (m.hp <= 0 ? "is-ko" : "") + (i === p.act[side] ? " is-on" : ""))).join("");
-  const cur = p[side][p.act[side]] || p[side][p[side].length - 1];
-  if (bar && cur) bar.innerHTML = ftHpHTML(cur);
+// Attente (selon la vitesse), coupée net par « Passer »
+function ftWait(ms) {
+  return new Promise(res => {
+    const p = ftPlay;
+    if (!p || p.skip) return res();
+    const done = () => { clearTimeout(t); p.wake = null; res(); };
+    const t = setTimeout(done, ms / p.speed);
+    p.wake = done;
+  });
 }
 
-function ftRenderSpot(side) {
-  const p = ftPlay, el = ftOverlay();
-  const spot = el.querySelector(`[data-spot="${side}"]`);
-  const cur = p[side][p.act[side]];
-  if (spot) spot.innerHTML = cur ? `<div class="ft-card">${ftCardHTML(cur)}</div>` : "";
+// Animation à la vitesse du combat (transform / opacity seulement)
+function duAnim(node, frames, ms, easing = "ease-out", keep = false) {
+  if (!node || !ftPlay || ftReduced()) return null;
+  return node.animate(frames, { duration: ms / ftPlay.speed, easing, fill: keep ? "forwards" : "none" });
+}
+// Élément passager : joué puis retiré
+function duFx(cls, style, frames, ms, easing) {
+  const host = document.querySelector("#fightOverlay .du-fx");
+  if (!host || ftReduced()) return;
+  const n = document.createElement("i");
+  n.className = cls;
+  n.style.cssText = style;
+  host.appendChild(n);
+  const a = duAnim(n, frames, ms, easing, true);
+  if (a) a.onfinish = () => n.remove(); else n.remove();
 }
 
-const ftWait = ms => new Promise(r => setTimeout(r, ftPlay && ftPlay.skip ? 0 : ms / (ftPlay ? ftPlay.speed : 1) / (ftReduced() ? 2 : 1)));
+const duEl = (side, sel) => document.querySelector(`#fightOverlay .du-${side} ${sel}`);
+const duWide = () => innerWidth > innerHeight;
+
+// Un Pokémon arrive : son image, son décor, son nom et sa vie
+function duEnter(side, animate) {
+  const p = ftPlay, i = p.act[side], mon = p[side][i];
+  if (!mon) return;
+  const { dex } = mon.card;
+  const other = p[side === "me" ? "foe" : "me"][p.act[side === "me" ? "foe" : "me"]];
+  let decor = side === "foe" && p.bg ? p.bg : decorImg(TYPE_DECORS[dex.type1] || "prairie");
+  // Deux fois le même décor : on prend celui du second type, ou la nuit étoilée
+  if (side === "me" && other && decor === (p.bg || decorImg(TYPE_DECORS[other.card.dex.type1]))) decor = decorImg(TYPE_DECORS[dex.type2] || "nuit-etoilee");
+  const bgs = duEl(side, ".du-bgs");
+  if (bgs.dataset.src !== decor) {
+    bgs.dataset.src = decor;
+    const old = bgs.lastElementChild, bg = document.createElement("div");
+    bg.className = "du-bg";
+    bg.style.backgroundImage = `url("${decor}")`;
+    bgs.appendChild(bg);
+    const a = old && duAnim(bg, [{ opacity: 0 }, { opacity: 1 }], 350);
+    if (a) a.onfinish = () => old.remove(); else if (old) old.remove();
+  }
+  const spot = duEl(side, ".du-spot"), node = document.createElement("div");
+  node.className = "du-mon";
+  node.appendChild(ftArt(mon.card));
+  spot.replaceChildren(node);
+  if (animate) duAnim(node, [{ transform: `translate3d(${side === "me" ? -70 : 70}%, 0, 0)`, opacity: 0 }, { transform: "none", opacity: 1 }], 380, "cubic-bezier(0.2, 0.9, 0.3, 1.1)");
+  duHud(side);
+}
+
+function duHud(side) {
+  const p = ftPlay, hud = document.querySelector(`#fightOverlay .du-hud-${side}`);
+  const mon = p[side][p.act[side]];
+  hud.querySelector(".du-name").textContent = mon.card.dex.name;
+  hud.querySelector(".du-team").innerHTML = p[side].map((m, k) => ftThumb(m, (m.hp <= 0 ? "is-ko" : "") + (k === p.act[side] ? " is-on" : ""))).join("");
+  const hp = hud.querySelector(".du-hp");
+  hp.classList.add("is-still"); // nouveau Pokémon : la barre se pose sans glisser
+  duHp(side);
+  void hp.offsetWidth;
+  hp.classList.remove("is-still");
+}
+
+function duHp(side) {
+  const mon = ftPlay[side][ftPlay.act[side]], r = mon.hp / mon.maxHp;
+  const hp = document.querySelector(`#fightOverlay .du-hud-${side} .du-hp`);
+  hp.classList.toggle("is-low", r <= 0.35);
+  hp.style.setProperty("--hp", r.toFixed(3));
+}
+
+const duCenter = side => { const r = duEl(side, ".du-spot").getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
+
+// L'attaque part : une boule de la couleur du type, ou un grand rayon pour les grosses attaques
+async function duAttack(ev) {
+  const foe = ev.side === "me" ? "foe" : "me", col = TYPE_COLORS[ev.type] || "#fff";
+  const a = duCenter(ev.side), b = duCenter(foe), dx = b.x - a.x, dy = b.y - a.y;
+  const ang = Math.atan2(dy, dx), len = Math.hypot(dx, dy), mon = duEl(ev.side, ".du-mon");
+  const ux = Math.cos(ang), uy = Math.sin(ang), k = ev.heavy ? 26 : 16;
+  duAnim(mon, [{ transform: "none" }, { transform: `translate3d(${-ux * k}px, ${-uy * k}px, 0)`, offset: 0.45 }, { transform: `translate3d(${ux * k * 1.6}px, ${uy * k * 1.6}px, 0)`, offset: 0.7 }, { transform: "none" }], ev.heavy ? 640 : 440, "ease-in-out");
+  if (ev.heavy) {
+    duMove(ev, col);
+    await ftWait(320);
+    duFx("du-beam", `--tc:${col};left:${a.x}px;top:${a.y}px;width:${len}px;`, [
+      { transform: `rotate(${ang}rad) scale(0, 0.5)`, opacity: 1 }, { transform: `rotate(${ang}rad) scale(1, 1)`, opacity: 1, offset: 0.35 },
+      { transform: `rotate(${ang}rad) scale(1, 1.15)`, opacity: 1, offset: 0.7 }, { transform: `rotate(${ang}rad) scale(1, 0)`, opacity: 0 }], 520, "ease-out");
+    await ftWait(170);
+  } else {
+    await ftWait(190);
+    const at = t => `translate3d(${a.x + dx * t}px, ${a.y + dy * t}px, 0) rotate(${ang}rad)`;
+    duFx("du-orb", `--tc:${col}`, [{ transform: `${at(0.12)} scale(0.4)`, opacity: 0.4 }, { transform: `${at(0.4)} scale(1)`, opacity: 1, offset: 0.35 }, { transform: `${at(1)} scale(1)`, opacity: 1 }], 230, "ease-in");
+    await ftWait(225);
+  }
+}
+
+// Nom de la grosse attaque, posé le long de la ligne de lumière
+function duMove(ev, col) {
+  const mid = document.querySelector("#fightOverlay .du-mid");
+  const ang = duWide() ? 0 : -Math.atan2(innerHeight * 0.12, innerWidth);
+  const n = document.createElement("b");
+  n.className = "du-move";
+  n.style.setProperty("--tc", col);
+  n.textContent = ev.move;
+  mid.replaceChildren(n);
+  const base = `rotate(${ang}rad)`, from = ev.side === "me" ? -40 : 40;
+  const a = duAnim(n, [{ transform: `${base} translateX(${from}px)`, opacity: 0 }, { transform: base, opacity: 1, offset: 0.2 }, { transform: base, opacity: 1, offset: 0.75 }, { transform: `${base} translateX(${-from}px)`, opacity: 0 }], 1000, "ease-out");
+  if (a) a.onfinish = () => n.remove(); else setTimeout(() => n.remove(), 700);
+}
+
+// Le coup touche : éclat, secousse, chiffre, et la ligne de lumière recule du côté touché
+function duImpact(ev) {
+  const side = ev.side === "me" ? "foe" : "me", col = TYPE_COLORS[ev.type] || "#fff";
+  const c = duCenter(side), strong = ev.heavy || ev.crit || ev.mult >= 1.3, z = strong ? 1.5 : 1;
+  duFx("du-boom", `--tc:${col};left:${c.x}px;top:${c.y}px`, [{ transform: "scale(0.3)", opacity: 1 }, { transform: `scale(${z})`, opacity: 0.9, offset: 0.4 }, { transform: `scale(${z * 1.25})`, opacity: 0 }], 420);
+  duFx("du-ring", `--tc:${col};left:${c.x}px;top:${c.y}px`, [{ transform: "scale(0.25)", opacity: 1 }, { transform: `scale(${z * 1.5})`, opacity: 0 }], 520);
+  if (strong) {
+    for (let i = 0; i < 9; i++) {
+      const g = (i / 9) * Math.PI * 2 + Math.random() * 0.5, d = 110 + Math.random() * 110;
+      duFx("du-shard", `--tc:${i % 3 ? col : "#fff"};left:${c.x}px;top:${c.y}px`, [{ transform: `rotate(${g}rad) translateX(20px) scale(1)`, opacity: 1 }, { transform: `rotate(${g}rad) translateX(${d}px) scale(0.3)`, opacity: 0 }], 480 + Math.random() * 200, "cubic-bezier(0.1, 0.7, 0.3, 1)");
+    }
+    duFx("du-flash", "", [{ opacity: 0.42 }, { opacity: 0 }], 260);
+  }
+  const s = strong ? 16 : 9;
+  duAnim(duEl(side, ".du-mon"), [{ transform: "none" }, { transform: `translate3d(${-s}px, ${s * 0.4}px, 0)` }, { transform: `translate3d(${s}px, 0, 0)` }, { transform: `translate3d(${-s * 0.5}px, 0, 0)` }, { transform: "none" }], 340, "linear");
+  duPush(side, strong ? 30 : 14, 420);
+  // Le chiffre
+  const box = document.querySelector(`#fightOverlay .du-dmgs-${side}`), n = document.createElement("b");
+  const tag = ev.crit ? "Critique" : ev.mult >= 1.3 ? "Super efficace" : "";
+  n.className = "du-dmg" + (strong ? " is-big" : "") + (ev.mult >= 1.3 || ev.crit ? " is-super" : ev.mult <= 0.8 ? " is-weak" : "");
+  n.innerHTML = `${ev.dmg}${tag ? `<small>${tag}</small>` : ""}`;
+  box.replaceChildren(n);
+  const a = duAnim(n, [{ transform: "rotate(-7deg) scale(0.4)", opacity: 0 }, { transform: "rotate(-7deg) scale(1.15)", opacity: 1, offset: 0.15 }, { transform: "rotate(-7deg) scale(1)", opacity: 1, offset: 0.25 }, { transform: "rotate(-7deg) scale(1)", opacity: 1, offset: 0.75 }, { transform: "rotate(-7deg) translateY(-26px) scale(1)", opacity: 0 }], 900);
+  if (a) a.onfinish = () => n.remove(); else setTimeout(() => n.remove(), 700);
+}
+
+// Pousse la ligne de lumière vers un côté (keep : elle y reste, à la fin du combat)
+function duPush(side, px, ms, keep) {
+  const d = side === "foe" ? 1 : -1;
+  const tf = duWide() ? `translate3d(${d * px}px, 0, 0)` : `translate3d(0, ${-d * px}px, 0)`;
+  duAnim(document.querySelector("#fightOverlay .du-me"), keep ? [{ transform: "none" }, { transform: tf }] : [{ transform: "none" }, { transform: tf, offset: 0.25 }, { transform: "none" }], ms, "cubic-bezier(0.2, 0.8, 0.3, 1)", keep);
+}
 
 async function ftRun() {
-  const p = ftPlay;
-  const el = ftOverlay();
-  const line = el.querySelector("#ftLine");
-  await ftWait(700);
+  const p = ftPlay, el = ftOverlay();
+  const line = el.querySelector("#ftLine"), mid = el.querySelector(".du-mid"), title = el.querySelector(".du-title");
+  // Les deux moitiés se rejoignent, l'éclair part, le titre claque
+  const wide = duWide(), off = k => (wide ? `translate3d(${k}%, 0, 0)` : `translate3d(0, ${-k}%, 0)`);
+  duAnim(el.querySelector(".du-foe"), [{ transform: off(60) }, { transform: "none" }], 420, "cubic-bezier(0.6, 0, 0.3, 1)");
+  duAnim(el.querySelector(".du-me"), [{ transform: off(-60) }, { transform: "none" }], 420, "cubic-bezier(0.6, 0, 0.3, 1)");
+  duAnim(title, [{ transform: "scale(1.7)", opacity: 0 }, { transform: "scale(1)", opacity: 1, offset: 0.3 }, { transform: "scale(1)", opacity: 1, offset: 0.8 }, { transform: "scale(0.94)", opacity: 0 }], 1150, "ease-out");
+  await ftWait(390);
+  duFx("du-flash", "", [{ opacity: 0.55 }, { opacity: 0 }], 380);
+  await ftWait(760);
+  if (mid.isConnected) mid.replaceChildren();
   for (const ev of p.result.events) {
-    if (!ftPlay || ftPlay !== p) return;
+    if (ftPlay !== p) return;
     if (p.skip) break;
     if (ev.t === "hit") {
       const other = ev.side === "me" ? "foe" : "me";
-      const att = p[ev.side][ev.ai];
+      const tag = ev.crit ? "Coup critique" : ev.mult >= 1.3 ? "Super efficace" : "";
+      line.textContent = `${p[ev.side][ev.ai].card.dex.name} : ${ev.move}, ${ev.dmg}. ${tag}`;
+      await duAttack(ev);
+      if (ftPlay !== p) return;
+      if (p.skip) break;
       p[other][ev.di].hp = ev.hp;
-      const tag = ev.crit ? "Coup critique" : ev.mult >= 1.3 ? "Super efficace" : ev.mult <= 0.8 ? "Pas très efficace" : "";
-      line.innerHTML = `<span style="--tc:${TYPE_COLORS[ev.type] || "#fff"}"><b>${escapeHTML(att.card.dex.name)}</b> · ${escapeHTML(ev.move)}${tag ? ` <em>${tag}</em>` : ""}</span>`;
-      const spotA = el.querySelector(`[data-spot="${ev.side}"] .ft-card`);
-      const spotD = el.querySelector(`[data-spot="${other}"] .ft-card`);
-      if (spotA) { spotA.classList.remove("is-hit-" + ev.side); void spotA.offsetWidth; spotA.classList.add("is-lunge-" + ev.side); }
-      await ftWait(260);
-      if (spotD) {
-        spotD.classList.remove("is-hurt"); void spotD.offsetWidth; spotD.classList.add("is-hurt");
-        const n = document.createElement("b");
-        n.className = "ft-dmg" + (ev.heavy || ev.crit ? " is-big" : "") + (ev.mult >= 1.3 ? " is-super" : "");
-        n.textContent = `−${ev.dmg}`;
-        spotD.appendChild(n);
-        setTimeout(() => n.remove(), 1100);
-      }
-      if (spotA) spotA.classList.remove("is-lunge-" + ev.side);
-      ftRenderSide(other);
-      await ftWait(ev.heavy ? 820 : 620);
+      duImpact(ev);
+      duHp(other);
+      await ftWait(ev.heavy ? 720 : 520);
     } else if (ev.t === "ko") {
-      const spot = el.querySelector(`[data-spot="${ev.side}"] .ft-card`);
-      if (spot) spot.classList.add("is-ko");
-      line.innerHTML = `<span><b>${escapeHTML(p[ev.side][ev.i].card.dex.name)}</b> est K.O.</span>`;
-      await ftWait(900);
+      line.textContent = `${p[ev.side][ev.i].card.dex.name} est K.O.`;
+      const mon = duEl(ev.side, ".du-mon");
+      if (!duAnim(mon, [{ transform: "none", opacity: 1 }, { transform: "translate3d(0, 6%, 0) scale(0.97)", opacity: 0.9, offset: 0.35 }, { transform: "translate3d(0, 34%, 0) scale(0.86)", opacity: 0 }], 620, "ease-in", true)) mon.style.opacity = "0";
+      await ftWait(680);
     } else if (ev.t === "enter") {
       p.act[ev.side] = ev.i;
-      ftRenderSpot(ev.side);
-      ftRenderSide(ev.side);
-      const spot = el.querySelector(`[data-spot="${ev.side}"] .ft-card`);
-      if (spot) spot.classList.add("is-in");
-      await ftWait(650);
+      duEnter(ev.side, true);
+      await ftWait(480);
     }
   }
-  if (!ftPlay || ftPlay !== p) return;
-  // Fin (ou saut direct) : état final
-  p.me = p.result.me; p.foe = p.result.foe;
+  if (ftPlay !== p) return;
+  if (!p.skip) {
+    // Le vainqueur prend l'écran
+    const win = p.result.winner;
+    duPush(win === "me" ? "foe" : "me", Math.round((duWide() ? innerWidth : innerHeight) * 0.09), 520, true);
+    duAnim(duEl(win, ".du-mon"), [{ transform: "none" }, { transform: "scale(1.08)" }], 520, "cubic-bezier(0.2, 0.8, 0.3, 1)", true);
+    await ftWait(750);
+    if (ftPlay !== p) return;
+  }
   if (p.onDone) p.onDone(p.result);
 }
 

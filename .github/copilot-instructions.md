@@ -150,6 +150,11 @@ profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté
   centaines d'éléments ici. Pokémon possédés = cadre de la couleur de leur rareté (or pour Légendaire / Mythique), les
   autres = ombre + numéro ; `fondRefresh` après une ouverture. En pause derrière un écran plein (`body.no-scroll`).
   `body` est transparent (la couleur est sur `html`) pour laisser voir `.space-bg`.
+- **Combats « duel » et Tour « dix mondes » (22/12, choisis par Ronflex)** : `fight.js` (`playFight`, classes `.du-*` dans
+  `css/jouer.css`) coupe l'écran en deux par une ligne de lumière (en biais sur téléphone, presque verticale sur ordinateur),
+  un décor par côté : `bg` (dresseur ou étage) pour l'adversaire, `TYPE_DECORS` pour toi. Attaques en `transform` / `opacity`
+  seulement (`duAttack`, `duImpact`, `duPush`) ; « Passer » coupe l'attente (`ftWait`). `tower.js` : un décor de bannière par
+  étage (`TOWER_WORLDS`), dans l'ombre tant qu'il n'est pas atteint, l'étage en cours en grand avec l'équipe à battre.
 - **Fluidité (22/12)** : à la mise en ligne, `outils/versionner.mjs` regroupe tous les JS en `js/jeu.js` et tous les CSS en
   `css/jeu.css` (ordre d'`index.html` ; pas de `typeof X` au chargement sur une constante d'un fichier suivant). Pas de
   `backdrop-filter` (il recalcule le flou à chaque image, le fond bouge). `vpSettle` : iPhone / iPad seulement.
