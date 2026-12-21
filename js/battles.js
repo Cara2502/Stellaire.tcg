@@ -201,6 +201,7 @@ let arSlot = -1;    // place de ton équipe sélectionnée (pour échanger)
 const PERFECT_BONUS = 20; // victoire sans perdre un seul Pokémon
 
 const arOppName = opp => (opp.typed ? `Spécialiste ${getArenaSky().type}` : opp.name);
+const arBg = opp => `img/arene/fond-${opp.bg || opp.id}.webp`; // décor du dresseur
 const arDone = id => state.battlesDone.includes(id);
 
 function arOppIcon(opp) {
@@ -322,7 +323,7 @@ function arFight(direct) {
   const gain = finishBattle(opp, result);
   saveState();
   renderStats();
-  playFight({ title: arOppName(opp), me, foe, result, direct, onDone: () => arShowEnd(opp, result, gain) });
+  playFight({ title: arOppName(opp), me, foe, result, direct, bg: arBg(opp), onDone: () => arShowEnd(opp, result, gain) });
 }
 
 function finishBattle(opp, result) {
@@ -355,6 +356,7 @@ function arShowEnd(opp, result, gain) {
   ftShowResult({
     big: gain.win ? "Victoire" : "Défaite",
     tone: gain.win ? "win" : "lose",
+    bg: arBg(opp),
     pills: `${gain.perfect ? `<span class="j-pill is-gold">★ Parfait</span>` : ""}<span class="j-pill">${koFoe} – ${koMe}</span>`,
     hero: mvp ? `<div class="ft-mvp"><div class="ft-card">${ftCardHTML(mvp)}</div>${mvp.ko ? `<span class="ft-mvp-tag">MVP · ${mvp.ko} K.O.</span>` : ""}</div>` : "",
     rewards,
