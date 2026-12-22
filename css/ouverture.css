@@ -151,6 +151,10 @@
   pointer-events: none;
 }
 .ov-pack canvas { display: block; image-rendering: pixelated; pointer-events: none; }
+/* Le booster entier, en simple image : c'est lui qu'on voit tant qu'on ne déchire pas */
+.ov-pack-flat { position: absolute; inset: 0; background: var(--pack) center / 100% 100% no-repeat; image-rendering: pixelated; }
+.ov-pack.grab .ov-pack-flat { visibility: hidden; }
+.ov-pack:not(.grab) .ov-pack-body { visibility: hidden; }
 .ov-pack-body, .ov-pack-back canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* La bande du haut, dessinée en se courbant (plus large que le booster : elle dépasse) */
 .ov-strip { position: absolute; left: -56.25%; top: -50%; width: 212.5%; height: 73.958%; transform-origin: 50% 80%; will-change: transform; }

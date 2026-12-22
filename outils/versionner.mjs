@@ -116,7 +116,7 @@ sw = sw.replace(/const BUILD = "[^"]*";/, `const BUILD = "${empreinte("index.htm
 // Images de l'interface (petites) copiées en avance par le service worker. Pas les Full Art ni
 // les Méga (trop lourdes) : elles sont gardées au fur et à mesure qu'on les voit.
 const imagesUi = [];
-for (const dossier of ["arene", "bannieres", "boosters", "icones", "jouer", "lieux", "minijeux"]) {
+for (const dossier of ["arene", "bannieres", "boosters", "dos", "emballages", "icones", "jouer", "lieux", "minijeux"]) {
   if (!existsSync(`img/${dossier}`)) continue;
   for (const nom of readdirSync(`img/${dossier}`)) {
     if (/\.(webp|png|jpe?g|svg)$/i.test(nom)) imagesUi.push(`/img/${dossier}/${nom}`);

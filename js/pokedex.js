@@ -314,64 +314,94 @@ function getShinyRarity(dexItem) {
   return "Shiny R";
 }
 
-// Images des Pokémon : servies par jsDelivr (copie rapide du dépôt PokeAPI/sprites,
-// gardée 7 jours par le téléphone ; GitHub direct ne la gardait que 5 minutes)
+// ---------- Images des Pokémon ----------
+// Tout ce qui est affiché en petit ou en moyen est SUR LE SITE (img/pokemon/, fabriqué par
+// outils/miniatures-pokemon.py) : 240 px en WebP, ~12 Ko, normal et Shiny, pour les 1025.
+// Avant, elles passaient par un service extérieur (wsrv.nl) qui répondait « introuvable »
+// pour certains Pokémon : la carte restait vide. Seules les grandes images (475 px : fiche
+// d'une carte, tirage) viennent encore de l'extérieur, avec la miniature affichée dessous.
 const POKE_SPRITES = "https://cdn.jsdelivr.net/gh/PokeAPI/sprites@master/sprites/pokemon/";
+const POKE_GITHUB = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/";
+const POKE_LOCAL = new URL("img/pokemon/", document.baseURI).href;
 
+// Grande illustration officielle (475 px)
 function getSpriteUrl(id, isShiny) {
-  if (isShiny) {
-    return `${POKE_SPRITES}other/official-artwork/shiny/${id}.png`;
-  }
-  return `${POKE_SPRITES}other/official-artwork/${id}.png`;
+  return `${POKE_SPRITES}other/official-artwork/${isShiny ? "shiny/" : ""}${id}.png`;
 }
 
 // Rendus Pokémon HOME (style Full Art) : existent pour les 1025 Pokémon, normaux et Shinys
 function getHomeSpriteUrl(id, isShiny) {
-  return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/home/${isShiny ? "shiny/" : ""}${id}.png`;
+  return `${POKE_GITHUB}other/home/${isShiny ? "shiny/" : ""}${id}.png`;
 }
 
-// Petite image (96 px, quelques Ko) : pour les longues listes où il faut charger vite
+// Petit pixel art (96 px, moins de 1 Ko) : longues listes, cartes manquantes du Classeur
 function getSmallSprite(id, isShiny) {
-  return `${POKE_SPRITES}${isShiny ? "shiny/" : ""}${id}.png`;
+  return `${POKE_LOCAL}mini/${isShiny ? "shiny/" : ""}${id}.webp`;
 }
 
-function getFallbackSprite(id) {
-  return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png`; // autre serveur, en secours
-}
-
-// Miniature de l'illustration officielle, pour tout ce qui est affiché en petit
-// (classeur, accueil, profil, amis, classement, avatars…) : le service gratuit
-// wsrv.nl réduit l'image de jsDelivr et la rend en WebP (~12 Ko au lieu de ~120 Ko).
-// width : largeur en pixels de l'image reçue (240 suffit pour une petite carte).
-// Les vues en grand (fiche d'une carte, ouverture des boosters) gardent getSpriteUrl.
+// Miniature (240 px). Demandée plus grande (Boutique, combats, gros avatars) : la grande image.
 function getSpriteThumbUrl(id, isShiny, width = 240) {
-  return `https://wsrv.nl/?url=${getSpriteUrl(id, isShiny).slice(8)}&w=${width}&output=webp&q=80`;
+  return width > 240 ? getSpriteUrl(id, isShiny) : `${POKE_LOCAL}${isShiny ? "shiny/" : ""}${id}.webp`;
 }
 
-// Image de secours, une étape à chaque échec :
-// miniature wsrv.nl → grande image jsDelivr → petit sprite sur GitHub. false = plus rien à essayer.
+// Quel Pokémon montre cette image ? (d'après son adresse, quel que soit le serveur)
+function spriteFromSrc(src) {
+  const m = /(?:\/img\/pokemon\/(?:mini\/)?|\/official-artwork\/|\/other\/home\/|\/sprites\/pokemon\/)(shiny\/)?(\d+)\.(?:webp|png)/.exec(src || "");
+  return m ? { id: Number(m[2]), shiny: !!m[1] } : null;
+}
+
+// Une image ne vient pas : on en essaie une autre, puis on RÉESSAIE (réseau coupé une seconde,
+// tunnel, wifi qui change…). Une carte ne reste jamais vide pour de bon : ce qui a échoué est
+// redemandé quand le réseau revient ou quand on rouvre l'appli.
+const spriteBroken = new Set();
+const SPRITE_RETRY_MS = [700, 2000, 5000, 12000];
+
 function spriteFallbackStep(img, id, isShiny) {
-  const src = img.getAttribute("src") || "";
-  if (!img.dataset.fb && src.indexOf("https://wsrv.nl/") === 0) {
-    img.dataset.fb = "thumb";
-    img.src = getSpriteUrl(id, isShiny);
-    return true;
-  }
-  if (img.dataset.fb === "1") return false;
-  img.dataset.fb = "1";
-  img.src = getFallbackSprite(id);
+  const n = Number(img.dataset.fb) || 0;
+  if (!img.dataset.fbFirst) img.dataset.fbFirst = img.src;
+  const big = getSpriteUrl(id, isShiny), other = big.replace(POKE_SPRITES, POKE_GITHUB), thumb = getSpriteThumbUrl(id, isShiny);
+  const chain = img.dataset.fbFirst === big ? [other, thumb] : img.dataset.fbFirst === thumb ? [big, other] : [thumb, big, other];
+  img.dataset.fb = String(n + 1);
+  if (n < chain.length) { img.src = chain[n]; return true; }
+  const wait = SPRITE_RETRY_MS[n - chain.length];
+  if (wait) setTimeout(() => { img.src = getSpriteThumbUrl(id, isShiny); }, wait);
+  else spriteBroken.add(img);
   return true;
 }
 
+function spriteRetryBroken() {
+  const list = [...spriteBroken];
+  spriteBroken.clear();
+  for (const img of list) {
+    const p = img.isConnected && spriteFromSrc(img.src);
+    if (!p) continue;
+    delete img.dataset.fb;
+    delete img.dataset.fbFirst;
+    img.src = getSpriteThumbUrl(p.id, p.shiny);
+  }
+}
+window.addEventListener("online", spriteRetryBroken);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) spriteRetryBroken(); });
+
 // Même chose quand on ne connaît que l'adresse de l'image (secours général, js/main.js)
 function spriteFallbackFromSrc(img) {
-  const m = /official-artwork\/(shiny\/)?(\d+)\.png/.exec(img.getAttribute("src") || "");
-  return m ? spriteFallbackStep(img, Number(m[2]), !!m[1]) : false;
+  const p = spriteFromSrc(img.getAttribute("src"));
+  return p ? spriteFallbackStep(img, p.id, p.shiny) : false;
 }
 
-// À appeler sur une <img> créée en JS qui affiche une miniature (ou la grande image)
+// À appeler sur une <img> de Pokémon créée en JS
 function attachSpriteFallback(img, id, isShiny) {
-  img.onerror = function () {
-    if (!spriteFallbackStep(this, id, isShiny)) this.onerror = null;
-  };
+  img.onerror = () => spriteFallbackStep(img, id, isShiny);
+  spritePaintFix(img);
+}
+
+// iPhone et Safari : une image arrivée après coup dans un cadre découpé (coins coupés) peut
+// rester invisible jusqu'au prochain dessin. On force ce dessin dès qu'elle est chargée.
+const IS_WEBKIT = /applewebkit/i.test(navigator.userAgent) && !/chrome|chromium|android/i.test(navigator.userAgent);
+function spritePaintFix(img) {
+  if (!IS_WEBKIT) return;
+  img.addEventListener("load", () => {
+    img.style.opacity = "0.99";
+    requestAnimationFrame(() => requestAnimationFrame(() => { img.style.opacity = ""; }));
+  });
 }

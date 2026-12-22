@@ -191,7 +191,7 @@ function towerShowEnd(end) {
 
 // ---- Écran ----
 function towerArt(cards, ko = []) {
-  return `<div class="tw-foes">${cards.map((c, i) => `<img src="${getSpriteThumbUrl(c.dex.id, c.shiny)}" alt="${escapeHTML(c.dex.name)}" class="${ko[i] ? "is-ko" : ""}" decoding="async" onerror="spriteFallbackStep(this, ${c.dex.id}, ${!!c.shiny})" />`).join("")}</div>`;
+  return `<div class="tw-foes">${cards.map((c, i) => `<img src="${getSpriteThumbUrl(c.dex.id, c.shiny)}" alt="${escapeHTML(c.dex.name)}" class="${ko[i] ? "is-ko" : ""}" decoding="async" />`).join("")}</div>`;
 }
 
 function renderTower() {

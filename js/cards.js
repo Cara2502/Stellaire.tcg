@@ -157,12 +157,7 @@ function buildCardElement(cardObj, options = {}) {
   img.alt = dex.name;
   img.loading = options.eager ? "eager" : "lazy";
   img.decoding = "async";
-  img.onerror = function () {
-    if (!this.dataset.fb) {
-      this.dataset.fb = "1";
-      this.src = getFallbackSprite(dex.id);
-    }
-  };
+  attachSpriteFallback(img, dex.id, cardObj.shiny);
 
   // Autres styles de cartes (ressorties spéciales) : voir buildFullArtInner
   const style = options.style || cardObj.style || "";
@@ -171,11 +166,6 @@ function buildCardElement(cardObj, options = {}) {
     card.innerHTML = buildFullArtInner(cardObj, { locked, level, ownedCount, key });
     // Autre illustration que l'Obsidienne : les rendus Pokémon HOME (les 1025, Shinys compris)
     img.src = getHomeSpriteUrl(dex.id, cardObj.shiny);
-    img.onerror = function () {
-      if (this.dataset.fb) return;
-      this.dataset.fb = "1";
-      this.src = getSpriteUrl(dex.id, cardObj.shiny);
-    };
     card.querySelector(".fa-art").prepend(img);
     // Couleur du type sur la carte elle-même (le cadre et le panneau en dépendent)
     card.style.setProperty("--tc", card.querySelector(".fa-inner").style.getPropertyValue("--tc"));
@@ -191,20 +181,15 @@ function buildCardElement(cardObj, options = {}) {
     card.style.setProperty("--t1", tc(dex.type1));
     card.style.setProperty("--t2", tc(dex.type2 || dex.type1));
     // Petite image (miniature) dans les listes, grande image au tirage et dans la fiche
-    if (options.thumbW && typeof getSpriteThumbUrl === "function") {
-      // Miniature plus grande (Boutique) : nette, mais ~4 fois plus légère que l'image d'origine
-      img.src = getSpriteThumbUrl(dex.id, cardObj.shiny, options.thumbW);
-      if (typeof attachSpriteFallback === "function") attachSpriteFallback(img, dex.id, cardObj.shiny);
-    } else if (!options.eager && !options.big && typeof getSpriteThumbUrl === "function") {
-      img.src = getSpriteThumbUrl(dex.id, cardObj.shiny);
-      if (typeof attachSpriteFallback === "function") attachSpriteFallback(img, dex.id, cardObj.shiny);
-    } else if (typeof getSpriteThumbUrl === "function") {
-      // Grande image (fiche d'une carte, tirage) : pendant qu'elle arrive, la miniature
-      // (souvent déjà sur le téléphone) est montrée à sa place, au lieu d'un trou
-      img.style.background = `url("${getSpriteThumbUrl(dex.id, cardObj.shiny)}") center / contain no-repeat`;
-      const clear = () => { img.style.background = ""; };
-      img.addEventListener("load", clear, { once: true });
-      img.addEventListener("error", clear, { once: true });
+    const thumb = getSpriteThumbUrl(dex.id, cardObj.shiny);
+    if (options.thumbW <= 240 || (!options.thumbW && !options.eager && !options.big)) {
+      img.src = thumb;
+      if (options.eager) img.decoding = "sync"; // récapitulatif : déjà chargée, affichée d'un coup
+    } else {
+      // Grande image (fiche d'une carte, tirage, Boutique) : la miniature est montrée à sa
+      // place tant qu'elle n'est pas là, et y reste si elle ne vient jamais
+      img.style.background = `url("${thumb}") center / contain no-repeat`;
+      img.addEventListener("load", () => { img.style.background = ""; }, { once: true });
     }
     card.innerHTML = buildVitrineInner(cardObj, { locked, level, ownedCount, statCard, tx, upgradable });
     card.querySelector(".vt-art").append(img);

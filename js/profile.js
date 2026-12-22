@@ -588,7 +588,7 @@ function renderPickerGrid() {
     b.setAttribute("data-rarity", c.rarity);
     const power = pickerOptions.sortByPower ? `<span class="picker-power">⚔ ${c.power}</span>` : "";
     // Petites images (quelques Ko) : la liste s'affiche tout de suite
-    b.innerHTML = `<img src="${getSmallSprite(c.dex.id, c.shiny)}" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${getSpriteUrl(c.dex.id, c.shiny)}'" /><span class="picker-name">${escapeHTML(c.dex.name)}${c.shiny ? " ✨" : ""}</span><span class="picker-rarity">${escapeHTML(c.rarity)}</span>${power}`;
+    b.innerHTML = `<img src="${getSmallSprite(c.dex.id, c.shiny)}" alt="" loading="lazy" decoding="async" /><span class="picker-name">${escapeHTML(c.dex.name)}${c.shiny ? " ✨" : ""}</span><span class="picker-rarity">${escapeHTML(c.rarity)}</span>${power}`;
     b.addEventListener("click", () => {
       const cb = pickerOptions && pickerOptions.onPick;
       closeCardPicker();

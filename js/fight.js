@@ -198,11 +198,11 @@ function ftArt(card) {
   const img = new Image();
   img.alt = "";
   img.decoding = "async";
-  img.onerror = () => spriteFallbackStep(img, card.dex.id, card.shiny);
+  attachSpriteFallback(img, card.dex.id, card.shiny);
   img.src = getSpriteThumbUrl(card.dex.id, card.shiny);
   const big = new Image();
   big.src = getSpriteThumbUrl(card.dex.id, card.shiny, 440);
-  if (big.decode) big.decode().then(() => { img.onerror = null; img.src = big.src; }).catch(() => {});
+  if (big.decode) big.decode().then(() => { img.src = big.src; }).catch(() => {});
   return img;
 }
 

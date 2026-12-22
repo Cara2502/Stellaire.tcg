@@ -1205,7 +1205,7 @@ function startQuizGame(body, done) {
   const steps = [...body.querySelectorAll(".mg-quiz-steps i")];
   const used = new Set();
   const timers = [];
-  let q = 0, right = 0, over = false, answering = false, loadFails = 0, raf = 0;
+  let q = 0, right = 0, over = false, answering = false, loadFails = 0, raf = 0, quizSrc = "";
 
   const hud = () => setStageHUD(`<span class="mg-hud-chip">${Math.min(q + 1, QUIZ_QUESTIONS)} / ${QUIZ_QUESTIONS}</span><span class="mg-hud-chip gold">✓ ${right}</span>`);
 
@@ -1239,7 +1239,8 @@ function startQuizGame(body, done) {
     used.add(id);
     let loaded;
     try {
-      loaded = await loadImage(getSpriteUrl(id, false));
+      // La grande image, ou la miniature du site si elle tarde
+      loaded = await loadImage(getSpriteUrl(id, false), 2500).catch(() => loadImage(getSpriteThumbUrl(id, false)));
     } catch (e) {
       loadFails += 1;
       if (loadFails >= 4) {
@@ -1255,6 +1256,7 @@ function startQuizGame(body, done) {
       return;
     }
     if (over) return;
+    quizSrc = loaded.src;
     drawSilhouette(loaded);
     loading.classList.remove("show");
     silEl.classList.add("show");
@@ -1296,7 +1298,7 @@ function startQuizGame(body, done) {
       if (Number(b.dataset.id) === id) b.classList.add("right");
     });
     if (btn && !ok) btn.classList.add("wrong");
-    imgEl.src = getSpriteUrl(id, false);
+    imgEl.src = quizSrc;
     imgEl.classList.add("show");
     stage.classList.add("revealed", ok ? "right" : "wrong");
     nameEl.textContent = quizName(id);

@@ -339,10 +339,30 @@ function cpBindSlot(slot, id) {
   if (info.kind === "card" && info.hidden) cpVeil(slot, info.card);
 }
 
+// Le Pokémon réduit à 16 pixels : agrandi, il ne reste que ses couleurs
+const cpBlurs = new Map();
+function cpBlur(card) {
+  const src = getSpriteThumbUrl(card.dex.id, card.shiny);
+  if (!cpBlurs.has(src)) cpBlurs.set(src, new Promise(res => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement("canvas");
+      c.width = c.height = 16;
+      const x = c.getContext("2d");
+      x.imageSmoothingQuality = "high";
+      x.drawImage(img, 0, 0, 16, 16);
+      res(c.toDataURL());
+    };
+    img.onerror = () => { cpBlurs.delete(src); res(""); };
+    img.src = src;
+  }));
+  return cpBlurs.get(src);
+}
+
 // Le voile d'une carte mystère : les couleurs du Pokémon, floues
 function cpVeil(slot, card) {
   const veil = slot.querySelector(".cp-veil"), col = t => `color-mix(in srgb, ${TYPE_GLOW_COLORS[t] || "#9fb3d1"} 46%, #14162a)`;
-  veil.style.setProperty("--veil", `url("${getSpriteThumbUrl(card.dex.id, card.shiny, 16)}")`);
+  cpBlur(card).then(url => { if (url) veil.style.setProperty("--veil", `url("${url}")`); });
   veil.style.setProperty("--v1", col(card.dex.type1));
   veil.style.setProperty("--v2", col(card.dex.type2 || card.dex.type1));
 }

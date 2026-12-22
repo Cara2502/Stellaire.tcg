@@ -76,14 +76,15 @@ body[data-tab="leaderboard"] .view.active {
 .view.active > * { flex: none; }
 
 /* La zone qui défile : une seule par page */
-.fx-scroll,
 #view-admin .adm-page[data-page="home"],
 #view-admin .adm-scroll,
 #adminPlayersList,
 #admTools,
 #friendsRoot,
 #view-missions .ms-pane,
-#collectionBoard, #dexBoard, #starBoard {
+#collectionBoard,
+#dexBoard,
+#starBoard {
   flex: 1 1 0;
   min-height: 0;
   overflow-y: auto;
