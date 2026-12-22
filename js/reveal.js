@@ -91,9 +91,9 @@ function rvPackColor(packId) {
   return "#ffcf6b";
 }
 
-// Image du booster pour l'ouverture : la même, rendue opaque (img/ouverture/)
+// Image du booster pour l'ouverture : la même, rendue opaque (img/emballages/)
 function rvPackArt(packId) {
-  return getPackImage(packId).replace("img/boosters/", "img/ouverture/");
+  return getPackImage(packId).replace("img/boosters/", "img/emballages/");
 }
 
 function rvVibrate(pattern) {
@@ -355,23 +355,21 @@ function startFullscreenReveal(cards, packId, opts = {}) {
   stage.append(rv.rays, rv.ring, rv.cap);
   rv.deck = rv.deckItems.map(it => { const c = rvBuildCard(it); c.style.opacity = "0"; stage.appendChild(c); return c; });
   const pack = rvBuildPack();
+  pack._tf = "translate3d(0,0,0) scale(0.9)";
   rvPrefetchThumbs(drawn);
 
-  rvPreload(drawn).then(async () => {
+  rvMove(pack, "translate3d(0,0,0) scale(1)", 260, "cubic-bezier(0.2, 1.3, 0.4, 1)", [0, 1]);
+  const images = rvPreload(drawn);
+  images.then(() => { if (rv && rv.token === token) pack.classList.add("ready"); });
+  if (!rv.wantOpen) rvSetHint("Touche ou glisse pour déchirer");
+  // On peut déchirer tout de suite ; seules les cartes attendent leurs images
+  rvTearGesture(pack).then(async () => {
+    await images;
     if (!rv || rv.token !== token) return;
-    pack.classList.add("ready");
-    if (!rv.wantOpen) rvSetHint("Touche pour ouvrir, ou glisse le long du haut");
-    await rvTearGesture(pack);
-    if (!rv || rv.token !== token) return;
-    rvSetHint("");
-    if (!rv.deck.length) {
-      // ×5 / ×10 sans grosse carte : tout va au récapitulatif
-      rvMove(pack, `translate3d(0, ${Math.round(window.innerHeight * 0.7)}px, 0)`, 420, "cubic-bezier(0.55, 0, 0.85, 0.4)", [1, 0]).then(() => pack.remove());
-      rvLater(rvRecap, 180);
-      return;
-    }
     await rvDeckOut(pack);
     if (!rv || rv.token !== token) return;
+    // ×5 / ×10 sans grosse carte : tout va au récapitulatif
+    if (!rv.deck.length) { rvRecap(); return; }
     if (rv.multi) rvSetCounter(`${rv.deck.length} carte${rv.deck.length > 1 ? "s" : ""} spéciale${rv.deck.length > 1 ? "s" : ""} !`);
     rvLayoutStack(false);
     rvArm();
@@ -505,18 +503,27 @@ function rvBuildCard(item) {
 }
 
 // Bord déchiré en dents de scie, différent à chaque booster
-function rvJagged() {
-  const line = 11.4, n = 28, pts = [];
-  let drift = 0;
-  for (let i = 0; i <= n; i++) {
-    let x = (i / n) * 100;
-    if (i > 0 && i < n) x += (Math.random() - 0.5) * 2;
-    drift = Math.max(-0.8, Math.min(0.8, drift + (Math.random() - 0.5) * 0.5));
-    const tooth = (i % 2 ? 1 : -1) * (0.25 + Math.random() * 0.55);
-    pts.push([x, i === 0 || i === n ? line : line + drift + tooth]);
+// Le booster est dessiné pixel par pixel : un devant, un fond sombre (glissé derrière les
+// cartes, pour qu'elles soient vraiment DANS l'emballage) et la bande du haut, qui
+// s'enroule à mesure qu'on déchire. Toutes les mesures sont en pixels de l'image.
+const RVP = { w: 128, h: 192, cut: 23, padX: 72, padT: 96, sw: 272, sh: 142 };
+
+function rvCanvas(w, h, cls) {
+  const c = document.createElement("canvas");
+  c.width = w; c.height = h;
+  if (cls) c.className = cls;
+  return c;
+}
+
+// Bord déchiré : de petites dents irrégulières, sur la grille de pixels
+function rvJagged(base) {
+  const cut = [];
+  let y = base;
+  for (let x = 0; x < RVP.w; x++) {
+    if (x % 3 === 0) y = base + Math.round(rand(-1.9, 1.9));
+    cut.push(y);
   }
-  const p = ([x, y]) => `${x.toFixed(2)}% ${y.toFixed(2)}%`;
-  return { top: `polygon(0 0, 100% 0, ${pts.slice().reverse().map(p).join(", ")})`, body: `polygon(${pts.map(p).join(", ")}, 100% 100%, 0 100%)` };
+  return cut;
 }
 
 function rvBuildPack() {
@@ -526,22 +533,92 @@ function rvBuildPack() {
     <div class="ov-pack-floor"></div>
     <div class="ov-pack-float">
       ${ghosts}
-      <div class="ov-beam"></div>
-      <div class="ov-pack-part ov-pack-body"></div>
-      <div class="ov-pack-part ov-pack-top"></div>
+      <canvas class="ov-pack-body" width="${RVP.w}" height="${RVP.h}"></canvas>
       <div class="ov-pack-sheen"><i></i></div>
-      <div class="ov-slit"></div>
+      <canvas class="ov-strip"></canvas>
       <div class="ov-cutline"><b></b></div>
       ${rv.multi ? `<span class="ov-pack-count">×${rv.packs}</span>` : ""}
     </div>`);
   pack.setAttribute("role", "button");
   pack.setAttribute("aria-label", "Ouvrir le booster");
-  const j = rvJagged();
+  const back = rvEl("div", "ov-pack ov-pack-back", `<canvas width="${RVP.w}" height="${RVP.h}"></canvas><div class="ov-mouth"></div>`);
   pack.style.setProperty("--pack", `url("${rvAbs(rvPackArt(rv.packId))}")`);
-  pack.style.setProperty("--clip-top", j.top);
-  pack.style.setProperty("--clip-body", j.body);
-  rvStage().appendChild(pack);
+  rvStage().append(back, pack);
+  pack._back = back;
+  rvInitTear(pack);
   return pack;
+}
+
+// Prépare les dessins de la déchirure. pack._tear.draw(p, dir, lift) :
+// p = avancée (0 à 1), dir = sens du doigt (1 vers la droite), lift = le doigt tire vers le haut
+function rvInitTear(pack) {
+  const { w, h, cut: base, padX, padT, sw, sh } = RVP;
+  const body = pack.querySelector(".ov-pack-body").getContext("2d");
+  const inner = pack._back.querySelector("canvas").getContext("2d");
+  const strip = pack.querySelector(".ov-strip");
+  const cut = rvJagged(base), rear = rvJagged(base - 5);
+  const src = { "1": rvCanvas(w, base + 4), "-1": rvCanvas(w, base + 4) };
+  const img = new Image();
+  let ctx = null, k = 1, ok = false;
+  img.onload = () => {
+    ok = true;
+    body.drawImage(img, 0, 0, w, h);
+    // Fond de l'emballage : la même forme, dans l'ombre, un peu plus haute
+    inner.drawImage(img, 0, 0, w, h);
+    inner.globalCompositeOperation = "source-atop";
+    inner.fillStyle = "rgba(8, 6, 20, 0.74)";
+    inner.fillRect(0, 0, w, h);
+    inner.globalCompositeOperation = "source-over";
+    rear.forEach((y, x) => inner.clearRect(x, 0, 1, y));
+    // La bande du haut, et son miroir (pour déchirer dans l'autre sens)
+    const a = src["1"].getContext("2d"), b = src["-1"].getContext("2d");
+    a.drawImage(img, 0, 0, w, h);
+    cut.forEach((y, x) => a.clearRect(x, y, 1, 99));
+    b.scale(-1, 1);
+    b.drawImage(src["1"], -w, 0);
+  };
+  img.src = rvAbs(rvPackArt(rv.packId));
+
+  const draw = (p, dir, lift = 0) => {
+    if (!ok) return;
+    if (!ctx) {
+      k = (rv.cw * 1.04 / w) * Math.min(2, window.devicePixelRatio || 1);
+      strip.width = Math.round(sw * k); strip.height = Math.round(sh * k);
+      ctx = strip.getContext("2d");
+    }
+    const X = Math.round(p * w), torn = x => (dir > 0 ? x < X : x >= w - X);
+    // Devant : la partie déchirée disparaît, avec un liseré clair (le papier à vif)
+    body.globalCompositeOperation = "source-over";
+    body.clearRect(0, 0, w, base + 6);
+    body.drawImage(img, 0, 0, w, base + 6, 0, 0, w, base + 6);
+    body.globalCompositeOperation = "source-atop";
+    for (let x = 0; x < w; x++) {
+      if (!torn(x)) continue;
+      body.clearRect(x, 0, 1, cut[x]);
+      body.fillStyle = "rgba(255, 255, 255, 0.92)"; body.fillRect(x, cut[x], 1, 1);
+      body.fillStyle = "rgba(255, 255, 255, 0.35)"; body.fillRect(x, cut[x] + 1, 1, 1);
+    }
+    // La bande déchirée : des tranches qui se courbent de plus en plus loin du point de déchirure
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, strip.width, strip.height);
+    ctx.imageSmoothingEnabled = false;
+    const A = Math.max(0.12, 0.3 + 0.42 * p + lift), W = 2;
+    let px = X, py = base;
+    for (let s = 0; s < X; s += W) {
+      const t = A * (1 - Math.exp(-(s + 1) / 34)), c = Math.cos(t), n = Math.sin(t);
+      px -= c * W; py -= n * W;
+      if (dir > 0) ctx.setTransform(k * c, k * n, -k * n, k * c, (px + padX) * k, (py + padT) * k);
+      else ctx.setTransform(-k * c, k * n, k * n, k * c, (w - px + padX) * k, (py + padT) * k);
+      ctx.globalCompositeOperation = "source-over";
+      ctx.drawImage(src[dir], X - s - W, 0, W, base + 4, 0, -base, W + 0.5, base + 4);
+      // Ombre dans le pli, puis un reflet sur la courbe
+      const dark = 0.5 * Math.exp(-s / 13), light = 0.38 * Math.exp(-(((s - 27) / 10) ** 2));
+      ctx.globalCompositeOperation = "source-atop";
+      ctx.fillStyle = dark > light ? `rgba(8, 4, 24, ${dark.toFixed(3)})` : `rgba(255, 255, 255, ${light.toFixed(3)})`;
+      ctx.fillRect(0, -base, W, base + 4);
+    }
+  };
+  pack._tear = { draw, strip };
 }
 
 function rvStackTf(k, c) {
@@ -567,59 +644,88 @@ function rvRenderDots() {
 // ============================================================
 function rvTearGesture(pack) {
   return new Promise(resolve => {
-    const top = pack.querySelector(".ov-pack-top"), slit = pack.querySelector(".ov-slit");
-    let x0 = 0, y0 = 0, t0 = 0, p = 0, dir = 1, down = false, done = false, lastTick = 0;
+    const { draw, strip } = pack._tear, float = pack.querySelector(".ov-pack-float"), me = rv;
+    let x0 = 0, y0 = 0, t0 = 0, p = 0, dir = 0, lift = 0, down = false, done = false, lastTick = 0, run = 0;
+    const show = v => { p = v; draw(p, dir || 1, lift); pack._back.style.setProperty("--tear", p.toFixed(3)); };
+    // Le booster arrête de flotter et se met bien à plat, pour rester aligné avec son fond
+    const settle = () => {
+      if (pack.classList.contains("grab")) return;
+      const now = getComputedStyle(float).transform;
+      float.style.animation = "none";
+      float.style.transform = now;
+      void float.offsetWidth;
+      pack.classList.add("grab");
+      float.style.transform = "none";
+    };
+    const spark = n => {
+      const r = strip.parentNode.getBoundingClientRect(), at = dir >= 0 ? p : 1 - p;
+      rvBurst(r.left + r.width * at, r.top + r.height * 0.12, ["#ffffff", "#fff0b8", rvPackColor(me.packId)], n, { speed: [1, 4], gravity: 0.14 });
+    };
+    // Avance ou recule la déchirure toute seule
+    const glide = (to, ms) => new Promise(res => {
+      const from = p, id = ++run, start = performance.now();
+      const step = now => {
+        if (rv !== me || id !== run) return res();
+        const t = me.rush || ms <= 0 ? 1 : Math.min(1, (now - start) / ms), e = t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t);
+        show(from + (to - from) * e);
+        if (to === 1 && t < 1) spark(2);
+        if (t < 1) requestAnimationFrame(step); else res();
+      };
+      step(start);
+    });
     const finish = async () => {
-      if (done) return;
+      if (done || rv !== me) return;
       done = true;
-      rv.opened = true;
-      pack.classList.add("torn");
+      down = false;
+      dir = dir || 1;
+      settle();
+      me.opened = true;
+      rvSetHint("");
       rvSfx("sfxTear");
+      await glide(1, 60 + (1 - p) * 230);
+      if (rv !== me) return;
       rvVibrate(25);
-      const r = pack.getBoundingClientRect(), ty = r.top + r.height * 0.114;
-      slit.style.transformOrigin = dir > 0 ? "0 50%" : "100% 50%";
-      slit.style.transform = "scaleX(1)";
-      rvBurst(r.left + r.width / 2, ty, ["#ffffff", "#fff3c4", rvPackColor(rv.packId)], 60, { angle: -Math.PI / 2, spread: Math.PI * 1.1, speed: [3, 10] });
-      top.style.transformOrigin = dir > 0 ? "0% 11%" : "100% 11%";
-      rvMove(top, `translate3d(${dir * r.width * 0.85}px, ${-r.height * 0.5}px, 0) rotate(${dir * 42}deg)`, 480, "cubic-bezier(0.25, 0.6, 0.4, 1)", [1, 0]);
-      rvPulse(slit, [{ opacity: 1 }, { opacity: 0 }], 500);
-      rvPulse(pack.querySelector(".ov-beam"), [{ transform: "scaleY(0)", opacity: 0 }, { transform: "scaleY(1)", opacity: 1, offset: 0.25 }, { transform: "scaleY(1.1)", opacity: 0 }], 900, "ease-out");
-      await rvWait(120);
+      pack.classList.add("torn");
+      // La bande se détache, bascule et retombe
+      strip.animate([
+        { transform: "none", opacity: 1 },
+        { transform: `translate3d(${dir * 9}%, -13%, 0) rotate(${dir * 16}deg)`, opacity: 1, offset: 0.35, easing: "cubic-bezier(0.5, 0, 0.9, 0.6)" },
+        { transform: `translate3d(${dir * 34}%, 95%, 0) rotate(${dir * 74}deg)`, opacity: 0 }
+      ], { duration: 640, easing: "cubic-bezier(0.1, 0.7, 0.4, 1)", fill: "forwards" });
+      spark(16);
       resolve();
     };
-    rv.openNow = finish; // un toucher n'importe où sur l'écran ouvre aussi (rvOnDown)
-    if (rv.wantOpen) { finish(); return; }
+    me.openNow = finish; // un toucher n'importe où sur l'écran ouvre aussi (rvOnDown)
+    if (me.wantOpen) { rvLater(finish, 260); return; }
     pack.addEventListener("pointerdown", e => {
-      if (!pack.classList.contains("ready") || done) return;
-      down = true; x0 = e.clientX; y0 = e.clientY; t0 = performance.now(); p = 0;
-      pack.classList.add("grab");
+      if (done || down) return;
+      down = true; run++; x0 = e.clientX; y0 = e.clientY; t0 = performance.now();
+      if (p < 0.02) dir = 0; else x0 -= dir * p * pack.offsetWidth * 0.8; // on reprend où on en était
       try { pack.setPointerCapture(e.pointerId); } catch (err) { /* rien */ }
     });
     pack.addEventListener("pointermove", e => {
       if (!down || done) return;
       const dx = e.clientX - x0;
-      if (Math.abs(dx) < 4) return;
-      dir = dx > 0 ? 1 : -1;
-      p = Math.min(1, Math.abs(dx) / (pack.offsetWidth * 0.72));
-      slit.style.transformOrigin = dir > 0 ? "0 50%" : "100% 50%";
-      slit.style.transform = `scaleX(${p.toFixed(3)})`;
-      top.style.transformOrigin = dir > 0 ? "0% 11%" : "100% 11%";
-      rvPlace(top, `translate3d(0, ${(-p * 5).toFixed(1)}px, 0) rotate(${(-dir * p * 3).toFixed(2)}deg)`);
-      const r = pack.getBoundingClientRect();
-      const fxX = Math.max(r.left + r.width * 0.05, Math.min(r.right - r.width * 0.05, e.clientX));
-      rvBurst(fxX, r.top + r.height * 0.114, ["#ffffff", "#fff0b8"], 2, { speed: [1, 3.5], gravity: 0.12 });
-      if (p - lastTick > 0.09) { lastTick = p; rvNoise({ dur: 0.05, from: 3800, to: 2600, q: 1.1, vol: 0.05 }); }
-      if (p >= 1) { down = false; finish(); }
+      if (!dir) { // le sens est choisi une fois pour toutes, dès que le doigt part
+        if (Math.abs(dx) < 7) return;
+        dir = dx > 0 ? 1 : -1;
+        settle();
+      }
+      lift = Math.max(-0.15, Math.min(0.3, (y0 - e.clientY) / 320));
+      const next = Math.max(0, Math.min(1, dir * dx / (pack.offsetWidth * 0.8)));
+      const ahead = next > p;
+      show(next);
+      if (ahead) spark(1);
+      if (Math.abs(p - lastTick) > 0.09) { lastTick = p; rvNoise({ dur: 0.05, from: 3800, to: 2600, q: 1.1, vol: 0.05 }); }
+      if (p >= 1) finish();
     });
     const up = e => {
       if (!down || done) return;
       down = false;
-      pack.classList.remove("grab");
       const tap = performance.now() - t0 < 300 && Math.hypot(e.clientX - x0, e.clientY - y0) < 10;
-      if (p > 0.55 || tap) { finish(); return; }
+      if (p > 0.45 || (tap && e.type === "pointerup")) { finish(); return; }
       lastTick = 0;
-      slit.style.transform = "scaleX(0)";
-      rvMove(top, "translate3d(0,0,0)", 250);
+      glide(0, 200); // pas assez loin : la bande se recolle
     };
     pack.addEventListener("pointerup", up);
     pack.addEventListener("pointercancel", up);
@@ -627,24 +733,31 @@ function rvTearGesture(pack) {
 }
 
 // ============================================================
-// 2. Le paquet sort du booster et se pose
+// 2. L'emballage glisse vers le bas et découvre les cartes, déjà à leur place
 // ============================================================
 async function rvDeckOut(pack) {
-  const cw = rv.cw, deck = rv.deck;
-  pack.style.zIndex = "40";
-  deck.forEach((c, i) => { rvPlace(c, `translate3d(0, ${(cw * 0.12).toFixed(1)}px, 0) scale(0.86)`); c.style.zIndex = String(20 - i); c.style.opacity = "1"; });
+  const cw = rv.cw, deck = rv.deck, back = pack._back, me = rv;
+  const inside = (y, sc) => `translate3d(0, ${(cw * y).toFixed(1)}px, 0) scale(${sc})`;
+  deck.forEach((c, i) => { rvPlace(c, inside(0.05, 0.86)); c.style.zIndex = String(20 - i); c.classList.toggle("under", i > 0); c.style.opacity = "1"; });
+  back.classList.add("open");
+  // Les cartes dépassent de l'ouverture…
   rvNoise({ dur: 0.35, from: 500, to: 3200, q: 0.6, vol: 0.09 });
-  await rvSkippable(Promise.all(deck.map((c, i) => rvMove(c, `translate3d(0, ${(-cw * (0.7 + (deck.length - i) * 0.012)).toFixed(1)}px, 0) scale(0.86)`, 300 + i * 10, "cubic-bezier(0.2, 0.75, 0.3, 1)"))));
-  if (!rv) return;
-  // Le booster vide tombe, le paquet descend se poser au centre
-  rvMove(pack, `translate3d(0, ${Math.round(window.innerHeight * 0.7)}px, 0) rotate(${rand(-10, 10).toFixed(1)}deg)`, 420, "cubic-bezier(0.55, 0, 0.85, 0.4)", [1, 0]).then(() => pack.remove());
-  deck.forEach((c, i) => rvMove(c, rvStackTf(i, c), 340, "cubic-bezier(0.25, 1.3, 0.45, 1)"));
-  await rvWait(200);
-  if (!rv) return;
+  deck.forEach(c => rvMove(c, inside(-0.07, 0.86), 190, "cubic-bezier(0.2, 0.8, 0.3, 1)"));
+  [pack, back].forEach(n => rvMove(n, "translate3d(0, 5px, 0)", 190, "ease-out"));
+  await rvWait(170);
+  if (rv !== me) return;
+  // … et l'emballage s'en va par le bas
+  const gone = `translate3d(0, ${Math.round(window.innerHeight * 0.54 + cw * 0.9)}px, 0)`;
+  [pack, back].forEach(n => rvMove(n, gone, 430, "cubic-bezier(0.55, 0.05, 0.8, 0.5)").then(() => n.remove()));
+  await rvWait(250);
+  if (rv !== me) return;
+  deck.forEach((c, i) => rvMove(c, rvStackTf(i, c), 300, "cubic-bezier(0.3, 1.5, 0.5, 1)"));
+  await rvWait(130);
+  if (rv !== me) return;
   rvSfx("sfxThump");
   rvVibrate(15);
-  rvRing("#ffffff", 0.7, 1.6, 500, 0.35);
-  await rvWait(110);
+  if (deck.length) rvRing("#ffffff", 0.7, 1.6, 500, 0.35);
+  await rvWait(130);
 }
 
 // ============================================================
@@ -872,8 +985,7 @@ function rvOnDown(e) {
   if (!rv || e.target.closest(".ov-recap, button")) return;
   if (rv.phase === "pack") {
     if (rv.opened) { rvRush(); return; }                 // le paquet est en train de sortir
-    if (!rv.openNow) { rv.wantOpen = true; return; }     // pas encore prêt : il s'ouvrira dès que possible
-    if (!e.target.closest(".ov-pack")) rv.openNow();
+    if (rv.openNow && !e.target.closest(".ov-pack")) rv.openNow();
     return;
   }
   if (rv.phase === "busy") { rv.queued = true; rvRush(); return; }

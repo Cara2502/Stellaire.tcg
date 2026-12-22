@@ -117,13 +117,13 @@
   aspect-ratio: 2 / 3;
   margin-left: calc(var(--cw) * -0.52);
   margin-top: calc(var(--cw) * -0.78);
-  z-index: 20;
+  z-index: 40;
   touch-action: none;
   cursor: grab;
   perspective: 900px;
 }
 .ov-pack-float { position: absolute; inset: 0; transform-style: preserve-3d; animation: ovPackFloat 4.2s ease-in-out infinite; }
-.ov-pack.grab .ov-pack-float, .ov-pack.torn .ov-pack-float { animation-play-state: paused; }
+.ov-pack.grab .ov-pack-float { transition: transform 0.16s ease-out; }
 @keyframes ovPackFloat {
   0%, 100% { transform: translateY(0) rotateY(-7deg) rotateX(3deg); }
   50% { transform: translateY(-9px) rotateY(7deg) rotateX(-2deg); }
@@ -133,10 +133,12 @@
   inset: -45% -60%;
   background: radial-gradient(closest-side, var(--pc) 0 44%, color-mix(in srgb, var(--pc) 55%, transparent) 52%, color-mix(in srgb, var(--pc) 18%, transparent) 70%, transparent 92%);
   opacity: 0.35;
-  transition: opacity 0.6s ease;
+  transition: opacity 0.4s ease;
   pointer-events: none;
 }
 .ov-pack.ready .ov-pack-halo { opacity: 0.8; animation: ovHaloBreath 3.2s ease-in-out infinite; }
+.ov-pack.torn .ov-pack-halo, .ov-pack.torn .ov-pack-floor { opacity: 0; animation: none; }
+.ov-pack-floor { transition: opacity 0.2s ease; }
 @keyframes ovHaloBreath { 50% { opacity: 0.55; transform: scale(0.94); } }
 .ov-pack-floor {
   position: absolute;
@@ -148,20 +150,28 @@
   background: radial-gradient(closest-side, rgba(0, 0, 0, 0.6), transparent);
   pointer-events: none;
 }
-.ov-pack-part {
+.ov-pack canvas { display: block; image-rendering: pixelated; pointer-events: none; }
+.ov-pack-body, .ov-pack-back canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* La bande du haut, dessinée en se courbant (plus large que le booster : elle dépasse) */
+.ov-strip { position: absolute; left: -56.25%; top: -50%; width: 212.5%; height: 73.958%; transform-origin: 50% 80%; will-change: transform; }
+/* Le fond de l'emballage : derrière les cartes, seulement pendant l'ouverture */
+.ov-pack-back { z-index: 9; pointer-events: none; }
+/* Lumière au bord de l'ouverture, cachée par la bande tant qu'elle n'est pas levée */
+.ov-mouth {
   position: absolute;
-  inset: 0;
-  background: var(--pack) center / 100% 100% no-repeat;
-  image-rendering: pixelated;
-  will-change: transform;
+  left: 4%; right: 4%; bottom: 87%;
+  height: 34%;
+  background: radial-gradient(50% 100% at 50% 100%, rgba(255, 252, 235, 0.95), color-mix(in srgb, var(--pc) 70%, transparent) 38%, transparent 100%);
+  transform-origin: 50% 100%;
+  transform: scaleY(calc(0.25 + var(--tear, 0) * 0.45));
+  opacity: calc(var(--tear, 0) * 0.85);
 }
-.ov-pack-top { clip-path: var(--clip-top); }
-.ov-pack-body { clip-path: var(--clip-body); }
+.ov-pack-back.open .ov-mouth { transform: scaleY(1.15); opacity: 0; transition: transform 0.45s ease-out, opacity 0.45s ease-in; }
 /* Plusieurs boosters : deux autres derrière, et le nombre */
 .ov-pack-ghost { position: absolute; inset: 0; background: var(--pack) center / 100% 100% no-repeat; image-rendering: pixelated; opacity: 0.55; transform: translate(10px, -8px) rotate(5deg); }
 .ov-pack-ghost.g2 { opacity: 0.35; transform: translate(-12px, -14px) rotate(-6deg); }
 .ov-pack-count { position: absolute; z-index: 3; right: -6px; bottom: 6%; padding: 4px 11px; border-radius: 999px; background: linear-gradient(135deg, #ffe08a, #ffb347); color: #2a1800; font: 900 16px "Gabarito", system-ui; }
-.ov-pack.torn .ov-pack-ghost, .ov-pack.torn .ov-pack-count { opacity: 0; transition: opacity 0.3s ease; }
+.ov-pack.torn .ov-pack-ghost, .ov-pack.torn .ov-pack-count { opacity: 0; transition: opacity 0.2s ease; }
 /* Reflet qui balaie l'emballage (découpé à la forme du booster) */
 .ov-pack-sheen {
   position: absolute;
@@ -182,9 +192,9 @@
   animation: ovPackSheen 3.6s ease-in-out infinite 0.8s;
 }
 @keyframes ovPackSheen { 0% { transform: translateX(-130%) skewX(-16deg); } 45%, 100% { transform: translateX(300%) skewX(-16deg); } }
-.ov-pack.torn .ov-pack-sheen { display: none; }
+.ov-pack.grab .ov-pack-sheen { display: none; }
 /* Ligne de découpe : un point lumineux montre où glisser */
-.ov-cutline { position: absolute; left: 6%; right: 6%; top: 11.4%; height: 2px; pointer-events: none; }
+.ov-cutline { position: absolute; left: 6%; right: 6%; top: 12%; height: 2px; pointer-events: none; }
 .ov-cutline::before {
   content: "";
   position: absolute;
@@ -207,33 +217,7 @@
 .ov-cutline b { left: 0; }
 @keyframes ovCutBlink { 50% { opacity: 0.35; } }
 @keyframes ovGuide { 0% { transform: translateX(0); opacity: 0; } 15% { opacity: 1; } 80% { opacity: 1; } 100% { transform: translateX(calc(var(--cw) * 0.92)); opacity: 0; } }
-.ov-pack.grab .ov-cutline b, .ov-pack.torn .ov-cutline { display: none; }
-/* La fente qui s'ouvre sous le doigt */
-.ov-slit {
-  position: absolute;
-  left: 3%;
-  right: 3%;
-  top: 9.6%;
-  height: 4%;
-  background: radial-gradient(50% 50% at 50% 50%, #fff 0 30%, rgba(255, 240, 190, 0.8) 55%, transparent 75%);
-  transform: scaleX(0);
-  transform-origin: 0 50%;
-  pointer-events: none;
-}
-/* Faisceau de lumière qui jaillit du booster ouvert */
-.ov-beam {
-  position: absolute;
-  left: -30%;
-  right: -30%;
-  bottom: 88%;
-  height: 160%;
-  background: radial-gradient(50% 100% at 50% 100%, rgba(255, 255, 255, 0.95), color-mix(in srgb, var(--pc) 55%, transparent) 35%, transparent 72%);
-  transform: scaleY(0);
-  transform-origin: 50% 100%;
-  opacity: 0;
-  pointer-events: none;
-}
-
+.ov-pack.grab .ov-cutline { display: none; }
 /* ---------- Une carte ---------- */
 .ov-card {
   position: absolute;

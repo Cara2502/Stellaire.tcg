@@ -165,6 +165,11 @@ profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté
   un décor par côté : `bg` (dresseur ou étage) pour l'adversaire, `TYPE_DECORS` pour toi. Attaques en `transform` / `opacity`
   seulement (`duAttack`, `duImpact`, `duPush`) ; « Passer » coupe l'attente (`ftWait`). `tower.js` : un décor de bannière par
   étage (`TOWER_WORLDS`), dans l'ombre tant qu'il n'est pas atteint, l'étage en cours en grand avec l'équipe à battre.
+- **Déchirure du booster (22/12, refaite)** : tout est dessiné dans des canvas à la taille de l'image (128 × 192) : le devant,
+  un fond sombre (`.ov-pack-back`, DERRIÈRE les cartes) et la bande du haut qui s'enroule en suivant le doigt
+  (`rvInitTear` → `pack._tear.draw(p, dir, lift)`). Les cartes attendent dans l'emballage, à leur place finale : c'est
+  l'emballage qui glisse vers le bas (`rvDeckOut`), elles ne sortent jamais de l'écran. Images `img/emballages/` : l'intérieur
+  doit être **opaque** (sinon on voit les cartes à travers). Une image remplacée doit changer de nom ou de dossier (copie gardée par `sw.js`).
 - **Fluidité (22/12)** : à la mise en ligne, `outils/versionner.mjs` regroupe tous les JS en `js/jeu.js` et tous les CSS en
   `css/jeu.css` (ordre d'`index.html` ; pas de `typeof X` au chargement sur une constante d'un fichier suivant). Pas de
   `backdrop-filter` (il recalcule le flou à chaque image, le fond bouge). `vpSettle` : iPhone / iPad seulement.
@@ -185,7 +190,7 @@ profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté
   lance sur le côté. Grosse carte (Ultra Rare et +) = lumière qui fuit par ses bords, puis montée
   blanc → bleu → violet → or → prisme jusqu'à sa rareté, éclair, rayons, bannière. ×5/×10 : seules les grosses
   cartes passent une à une, le reste va au récapitulatif. Dos unique en pixel art `img/dos/stellaire.png`,
-  boosters opaques `img/ouverture/<booster>.webp` (copies de `img/boosters/`). Fluidité : on n'anime que
+  boosters opaques `img/emballages/<booster>.webp` (copies de `img/boosters/`). Fluidité : on n'anime que
   transform/opacity (`rvMove`), toutes les images sont décodées avant de pouvoir déchirer. `fight.js` : combat **automatique** 3 contre 3
   (`simulateFight` calcule tout, `playFight` le rejoue en ×1/×2/×4 ou saute au résultat, `ftShowResult` = écran
   de fin). `battles.js` : l'**Arène stratège** (6 dresseurs, 1 essai chacun par jour ; on range ses 3 Pokémon
