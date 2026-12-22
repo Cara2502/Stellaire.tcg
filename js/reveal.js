@@ -91,6 +91,34 @@ function rvPackColor(packId) {
   return "#ffcf6b";
 }
 
+// L'emballage est chargé d'avance et gardé en mémoire. S'il ne vient pas, on réessaie, puis
+// on dessine un emballage tout simple : il y a TOUJOURS un booster à l'écran.
+const rvArts = new Map();
+function rvLoadArt(packId) {
+  if (!rvArts.has(packId)) rvArts.set(packId, (async () => {
+    for (const src of [rvPackArt(packId), rvPackArt(packId), getPackImage(packId)]) {
+      const img = new Image();
+      const ok = await new Promise(res => {
+        img.onload = () => res(true);
+        img.onerror = () => setTimeout(res, 250, false);
+        setTimeout(res, 1500, false);
+        img.src = rvAbs(src);
+      });
+      if (ok && img.naturalWidth) return { img, url: img.src };
+    }
+    rvArts.delete(packId); // on retentera au prochain booster
+    const c = rvCanvas(RVP.w, RVP.h), x = c.getContext("2d"), g = x.createLinearGradient(0, 0, RVP.w, RVP.h);
+    g.addColorStop(0, "#3a2a72"); g.addColorStop(0.5, "#1b1440"); g.addColorStop(1, "#4a3488");
+    x.fillStyle = g; x.fillRect(5, 5, 118, 182);
+    x.fillStyle = "rgba(255, 255, 255, 0.35)"; x.fillRect(5, 5, 118, 17); x.fillRect(5, 170, 118, 17);
+    x.fillStyle = rvPackColor(packId);
+    x.beginPath(); x.moveTo(64, 56); x.lineTo(74, 86); x.lineTo(104, 96); x.lineTo(74, 106); x.lineTo(64, 136); x.lineTo(54, 106); x.lineTo(24, 96); x.lineTo(54, 86); x.fill();
+    return { img: c, url: c.toDataURL() };
+  })());
+  return rvArts.get(packId);
+}
+window.addEventListener("load", () => setTimeout(() => ["standard", "legend", "shiny"].forEach(rvLoadArt), 1200));
+
 // Image du booster pour l'ouverture : la même, rendue opaque (img/emballages/)
 function rvPackArt(packId) {
   return getPackImage(packId).replace("img/boosters/", "img/emballages/");
@@ -215,6 +243,7 @@ function rvPrefetchThumbs(cards) {
     img.fetchPriority = "low";
     img.decoding = "async";
     img.src = src;
+    if (img.decode) img.decode().catch(() => {}); // prête à être dessinée pour le récapitulatif
     rvImageKeep.push(img);
   }
 }
@@ -233,7 +262,7 @@ function packsAvailable(packId) {
   return Math.max(0, Number(state.packs[packId]) || 0);
 }
 
-function openPacks(packId, n, opts = {}) {
+function openPacks(packId, n) {
   if (revealActive) return false; // évite le double appui sur iPhone
   packId = packId || "standard";
   n = Math.max(1, Math.min(10, Math.floor(Number(n)) || 1));
@@ -257,7 +286,7 @@ function openPacks(packId, n, opts = {}) {
       if (state.hourlyFree > 0) state.hourlyFree -= 1; else state.boosters -= 1;
       countBoosterOpened();
     }
-    startFullscreenReveal(cards, "standard", { packs: n, auto: opts.auto });
+    startFullscreenReveal(cards, "standard", { packs: n });
     return true;
   }
 
@@ -274,7 +303,7 @@ function openPacks(packId, n, opts = {}) {
     cards.push(...addMegaLuck(rollPackCards(packId), packId));
     countBoosterOpened();
   }
-  startFullscreenReveal(cards, packId, { packs: n, auto: opts.auto });
+  startFullscreenReveal(cards, packId, { packs: n });
   return true;
 }
 
@@ -310,6 +339,7 @@ function startFullscreenReveal(cards, packId, opts = {}) {
 
   rv = {
     token,
+    t0: performance.now(),
     cards: drawn,
     packId: packId || "standard",
     fromPack: !!packId,          // ouverture « normale » (sinon : outils admin / démo)
@@ -324,7 +354,6 @@ function startFullscreenReveal(cards, packId, opts = {}) {
     rush: false,
     ep: 0,                       // change quand on passe : arrête la révélation en cours
     queued: false,               // toucher reçu pendant une animation
-    wantOpen: !!opts.auto,       // « Ouvrir encore » : le booster se déchire tout seul
     idx: 0,
     emitter: null,
     fast: prefersReducedMotion()
@@ -358,10 +387,15 @@ function startFullscreenReveal(cards, packId, opts = {}) {
   pack._tf = "translate3d(0,0,0) scale(0.9)";
   rvPrefetchThumbs(drawn);
 
-  rvMove(pack, "translate3d(0,0,0) scale(1)", 260, "cubic-bezier(0.2, 1.3, 0.4, 1)", [0, 1]);
+  pack.style.opacity = "0"; // rien (ni halo ni reflet) tant que l'emballage n'est pas là
+  rvLoadArt(rv.packId).then(art => {
+    if (!rv || rv.token !== token) return;
+    pack._tear.ready(art);
+    rvMove(pack, "translate3d(0,0,0) scale(1)", 260, "cubic-bezier(0.2, 1.3, 0.4, 1)", [0, 1]);
+    rvSetHint("Touche ou glisse pour déchirer");
+  });
   const images = rvPreload(drawn);
   images.then(() => { if (rv && rv.token === token) pack.classList.add("ready"); });
-  if (!rv.wantOpen) rvSetHint("Touche ou glisse pour déchirer");
   // On peut déchirer tout de suite ; seules les cartes attendent leurs images
   rvTearGesture(pack).then(async () => {
     await images;
@@ -533,6 +567,7 @@ function rvBuildPack() {
     <div class="ov-pack-floor"></div>
     <div class="ov-pack-float">
       ${ghosts}
+      <div class="ov-pack-flat"></div>
       <canvas class="ov-pack-body" width="${RVP.w}" height="${RVP.h}"></canvas>
       <div class="ov-pack-sheen"><i></i></div>
       <canvas class="ov-strip"></canvas>
@@ -542,7 +577,6 @@ function rvBuildPack() {
   pack.setAttribute("role", "button");
   pack.setAttribute("aria-label", "Ouvrir le booster");
   const back = rvEl("div", "ov-pack ov-pack-back", `<canvas width="${RVP.w}" height="${RVP.h}"></canvas><div class="ov-mouth"></div>`);
-  pack.style.setProperty("--pack", `url("${rvAbs(rvPackArt(rv.packId))}")`);
   rvStage().append(back, pack);
   pack._back = back;
   rvInitTear(pack);
@@ -558,12 +592,12 @@ function rvInitTear(pack) {
   const strip = pack.querySelector(".ov-strip");
   const cut = rvJagged(base), rear = rvJagged(base - 5);
   const src = { "1": rvCanvas(w, base + 4), "-1": rvCanvas(w, base + 4) };
-  const img = new Image();
-  let ctx = null, k = 1, ok = false;
-  img.onload = () => {
-    ok = true;
+  let img = null, ctx = null, k = 1;
+  const paint = () => {
+    body.clearRect(0, 0, w, h);
     body.drawImage(img, 0, 0, w, h);
     // Fond de l'emballage : la même forme, dans l'ombre, un peu plus haute
+    inner.clearRect(0, 0, w, h);
     inner.drawImage(img, 0, 0, w, h);
     inner.globalCompositeOperation = "source-atop";
     inner.fillStyle = "rgba(8, 6, 20, 0.74)";
@@ -577,10 +611,14 @@ function rvInitTear(pack) {
     b.scale(-1, 1);
     b.drawImage(src["1"], -w, 0);
   };
-  img.src = rvAbs(rvPackArt(rv.packId));
+  const ready = art => {
+    img = art.img;
+    pack.style.setProperty("--pack", `url("${art.url}")`);
+    paint();
+  };
 
   const draw = (p, dir, lift = 0) => {
-    if (!ok) return;
+    if (!img) return;
     if (!ctx) {
       k = (rv.cw * 1.04 / w) * Math.min(2, window.devicePixelRatio || 1);
       strip.width = Math.round(sw * k); strip.height = Math.round(sh * k);
@@ -618,7 +656,9 @@ function rvInitTear(pack) {
       ctx.fillRect(0, -base, W, base + 4);
     }
   };
-  pack._tear = { draw, strip };
+  // Rend la mémoire des dessins (l'iPhone la limite, et n'en donne plus au bout de quelques boosters)
+  const free = () => { for (const c of [...pack.querySelectorAll("canvas"), ...pack._back.querySelectorAll("canvas"), src["1"], src["-1"]]) c.width = c.height = 0; };
+  pack._tear = { draw, strip, ready, free };
 }
 
 function rvStackTf(k, c) {
@@ -674,7 +714,7 @@ function rvTearGesture(pack) {
       step(start);
     });
     const finish = async () => {
-      if (done || rv !== me) return;
+      if (done || rv !== me || pack._tf.indexOf("scale(1)") < 0 || performance.now() - me.t0 < 250) return;
       done = true;
       down = false;
       dir = dir || 1;
@@ -696,9 +736,8 @@ function rvTearGesture(pack) {
       resolve();
     };
     me.openNow = finish; // un toucher n'importe où sur l'écran ouvre aussi (rvOnDown)
-    if (me.wantOpen) { rvLater(finish, 260); return; }
     pack.addEventListener("pointerdown", e => {
-      if (done || down) return;
+      if (done || down || pack._tf.indexOf("scale(1)") < 0) return;
       down = true; run++; x0 = e.clientX; y0 = e.clientY; t0 = performance.now();
       if (p < 0.02) dir = 0; else x0 -= dir * p * pack.offsetWidth * 0.8; // on reprend où on en était
       try { pack.setPointerCapture(e.pointerId); } catch (err) { /* rien */ }
@@ -748,7 +787,7 @@ async function rvDeckOut(pack) {
   if (rv !== me) return;
   // … et l'emballage s'en va par le bas
   const gone = `translate3d(0, ${Math.round(window.innerHeight * 0.54 + cw * 0.9)}px, 0)`;
-  [pack, back].forEach(n => rvMove(n, gone, 430, "cubic-bezier(0.55, 0.05, 0.8, 0.5)").then(() => n.remove()));
+  [pack, back].forEach(n => rvMove(n, gone, 430, "cubic-bezier(0.55, 0.05, 0.8, 0.5)").then(() => { if (n === pack) pack._tear.free(); n.remove(); }));
   await rvWait(250);
   if (rv !== me) return;
   deck.forEach((c, i) => rvMove(c, rvStackTf(i, c), 300, "cubic-bezier(0.3, 1.5, 0.5, 1)"));
@@ -1110,7 +1149,7 @@ function rvRecap() {
       const n = Number(btn.dataset.n) || 1;
       // On enchaîne sans repasser par la page : elle se remettra à jour à la fin
       closeReveal({ silent: true });
-      openPacks(packId, n, { auto: true });
+      openPacks(packId, n);
     }
   });
 
@@ -1146,6 +1185,7 @@ function closeReveal(options = {}) {
   rvFx.parts = [];
   rvFx.emitters = [];
   const overlay = document.getElementById("revealOverlay");
+  rvStage().querySelectorAll(".ov-pack").forEach(p => p._tear && p._tear.free());
   rvStage().innerHTML = "";
   document.getElementById("ovBanner").innerHTML = "";
   document.getElementById("ovDots").innerHTML = "";

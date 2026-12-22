@@ -261,8 +261,12 @@ function buildMegaCard(m, options = {}) {
     card.style.filter = "none";
     requestAnimationFrame(() => requestAnimationFrame(() => { card.style.filter = ""; }));
   };
-  // Miniature absente (pas encore fabriquée) : la grande image prend le relais
-  if (!big) probe.onerror = () => { probe.onerror = null; probe.src = megaImage(m); };
+  // Image qui ne vient pas : l'autre taille, puis de nouveaux essais
+  let tries = 0;
+  probe.onerror = () => {
+    const src = (tries % 2 === 0) === !big ? megaImage(m) : megaThumb(m);
+    if (tries++ < 6) setTimeout(() => { probe.src = src; }, tries < 2 ? 0 : 900 * tries);
+  };
   probe.src = big ? megaImage(m) : megaThumb(m);
   return card;
 }

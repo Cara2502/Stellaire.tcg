@@ -75,7 +75,7 @@ function socialTile(key, count, extra = "") {
   const c = cardKeyToCard(key);
   if (!c) return "";
   return `<button type="button" class="sc-tile${c.shiny ? " is-shiny" : ""}" data-key="${key}" style="--rc:${COLL_RARITY_COLORS[c.rarity] || "#b8bfd8"}" ${extra}>
-    <img src="${getSmallSprite(c.dex.id, c.shiny)}" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${getSpriteUrl(c.dex.id, c.shiny)}'" />
+    <img src="${getSmallSprite(c.dex.id, c.shiny)}" alt="" loading="lazy" decoding="async" />
     <span class="sc-name">${escapeHTML(c.dex.name)}${c.shiny ? " ✨" : ""}</span>
     <span class="sc-rar">${escapeHTML(c.rarity)}</span>
     ${count > 1 ? `<b class="sc-count">×${count}</b>` : ""}

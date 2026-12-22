@@ -47,8 +47,7 @@ correspondre à la fonction SQL `est_admin`).
 Sur Vercel : `npm install` puis `node outils/versionner.mjs`, qui copie le site dans `public/`,
 minifie chaque js/css (noms globaux gardés), les regroupe en `js/jeu.js` et `css/jeu.css`, et ajoute les `?v=`. Les sources ne
 changent pas. Miniatures des Méga (`img/mega/mini/`) : `python3 outils/miniatures-mega.py`.
-Images des Pokémon dans les listes : miniatures 240 px via wsrv.nl (`getSpriteThumbUrl`,
-`attachSpriteFallback` dans `pokedex.js`), grande image à l'ouverture et dans la fiche.
+Images des Pokémon : voir « Images des Pokémon (22/12) » plus bas.
 
 `index.html` + `css/style.css` + scripts classiques `js/*.js` chargés **dans l'ordre** (portée
 globale partagée, pas de modules) : config, pokemon-data, pokedex, stats, state, cards,
@@ -170,12 +169,17 @@ profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté
   (`rvInitTear` → `pack._tear.draw(p, dir, lift)`). Les cartes attendent dans l'emballage, à leur place finale : c'est
   l'emballage qui glisse vers le bas (`rvDeckOut`), elles ne sortent jamais de l'écran. Images `img/emballages/` : l'intérieur
   doit être **opaque** (sinon on voit les cartes à travers). Une image remplacée doit changer de nom ou de dossier (copie gardée par `sw.js`).
+- **Images des Pokémon (22/12)** : miniatures 240 px (`img/pokemon/<n°>.webp`, `shiny/`) et pixel art 96 px (`img/pokemon/mini/`)
+  SUR LE SITE, fabriquées par `python3 outils/miniatures-pokemon.py 1025`. Ne plus passer par wsrv.nl (il répondait « introuvable »
+  pour une trentaine de Pokémon : cartes vides). Seules les grandes (475 px, `getSpriteUrl`) viennent de jsDelivr, puis GitHub, avec la
+  miniature affichée dessous. Toute `<img>` de Pokémon créée en JS : `attachSpriteFallback` (autre source, nouveaux essais,
+  réparation au retour du réseau, dessin forcé sur Safari). Le booster d'ouverture passe par `rvLoadArt` (chargé d'avance, dessin de secours).
 - **Fluidité (22/12)** : à la mise en ligne, `outils/versionner.mjs` regroupe tous les JS en `js/jeu.js` et tous les CSS en
   `css/jeu.css` (ordre d'`index.html` ; pas de `typeof X` au chargement sur une constante d'un fichier suivant). Pas de
   `backdrop-filter` (il recalcule le flou à chaque image, le fond bouge). `vpSettle` : iPhone / iPad seulement.
 - **Ouverture rapide (22/12)** : un toucher n'importe où ouvre, un toucher = une carte (les petites se retournent toutes
   seules), un toucher pendant une animation la termine (`rvRush`, `rvWait` interruptible) ; « Passer » s'arrête à la
-  grosse carte, 2e appui = récapitulatif ; « Ouvrir encore » déchire tout seul. On n'attend que les miniatures.
+  grosse carte, 2e appui = récapitulatif ; « Ouvrir encore » montre un nouveau booster, à déchirer soi-même. On n'attend que les miniatures.
 - `home.js` : accueil Écrin (bonjour, booster à ouvrir, collection, rappel des récompenses,
   vitrine). Au lancement, le jeu ouvre l'**accueil**.
 - Section **Jouer** (`jouer.js` + `css/jouer.css`) : liste de 6 lignes illustrées (`img/jouer/`) : Arène,

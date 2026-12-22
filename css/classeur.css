@@ -29,10 +29,10 @@
   margin: 0 0 8px;
   box-shadow: inset 0 -1px 0 var(--line);
 }
-.bx-top .bx-albums { flex: 1; min-width: 0; margin: 0; box-shadow: none; gap: 14px; }
+.bx-top .bx-albums { flex: 1; min-width: 0; margin: 0; box-shadow: none; gap: clamp(8px, 2.6vw, 14px); }
+@media (max-width: 366px) { .bx-albums button:not(.active) small { display: none; } }
 .bx-top .bx-albums button { font-size: 15px; gap: 4px; }
 .bx-top .bx-albums button small { font-size: 12px; }
-.bx-top .page-title { flex: 1; margin: 0; }
 
 .bx-icon-btn {
   position: relative;

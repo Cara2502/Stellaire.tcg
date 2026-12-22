@@ -22,7 +22,7 @@ document.getElementById("welcomeCreateBtn").addEventListener("click", () => {
 
 // ---------- Image de secours ----------
 // Si une illustration n'existe pas (certains Shinys) ou si la miniature ne vient pas :
-// miniature → grande image → petit sprite (spriteFallbackStep, pokedex.js).
+// une autre image du même Pokémon, puis de nouveaux essais (spriteFallbackStep, pokedex.js).
 // Une image qui a son propre secours (onerror) s'en occupe elle-même.
 document.addEventListener("error", e => {
   const img = e.target;

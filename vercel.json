@@ -75,7 +75,16 @@
       ]
     },
     {
-      "source": "/(img|icons)/(.*)",
+      "source": "/img/pokemon/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/(img(?!/pokemon)|icons)/(.*)",
       "headers": [
         {
           "key": "Cache-Control",

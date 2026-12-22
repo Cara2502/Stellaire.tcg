@@ -9,19 +9,19 @@
 //  - Code et style avec « ?v=… » (ajouté par outils/versionner.mjs à chaque mise
 //    en ligne) : copie d'abord. Le « ?v= » change dès que le fichier change, donc
 //    la copie est toujours la bonne et le téléphone ne redemande rien au serveur.
-//  - Images des Pokémon (et leurs miniatures wsrv.nl) : copie d'abord (elles ne changent jamais)
+//  - Images des Pokémon (img/pokemon/ et les grandes de jsDelivr) : copie d'abord (elles ne changent jamais)
 //  - Images du site (img/, polices, icônes) : la copie s'affiche tout de suite, et elle est
 //    remise à jour en arrière-plan. Gardées dans leur propre copie, qui survit aux mises à jour.
 //  - Supabase (comptes, classement) et statistiques : jamais mis en copie
 // ============================================================
 
 const BUILD = "dev"; // remplacé à chaque mise en ligne (outils/versionner.mjs)
-const SITE_CACHE = "stellaire-site-v40";
-const IMAGE_CACHE = "stellaire-images-v1";
+const SITE_CACHE = "stellaire-site-v41";
+const IMAGE_CACHE = "stellaire-images-v2";
 const UI_CACHE = "stellaire-ui-v1";
 // Images de l'interface copiées en avance (rempli par outils/versionner.mjs à la mise en ligne)
 const UI_IMAGES = [];
-const MAX_IMAGES = 2500; // surtout des miniatures (~15 Ko) : de quoi garder tout le classeur
+const MAX_IMAGES = 3000; // surtout des miniatures (~15 Ko) : de quoi garder tout le classeur
 const NETWORK_TIMEOUT_MS = 4000;
 
 // Copiés dès l'installation pour que le jeu s'ouvre même hors ligne
@@ -72,8 +72,7 @@ self.addEventListener("activate", event => {
 
 function isPokemonImage(url) {
   if (url.hostname === "cdn.jsdelivr.net") return url.pathname.indexOf("/gh/PokeAPI/sprites@") === 0;
-  // Miniatures (getSpriteThumbUrl, pokedex.js) : wsrv.nl réduit les images de jsDelivr
-  if (url.hostname === "wsrv.nl") return (url.searchParams.get("url") || "").indexOf("cdn.jsdelivr.net/gh/PokeAPI/sprites@") === 0;
+  if (url.origin === self.location.origin) return url.pathname.indexOf("/img/pokemon/") === 0;
   return url.hostname === "raw.githubusercontent.com" && url.pathname.indexOf("/PokeAPI/sprites/") === 0;
 }
 
@@ -124,12 +123,15 @@ async function cacheFirst(request) {
   if (cached) return cached;
   // Lecture « normale » (le serveur des images l'autorise) : bien plus léger à
   // garder sur le téléphone qu'une réponse « opaque »
-  let response;
-  try {
-    response = await fetch(request.url, { mode: "cors", credentials: "omit" });
-  } catch (e) {
-    return fetch(request);
+  const get = url => fetch(url, { mode: "cors", credentials: "omit" }).catch(() => null);
+  let response = await get(request.url);
+  // Refusée ou coupée : la même image sur GitHub (grandes images), sinon un second essai
+  if (!response || !response.ok) {
+    const other = request.url.replace("https://cdn.jsdelivr.net/gh/PokeAPI/sprites@master/", "https://raw.githubusercontent.com/PokeAPI/sprites/master/");
+    if (other === request.url) await new Promise(r => setTimeout(r, 350));
+    response = await get(other) || response;
   }
+  if (!response) return fetch(request);
   if (response && response.ok) {
     // Copie en arrière-plan : l'image s'affiche sans attendre l'enregistrement
     cache.put(request.url, response.clone()).then(() => trimImageCache(cache), () => {});
