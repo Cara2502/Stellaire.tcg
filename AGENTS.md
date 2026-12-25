@@ -69,6 +69,14 @@ profile, etoile, discord, demo, pwa, main. Un nouveau fichier doit être ajouté
   `ouvrir.js` : l'onglet Ouvrir. `boutique.js` : la Boutique (cartes du jour, boosters rares).
 - `battles.js` : Arène, 6 dresseurs + Entraînement libre, 1 essai par dresseur et par jour,
   duels au tour par tour selon les stats.
+- `colisee.js` (+ `css/colisee.css`, base : `supabase/mise-a-jour-3.5-arene.sql`) : **le Colisée** (25/12), onglet « Joueurs »
+  de l'Arène (les 6 dresseurs restent dans l'onglet « Dresseurs »). On attaque l'équipe de défense (3 cartes) d'un joueur
+  proche en trophées, même hors ligne. Le SERVEUR calcule le combat (`arene_simuler`, mêmes règles que `simulateFight` de
+  `fight.js` : changer les deux ensemble), le site ne fait que le rejouer. 5 combats par jour, revanche pendant 3 jours,
+  6 ligues (0 / 200 / 500 / 900 / 1400 / 2000), saison = le mois, trophées divisés par 5 au changement de saison,
+  récompense par ligue (`CL_LEAGUES`) après 5 combats. Site de test et site officiel séparés (`p_test`). Dresseurs du jeu
+  quand il manque des joueurs. Tant que le fichier SQL n'est pas lancé : « Le Colisée ouvre bientôt ».
+  Si les raretés, les stats ou les types changent : relancer `node outils/arene-cartes.mjs`, puis le fichier SQL.
 - `minigames.js` : (démo) Étoile Filante, Pluie de Météores (45 s, 3 niveaux, −1 si on touche le vide),
   Constellation (sans limite ; 6 → 8 → 10 astres sur le plateau), Silhouette Mystère, Coffre Astral.
 - `etoile.js` : **classement de la semaine qui tourne** (Étoile → Pluie → Constellation, `getWeeklyGame`,

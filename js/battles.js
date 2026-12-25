@@ -2,6 +2,7 @@
 // Stellaire TCG — Arène « stratège »
 // Tu ranges tes 3 Pokémon face à l'équipe adverse, puis le combat se joue
 // tout seul (moteur et écran : js/fight.js). 6 dresseurs, 1 essai chacun par jour.
+// L'autre moitié de l'Arène, les combats contre les joueurs, est dans js/colisee.js.
 
 // Table des types (attaquant → défenseur) : fort ×1,4 • peu efficace ×0,75 • sans effet ×0,5 (typeMult dans fight.js)
 const TYPE_CHART = {
@@ -198,6 +199,10 @@ const toFightMons = cards => cards.map(c => makeFightMon(c, c.level || getCardLe
 // ============================================================
 let arSel = null;   // dresseur affiché
 let arSlot = -1;    // place de ton équipe sélectionnée (pour échanger)
+let arMode = "joueurs"; // « joueurs » (le Colisée, js/colisee.js) ou « dresseurs »
+// L'équipe qu'on est en train de ranger (le Colisée la remplace pour l'équipe de défense)
+const AR_LINE = { get: getLineup, set: setLineupSlot };
+let arLine = AR_LINE;
 const PERFECT_BONUS = 20; // victoire sans perdre un seul Pokémon
 
 const arOppName = opp => (opp.typed ? `Spécialiste ${getArenaSky().type}` : opp.name);
@@ -217,40 +222,60 @@ function arRewardHTML(opp) {
   ].join("");
 }
 
+// ---------- Morceaux partagés avec le Colisée ----------
+function arModesHTML() {
+  return `<div class="ar-modes" role="tablist">${[["joueurs", "Joueurs"], ["dresseurs", "Dresseurs"]].map(([id, name]) =>
+    `<button type="button" role="tab" class="ar-mode${arMode === id ? " is-on" : ""}" aria-selected="${arMode === id}" data-ar-mode="${id}">${name}</button>`).join("")}</div>`;
+}
+
+function arFoesHTML(foes) {
+  return `<div class="ar-foes">${foes.map(c => `<div class="ar-foe"><div class="ar-card">${arCard(c, c.level)}</div><div class="ar-dots">${[c.dex.type1, c.dex.type2].filter(Boolean).map(t => `<i style="background:${TYPE_COLORS[t]}" title="${t}"></i>`).join("")}</div></div>`).join("")}</div>`;
+}
+
+// Tes 3 places ; foeDex : les Pokémon d'en face (pour « Fort » / « Faible »)
+function arMineHTML(mine, foeDex) {
+  let html = "";
+  for (let i = 0; i < LINEUP_SIZE; i++) {
+    const c = mine[i];
+    const tag = c ? matchupTag(c.dex, foeDex) : 0;
+    html += `<button type="button" class="ar-slot${arSlot === i ? " is-sel" : ""}" data-slot="${i}" aria-label="Place ${i + 1}${c ? " : " + escapeHTML(c.dex.name) : " : vide"}">
+      <b class="ar-num">${i + 1}</b>
+      ${c ? `<div class="ar-card">${arCard(c, getCardLevel(c.key))}${tag ? `<em class="ar-tag ${tag > 0 ? "is-up" : "is-down"}">${tag > 0 ? "▲ Fort" : "▼ Faible"}</em>` : ""}</div>` : `<div class="ar-card ar-empty">${FT_ICONS.plus}</div>`}
+    </button>`;
+  }
+  return `<div class="ar-mine">${html}</div>`;
+}
+
+function arBenchHTML(mine) {
+  const bench = bestOwnedCards(mine.map(c => c.key), 5);
+  return `<div class="ar-bench"><span class="ar-swap" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg></span>${bench.map(c => `<button type="button" class="ar-bn" data-key="${c.key}" aria-label="Mettre ${escapeHTML(c.dex.name)}">${ftThumb({ card: c })}</button>`).join("")
+    }<button type="button" class="ar-bn ar-bn-more" data-more="1" aria-label="Choisir dans toute ma collection">${FT_ICONS.plus}</button></div>`;
+}
+
+function arChanceHTML(mine, foes) {
+  const chance = mine.length ? fightChance(toFightMons(mine), toFightMons(foes)) : 0;
+  const tone = chance >= 60 ? "good" : chance >= 35 ? "mid" : "bad";
+  return `<div class="ar-chance is-${tone}" aria-label="Chances de gagner : ${chance} %"><b>${chance} %</b><i><s style="width:${chance}%"></s></i></div>`;
+}
+
 function renderBattles() {
   ensureDailyBattleReset(state);
   localStorage.removeItem("stellaire_tcg_combat_v1"); // ancien combat au tour par tour
   ensureLineup();
   const root = document.getElementById("arRoot");
   if (!root) return;
+  if (arMode === "joueurs") { renderColisee(root); return; }
+  arLine = AR_LINE;
+  root.className = "ar";
+  document.getElementById("clBg").dataset.page = "";
   if (!arSel || !findOpponent(arSel)) arSel = (ARENA_OPPONENTS.find(o => !arDone(o.id)) || ARENA_OPPONENTS[ARENA_OPPONENTS.length - 1]).id;
   const opp = findOpponent(arSel);
   const foes = getOpponentTeam(opp);
   const mine = getLineup();
-  const foeDex = foes.map(c => c.dex);
   const done = arDone(opp.id);
   const left = ARENA_OPPONENTS.length - state.battlesDone.length;
 
   const opps = ARENA_OPPONENTS.map(o => `<button type="button" class="ar-opp${o.id === opp.id ? " is-on" : ""}${arDone(o.id) ? " is-done" : ""}" data-opp="${o.id}" aria-label="${escapeHTML(arOppName(o))}${arDone(o.id) ? " (déjà affronté)" : ""}">${arOppIcon(o)}${arDone(o.id) ? `<i>${FT_ICONS.check}</i>` : ""}</button>`).join("");
-
-  const foeHTML = foes.map(c => `<div class="ar-foe"><div class="ar-card">${arCard(c, c.level)}</div><div class="ar-dots">${[c.dex.type1, c.dex.type2].filter(Boolean).map(t => `<i style="background:${TYPE_COLORS[t]}" title="${t}"></i>`).join("")}</div></div>`).join("");
-
-  let mineHTML = "";
-  for (let i = 0; i < LINEUP_SIZE; i++) {
-    const c = mine[i];
-    const tag = c ? matchupTag(c.dex, foeDex) : 0;
-    mineHTML += `<button type="button" class="ar-slot${arSlot === i ? " is-sel" : ""}" data-slot="${i}" aria-label="Place ${i + 1}${c ? " : " + escapeHTML(c.dex.name) : " : vide"}">
-      <b class="ar-num">${i + 1}</b>
-      ${c ? `<div class="ar-card">${arCard(c, getCardLevel(c.key))}${tag ? `<em class="ar-tag ${tag > 0 ? "is-up" : "is-down"}">${tag > 0 ? "▲ Fort" : "▼ Faible"}</em>` : ""}</div>` : `<div class="ar-card ar-empty">${FT_ICONS.plus}</div>`}
-    </button>`;
-  }
-
-  const bench = bestOwnedCards(mine.map(c => c.key), 5);
-  const benchHTML = bench.map(c => `<button type="button" class="ar-bn" data-key="${c.key}" aria-label="Mettre ${escapeHTML(c.dex.name)}">${ftThumb({ card: c })}</button>`).join("")
-    + `<button type="button" class="ar-bn ar-bn-more" data-more="1" aria-label="Choisir dans toute ma collection">${FT_ICONS.plus}</button>`;
-
-  const chance = mine.length ? fightChance(toFightMons(mine), toFightMons(foes)) : 0;
-  const tone = chance >= 60 ? "good" : chance >= 35 ? "mid" : "bad";
 
   let go;
   if (!mine.length) go = `<button type="button" class="j-btn" disabled>Ouvre des boosters d'abord</button>`;
@@ -258,13 +283,14 @@ function renderBattles() {
   else go = `<button type="button" class="j-btn" id="arGo">Combattre</button><button type="button" class="j-sq" id="arDirect" aria-label="Résultat direct">${FT_ICONS.skip}</button>`;
 
   root.innerHTML = `
+    ${arModesHTML()}
     <div class="ar-opps" role="tablist" aria-label="Dresseurs">${opps}</div>
     <div class="ar-head"><h1 class="ar-name">${escapeHTML(arOppName(opp))}</h1><div class="ar-rew">${arRewardHTML(opp)}</div></div>
-    <div class="ar-foes">${foeHTML}</div>
+    ${arFoesHTML(foes)}
     <div class="ar-vs"><i></i><b>VS</b><i></i></div>
-    <div class="ar-mine">${mineHTML}</div>
-    <div class="ar-bench"><span class="ar-swap" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg></span>${benchHTML}</div>
-    <div class="ar-chance is-${tone}" aria-label="Chances de gagner : ${chance} %"><b>${chance} %</b><i><s style="width:${chance}%"></s></i></div>
+    ${arMineHTML(mine, foes.map(c => c.dex))}
+    ${arBenchHTML(mine)}
+    ${arChanceHTML(mine, foes)}
     <div class="ar-acts">${go}</div>`;
   jFit(root);
 }
@@ -276,33 +302,34 @@ function arCard(c, lvl) {
 }
 
 function arPickFor(i) {
-  const keys = getLineup().map(c => c.key);
+  const keys = arLine.get().map(c => c.key);
   openCardPicker({
     title: `Place ${i + 1}`,
     exclude: keys.filter((k, j) => j !== i),
     sortByPower: true,
-    onPick: key => { setLineupSlot(i, key); arSlot = -1; renderBattles(); }
+    onPick: key => { arLine.set(i, key); arSlot = -1; renderBattles(); }
   });
 }
 
 document.getElementById("arRoot").addEventListener("click", e => {
   const b = e.target.closest("button");
   if (!b || b.disabled) return;
+  if (b.dataset.arMode) { arMode = b.dataset.arMode; arSlot = -1; renderBattles(); return; }
   if (b.dataset.opp) { arSel = b.dataset.opp; arSlot = -1; renderBattles(); return; }
   if (b.dataset.slot != null) {
     const i = Number(b.dataset.slot);
-    const keys = getLineup().map(c => c.key);
+    const keys = arLine.get().map(c => c.key);
     if (!keys[i]) { arPickFor(i); return; }
     if (arSlot === i) { arPickFor(i); return; }              // 2e appui : toute la collection
-    if (arSlot >= 0 && keys[arSlot]) { setLineupSlot(i, keys[arSlot]); arSlot = -1; renderBattles(); return; } // échange
+    if (arSlot >= 0 && keys[arSlot]) { arLine.set(i, keys[arSlot]); arSlot = -1; renderBattles(); return; } // échange
     arSlot = i; renderBattles(); return;
   }
   if (b.dataset.key) {
-    const keys = getLineup().map(c => c.key);
+    const keys = arLine.get().map(c => c.key);
     const i = arSlot >= 0 ? arSlot : keys.length < LINEUP_SIZE ? keys.length : LINEUP_SIZE - 1;
-    setLineupSlot(i, b.dataset.key); arSlot = -1; renderBattles(); return;
+    arLine.set(i, b.dataset.key); arSlot = -1; renderBattles(); return;
   }
-  if (b.dataset.more) { arPickFor(arSlot >= 0 ? arSlot : Math.min(getLineup().length, LINEUP_SIZE - 1)); return; }
+  if (b.dataset.more) { arPickFor(arSlot >= 0 ? arSlot : Math.min(arLine.get().length, LINEUP_SIZE - 1)); return; }
   if (b.id === "arGo") arFight(false);
   if (b.id === "arDirect") arFight(true);
 });
