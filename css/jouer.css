@@ -131,7 +131,7 @@
    ============================================================ */
 .ar {
   /* largeur d'une carte : 3 par ligne, et 2 lignes qui tiennent dans la hauteur */
-  --cw: min(28vw, 160px, calc((var(--fit-h, 600px) - 282px) / 2.7));
+  --cw: min(28vw, 160px, calc((var(--fit-h, 600px) - 322px) / 2.7));
 }
 .ar-opps { display: flex; justify-content: space-between; gap: 6px; }
 .ar-opp {
@@ -661,7 +661,7 @@
 
 /* ---------- Petits écrans (hauteur) : tout se resserre ---------- */
 @media (max-height: 700px) {
-  .ar { --cw: min(28vw, 130px, calc((var(--fit-h, 500px) - 240px) / 2.85)); }
+  .ar { --cw: min(28vw, 130px, calc((var(--fit-h, 500px) - 280px) / 2.85)); }
   .ar-opp { width: 38px; height: 38px; }
   .ar-opp .ar-emo { font-size: 18px; line-height: 38px; }
   .ar-head { margin: 8px 0 6px; }
@@ -700,7 +700,7 @@
 }
 @media (max-height: 600px) {
   .ar-bench { display: none; }
-  .ar { --cw: min(28vw, 130px, calc((var(--fit-h, 500px) - 200px) / 2.8)); }
+  .ar { --cw: min(28vw, 130px, calc((var(--fit-h, 500px) - 224px) / 2.8)); }
 }
 
 @media (prefers-reduced-motion: reduce) {

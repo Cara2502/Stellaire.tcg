@@ -20,7 +20,9 @@ const jPlural = (n, word) => `${n} ${word}${n > 1 ? "s" : ""}`;
 function jouerInfo(tab) {
   if (tab === "battles") {
     ensureDailyBattleReset(state);
-    const left = Math.max(0, MAX_BATTLES_PER_DAY - state.battlesDone.length);
+    const news = clHubInfo(); // le Colisée : attaques reçues, récompense de saison
+    if (news) return news;
+    const left = Math.max(0, MAX_BATTLES_PER_DAY - state.battlesDone.length) + (cl.data ? cl.data.restants : 0);
     return [left ? jPlural(left, "combat") : "De retour demain", false];
   }
   if (tab === "expeditions") {

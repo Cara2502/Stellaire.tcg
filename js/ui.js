@@ -108,6 +108,7 @@ function updateSegBars(group = groupOfTab(document.querySelector(".view.active")
     back.dataset.tab = from ? from.to : (hub || "");
     document.getElementById("ecBackLabel").textContent = from ? from.label
       : tab === "admin" && typeof admPage === "string" && admPage !== "home" ? "Admin" // dans une page de l'Admin
+      : tab === "battles" && clPage !== "home" ? "Arène" // dans une page du Colisée
       : (GROUP_TITLES[group] || "Retour");
   }
   const wrap = document.querySelector(".seg-wrap");
@@ -126,7 +127,8 @@ function updateNavDots() {
     missions: countReadyRewards(),
     leaderboard: starRewardAvailable() ? 1 : 0,
     friends: socialPendingCount(),
-    expeditions: typeof expReadyCount === "function" ? expReadyCount() : 0
+    expeditions: typeof expReadyCount === "function" ? expReadyCount() : 0,
+    battles: typeof clNews === "function" ? clNews() : 0 // on t'a attaqué, ou une récompense de saison t'attend
   };
   const groupDots = {};
   for (const [tab, n] of Object.entries(counts)) {
@@ -295,7 +297,7 @@ function switchTab(tabName, opts = {}) {
     renderShopPacks();
   } else if (tabName === "battles") {
     arSlot = -1;
-    renderBattles();
+    clOpen();
   } else if (tabName === "tower") {
     renderTower();
   } else if (tabName === "expeditions") {
